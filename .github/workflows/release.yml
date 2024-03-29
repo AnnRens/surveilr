@@ -6,23 +6,24 @@ jobs:
   release:
     name: Release - ${{ matrix.platform.os_name }}
     strategy:
+      fail-fast: false
       matrix:
         platform:
-          - os_name: linux-x86_64
-            os: ubuntu-20.04
-            target: x86_64-unknown-linux-musl
-            bin: resource-surveillance
-            name: resource-surveillance_${{github.ref_name}}_x86_64-unknown-linux-musl.tar.gz
-            cross: false
-            cargo_command: cargo
-
-          # - os_name: windows-x86_64
-          #   os: windows-latest
-          #   target: x86_64-pc-windows-gnu
-          #   bin: resource-surveillance.exe
-          #   name: resource-surveillance_${{github.ref_name}}_x86_64-pc-windows-gnu.zip
+          # - os_name: linux-x86_64
+          #   os: ubuntu-20.04
+          #   target: x86_64-unknown-linux-musl
+          #   bin: resource-surveillance
+          #   name: resource-surveillance_${{github.ref_name}}_x86_64-unknown-linux-musl.tar.gz
           #   cross: false
           #   cargo_command: cargo
+
+          - os_name: windows-x86_64
+            os: windows-latest
+            target: x86_64-pc-windows-gnu
+            bin: resource-surveillance.exe
+            name: resource-surveillance_${{github.ref_name}}_x86_64-pc-windows-gnu.zip
+            cross: false
+            cargo_command: cargo
 
           # - os_name: macOS-x86_64
           #   os: macOS-latest
