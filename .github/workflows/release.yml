@@ -131,14 +131,16 @@ jobs:
           - target: x86_64-unknown-linux-musl
             archive: tar.gz tar.xz tar.zst
             os: ubuntu-latest
-          
+    
     steps:
       - uses: actions/checkout@v2
+      - run: chmod +x ./.github/scripts/pre-build.sh
       - name: Compile and release
         uses: rust-build/rust-build.action@v1.4.5
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
+          PRE_BUILD: ./.github/scripts/pre-build.sh
           RUSTTARGET: ${{ matrix.target }}
           ARCHIVE_TYPES: ${{ matrix.archive }}
           SRC_DIR: "src/surveilr_ux_cli"
