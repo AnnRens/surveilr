@@ -2,177 +2,177 @@ on:
   release:
     types: [created]
 
-jobs:
-  release:
-    name: Release - ${{ matrix.platform.os_name }}
-    strategy:
-      fail-fast: false
-      matrix:
-        platform:
-          # - os_name: linux-x86_64
-          #   os: ubuntu-20.04
-          #   target: x86_64-unknown-linux-musl
-          #   bin: resource-surveillance
-          #   name: resource-surveillance_${{github.ref_name}}_x86_64-unknown-linux-musl.tar.gz
-          #   cross: false
-          #   cargo_command: cargo
-
-          - os_name: windows-x86_64
-            os: windows-latest
-            target: x86_64-pc-windows-gnu
-            bin: resource-surveillance.exe
-            name: resource-surveillance_${{github.ref_name}}_x86_64-pc-windows-gnu.zip
-            cross: false
-            cargo_command: cargo
-
-          - os_name: macOS-x86_64
-            os: macOS-latest
-            target: x86_64-apple-darwin
-            bin: resource-surveillance
-            name: resource-surveillance_${{github.ref_name}}_x86_64-apple-darwin.tar.gz
-            cross: false
-            cargo_command: cargo
-
-    runs-on: ${{ matrix.platform.os }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v3
-      - name: Install toolchain if not cross-compiling
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ matrix.platform.target }}
-        if: ${{ !matrix.platform.cross }}
-      - name: Install musl-tools on Linux
-        run: sudo apt-get update --yes && sudo apt-get install --yes musl-tools
-        if: contains(matrix.platform.os, 'ubuntu') && !matrix.platform.cross
-      - name: Install cross if cross-compiling (*nix)
-        id: cross-nix
-        shell: bash
-        run: |
-          set -e
-          export TARGET="$HOME/bin"
-          mkdir -p "$TARGET"
-          ./bootstrap/bootstrap-ubi.sh
-          "$HOME/bin/ubi" --project cross-rs/cross --matching musl --in .          
-        if: matrix.platform.cross && !contains(matrix.platform.os, 'windows')
-      - name: Install cross if cross-compiling (Windows)
-        id: cross-windows
-        shell: powershell
-        run: |
-          .\bootstrap\bootstrap-ubi.ps1
-          .\ubi --project cross-rs/cross --in .          
-        if: matrix.platform.cross && contains(matrix.platform.os, 'windows')
-
-      # - name: Install aws-lc-rc tools (*nix)
-      #   shell: bash
-      #   run: sudo apt-get install -y gcc g++ && sudo apt-get install -y cmake && sudo apt-get install -y libclang1
-      #   if: ${{ !contains(matrix.platform.os, 'windows') }} && ${{ !contains(matrix.platform.os, 'macOS') }}
-
-      - name: Build binary (*nix)
-        shell: bash
-        run: |
-          ${{ matrix.platform.cargo_command }} build --locked --release --target ${{ matrix.platform.target }}    
-          
-        if: ${{ contains(matrix.platform.os, 'windows') }}
-      - name: Install NASM for aws-lc-rs on Windows
-        uses: ilammy/setup-nasm@v1
-  
-        if: ${{ contains(matrix.platform.os, 'windows') }}
-      - name: Install ninja-build tool for aws-lc-fips-sys on Windows
-        uses: seanmiddleditch/gha-setup-ninja@v4
-        
-        if: ${{ !contains(matrix.platform.os, 'windows') }}
-      - name: Build binary (Windows)
-        # We have to use the platform's native shell. If we use bash on
-        # Windows then OpenSSL complains that the Perl it finds doesn't use
-        # the platform's native paths and refuses to build.
-        shell: powershell
-        run: |
-          & ${{ matrix.platform.cargo_command }} build --locked --release --target ${{ matrix.platform.target }}          
-        if: contains(matrix.platform.os, 'windows')
-      - name: Strip binary
-        shell: bash
-        run: |
-          strip target/${{ matrix.platform.target }}/release/${{ matrix.platform.bin }}          
-        # strip doesn't work with cross-arch binaries on Linux or Windows.
-        if: ${{ !(matrix.platform.cross || matrix.platform.target == 'x86_64-pc-windows-gnu') }}
-      - name: Package as archive
-        shell: bash
-        run: |
-          cd target/${{ matrix.platform.target }}/release
-          if [[ "${{ matrix.platform.os }}" == "windows-latest" ]]; then
-            7z a ../../../${{ matrix.platform.name }} ${{ matrix.platform.bin }}
-          else
-            tar czvf ../../../${{ matrix.platform.name }} ${{ matrix.platform.bin }}
-          fi
-          cd -          
-      - name: Publish release artifacts
-        uses: actions/upload-artifact@v3
-        with:
-          name: resource-surveillance-${{ matrix.platform.os_name }}
-          path: "resource-surveillance*"
-      - name: Publish GitHub release
-        uses: softprops/action-gh-release@v1
-        with:
-          draft: true
-          files: "resource-surveillance*"
-    
 # jobs:
-#   linux-windows-release:
-#     name: release ${{ matrix.target }}
-#     runs-on: ${{ matrix.os }}
+#   release:
+#     name: Release - ${{ matrix.platform.os_name }}
 #     strategy:
 #       fail-fast: false
 #       matrix:
-#         include:
-#           - target: x86_64-pc-windows-gnu
-#             archive: zip
-#             os: ubuntu-latest
-#           - target: x86_64-unknown-linux-musl
-#             archive: tar.gz tar.xz tar.zst
-#             os: ubuntu-latest
-          
-#     steps:
-#       - uses: actions/checkout@v2
-#       - name: Compile and release
-#         uses: rust-build/rust-build.action@v1.4.5
-#         env:
-#           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-#         with:
-#           RUSTTARGET: ${{ matrix.target }}
-#           ARCHIVE_TYPES: ${{ matrix.archive }}
-#           SRC_DIR: "src/surveilr_ux_cli"
+#         platform:
+#           # - os_name: linux-x86_64
+#           #   os: ubuntu-20.04
+#           #   target: x86_64-unknown-linux-musl
+#           #   bin: resource-surveillance
+#           #   name: resource-surveillance_${{github.ref_name}}_x86_64-unknown-linux-musl.tar.gz
+#           #   cross: false
+#           #   cargo_command: cargo
 
-#   macos-release:
-#     name: release x86_64-apple-darwin
-#     runs-on: macos-latest
-#     strategy:
-#       matrix:
-#         toolchain: [stable]
-#         triple:
-#           - { target: x86_64-apple-darwin, cross: false }
+#           - os_name: windows-x86_64
+#             os: windows-latest
+#             target: x86_64-pc-windows-gnu
+#             bin: resource-surveillance.exe
+#             name: resource-surveillance_${{github.ref_name}}_x86_64-pc-windows-gnu.zip
+#             cross: false
+#             cargo_command: cargo
+
+#           - os_name: macOS-x86_64
+#             os: macOS-latest
+#             target: x86_64-apple-darwin
+#             bin: resource-surveillance
+#             name: resource-surveillance_${{github.ref_name}}_x86_64-apple-darwin.tar.gz
+#             cross: false
+#             cargo_command: cargo
+
+#     runs-on: ${{ matrix.platform.os }}
 #     steps:
-#       - uses: actions/checkout@v2
-#       - name: Extract Release Version
-#         id: release_version
-#         run: echo "RELEASE_VERSION=${GITHUB_REF#refs/tags/}" >> $GITHUB_ENV
-#       - name: Install toolchain
-#         uses: actions-rs/toolchain@v1
+#       - name: Checkout
+#         uses: actions/checkout@v3
+#       - name: Install toolchain if not cross-compiling
+#         uses: dtolnay/rust-toolchain@stable
 #         with:
-#           profile: minimal
-#           toolchain: ${{ matrix.toolchain }}
-#           override: true
-#       - name: Build with Cargo
+#           targets: ${{ matrix.platform.target }}
+#         if: ${{ !matrix.platform.cross }}
+#       - name: Install musl-tools on Linux
+#         run: sudo apt-get update --yes && sudo apt-get install --yes musl-tools
+#         if: contains(matrix.platform.os, 'ubuntu') && !matrix.platform.cross
+#       - name: Install cross if cross-compiling (*nix)
+#         id: cross-nix
+#         shell: bash
 #         run: |
-#           cargo build --release --target ${{ matrix.triple.target }}
-#           ./target/${{ matrix.triple.target }}/release/surveilr --help
-#           zip -r resource-surveillance_${{github.ref_name}}_${{ matrix.triple.target }}.zip target/${{ matrix.triple.target }}/release/surveilr
-#       - name: Upload to Release
-#         uses: actions/upload-release-asset@v1
-#         env:
-#           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+#           set -e
+#           export TARGET="$HOME/bin"
+#           mkdir -p "$TARGET"
+#           ./bootstrap/bootstrap-ubi.sh
+#           "$HOME/bin/ubi" --project cross-rs/cross --matching musl --in .          
+#         if: matrix.platform.cross && !contains(matrix.platform.os, 'windows')
+#       - name: Install cross if cross-compiling (Windows)
+#         id: cross-windows
+#         shell: powershell
+#         run: |
+#           .\bootstrap\bootstrap-ubi.ps1
+#           .\ubi --project cross-rs/cross --in .          
+#         if: matrix.platform.cross && contains(matrix.platform.os, 'windows')
+
+#       # - name: Install aws-lc-rc tools (*nix)
+#       #   shell: bash
+#       #   run: sudo apt-get install -y gcc g++ && sudo apt-get install -y cmake && sudo apt-get install -y libclang1
+#       #   if: ${{ !contains(matrix.platform.os, 'windows') }} && ${{ !contains(matrix.platform.os, 'macOS') }}
+
+#       - name: Build binary (*nix)
+#         shell: bash
+#         run: |
+#           ${{ matrix.platform.cargo_command }} build --locked --release --target ${{ matrix.platform.target }}    
+          
+#         if: ${{ contains(matrix.platform.os, 'windows') }}
+#       - name: Install NASM for aws-lc-rs on Windows
+#         uses: ilammy/setup-nasm@v1
+  
+#         if: ${{ contains(matrix.platform.os, 'windows') }}
+#       - name: Install ninja-build tool for aws-lc-fips-sys on Windows
+#         uses: seanmiddleditch/gha-setup-ninja@v4
+        
+#         if: ${{ !contains(matrix.platform.os, 'windows') }}
+#       - name: Build binary (Windows)
+#         # We have to use the platform's native shell. If we use bash on
+#         # Windows then OpenSSL complains that the Perl it finds doesn't use
+#         # the platform's native paths and refuses to build.
+#         shell: powershell
+#         run: |
+#           & ${{ matrix.platform.cargo_command }} build --locked --release --target ${{ matrix.platform.target }}          
+#         if: contains(matrix.platform.os, 'windows')
+#       - name: Strip binary
+#         shell: bash
+#         run: |
+#           strip target/${{ matrix.platform.target }}/release/${{ matrix.platform.bin }}          
+#         # strip doesn't work with cross-arch binaries on Linux or Windows.
+#         if: ${{ !(matrix.platform.cross || matrix.platform.target == 'x86_64-pc-windows-gnu') }}
+#       - name: Package as archive
+#         shell: bash
+#         run: |
+#           cd target/${{ matrix.platform.target }}/release
+#           if [[ "${{ matrix.platform.os }}" == "windows-latest" ]]; then
+#             7z a ../../../${{ matrix.platform.name }} ${{ matrix.platform.bin }}
+#           else
+#             tar czvf ../../../${{ matrix.platform.name }} ${{ matrix.platform.bin }}
+#           fi
+#           cd -          
+#       - name: Publish release artifacts
+#         uses: actions/upload-artifact@v3
 #         with:
-#           upload_url: ${{ github.event.release.upload_url }} # This is the upload URL for the release
-#           asset_path: resource-surveillance_${{github.ref_name}}_${{ matrix.triple.target }}.zip
-#           asset_name: resource-surveillance_${{github.ref_name}}_${{ matrix.triple.target }}.zip
-#           asset_content_type: application/zip
+#           name: resource-surveillance-${{ matrix.platform.os_name }}
+#           path: "resource-surveillance*"
+#       - name: Publish GitHub release
+#         uses: softprops/action-gh-release@v1
+#         with:
+#           draft: true
+#           files: "resource-surveillance*"
+    
+jobs:
+  linux-windows-release:
+    name: release ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-pc-windows-gnu
+            archive: zip
+            os: ubuntu-latest
+          - target: x86_64-unknown-linux-musl
+            archive: tar.gz tar.xz tar.zst
+            os: ubuntu-latest
+          
+    steps:
+      - uses: actions/checkout@v2
+      - name: Compile and release
+        uses: rust-build/rust-build.action@v1.4.5
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          RUSTTARGET: ${{ matrix.target }}
+          ARCHIVE_TYPES: ${{ matrix.archive }}
+          SRC_DIR: "src/surveilr_ux_cli"
+
+  macos-release:
+    name: release x86_64-apple-darwin
+    runs-on: macos-latest
+    strategy:
+      matrix:
+        toolchain: [stable]
+        triple:
+          - { target: x86_64-apple-darwin, cross: false }
+    steps:
+      - uses: actions/checkout@v2
+      - name: Extract Release Version
+        id: release_version
+        run: echo "RELEASE_VERSION=${GITHUB_REF#refs/tags/}" >> $GITHUB_ENV
+      - name: Install toolchain
+        uses: actions-rs/toolchain@v1
+        with:
+          profile: minimal
+          toolchain: ${{ matrix.toolchain }}
+          override: true
+      - name: Build with Cargo
+        run: |
+          cargo build --release --target ${{ matrix.triple.target }}
+          ./target/${{ matrix.triple.target }}/release/surveilr --help
+          zip -r resource-surveillance_${{github.ref_name}}_${{ matrix.triple.target }}.zip target/${{ matrix.triple.target }}/release/surveilr
+      - name: Upload to Release
+        uses: actions/upload-release-asset@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          upload_url: ${{ github.event.release.upload_url }} # This is the upload URL for the release
+          asset_path: resource-surveillance_${{github.ref_name}}_${{ matrix.triple.target }}.zip
+          asset_name: resource-surveillance_${{github.ref_name}}_${{ matrix.triple.target }}.zip
+          asset_content_type: application/zip
