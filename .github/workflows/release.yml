@@ -25,13 +25,13 @@ jobs:
             cross: false
             cargo_command: cargo
 
-          # - os_name: macOS-x86_64
-          #   os: macOS-latest
-          #   target: x86_64-apple-darwin
-          #   bin: resource-surveillance
-          #   name: resource-surveillance_${{github.ref_name}}_x86_64-apple-darwin.tar.gz
-          #   cross: false
-          #   cargo_command: cargo
+          - os_name: macOS-x86_64
+            os: macOS-latest
+            target: x86_64-apple-darwin
+            bin: resource-surveillance
+            name: resource-surveillance_${{github.ref_name}}_x86_64-apple-darwin.tar.gz
+            cross: false
+            cargo_command: cargo
 
     runs-on: ${{ matrix.platform.os }}
     steps:
@@ -62,19 +62,22 @@ jobs:
           .\bootstrap\bootstrap-ubi.ps1
           .\ubi --project cross-rs/cross --in .          
         if: matrix.platform.cross && contains(matrix.platform.os, 'windows')
+
       - name: Install aws-lc-rc tools (*nix)
         shell: bash
         run: sudo apt-get install -y gcc g++ && sudo apt-get install -y cmake && sudo apt-get install -y libclang1
+        if: ${{ !contains(matrix.platform.os, 'windows') }} && ${{ !contains(matrix.platform.os, 'macOS') }}
+
       - name: Build binary (*nix)
         shell: bash
         run: |
           ${{ matrix.platform.cargo_command }} build --locked --release --target ${{ matrix.platform.target }}    
           
-        if: ${{ !contains(matrix.platform.os, 'windows') }}
+        if: ${{ contains(matrix.platform.os, 'windows') }}
       - name: Install NASM for aws-lc-rs on Windows
         uses: ilammy/setup-nasm@v1
   
-        if: ${{ !contains(matrix.platform.os, 'windows') }}
+        if: ${{ contains(matrix.platform.os, 'windows') }}
       - name: Install ninja-build tool for aws-lc-fips-sys on Windows
         uses: seanmiddleditch/gha-setup-ninja@v4
         
