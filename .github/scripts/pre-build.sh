@@ -1,6 +1,6 @@
 #!/bin/sh
-apk add gcc
-apk add g++
-apk add cmake
-apk add libclang-dev 
-apk add llvm-dev
+apk --no-cache add gcc
+apk --no-cache add g++
+apk --no-cache add cmake
+apk --no-cache add clang-dev 
+apk --no-cache add llvm-dev
