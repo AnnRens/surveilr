@@ -27,6 +27,7 @@ jobs:
           RUSTTARGET: ${{ matrix.target }}
           ARCHIVE_TYPES: ${{ matrix.archive }}
           SRC_DIR: "src/surveilr_ux_cli"
+          STATIC_LINKING: false
 
   macos-release:
     name: release x86_64-apple-darwin
