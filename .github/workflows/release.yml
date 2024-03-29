@@ -63,10 +63,10 @@ jobs:
           .\ubi --project cross-rs/cross --in .          
         if: matrix.platform.cross && contains(matrix.platform.os, 'windows')
 
-      - name: Install aws-lc-rc tools (*nix)
-        shell: bash
-        run: sudo apt-get install -y gcc g++ && sudo apt-get install -y cmake && sudo apt-get install -y libclang1
-        if: ${{ !contains(matrix.platform.os, 'windows') }} && ${{ !contains(matrix.platform.os, 'macOS') }}
+      # - name: Install aws-lc-rc tools (*nix)
+      #   shell: bash
+      #   run: sudo apt-get install -y gcc g++ && sudo apt-get install -y cmake && sudo apt-get install -y libclang1
+      #   if: ${{ !contains(matrix.platform.os, 'windows') }} && ${{ !contains(matrix.platform.os, 'macOS') }}
 
       - name: Build binary (*nix)
         shell: bash
