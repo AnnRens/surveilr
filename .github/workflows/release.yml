@@ -1,7 +1,7 @@
 on:
   release:
     types: [created]
-    
+
 jobs:
   release:
     name: Release - ${{ matrix.platform.os_name }}
@@ -61,10 +61,22 @@ jobs:
           .\bootstrap\bootstrap-ubi.ps1
           .\ubi --project cross-rs/cross --in .          
         if: matrix.platform.cross && contains(matrix.platform.os, 'windows')
+      - name: Install aws-lc-rc tools (*nix)
+        shell: bash
+        run: sudo apt-get install -y gcc g++ && sudo apt-get install -y cmake && sudo apt-get install -y libclang1
       - name: Build binary (*nix)
         shell: bash
         run: |
-          ${{ matrix.platform.cargo_command }} build --locked --release --target ${{ matrix.platform.target }}          
+          ${{ matrix.platform.cargo_command }} build --locked --release --target ${{ matrix.platform.target }}    
+          
+        if: ${{ !contains(matrix.platform.os, 'windows') }}
+      - name: Install NASM for aws-lc-rs on Windows
+        uses: ilammy/setup-nasm@v1
+  
+        if: ${{ !contains(matrix.platform.os, 'windows') }}
+      - name: Install ninja-build tool for aws-lc-fips-sys on Windows
+        uses: seanmiddleditch/gha-setup-ninja@v4
+        
         if: ${{ !contains(matrix.platform.os, 'windows') }}
       - name: Build binary (Windows)
         # We have to use the platform's native shell. If we use bash on
@@ -100,7 +112,7 @@ jobs:
         with:
           draft: true
           files: "resource-surveillance*"
-
+    
 # jobs:
 #   linux-windows-release:
 #     name: release ${{ matrix.target }}
@@ -119,14 +131,13 @@ jobs:
 #     steps:
 #       - uses: actions/checkout@v2
 #       - name: Compile and release
-#         uses: rust-build/rust-build.action@v1.4.4
+#         uses: rust-build/rust-build.action@v1.4.5
 #         env:
 #           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 #         with:
 #           RUSTTARGET: ${{ matrix.target }}
 #           ARCHIVE_TYPES: ${{ matrix.archive }}
 #           SRC_DIR: "src/surveilr_ux_cli"
-#           STATIC_LINKING: false
 
 #   macos-release:
 #     name: release x86_64-apple-darwin
