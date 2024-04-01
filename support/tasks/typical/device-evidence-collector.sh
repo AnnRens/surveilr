@@ -3,13 +3,30 @@ set -o errexit -o nounset -o pipefail
 
 # Set environment variable
 export SURVEILR_STATEDB_FS_PATH="/tmp/resource-surveillance-$(hostname).sqlite.db"
+export RSSD_DEST_PATH="/home/resource-surveillance/RSSD"
 
 # Remove the current file if it exists
 if [ -e "$SURVEILR_STATEDB_FS_PATH" ]; then
   rm "$SURVEILR_STATEDB_FS_PATH" || true  # Ignore errors during removal
 fi
 
-# Continue script execution even if the file removal fails
+# Function to install eget if not found
+install_eget() {
+  curl https://zyedidia.github.io/eget.sh | bash
+}
+
+# Check if eget is installed, if not, install it
+if ! command -v eget &>/dev/null; then
+  echo "eget not found. Installing..."
+  install_eget
+fi
+
+# Use eget to fetch the latest surveilr binary
+eget opsfolio/resource-surveillance --asset tar.gz
+
+# Move surveilr binary to /usr/local/bin (you may need sudo privileges)
+sudo mv surveilr /usr/local/bin/
+
 
 # Define the GitHub repository and directory URL
 GITHUB_REPO_URL="https://api.github.com/repos/opsfolio/resource-surveillance/contents/support/tasks/typical"
@@ -25,4 +42,4 @@ for url in $DEVICE_JSONL; do
 done
 
 # Copy the created file to AWS using rclone
-rclone -vv copy "${SURVEILR_STATEDB_FS_PATH}" sftp:/home/resource-surveillance/RSSD
+rclone -vv copy "${SURVEILR_STATEDB_FS_PATH}" sftp:${RSSD_DEST_PATH}
