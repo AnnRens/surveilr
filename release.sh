@@ -22,9 +22,11 @@ crash() {
 }
 
 trap 'crash' ERR
-OUTPUT_DIR="releases/"
 SRC_DIR="src/surveilr_ux_cli"
 MINIFY="true"
+BASE_DIR=$(pwd)
+echo "=========$BASE_DIR"
+OUTPUT_DIR="$BASE_DIR/releases/"
 
 if [ -z "${SRC_DIR+0}" ]; then
   if [ -z "${INPUT_SRC_DIR+0}" ]; then
@@ -39,7 +41,8 @@ else
 fi
 
 
-TARGETS=("x86_64-pc-windows-gnu" "x86_64-unknown-linux-musl")
+# TARGETS=("x86_64-pc-windows-gnu" "x86_64-unknown-linux-musl")
+TARGETS=("x86_64-unknown-linux-musl")
 
 for RUSTTARGET in "${TARGETS[@]}"; do
     info "Processing target: $RUSTTARGET"
@@ -103,13 +106,34 @@ for RUSTTARGET in "${TARGETS[@]}"; do
 
     info "Saving $OUTPUT..."
 
+     # Packaging
+    if [[ "$RUSTTARGET" == "x86_64-unknown-linux-musl" ]]; then
+        info "Packaging $BINARY for Linux..."
+        TAR_NAME="resource-surveillance_${TAG}_${RUSTTARGET}.tar.gz"
+        tar -czvf "$OUTPUT_DIR/$TAR_NAME" -C "$(dirname "$OUTPUT")" "$(basename "$OUTPUT")"
+        info "Packaged $BINARY as $TAR_NAME"
+    elif [[ "$RUSTTARGET" == "x86_64-pc-windows-gnu" ]]; then
+        info "Packaging $BINARY for Windows..."
+        ZIP_NAME="resource-surveillance_${TAG}_${RUSTTARGET}.zip"
+        (cd "$(dirname "$OUTPUT")" && zip "$OUTPUT_DIR/$ZIP_NAME" "$(basename "$OUTPUT")")
+        info "Packaged $BINARY as $ZIP_NAME"
+    else
+        error "Unsupported target for packaging: $RUSTTARGET"
+        exit 1
+    fi
+
     # We need globbing here to move all files
     # shellcheck disable=SC2086
+    if [ ! -d "$OUTPUT_DIR" ]; then
+        mkdir "$OUTPUT_DIR"
+    else
+        echo "Directory already exists."
+    fi  
     mv $OUTPUT "$OUTPUT_DIR" || error "Unable to copy binary"
 
-    for f in $OUTPUT; do
-        OUTPUT_LIST="$OUTPUT_LIST $(basename "$f")"
-    done
+        for f in $OUTPUT; do
+            OUTPUT_LIST="$OUTPUT_LIST $(basename "$f")"
+        done
     done
     echo "$OUTPUT_LIST"
 
@@ -121,4 +145,8 @@ if [ -z "${GH_TOKEN}" ]; then
     exit 1
 fi
 
-./upload.sh
+echo "$BASE_DIR"
+cd "$BASE_DIR"
+ls -la ./releases
+cd ./releases
+"$BASE_DIR/upload.sh"

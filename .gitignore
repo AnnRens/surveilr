@@ -12,3 +12,4 @@ sqlpage/
 
 regression*.sqlite.db
 .test-e2e.sql
+releases/
