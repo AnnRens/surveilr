@@ -33,7 +33,7 @@ EOF
 # Extract the upload URL for assets from the response
 upload_url=$(echo "$create_release_response" | jq -r .upload_url | sed -e "s/{?name,label}//")
 
-cd "$RELEASES_DIR"
+# cd "$RELEASES_DIR"
 for binary_file in resource-surveillance*; do
     echo "Uploading $binary_file..."
     curl -s -X POST -H "Authorization: token $GH_TOKEN" -H "Content-Type: application/octet-stream" \

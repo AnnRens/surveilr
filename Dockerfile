@@ -10,7 +10,7 @@ RUN wget https://github.com/cli/cli/releases/download/v2.0.0/gh_2.0.0_linux_amd6
 
 
 WORKDIR /usr/src/resource-surveillance
-ENV TAG=vtest-1.0.1
+ENV TAG=0.7.17
 COPY . .
 
 RUN chmod +x release.sh upload.sh
