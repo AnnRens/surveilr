@@ -41,8 +41,8 @@ else
 fi
 
 
-# TARGETS=("x86_64-pc-windows-gnu" "x86_64-unknown-linux-musl")
-TARGETS=("x86_64-unknown-linux-musl")
+TARGETS=("x86_64-pc-windows-gnu" "x86_64-unknown-linux-musl")
+# TARGETS=("x86_64-unknown-linux-musl")
 
 for RUSTTARGET in "${TARGETS[@]}"; do
     info "Processing target: $RUSTTARGET"

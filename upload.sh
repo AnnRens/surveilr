@@ -5,10 +5,10 @@ set -euo pipefail
 # Variables
 OWNER="opsfolio"
 REPO="resource-surveillance"
-RELEASE_TITLE="Release Title $TAG"
+RELEASE_TITLE="$TAG"
 RELEASE_NOTES="Release notes for $TAG"
 BASE_DIR=$(pwd)
-RELEASES_DIR="$BASE_DIR/releases/*"
+RELEASES_DIR="$BASE_DIR/releases"
 
 # Ensure GH_TOKEN is available
 if [ -z "${GH_TOKEN:-}" ]; then
@@ -33,8 +33,8 @@ EOF
 # Extract the upload URL for assets from the response
 upload_url=$(echo "$create_release_response" | jq -r .upload_url | sed -e "s/{?name,label}//")
 
-# cd "$RELEASES_DIR"
-for binary_file in *; do
+cd "$RELEASES_DIR"
+for binary_file in resource-surveillance*; do
     echo "Uploading $binary_file..."
     curl -s -X POST -H "Authorization: token $GH_TOKEN" -H "Content-Type: application/octet-stream" \
     --data-binary @"$binary_file" \
