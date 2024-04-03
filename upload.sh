@@ -4,7 +4,7 @@ set -euo pipefail
 
 # Variables
 OWNER="opsfolio"
-REPO="resource-surveillance"
+REPO="releases.opsfolio.com"
 RELEASE_TITLE="$TAG"
 RELEASE_NOTES="Release notes for $TAG"
 BASE_DIR=$(pwd)

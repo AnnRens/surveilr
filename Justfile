@@ -71,14 +71,21 @@ lint:
 fmt:
     @cargo fmt
 
+build-release-windows:
+    docker build -f ./windows/Dockerfile -t surveilr-windows .
+
+release-windows:
+    just build-release-windows
+    docker run -f ./windows/Dockerfile --rm -v $HOME/resource-surveillance/releases:/usr/src/resource-surveillance/releases surveilr-windows
+
 # Build the release docker image
 build-release:
-    sudo docker build -t surveilr .
+    docker build -t surveilr .
 
 # Create the release, accepting GH_TOKEN as an argument
 release GH_TOKEN="":
     just build-release
-    sudo docker run --rm -e GH_TOKEN="${GH_TOKEN}" -v $HOME/resource-surveillance/releases:/usr/src/resource-surveillance/releases surveilr
+    docker run --rm -e GH_TOKEN="${GH_TOKEN}" -v $HOME/resource-surveillance/releases:/usr/src/resource-surveillance/releases surveilr
 
 # Generate CLI markdown help and save in CLI-help.md
 help-markdown:

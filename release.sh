@@ -4,17 +4,17 @@ set -eu -o pipefail
 
 source ./common.sh
 
-install_dependencies() {
-    if ! dpkg -l | grep -qw mingw-w64; then
-        info "Installing mingw-w64..."
-        apt-get update && apt-get install -y mingw-w64
-    fi
+# install_dependencies() {
+#     if ! dpkg -l | grep -qw mingw-w64; then
+#         info "Installing mingw-w64..."
+#         apt-get update && apt-get install -y mingw-w64
+#     fi
 
-    if ! dpkg -l | grep -qw musl-tools; then
-        info "Installing musl-tools..."
-        apt-get update && apt-get install -y musl-tools
-    fi
-}
+#     if ! dpkg -l | grep -qw musl-tools; then
+#         info "Installing musl-tools..."
+#         apt-get update && apt-get install -y musl-tools
+#     fi
+# }
 
 crash() {
     error "Command exited with non-zero exit code"
@@ -25,8 +25,10 @@ trap 'crash' ERR
 SRC_DIR="src/surveilr_ux_cli"
 MINIFY="true"
 BASE_DIR=$(pwd)
-echo "=========$BASE_DIR"
+# echo "=========$BASE_DIR"
+
 OUTPUT_DIR="$BASE_DIR/releases/"
+rm -rf "$OUTPUT_DIR*"
 
 if [ -z "${SRC_DIR+0}" ]; then
   if [ -z "${INPUT_SRC_DIR+0}" ]; then
@@ -41,14 +43,17 @@ else
 fi
 
 
-TARGETS=("x86_64-pc-windows-gnu" "x86_64-unknown-linux-musl")
-# TARGETS=("x86_64-unknown-linux-musl")
+# TARGETS=("x86_64-pc-windows-gnu" "x86_64-unknown-linux-musl")
+TARGETS=("x86_64-unknown-linux-musl")
 
 for RUSTTARGET in "${TARGETS[@]}"; do
     info "Processing target: $RUSTTARGET"
     case ${RUSTTARGET} in
         "x86_64-pc-windows-gnu")
-            # Specific setup for x86_64-pc-windows-gnu can go here
+
+            # suppress nasm warnings
+            export CFLAGS="-Wno-maybe-uninitialized"
+            export CXXFLAGS="-Wno-maybe-uninitialized"
             ;;
         "x86_64-unknown-linux-musl")
             # Specific setup for x86_64-unknown-linux-musl can go here
@@ -59,7 +64,7 @@ for RUSTTARGET in "${TARGETS[@]}"; do
             ;;
     esac
 
-    install_dependencies
+    # install_dependencies
 
     info "Setting up toolchain for ${RUSTTARGET}"
     TOOLCHAIN_VERSION="${TOOLCHAIN_VERSION:-""}"
@@ -67,6 +72,7 @@ for RUSTTARGET in "${TARGETS[@]}"; do
         rustup default "$TOOLCHAIN_VERSION" >&2
     fi
     rustup target add "$RUSTTARGET" >&2
+    rustup component add rustfmt
 
     info "Building for target: $RUSTTARGET"
 
