@@ -71,13 +71,6 @@ lint:
 fmt:
     @cargo fmt
 
-build-release-windows:
-    docker build -f ./windows/Dockerfile -t surveilr-windows .
-
-release-windows:
-    just build-release-windows
-    docker run -f ./windows/Dockerfile --rm -v $HOME/resource-surveillance/releases:/usr/src/resource-surveillance/releases surveilr-windows
-
 # Build the release docker image
 build-release:
     docker build -t surveilr .

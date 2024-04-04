@@ -1,7 +1,9 @@
 FROM rust:latest
 
 RUN apt-get update && \
-    apt-get install -y curl build-essential gcc-multilib g++-multilib libssl-dev pkg-config jq cmake libclang-dev llvm-dev clang git wget mingw-w64 musl-tools && \
+    apt-get install -y curl build-essential gcc-multilib g++-multilib libssl-dev pkg-config jq \
+    cmake libclang-dev llvm-dev clang git wget mingw-w64 musl-tools \
+    libxml2-dev libbsd-dev && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 

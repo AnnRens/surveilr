@@ -50,7 +50,6 @@ for RUSTTARGET in "${TARGETS[@]}"; do
     info "Processing target: $RUSTTARGET"
     case ${RUSTTARGET} in
         "x86_64-pc-windows-gnu")
-
             # suppress nasm warnings
             export CFLAGS="-Wno-maybe-uninitialized"
             export CXXFLAGS="-Wno-maybe-uninitialized"
@@ -58,6 +57,9 @@ for RUSTTARGET in "${TARGETS[@]}"; do
         "x86_64-unknown-linux-musl")
             # Specific setup for x86_64-unknown-linux-musl can go here
             ;;
+        "x86_64-apple-darwin")
+
+        ;;
         *)
             error "${RUSTTARGET} is not supported by this script"
             exit 1
@@ -87,7 +89,7 @@ for RUSTTARGET in "${TARGETS[@]}"; do
         OUTPUT=$(./build.sh "${CMD_PATH}" "${OUTPUT_DIR}")
     else
         # shellcheck disable=SC2086
-        OPENSSL_LIB_DIR=/usr/lib OPENSSL_INCLUDE_DIR=/usr/include/openssl PKG_CONFIG_PATH=/usr/lib/pkgconfig CARGO_TARGET_DIR="./target" cargo build --release --target "$RUSTTARGET" --bin "$BINARY" >&2
+        RUST_BACKTRACE=1 OPENSSL_LIB_DIR=/usr/lib OPENSSL_INCLUDE_DIR=/usr/include/openssl PKG_CONFIG_PATH=/usr/lib/pkgconfig CARGO_TARGET_DIR="./target" cargo build --release --target "$RUSTTARGET" --bin "$BINARY" -v >&2
         OUTPUT=$(find "target/${RUSTTARGET}/release/" -maxdepth 1 -type f -executable \( -name "${BINARY}" -o -name "${BINARY}.*" \) -print0 | xargs -0)
     fi
 
