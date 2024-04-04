@@ -18,7 +18,6 @@ RUN wget https://www.nasm.us/pub/nasm/releasebuilds/2.16.01/nasm-2.16.01.tar.gz 
     rm -rf nasm-2.16.01*
 
 WORKDIR /usr/src/resource-surveillance
-ENV TAG=0.7.3
 COPY . .
 
 RUN chmod +x release.sh upload.sh

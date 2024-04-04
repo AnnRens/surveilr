@@ -27,17 +27,8 @@ jobs:
           cargo build --release --target ${{ matrix.triple.target }}
           ./target/${{ matrix.triple.target }}/release/surveilr --help
           zip -r resource-surveillance_${{github.ref_name}}_${{ matrix.triple.target }}.zip target/${{ matrix.triple.target }}/release/surveilr
-      - name: Upload to Release
-        uses: actions/upload-release-asset@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          upload_url: ${{ github.event.release.upload_url }}
-          asset_path: resource-surveillance_${{github.ref_name}}_${{ matrix.triple.target }}.zip
-          asset_name: resource-surveillance_${{github.ref_name}}_${{ matrix.triple.target }}.zip
-          asset_content_type: application/zip
       - name: Upload Artifact to releases.opsfolio.com
         env:
           MATRIX_TRIPLE_TARGET: ${{ matrix.triple.target }}
-        run: ./macos_upload.sh ${{ secrets.GITHUB_TOKEN }}
+        run: ./macos_upload.sh ${{ secrets.MACOS_RELEASE_PAT }}
         shell: bash
