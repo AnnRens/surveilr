@@ -5,8 +5,8 @@ set -euo pipefail
 # Variables
 OWNER="opsfolio"
 REPO="releases.opsfolio.com"
-RELEASE_TITLE="surveilr $TAG"
-RELEASE_NOTES="Release notes for Resource Surveillance (`surveilr`) $TAG"
+RELEASE_TITLE="surveilr $GH_TAG"
+RELEASE_NOTES="Release notes for Resource Surveillance (`surveilr`) $GH_TAG"
 BASE_DIR=$(pwd)
 RELEASES_DIR="$BASE_DIR/releases"
 
@@ -21,7 +21,7 @@ create_release_response=$(curl -s -X POST -H "Authorization: token $GH_TOKEN" -H
 https://api.github.com/repos/$OWNER/$REPO/releases \
 -d @- << EOF
 {
-  "tag_name": "$TAG",
+  "tag_name": "$GH_TAG",
   "name": "$RELEASE_TITLE",
   "body": "$RELEASE_NOTES",
   "draft": false,

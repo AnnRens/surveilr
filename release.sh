@@ -89,7 +89,7 @@ for RUSTTARGET in "${TARGETS[@]}"; do
         OUTPUT=$(./build.sh "${CMD_PATH}" "${OUTPUT_DIR}")
     else
         # shellcheck disable=SC2086
-        RUST_BACKTRACE=1 OPENSSL_LIB_DIR=/usr/lib OPENSSL_INCLUDE_DIR=/usr/include/openssl PKG_CONFIG_PATH=/usr/lib/pkgconfig CARGO_TARGET_DIR="./target" cargo build --release --target "$RUSTTARGET" --bin "$BINARY" -v >&2
+        RUST_BACKTRACE=1 OPENSSL_LIB_DIR=/usr/lib OPENSSL_INCLUDE_DIR=/usr/include/openssl PKG_CONFIG_PATH=/usr/lib/pkgconfig CARGO_TARGET_DIR="./target" cargo build --release --target "$RUSTTARGET" --bin "$BINARY" >&2
         OUTPUT=$(find "target/${RUSTTARGET}/release/" -maxdepth 1 -type f -executable \( -name "${BINARY}" -o -name "${BINARY}.*" \) -print0 | xargs -0)
     fi
 
@@ -117,12 +117,12 @@ for RUSTTARGET in "${TARGETS[@]}"; do
      # Packaging
     if [[ "$RUSTTARGET" == "x86_64-unknown-linux-musl" ]]; then
         info "Packaging $BINARY for Linux..."
-        TAR_NAME="resource-surveillance_${TAG}_${RUSTTARGET}.tar.gz"
+        TAR_NAME="resource-surveillance_${GH_TAG}_${RUSTTARGET}.tar.gz"
         tar -czvf "$OUTPUT_DIR/$TAR_NAME" -C "$(dirname "$OUTPUT")" "$(basename "$OUTPUT")"
         info "Packaged $BINARY as $TAR_NAME"
     elif [[ "$RUSTTARGET" == "x86_64-pc-windows-gnu" ]]; then
         info "Packaging $BINARY for Windows..."
-        ZIP_NAME="resource-surveillance_${TAG}_${RUSTTARGET}.zip"
+        ZIP_NAME="resource-surveillance_${GH_TAG}_${RUSTTARGET}.zip"
         (cd "$(dirname "$OUTPUT")" && zip "$OUTPUT_DIR/$ZIP_NAME" "$(basename "$OUTPUT")")
         info "Packaged $BINARY as $ZIP_NAME"
     else
