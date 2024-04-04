@@ -32,7 +32,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          upload_url: ${{ github.event.release.upload_url }} # This is the upload URL for the release
+          upload_url: ${{ github.event.release.upload_url }}
           asset_path: resource-surveillance_${{github.ref_name}}_${{ matrix.triple.target }}.zip
           asset_name: resource-surveillance_${{github.ref_name}}_${{ matrix.triple.target }}.zip
           asset_content_type: application/zip
