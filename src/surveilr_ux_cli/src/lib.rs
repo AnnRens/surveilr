@@ -7,6 +7,7 @@ use resource_serde::cmd::{
 };
 use serde::Serialize;
 use udi::UdiArgs;
+use upgrade::UpgradeArgs;
 
 pub mod admin;
 pub mod capexec;
@@ -15,6 +16,7 @@ pub mod notebooks;
 pub mod service_management;
 pub mod sql_page;
 pub mod udi;
+pub mod upgrade;
 
 #[derive(Debug, Clone, Copy, ValueEnum, Default, Serialize)]
 pub enum LogMode {
@@ -59,6 +61,7 @@ pub enum CliCommands {
     #[clap(name = "udi")]
     Udi(UdiArgs),
     Transform(TransformArgs),
+    Upgrade(UpgradeArgs)
 }
 
 pub async fn execute(cli: &Cli) -> anyhow::Result<()> {
@@ -70,5 +73,6 @@ pub async fn execute(cli: &Cli) -> anyhow::Result<()> {
         CliCommands::SQLPage(args) => sql_page::SqlPage::default().execute(args).await,
         CliCommands::Udi(args) => args.execute().await,
         CliCommands::Transform(args) => args.transform(),
+        CliCommands::Upgrade(args) => args.upgrade()
     }
 }

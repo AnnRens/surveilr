@@ -36,6 +36,7 @@ This document contains the help content for the `surveilr` command-line program.
 * [`surveilr transform`↴](#surveilr-transform)
 * [`surveilr transform html`↴](#surveilr-transform-html)
 * [`surveilr transform markdown`↴](#surveilr-transform-markdown)
+* [`surveilr upgrade`↴](#surveilr-upgrade)
 
 ## `surveilr`
 
@@ -50,6 +51,7 @@ This document contains the help content for the `surveilr` command-line program.
 * `sqlpage` — Configuration to start the SQLPage webserver
 * `udi` — Universal Data Infrastructure
 * `transform` — Resource transformation utilities for data stored in the RSSD
+* `upgrade` — Update `surveilr` to latest or specific version
 
 ###### **Options:**
 
@@ -636,6 +638,18 @@ Transform HTML content
 Transform markdown content
 
 **Usage:** `surveilr transform markdown`
+
+
+
+## `surveilr upgrade`
+
+Update `surveilr` to latest or specific version
+
+**Usage:** `surveilr upgrade`
+
+###### **Options:**
+
+* `-v`, `--version <VERSION>` — The version to update to. If not present, it defaults to the latest
 
 
 
