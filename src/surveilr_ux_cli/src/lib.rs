@@ -73,6 +73,6 @@ pub async fn execute(cli: &Cli) -> anyhow::Result<()> {
         CliCommands::SQLPage(args) => sql_page::SqlPage::default().execute(args).await,
         CliCommands::Udi(args) => args.execute().await,
         CliCommands::Transform(args) => args.transform(),
-        CliCommands::Upgrade(args) => args.upgrade()
+        CliCommands::Upgrade(args) => args.upgrade().await
     }
 }

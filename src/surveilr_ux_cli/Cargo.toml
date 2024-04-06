@@ -30,7 +30,21 @@ sqlpage = "0.18.3"
 opentelemetry_sdk.workspace = true
 resource_serde.workspace = true
 tracing-subscriber.workspace = true
-opentelemetry-otlp = { version = "0.14.0", features = ["tokio", "http", "reqwest-client", "reqwest-rustls", "http-proto", "tls", "logs"] }
+opentelemetry-otlp = { version = "0.14.0", features = [
+    "tokio",
+    "http",
+    "reqwest-client",
+    "reqwest-rustls",
+    "http-proto",
+    "tls",
+    "logs",
+] }
 serde.workspace = true
 udi_pgp.workspace = true
 udi_pgp_osquery.workspace = true
+self_update = { version = "0.39.0", features = [
+    "archive-tar",
+    "archive-zip",
+    "compression-flate2",
+    "compression-zip-deflate"
+] }
