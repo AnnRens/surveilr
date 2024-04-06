@@ -62,6 +62,10 @@ pub struct AdminArgs {
         /// only generate SQL and emit to STDOUT (no actual merge)
         #[arg(long)]
         sql_only: bool,
+
+        /// Add `DETACH` statements to the SQL statements for the merge
+        #[arg(long, default_value="false")]
+        detach_on_exit: bool
     },
 
     /// generate CLI help markdown

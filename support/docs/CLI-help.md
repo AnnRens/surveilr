@@ -128,6 +128,12 @@ merge multiple surveillance state databases into a single one
 
   Possible values: `true`, `false`
 
+* `--detach-on-exit` — Add `DETACH` statements to the SQL statements for the merge
+
+  Default value: `false`
+
+  Possible values: `true`, `false`
+
 
 
 
@@ -394,6 +400,12 @@ Ingest content from email boxes
 
   Possible values: `true`, `false`
 
+* `--progress` — Display progress animation for emails downloading and processing
+
+  Default value: `false`
+
+  Possible values: `true`, `false`
+
 
 
 
@@ -610,6 +622,12 @@ Transform HTML content
 ###### **Options:**
 
 * `-c`, `--css-select <CSS_SELECT>` — List of CSS selectors with names and values. e.g. -css-select="name_of_select_query:div > p" i.e, select all p tags in a div tag
+* `-f`, `--format <FORMAT>` — Format the content should be transformed into
+
+  Default value: `json`
+
+  Possible values: `json`
+
 
 
 

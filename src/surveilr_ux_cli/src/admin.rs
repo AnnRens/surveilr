@@ -42,6 +42,7 @@ impl Admin {
                 ignore_candidates,
                 remove_existing_first,
                 sql_only,
+                detach_on_exit,
             } => self.merge(
                 cli,
                 state_db_fs_path,
@@ -50,6 +51,7 @@ impl Admin {
                 ignore_candidates,
                 *remove_existing_first,
                 *sql_only,
+                *detach_on_exit,
             ),
             AdminCommands::CliHelpMd => self.cli_help_markdown(),
             AdminCommands::Test(test_args) => {
@@ -82,6 +84,7 @@ impl Admin {
 
         let mut dbc = DbConn::new(db_fs_path, cli.debug)
             .with_context(|| format!("[AdminCommands::init] SQLite database {}", db_fs_path))?;
+
         let tx = dbc
             .init(Some(db_init_sql_globs))
             .with_context(|| format!("[AdminCommands::init] init transaction {}", db_fs_path))?;
@@ -110,6 +113,7 @@ impl Admin {
             },
             None => Ok(()),
         };
+
         tx.commit()
             .with_context(|| format!("[AdminCommands::init] transaction commit {}", db_fs_path))?;
         result
@@ -131,6 +135,7 @@ impl Admin {
         ignore_candidates: &[String],
         remove_existing_first: bool,
         sql_only: bool,
+        detach_on_exit: bool,
     ) -> Result<(), anyhow::Error> {
         let mut ignore_candidates = ignore_candidates.to_vec();
         ignore_candidates.push(state_db_fs_path.clone());
@@ -210,13 +215,15 @@ impl Admin {
             sql_script.push('\n');
         }
 
-        for db_path in &db_paths {
-            let db_path_sql_identifier = common::format::to_sql_friendly_identifier(db_path);
-            sql_script.push_str(format!("DETACH DATABASE {};\n", db_path_sql_identifier).as_str());
+        if detach_on_exit {
+            for db_path in &db_paths {
+                let db_path_sql_identifier = common::format::to_sql_friendly_identifier(db_path);
+                sql_script
+                    .push_str(format!("DETACH DATABASE {};\n", db_path_sql_identifier).as_str());
+            }
         }
 
         if sql_only {
-            print!("{}", sql_script);
             Ok(())
         } else {
             self.init(
