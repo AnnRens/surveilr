@@ -4,18 +4,6 @@ set -eu -o pipefail
 
 source ./common.sh
 
-# install_dependencies() {
-#     if ! dpkg -l | grep -qw mingw-w64; then
-#         info "Installing mingw-w64..."
-#         apt-get update && apt-get install -y mingw-w64
-#     fi
-
-#     if ! dpkg -l | grep -qw musl-tools; then
-#         info "Installing musl-tools..."
-#         apt-get update && apt-get install -y musl-tools
-#     fi
-# }
-
 crash() {
     error "Command exited with non-zero exit code"
     exit 1
@@ -25,7 +13,6 @@ trap 'crash' ERR
 SRC_DIR="src/surveilr_ux_cli"
 MINIFY="true"
 BASE_DIR=$(pwd)
-# echo "=========$BASE_DIR"
 
 OUTPUT_DIR="$BASE_DIR/releases/"
 rm -rf "$OUTPUT_DIR*"
@@ -89,7 +76,7 @@ for RUSTTARGET in "${TARGETS[@]}"; do
         OUTPUT=$(./build.sh "${CMD_PATH}" "${OUTPUT_DIR}")
     else
         # shellcheck disable=SC2086
-        RUST_BACKTRACE=1 OPENSSL_LIB_DIR=/usr/lib OPENSSL_INCLUDE_DIR=/usr/include/openssl PKG_CONFIG_PATH=/usr/lib/pkgconfig CARGO_TARGET_DIR="./target" cargo build --release --target "$RUSTTARGET" --bin "$BINARY" >&2
+        RUST_BACKTRACE=1 PKG_CONFIG_PATH=/usr/lib/pkgconfig CARGO_TARGET_DIR="./target" cargo build --release --target "$RUSTTARGET" --bin "$BINARY" >&2
         OUTPUT=$(find "target/${RUSTTARGET}/release/" -maxdepth 1 -type f -executable \( -name "${BINARY}" -o -name "${BINARY}.*" \) -print0 | xargs -0)
     fi
 
@@ -157,4 +144,4 @@ echo "$BASE_DIR"
 cd "$BASE_DIR"
 ls -la ./releases
 cd ./releases
-"$BASE_DIR/upload.sh"
+# "$BASE_DIR/upload.sh"

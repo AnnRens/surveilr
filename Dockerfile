@@ -1,4 +1,4 @@
-FROM rust:latest
+FROM clux/muslrust:stable
 
 RUN apt-get update && \
     apt-get install -y curl build-essential gcc-multilib g++-multilib libssl-dev pkg-config jq \
