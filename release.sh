@@ -144,4 +144,4 @@ echo "$BASE_DIR"
 cd "$BASE_DIR"
 ls -la ./releases
 cd ./releases
-# "$BASE_DIR/upload.sh"
+"$BASE_DIR/upload.sh"
