@@ -1,7 +1,8 @@
-use anyhow::Context;
+use anyhow::{Context, Result};
 use clap::Args;
 use self_update::cargo_crate_version;
 use serde::Serialize;
+use std::env;
 
 /// Update `surveilr` to latest or specific version
 #[derive(Debug, Serialize, Args, Clone)]
@@ -12,28 +13,49 @@ pub struct UpgradeArgs {
 }
 
 impl UpgradeArgs {
-    pub async fn upgrade(&self) -> anyhow::Result<()> {
+    pub async fn upgrade(&self) -> Result<()> {
         let version = self.version.clone();
 
+        let target = match env::consts::OS {
+            "linux" => "x86_64-unknown-linux-musl",
+            "windows" => "x86_64-unknown-windows-gnu",
+            "macos" => "x86_64-apple-darwin",
+            other => return Err(anyhow::anyhow!("Unsupported OS: {}", other)),
+        };
+
         tokio::task::spawn_blocking(move || {
-            let version = match version {
-                Some(ver) => ver,
-                None => "".to_string(),
-            };
-            let status = self_update::backends::github::Update::configure()
+            let mut update = self_update::backends::github::Update::configure();
+            update
                 .repo_owner("opsfolio")
                 .repo_name("releases.opsfolio.com")
                 .bin_name("surveilr")
-                .target_version_tag(&version)
                 .current_version(cargo_crate_version!())
-                .target("x86_64-unknown-linux-musl")
-                .show_download_progress(true)
-                .build()?
-                .update()
-                .with_context(|| "Failed to update surveilr")?;
-            println!("Update status: `{}`!", status.version());
+                .target(target)
+                .show_download_progress(true);
 
-            Ok(())
+            if let Some(ref ver) = version {
+                update.target_version_tag(ver);
+            }
+
+            let status = update.build()?.update();
+
+            match status {
+                Ok(status) => {
+                    println!("Update status: `{}`!", status.version());
+                    Ok(())
+                }
+                Err(e) => {
+                    if let Some(version) = version {
+                        if e.to_string().contains("NotFound") {
+                            Err(anyhow::anyhow!("Version {} not found.", version))
+                        } else {
+                            Err(e).with_context(|| "Failed to update surveilr")
+                        }
+                    } else {
+                        Err(e).with_context(|| "Failed to update surveilr")
+                    }
+                }
+            }
         })
         .await?
     }
