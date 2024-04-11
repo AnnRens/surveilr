@@ -14,10 +14,12 @@ use resource::*;
 mod files;
 mod imap;
 mod tasks;
+mod issues;
 
 pub use files::ingest_files;
 pub use imap::ingest_imap;
 pub use tasks::ingest_tasks;
+pub use issues::ingest_issues;
 
 // separate the SQL from the execute so we can use it in logging, errors, etc.
 const INS_UR_INGEST_SESSION_SQL: &str = indoc! {"

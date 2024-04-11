@@ -29,6 +29,7 @@ impl Ingest {
             }
             IngestCommands::Tasks(ifa) => self.tasks(cli, ifa),
             IngestCommands::Imap(ima) => ingest::ingest_imap(ima).await,
+            IngestCommands::Issues(isa) => ingest::ingest_issues(isa).await,
         }
     }
 

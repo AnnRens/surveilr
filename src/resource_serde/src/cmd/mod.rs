@@ -1,13 +1,14 @@
 use clap::{Args, Subcommand};
 use serde::Serialize;
 
-use self::imap::IngestImapArgs;
+use self::{imap::IngestImapArgs, issues::IngestIssuesArgs};
 
 const DEFAULT_STATEDB_FS_PATH: &str = "resource-surveillance.sqlite.db";
 const DEFAULT_MERGED_STATEDB_FS_PATH: &str = "resource-surveillance-aggregated.sqlite.db";
 
 pub mod imap;
 pub mod transform;
+pub mod issues;
 
 /// Admin / maintenance utilities
 #[derive(Debug, Serialize, Args, Clone)]
@@ -267,6 +268,7 @@ pub enum IngestCommands {
     Files(IngestFilesArgs),
     Tasks(IngestTasksArgs),
     Imap(IngestImapArgs),
+    Issues(IngestIssuesArgs)
 }
 
 /// Notebooks maintenance utilities

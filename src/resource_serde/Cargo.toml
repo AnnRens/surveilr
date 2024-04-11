@@ -44,3 +44,4 @@ html_parser = "0.6.3"
 ammonia = "3.3.0"
 scraper = "0.19.0"
 indicatif.workspace = true
+resource_issues.workspace = true
