@@ -12,6 +12,9 @@ const UR_INGEST_SESSION_TASK: &str = "ur_ingest_session_task";
 const UR_INGEST_SESSION_IMAP_ACCOUNT: &str = "ur_ingest_session_imap_account";
 const UR_INGEST_SESSION_IMAP_ACCT_FOLDER: &str = "ur_ingest_session_imap_acct_folder";
 const UR_INGEST_SESSION_IMAP_ACCT_FOLDER_MESSAGE: &str = "ur_ingest_session_imap_acct_folder_message";
+const UR_INGEST_SESSION_ISSUE_ACCOUNT: &str = "ur_ingest_session_issue_account";
+const UR_INGEST_SESSION_ISSUE_ACCT_PROJECT: &str = "ur_ingest_session_issue_acct_project";
+const UR_INGEST_SESSION_ISSUE_ACCT_PROJECT_TICKET: &str = "ur_ingest_session_issue_acct_project_ticket";
 const ASSURANCE_SCHEMA: &str = "assurance_schema";
 const CODE_NOTEBOOK_KERNEL: &str = "code_notebook_kernel";
 const CODE_NOTEBOOK_CELL: &str = "code_notebook_cell";
@@ -87,6 +90,9 @@ pub struct UrIngestSession {
     ur_ingest_session_imap_accounts: Vec<UrIngestSessionImapAccount>, // `ur_ingest_session_imap_account` belongsTo collection
     ur_ingest_session_imap_acct_folders: Vec<UrIngestSessionImapAcctFolder>, // `ur_ingest_session_imap_acct_folder` belongsTo collection
     ur_ingest_session_imap_acct_folder_messages: Vec<UrIngestSessionImapAcctFolderMessage>, // `ur_ingest_session_imap_acct_folder_message` belongsTo collection
+    ur_ingest_session_issue_accounts: Vec<UrIngestSessionIssueAccount>, // `ur_ingest_session_issue_account` belongsTo collection
+    ur_ingest_session_issue_acct_projects: Vec<UrIngestSessionIssueAcctProject>, // `ur_ingest_session_issue_acct_project` belongsTo collection
+    ur_ingest_session_issue_acct_project_tickets: Vec<UrIngestSessionIssueAcctProjectTicket>, // `ur_ingest_session_issue_acct_project_ticket` belongsTo collection
 }
 
 // `ur_ingest_session_fs_path` table
@@ -201,6 +207,44 @@ pub struct UrIngestSessionImapAcctFolderMessage {
     cc: String, // uknown type 'string::json', mapping to String by default
     bcc: String, // uknown type 'string::json', mapping to String by default
     email_references: String, // uknown type 'string::json', mapping to String by default
+}
+
+// `ur_ingest_session_issue_account` table
+#[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct UrIngestSessionIssueAccount {
+    ur_ingest_session_issue_account_id: String, // PRIMARY KEY ('string' maps directly to Rust type)
+    ingest_session_id: String, // 'string' maps directly to Rust type
+    provider: String, // 'string' maps directly to Rust type
+    org_name: String, // 'string' maps directly to Rust type
+    elaboration: Option<String>, // uknown type 'string::json', mapping to String by default
+    ur_ingest_session_issue_acct_projects: Vec<UrIngestSessionIssueAcctProject>, // `ur_ingest_session_issue_acct_project` belongsTo collection
+}
+
+// `ur_ingest_session_issue_acct_project` table
+#[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct UrIngestSessionIssueAcctProject {
+    ur_ingest_session_issue_acct_project_id: String, // PRIMARY KEY ('string' maps directly to Rust type)
+    ingest_session_id: String, // 'string' maps directly to Rust type
+    ingest_account_id: String, // 'string' maps directly to Rust type
+    parent_project_id: Option<String>, // 'string' maps directly to Rust type
+    name: String, // 'string' maps directly to Rust type
+    description: Option<String>, // 'string' maps directly to Rust type
+    elaboration: Option<String>, // uknown type 'string::json', mapping to String by default
+    ur_ingest_session_issue_acct_project_tickets: Vec<UrIngestSessionIssueAcctProjectTicket>, // `ur_ingest_session_issue_acct_project_ticket` belongsTo collection
+}
+
+// `ur_ingest_session_issue_acct_project_ticket` table
+#[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct UrIngestSessionIssueAcctProjectTicket {
+    ur_ingest_session_issue_acct_project_ticket_id: String, // PRIMARY KEY ('string' maps directly to Rust type)
+    ingest_session_id: String, // 'string' maps directly to Rust type
+    ur_ingest_session_issue_acct_project_id: String, // 'string' maps directly to Rust type
+    uniform_resource_id: Option<String>, // 'string' maps directly to Rust type
+    parent_ticket_id: Option<String>, // 'string' maps directly to Rust type
+    title: String, // 'string' maps directly to Rust type
+    description: String, // 'string' maps directly to Rust type
+    status: String, // 'string' maps directly to Rust type
+    assigned_to: String, // 'string' maps directly to Rust type
 }
 
 // `assurance_schema` table

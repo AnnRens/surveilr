@@ -77,6 +77,9 @@
     urIngestSessionImapAccounts: UrIngestSessionImapAccount[]
     urIngestSessionImapAcctFolders: UrIngestSessionImapAcctFolder[]
     urIngestSessionImapAcctFolderMessages: UrIngestSessionImapAcctFolderMessage[]
+    urIngestSessionIssueAccounts: UrIngestSessionIssueAccount[]
+    urIngestSessionIssueAcctProjects: UrIngestSessionIssueAcctProject[]
+    urIngestSessionIssueAcctProjectTickets: UrIngestSessionIssueAcctProjectTicket[]
   }
 
   entity "ur_ingest_session_fs_path" as ur_ingest_session_fs_path {
@@ -189,6 +192,43 @@
     * email_references: TEXT
   }
 
+  entity "ur_ingest_session_issue_account" as ur_ingest_session_issue_account {
+    * **ur_ingest_session_issue_account_id**: VARCHAR
+    --
+    * ingest_session_id: VARCHAR
+    * provider: TEXT
+    * org_name: TEXT
+      elaboration: TEXT
+    --
+    urIngestSessionIssueAcctProjects: UrIngestSessionIssueAcctProject[]
+  }
+
+  entity "ur_ingest_session_issue_acct_project" as ur_ingest_session_issue_acct_project {
+    * **ur_ingest_session_issue_acct_project_id**: VARCHAR
+    --
+    * ingest_session_id: VARCHAR
+    * ingest_account_id: VARCHAR
+      parent_project_id: TEXT
+    * name: TEXT
+      description: TEXT
+      elaboration: TEXT
+    --
+    urIngestSessionIssueAcctProjectTickets: UrIngestSessionIssueAcctProjectTicket[]
+  }
+
+  entity "ur_ingest_session_issue_acct_project_ticket" as ur_ingest_session_issue_acct_project_ticket {
+    * **ur_ingest_session_issue_acct_project_ticket_id**: VARCHAR
+    --
+    * ingest_session_id: VARCHAR
+    * ur_ingest_session_issue_acct_project_id: VARCHAR
+      uniform_resource_id: VARCHAR
+      parent_ticket_id: TEXT
+    * title: TEXT
+    * description: TEXT
+    * status: TEXT
+    * assigned_to: TEXT
+  }
+
   device |o..o{ behavior
   device |o..o{ ur_ingest_session
   behavior |o..o{ ur_ingest_session
@@ -209,4 +249,10 @@
   ur_ingest_session |o..o{ ur_ingest_session_imap_acct_folder_message
   ur_ingest_session_imap_acct_folder |o..o{ ur_ingest_session_imap_acct_folder_message
   uniform_resource |o..o{ ur_ingest_session_imap_acct_folder_message
+  ur_ingest_session |o..o{ ur_ingest_session_issue_account
+  ur_ingest_session |o..o{ ur_ingest_session_issue_acct_project
+  ur_ingest_session_issue_account |o..o{ ur_ingest_session_issue_acct_project
+  ur_ingest_session |o..o{ ur_ingest_session_issue_acct_project_ticket
+  ur_ingest_session_issue_acct_project |o..o{ ur_ingest_session_issue_acct_project_ticket
+  uniform_resource |o..o{ ur_ingest_session_issue_acct_project_ticket
 @enduml

@@ -515,6 +515,80 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
     },
   );
 
+  const urIngestSessionIssueAccount = gm.textPkTable(
+    "ur_ingest_session_issue_account",
+    {
+      ur_ingest_session_issue_account_id: gm.keys.varCharPrimaryKey(),
+      ingest_session_id: urIngestSession.belongsTo
+        .ur_ingest_session_id(),
+      provider: gd.text(),
+      org_name: gd.text(),
+      elaboration: gd.jsonTextNullable(),
+      ...gm.housekeeping.columns,
+    },
+    {
+      isIdempotent: true,
+      constraints: (props, tableName) => {
+        const c = SQLa.tableConstraints(tableName, props);
+        return [
+          c.unique("ingest_session_id", "org_name"),
+        ];
+      },
+      indexes: (props, tableName) => {
+        const tif = SQLa.tableIndexesFactory(tableName, props);
+        return [
+          tif.index({ isIdempotent: true }, "ingest_session_id", "org_name"),
+        ];
+      },
+      populateQS: (t, _c, cols, _tableName) => {
+        t.description = markdown`
+      Immutable ingest session folder system represents an organisation issues to be ingested. Each
+      session includes an organisation, then ${cols.org_name.identity} is the
+      folder that was scanned.`;
+      },
+    },
+  );
+
+  const urIngestSessionIssueAccountProject = gm.textPkTable(
+    "ur_ingest_session_issue_acct_project",
+    {
+      ur_ingest_session_issue_acct_project_id: gm.keys.varCharPrimaryKey(),
+      ingest_session_id: urIngestSession.belongsTo
+        .ur_ingest_session_id(),
+      ingest_account_id: urIngestSessionIssueAccount.belongsTo
+        .ur_ingest_session_issue_account_id(),
+      parent_project_id: gd.textNullable(),
+      name: gd.text(),
+      description: gd.textNullable(),
+      elaboration: gd.jsonTextNullable(),
+      ...gm.housekeeping.columns,
+    },
+    {
+      isIdempotent: true,
+      constraints: (props, tableName) => {
+        const c = SQLa.tableConstraints(tableName, props);
+        return [
+          c.unique("ingest_session_id", "name"),
+        ];
+      },
+      indexes: (props, tableName) => {
+        const tif = SQLa.tableIndexesFactory(tableName, props);
+        return [
+          tif.index({ isIdempotent: true }, "ingest_session_id", "name"),
+        ];
+      },
+      populateQS: (t, c, cols, _tableName) => {
+        t.description = markdown`
+      Immutable ingest session folder system represents an organisation issues to be ingested. Each
+      session includes an organisation, then ${cols.name.identity} is the
+      folder that was scanned.`;
+        c.parent_project_id.description =
+          markdown` References itself to allow subprojects.`;
+        c.name.description = markdown`The name of the project`;
+      },
+    },
+  );
+
   const uniformResource = gm.textPkTable(UNIFORM_RESOURCE, {
     uniform_resource_id: gm.keys.varCharPrimaryKey(),
     device_id: device.belongsTo.device_id(),
@@ -776,6 +850,55 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
     },
   );
 
+  const urIngestSessionIssueAccountProjectTicket = gm.textPkTable(
+    "ur_ingest_session_issue_acct_project_ticket",
+    {
+      ur_ingest_session_issue_acct_project_ticket_id: gm.keys
+        .varCharPrimaryKey(),
+      ingest_session_id: urIngestSession.belongsTo
+        .ur_ingest_session_id(),
+      ur_ingest_session_issue_acct_project_id:
+        urIngestSessionIssueAccountProject.belongsTo
+          .ur_ingest_session_issue_acct_project_id(),
+      uniform_resource_id: uniformResource.references.uniform_resource_id()
+        .optional(), // if a uniform_resource was prepared for this or already existed
+      parent_ticket_id: gd.textNullable(),
+      title: gd.text(),
+      description: gd.text(),
+      status: gd.text(),
+      assigned_to: gd.text(),
+      ...gm.housekeeping.columns,
+    },
+    {
+      isIdempotent: true,
+      constraints: (props, tableName) => {
+        const c = SQLa.tableConstraints(tableName, props);
+        return [
+          c.unique("title", "status"),
+        ];
+      },
+      indexes: (props, tableName) => {
+        const tif = SQLa.tableIndexesFactory(tableName, props);
+        return [
+          tif.index(
+            { isIdempotent: true },
+            "ingest_session_id",
+          ),
+        ];
+      },
+      populateQS: (t, _c, _cols, tableName) => {
+        t.description = markdown`
+          Contains messages related in a folder that was ingested. On multiple executions,
+          unlike ${uniformResource.tableName}, ${tableName} rows are always inserted and
+          references the ${uniformResource.tableName} primary key of its related content.
+          This method allows for a more efficient query of message version differences across
+          sessions. With SQL queries, you can detect which sessions have a messaged added or modified,
+          which sessions have a message deleted, and what the differences are in message contents
+          if they were modified across sessions.`;
+      },
+    },
+  );
+
   const informationSchema = {
     tables: [
       device,
@@ -791,6 +914,9 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       urIngestSessionImapAccount,
       urIngestSessionImapAcctFolder,
       urIngestSessionImapAcctFolderMessage,
+      urIngestSessionIssueAccount,
+      urIngestSessionIssueAccountProject,
+      urIngestSessionIssueAccountProjectTicket,
     ],
     tableIndexes: [
       ...device.indexes,
@@ -806,6 +932,9 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       ...urIngestSessionImapAcctFolder.indexes,
       ...urIngestSessionImapAcctFolderMessage.indexes,
       ...urIngestSessionImapAccount.indexes,
+      ...urIngestSessionIssueAccount.indexes,
+      ...urIngestSessionIssueAccountProject.indexes,
+      ...urIngestSessionIssueAccountProjectTicket.indexes,
     ],
   };
 
@@ -825,6 +954,9 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
     urIngestSessionImapAccount,
     urIngestSessionImapAcctFolder,
     urIngestSessionImapAcctFolderMessage,
+    urIngestSessionIssueAccount,
+    urIngestSessionIssueAccountProject,
+    urIngestSessionIssueAccountProjectTicket,
   };
 }
 

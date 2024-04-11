@@ -20,6 +20,9 @@ include:
   - ur_ingest_session_imap_account
   - ur_ingest_session_imap_acct_folder
   - ur_ingest_session_imap_acct_folder_message
+  - ur_ingest_session_issue_account
+  - ur_ingest_session_issue_acct_project
+  - ur_ingest_session_issue_acct_project_ticket
 name: Resource Surveillance State Schema
 comments:
   - table: device
@@ -265,6 +268,61 @@ comments:
       executions,
 
       unlike uniform_resource, ur_ingest_session_imap_acct_folder_message rows
+      are always inserted and
+
+      references the uniform_resource primary key of its related content.
+
+      This method allows for a more efficient query of message version
+      differences across
+
+      sessions. With SQL queries, you can detect which sessions have a messaged
+      added or modified,
+
+      which sessions have a message deleted, and what the differences are in
+      message contents
+
+      if they were modified across sessions.
+  - table: ur_ingest_session_issue_account
+    columnComments:
+      ur_ingest_session_issue_account_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
+      ingest_session_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
+      elaboration: '{"isSqlDomainZodDescrMeta":true,"isJsonText":true}'
+      activity_log: '{"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}'
+    tableComment: >-
+      Immutable ingest session folder system represents an organisation issues
+      to be ingested. Each
+
+      session includes an organisation, then org_name is the
+
+      folder that was scanned.
+  - table: ur_ingest_session_issue_acct_project
+    columnComments:
+      ur_ingest_session_issue_acct_project_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
+      ingest_session_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
+      ingest_account_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
+      parent_project_id: References itself to allow subprojects.
+      name: The name of the project
+      elaboration: '{"isSqlDomainZodDescrMeta":true,"isJsonText":true}'
+      activity_log: '{"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}'
+    tableComment: >-
+      Immutable ingest session folder system represents an organisation issues
+      to be ingested. Each
+
+      session includes an organisation, then name is the
+
+      folder that was scanned.
+  - table: ur_ingest_session_issue_acct_project_ticket
+    columnComments:
+      ur_ingest_session_issue_acct_project_ticket_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
+      ingest_session_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
+      ur_ingest_session_issue_acct_project_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
+      uniform_resource_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
+      activity_log: '{"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}'
+    tableComment: >-
+      Contains messages related in a folder that was ingested. On multiple
+      executions,
+
+      unlike uniform_resource, ur_ingest_session_issue_acct_project_ticket rows
       are always inserted and
 
       references the uniform_resource primary key of its related content.

@@ -415,6 +415,63 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_imap_acct_folder_message" (
     FOREIGN KEY("uniform_resource_id") REFERENCES "uniform_resource"("uniform_resource_id"),
     UNIQUE("message", "message_id")
 );
+CREATE TABLE IF NOT EXISTS "ur_ingest_session_issue_account" (
+    "ur_ingest_session_issue_account_id" VARCHAR PRIMARY KEY NOT NULL,
+    "ingest_session_id" VARCHAR NOT NULL,
+    "provider" TEXT NOT NULL,
+    "org_name" TEXT NOT NULL,
+    "elaboration" TEXT CHECK(json_valid(elaboration) OR elaboration IS NULL),
+    "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+    "created_by" TEXT DEFAULT ''UNKNOWN'',
+    "updated_at" TIMESTAMPTZ,
+    "updated_by" TEXT,
+    "deleted_at" TIMESTAMPTZ,
+    "deleted_by" TEXT,
+    "activity_log" TEXT,
+    FOREIGN KEY("ingest_session_id") REFERENCES "ur_ingest_session"("ur_ingest_session_id"),
+    UNIQUE("ingest_session_id", "org_name")
+);
+CREATE TABLE IF NOT EXISTS "ur_ingest_session_issue_acct_project" (
+    "ur_ingest_session_issue_acct_project_id" VARCHAR PRIMARY KEY NOT NULL,
+    "ingest_session_id" VARCHAR NOT NULL,
+    "ingest_account_id" VARCHAR NOT NULL,
+    "parent_project_id" TEXT,
+    "name" TEXT NOT NULL,
+    "description" TEXT,
+    "elaboration" TEXT CHECK(json_valid(elaboration) OR elaboration IS NULL),
+    "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+    "created_by" TEXT DEFAULT ''UNKNOWN'',
+    "updated_at" TIMESTAMPTZ,
+    "updated_by" TEXT,
+    "deleted_at" TIMESTAMPTZ,
+    "deleted_by" TEXT,
+    "activity_log" TEXT,
+    FOREIGN KEY("ingest_session_id") REFERENCES "ur_ingest_session"("ur_ingest_session_id"),
+    FOREIGN KEY("ingest_account_id") REFERENCES "ur_ingest_session_issue_account"("ur_ingest_session_issue_account_id"),
+    UNIQUE("ingest_session_id", "name")
+);
+CREATE TABLE IF NOT EXISTS "ur_ingest_session_issue_acct_project_ticket" (
+    "ur_ingest_session_issue_acct_project_ticket_id" VARCHAR PRIMARY KEY NOT NULL,
+    "ingest_session_id" VARCHAR NOT NULL,
+    "ur_ingest_session_issue_acct_project_id" VARCHAR NOT NULL,
+    "uniform_resource_id" VARCHAR,
+    "parent_ticket_id" TEXT,
+    "title" TEXT NOT NULL,
+    "description" TEXT NOT NULL,
+    "status" TEXT NOT NULL,
+    "assigned_to" TEXT NOT NULL,
+    "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+    "created_by" TEXT DEFAULT ''UNKNOWN'',
+    "updated_at" TIMESTAMPTZ,
+    "updated_by" TEXT,
+    "deleted_at" TIMESTAMPTZ,
+    "deleted_by" TEXT,
+    "activity_log" TEXT,
+    FOREIGN KEY("ingest_session_id") REFERENCES "ur_ingest_session"("ur_ingest_session_id"),
+    FOREIGN KEY("ur_ingest_session_issue_acct_project_id") REFERENCES "ur_ingest_session_issue_acct_project"("ur_ingest_session_issue_acct_project_id"),
+    FOREIGN KEY("uniform_resource_id") REFERENCES "uniform_resource"("uniform_resource_id"),
+    UNIQUE("title", "status")
+);
 
 CREATE INDEX IF NOT EXISTS "idx_device__name__state" ON "device"("name", "state");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_fs_path__ingest_session_id__root_path" ON "ur_ingest_session_fs_path"("ingest_session_id", "root_path");
@@ -425,7 +482,10 @@ CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_task__ingest_session_id" ON "u
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_imap_acct_folder__ingest_session_id__folder_name" ON "ur_ingest_session_imap_acct_folder"("ingest_session_id", "folder_name");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_imap_acct_folder_message__ingest_session_id" ON "ur_ingest_session_imap_acct_folder_message"("ingest_session_id");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_imap_account__ingest_session_id__email" ON "ur_ingest_session_imap_account"("ingest_session_id", "email");
-', '467fb07056a525be92d85512e467d65f0e967777', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_issue_account__ingest_session_id__org_name" ON "ur_ingest_session_issue_account"("ingest_session_id", "org_name");
+CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_issue_acct_project__ingest_session_id__name" ON "ur_ingest_session_issue_acct_project"("ingest_session_id", "name");
+CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_issue_acct_project_ticket__ingest_session_id" ON "ur_ingest_session_issue_acct_project_ticket"("ingest_session_id");
+', 'b6b26182a285bae3a5b255989b2dc2fe833a142a', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
             interpretable_code = EXCLUDED.interpretable_code,
             notebook_kernel_id = EXCLUDED.notebook_kernel_id,
             updated_at = CURRENT_TIMESTAMP,
@@ -1154,6 +1214,63 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_imap_acct_folder_message" (
     FOREIGN KEY("uniform_resource_id") REFERENCES "uniform_resource"("uniform_resource_id"),
     UNIQUE("message", "message_id")
 );
+CREATE TABLE IF NOT EXISTS "ur_ingest_session_issue_account" (
+    "ur_ingest_session_issue_account_id" VARCHAR PRIMARY KEY NOT NULL,
+    "ingest_session_id" VARCHAR NOT NULL,
+    "provider" TEXT NOT NULL,
+    "org_name" TEXT NOT NULL,
+    "elaboration" TEXT CHECK(json_valid(elaboration) OR elaboration IS NULL),
+    "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+    "created_by" TEXT DEFAULT ''UNKNOWN'',
+    "updated_at" TIMESTAMPTZ,
+    "updated_by" TEXT,
+    "deleted_at" TIMESTAMPTZ,
+    "deleted_by" TEXT,
+    "activity_log" TEXT,
+    FOREIGN KEY("ingest_session_id") REFERENCES "ur_ingest_session"("ur_ingest_session_id"),
+    UNIQUE("ingest_session_id", "org_name")
+);
+CREATE TABLE IF NOT EXISTS "ur_ingest_session_issue_acct_project" (
+    "ur_ingest_session_issue_acct_project_id" VARCHAR PRIMARY KEY NOT NULL,
+    "ingest_session_id" VARCHAR NOT NULL,
+    "ingest_account_id" VARCHAR NOT NULL,
+    "parent_project_id" TEXT,
+    "name" TEXT NOT NULL,
+    "description" TEXT,
+    "elaboration" TEXT CHECK(json_valid(elaboration) OR elaboration IS NULL),
+    "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+    "created_by" TEXT DEFAULT ''UNKNOWN'',
+    "updated_at" TIMESTAMPTZ,
+    "updated_by" TEXT,
+    "deleted_at" TIMESTAMPTZ,
+    "deleted_by" TEXT,
+    "activity_log" TEXT,
+    FOREIGN KEY("ingest_session_id") REFERENCES "ur_ingest_session"("ur_ingest_session_id"),
+    FOREIGN KEY("ingest_account_id") REFERENCES "ur_ingest_session_issue_account"("ur_ingest_session_issue_account_id"),
+    UNIQUE("ingest_session_id", "name")
+);
+CREATE TABLE IF NOT EXISTS "ur_ingest_session_issue_acct_project_ticket" (
+    "ur_ingest_session_issue_acct_project_ticket_id" VARCHAR PRIMARY KEY NOT NULL,
+    "ingest_session_id" VARCHAR NOT NULL,
+    "ur_ingest_session_issue_acct_project_id" VARCHAR NOT NULL,
+    "uniform_resource_id" VARCHAR,
+    "parent_ticket_id" TEXT,
+    "title" TEXT NOT NULL,
+    "description" TEXT NOT NULL,
+    "status" TEXT NOT NULL,
+    "assigned_to" TEXT NOT NULL,
+    "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+    "created_by" TEXT DEFAULT ''UNKNOWN'',
+    "updated_at" TIMESTAMPTZ,
+    "updated_by" TEXT,
+    "deleted_at" TIMESTAMPTZ,
+    "deleted_by" TEXT,
+    "activity_log" TEXT,
+    FOREIGN KEY("ingest_session_id") REFERENCES "ur_ingest_session"("ur_ingest_session_id"),
+    FOREIGN KEY("ur_ingest_session_issue_acct_project_id") REFERENCES "ur_ingest_session_issue_acct_project"("ur_ingest_session_issue_acct_project_id"),
+    FOREIGN KEY("uniform_resource_id") REFERENCES "uniform_resource"("uniform_resource_id"),
+    UNIQUE("title", "status")
+);
 
 CREATE INDEX IF NOT EXISTS "idx_device__name__state" ON "device"("name", "state");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_fs_path__ingest_session_id__root_path" ON "ur_ingest_session_fs_path"("ingest_session_id", "root_path");
@@ -1164,6 +1281,9 @@ CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_task__ingest_session_id" ON "u
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_imap_acct_folder__ingest_session_id__folder_name" ON "ur_ingest_session_imap_acct_folder"("ingest_session_id", "folder_name");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_imap_acct_folder_message__ingest_session_id" ON "ur_ingest_session_imap_acct_folder_message"("ingest_session_id");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_imap_account__ingest_session_id__email" ON "ur_ingest_session_imap_account"("ingest_session_id", "email");
+CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_issue_account__ingest_session_id__org_name" ON "ur_ingest_session_issue_account"("ingest_session_id", "org_name");
+CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_issue_acct_project__ingest_session_id__name" ON "ur_ingest_session_issue_acct_project"("ingest_session_id", "name");
+CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_issue_acct_project_ticket__ingest_session_id" ON "ur_ingest_session_issue_acct_project_ticket"("ingest_session_id");
 
 
 DROP VIEW IF EXISTS "ur_ingest_session_files_stats";
@@ -1225,7 +1345,7 @@ CREATE VIEW IF NOT EXISTS "ur_ingest_session_files_stats" AS
         device_id,
         ingest_session_finished_at,
         file_extension;
-      ', '2cf8aede9141a7a81daa1990787a29bd1a906be6', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+      ', 'e71635906bf1baf8f0048e8f24567bd243c98a5c', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
                    interpretable_code = EXCLUDED.interpretable_code,
                    notebook_kernel_id = EXCLUDED.notebook_kernel_id,
                    updated_at = CURRENT_TIMESTAMP,
@@ -1310,6 +1430,9 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
     urIngestSessionImapAccounts: UrIngestSessionImapAccount[]
     urIngestSessionImapAcctFolders: UrIngestSessionImapAcctFolder[]
     urIngestSessionImapAcctFolderMessages: UrIngestSessionImapAcctFolderMessage[]
+    urIngestSessionIssueAccounts: UrIngestSessionIssueAccount[]
+    urIngestSessionIssueAcctProjects: UrIngestSessionIssueAcctProject[]
+    urIngestSessionIssueAcctProjectTickets: UrIngestSessionIssueAcctProjectTicket[]
   }
 
   entity "ur_ingest_session_fs_path" as ur_ingest_session_fs_path {
@@ -1422,6 +1545,43 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
     * email_references: TEXT
   }
 
+  entity "ur_ingest_session_issue_account" as ur_ingest_session_issue_account {
+    * **ur_ingest_session_issue_account_id**: VARCHAR
+    --
+    * ingest_session_id: VARCHAR
+    * provider: TEXT
+    * org_name: TEXT
+      elaboration: TEXT
+    --
+    urIngestSessionIssueAcctProjects: UrIngestSessionIssueAcctProject[]
+  }
+
+  entity "ur_ingest_session_issue_acct_project" as ur_ingest_session_issue_acct_project {
+    * **ur_ingest_session_issue_acct_project_id**: VARCHAR
+    --
+    * ingest_session_id: VARCHAR
+    * ingest_account_id: VARCHAR
+      parent_project_id: TEXT
+    * name: TEXT
+      description: TEXT
+      elaboration: TEXT
+    --
+    urIngestSessionIssueAcctProjectTickets: UrIngestSessionIssueAcctProjectTicket[]
+  }
+
+  entity "ur_ingest_session_issue_acct_project_ticket" as ur_ingest_session_issue_acct_project_ticket {
+    * **ur_ingest_session_issue_acct_project_ticket_id**: VARCHAR
+    --
+    * ingest_session_id: VARCHAR
+    * ur_ingest_session_issue_acct_project_id: VARCHAR
+      uniform_resource_id: VARCHAR
+      parent_ticket_id: TEXT
+    * title: TEXT
+    * description: TEXT
+    * status: TEXT
+    * assigned_to: TEXT
+  }
+
   device |o..o{ behavior
   device |o..o{ ur_ingest_session
   behavior |o..o{ ur_ingest_session
@@ -1442,7 +1602,13 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
   ur_ingest_session |o..o{ ur_ingest_session_imap_acct_folder_message
   ur_ingest_session_imap_acct_folder |o..o{ ur_ingest_session_imap_acct_folder_message
   uniform_resource |o..o{ ur_ingest_session_imap_acct_folder_message
-@enduml', '33326217561b1316861f5251c8b317149c2e83f1', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+  ur_ingest_session |o..o{ ur_ingest_session_issue_account
+  ur_ingest_session |o..o{ ur_ingest_session_issue_acct_project
+  ur_ingest_session_issue_account |o..o{ ur_ingest_session_issue_acct_project
+  ur_ingest_session |o..o{ ur_ingest_session_issue_acct_project_ticket
+  ur_ingest_session_issue_acct_project |o..o{ ur_ingest_session_issue_acct_project_ticket
+  uniform_resource |o..o{ ur_ingest_session_issue_acct_project_ticket
+@enduml', '7df7311695f73e199ed3037d74c2c1ad2337ee35', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
              interpretable_code = EXCLUDED.interpretable_code,
              notebook_kernel_id = EXCLUDED.notebook_kernel_id,
              updated_at = CURRENT_TIMESTAMP,
