@@ -60,9 +60,9 @@ pub async fn ingest_imap(args: &IngestImapArgs) -> Result<()> {
             &acct_id,
             &mut folders_to_be_ingested,
             &mut imap_resource,
-        ).await?;
+        )
+        .await?;
         let email_ingest_duration = format!("{:.2?}", start.elapsed());
-
 
         elaboration.folders = folder_elaborations;
         elaboration.email_ingest_duration = Some(email_ingest_duration);
@@ -111,9 +111,18 @@ fn upsert_device(tx: &rusqlite::Transaction) -> Result<(String, String)> {
 }
 
 fn create_ingest_session(tx: &rusqlite::Transaction, device_id: &String) -> Result<String> {
+    let session_agent = json!({
+        "agent": "surveilr",
+        "version": env!("CARGO_PKG_VERSION")
+    });
     tx.query_row(
         INS_UR_INGEST_SESSION_SQL,
-        params![device_id, None::<String>, None::<String>],
+        params![
+            device_id,
+            None::<String>,
+            None::<String>,
+            session_agent.to_string()
+        ],
         |row| row.get(0),
     )
     .with_context(|| "[ingest_imap] Failed to create an ingest session")

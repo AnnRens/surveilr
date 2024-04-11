@@ -75,6 +75,10 @@ pub fn ingest_files(debug: u8, ingest_args: &IngestFilesArgs) -> Result<String> 
         behavior_id.clone().unwrap_or(String::from("custom"))
     );
 
+    let session_agent = json!({
+        "agent": "surveilr",
+        "version": env!("CARGO_PKG_VERSION")
+    });
     let ingest_session_id: String = tx
         .query_row(
             INS_UR_INGEST_SESSION_SQL,
@@ -85,7 +89,8 @@ pub fn ingest_files(debug: u8, ingest_args: &IngestFilesArgs) -> Result<String> 
                     Ok(json_text) => json_text,
                     Err(_err) =>
                         String::from("JSON serialization error, TODO: convert err to string"),
-                }
+                },
+                session_agent.to_string(),
             ],
             |row| row.get(0),
         )

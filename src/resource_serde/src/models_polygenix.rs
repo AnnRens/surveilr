@@ -79,6 +79,7 @@ pub struct UrIngestSession {
     behavior_json: Option<String>, // uknown type 'string::json', mapping to String by default
     ingest_started_at: String, // uknown type 'TIMESTAMPTZ', mapping to String by default
     ingest_finished_at: Option<String>, // uknown type 'TIMESTAMPTZ', mapping to String by default
+    session_agent: String, // uknown type 'string::json', mapping to String by default
     elaboration: Option<String>, // uknown type 'string::json', mapping to String by default
     ur_ingest_session_fs_paths: Vec<UrIngestSessionFsPath>, // `ur_ingest_session_fs_path` belongsTo collection
     uniform_resources: Vec<UniformResource>, // `uniform_resource` belongsTo collection

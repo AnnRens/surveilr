@@ -86,6 +86,7 @@ comments:
         {"isSqlDomainZodDescrMeta":true,"isDateSqlDomain":true,"isDateTime":true}
       ingest_finished_at: >-
         {"isSqlDomainZodDescrMeta":true,"isDateSqlDomain":true,"isDateTime":true}
+      session_agent: '{"isSqlDomainZodDescrMeta":true,"isJsonText":true}'
       elaboration: '{"isSqlDomainZodDescrMeta":true,"isJsonText":true}'
       activity_log: '{"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}'
     tableComment: >-

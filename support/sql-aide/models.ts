@@ -391,6 +391,7 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
     behavior_json: gd.jsonTextNullable(),
     ingest_started_at: gd.dateTime(),
     ingest_finished_at: gd.dateTimeNullable(),
+    session_agent: gd.jsonText(),
     elaboration: gd.jsonTextNullable(),
     ...gm.housekeeping.columns,
   }, {

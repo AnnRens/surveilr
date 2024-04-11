@@ -21,8 +21,8 @@ pub use tasks::ingest_tasks;
 
 // separate the SQL from the execute so we can use it in logging, errors, etc.
 const INS_UR_INGEST_SESSION_SQL: &str = indoc! {"
-        INSERT INTO ur_ingest_session (ur_ingest_session_id, device_id, behavior_id, behavior_json, ingest_started_at) 
-                             VALUES (ulid(), ?, ?, ?, CURRENT_TIMESTAMP) RETURNING ur_ingest_session_id"};
+        INSERT INTO ur_ingest_session (ur_ingest_session_id, device_id, behavior_id, behavior_json, session_agent, ingest_started_at) 
+                             VALUES (ulid(), ?, ?, ?, ?, CURRENT_TIMESTAMP) RETURNING ur_ingest_session_id"};
 
 const INS_UR_INGEST_SESSION_FINISH_SQL: &str = indoc! {"
 UPDATE ur_ingest_session

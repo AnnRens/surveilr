@@ -41,6 +41,10 @@ pub fn ingest_tasks(debug: u8, ingest_args: &IngestTasksArgs) -> Result<String> 
         ResourcesCollection::from_tasks_lines(&behavior.lines, &classifier, &None::<HashMap<_, _>>);
     behavior.encounterable = encounterable;
 
+    let session_agent = json!({
+        "agent": "surveilr",
+        "version": env!("CARGO_PKG_VERSION")
+    });
     let ingest_session_id: String = tx
         .query_row(
             INS_UR_INGEST_SESSION_SQL,
@@ -51,7 +55,8 @@ pub fn ingest_tasks(debug: u8, ingest_args: &IngestTasksArgs) -> Result<String> 
                     Ok(json_text) => json_text,
                     Err(_err) =>
                         String::from("JSON serialization error, TODO: convert err to string"),
-                }
+                },
+                session_agent.to_string(),
             ],
             |row| row.get(0),
         )
