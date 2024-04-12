@@ -23,6 +23,8 @@ This document contains the help content for the `surveilr` command-line program.
 * [`surveilr ingest tasks`↴](#surveilr-ingest-tasks)
 * [`surveilr ingest imap`↴](#surveilr-ingest-imap)
 * [`surveilr ingest imap microsoft-365`↴](#surveilr-ingest-imap-microsoft-365)
+* [`surveilr ingest issues`↴](#surveilr-ingest-issues)
+* [`surveilr ingest issues github`↴](#surveilr-ingest-issues-github)
 * [`surveilr notebooks`↴](#surveilr-notebooks)
 * [`surveilr notebooks cat`↴](#surveilr-notebooks-cat)
 * [`surveilr notebooks ls`↴](#surveilr-notebooks-ls)
@@ -57,7 +59,7 @@ This document contains the help content for the `surveilr` command-line program.
 
 * `--device-name <DEVICE_NAME>` — How to identify this device
 
-  Default value: `mf-elitemini-hx90-01`
+  Default value: `Abdulbaasit`
 * `-d`, `--debug` — Turn debugging information on (repeat for higher levels)
 * `--log-mode <LOG_MODE>` — Output logs in json format
 
@@ -296,6 +298,7 @@ Ingest content from device file system and other sources
 * `files` — Ingest content from device file system and other sources
 * `tasks` — Notebooks maintenance utilities
 * `imap` — Ingest content from email boxes
+* `issues` — Ingest content from issues
 
 
 
@@ -434,6 +437,42 @@ Microsoft 365 Credentials
 * `-p`, `--port <PORT>` — Port to bind the server to
 
   Default value: `8000`
+
+
+
+## `surveilr ingest issues`
+
+Ingest content from issues
+
+**Usage:** `surveilr ingest issues [OPTIONS] <COMMAND>`
+
+###### **Subcommands:**
+
+* `github` — Github credentials
+
+###### **Options:**
+
+* `-d`, `--state-db-fs-path <STATE_DB_FS_PATH>` — target SQLite database
+
+  Default value: `resource-surveillance.sqlite.db`
+* `-I`, `--state-db-init-sql <STATE_DB_INIT_SQL>` — one or more globs to match as SQL files and batch execute them in alpha order
+* `-b`, `--batch-size <BATCH_SIZE>` — Maximum number of issues to be ingested
+
+  Default value: `1000`
+
+
+
+## `surveilr ingest issues github`
+
+Github credentials
+
+**Usage:** `surveilr ingest issues github [OPTIONS] --org <ORG> --repo <REPO>`
+
+###### **Options:**
+
+* `-o`, `--org <ORG>` — Organisation Name
+* `-t`, `--token <TOKEN>` — Github PAT for accessing private repositiories
+* `-r`, `--repo <REPO>` — Name of the repository to fetch issues from
 
 
 
