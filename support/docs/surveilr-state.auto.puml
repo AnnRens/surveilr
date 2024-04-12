@@ -99,6 +99,7 @@
     * ingest_session_id: VARCHAR
       ingest_fs_path_id: VARCHAR
       ingest_imap_acct_folder_id: VARCHAR
+      ingest_issue_acct_project_id: VARCHAR
     * uri: TEXT
     * content_digest: TEXT
       content: BLOB
@@ -225,7 +226,9 @@
     * ticket_id: TEXT
       parent_ticket_id: TEXT
     * title: TEXT
-    * description: TEXT
+      body: TEXT
+      body_text: TEXT
+      body_html: TEXT
     * state: TEXT
       assigned_to: TEXT
     * url: TEXT
@@ -241,6 +244,7 @@
   ur_ingest_session |o..o{ uniform_resource
   ur_ingest_session_fs_path |o..o{ uniform_resource
   ur_ingest_session_imap_acct_folder |o..o{ uniform_resource
+  ur_ingest_session_issue_acct_project |o..o{ uniform_resource
   uniform_resource |o..o{ uniform_resource_transform
   ur_ingest_session |o..o{ ur_ingest_session_fs_path_entry
   ur_ingest_session_fs_path |o..o{ ur_ingest_session_fs_path_entry

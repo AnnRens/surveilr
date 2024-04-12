@@ -113,6 +113,7 @@ pub struct UniformResource {
     ingest_session_id: String, // 'string' maps directly to Rust type
     ingest_fs_path_id: Option<String>, // 'string' maps directly to Rust type
     ingest_imap_acct_folder_id: Option<String>, // 'string' maps directly to Rust type
+    ingest_issue_acct_project_id: Option<String>, // 'string' maps directly to Rust type
     uri: String, // 'string' maps directly to Rust type
     content_digest: String, // 'string' maps directly to Rust type
     content: Option<Vec<u8>>, // 'blob' maps directly to Rust type
@@ -243,7 +244,9 @@ pub struct UrIngestSessionIssueAcctProjectTicket {
     ticket_id: String, // 'string' maps directly to Rust type
     parent_ticket_id: Option<String>, // 'string' maps directly to Rust type
     title: String, // 'string' maps directly to Rust type
-    description: String, // 'string' maps directly to Rust type
+    body: Option<String>, // 'string' maps directly to Rust type
+    body_text: Option<String>, // 'string' maps directly to Rust type
+    body_html: Option<String>, // 'string' maps directly to Rust type
     state: String, // 'string' maps directly to Rust type
     assigned_to: Option<String>, // uknown type 'string::json', mapping to String by default
     url: String, // 'string' maps directly to Rust type

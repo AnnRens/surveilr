@@ -212,6 +212,7 @@ async fn process_folders(
                         &None::<String>, // content_fm_body_attrs
                         &None::<String>, // frontmatter
                         acct_folder_id,
+                        &None::<String>, // ur_ingest_session_issue_acct_project_id                        
                     ],
                     |row| row.get(0),
                 )?;
@@ -267,6 +268,7 @@ async fn process_folders(
                         &None::<String>, // content_fm_body_attrs
                         &None::<String>, // frontmatter
                         acct_folder_id,
+                        &None::<String>, // ur_ingest_session_issue_acct_project_id                        
                     ],
                     |row| row.get(0),
                 )?;
@@ -297,6 +299,7 @@ async fn process_folders(
                         &None::<String>, // content_fm_body_attrs
                         &None::<String>, // frontmatter
                         acct_folder_id,
+                        &None::<String>, // ur_ingest_session_issue_acct_project_id                        
                     ],
                     |row| row.get(0),
                 )?;
@@ -331,6 +334,7 @@ async fn process_folders(
                         &None::<String>, // content_fm_body_attrs
                         &None::<String>, // frontmatter
                         acct_folder_id,
+                        &None::<String>, // ur_ingest_session_issue_acct_project_id                        
                     ],
                     |row| row.get(0),
                 )?;

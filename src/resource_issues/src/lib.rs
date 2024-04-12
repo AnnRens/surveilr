@@ -54,11 +54,14 @@ pub struct ResourceIssue {
     pub url: String,
     pub raw_issue: String,
     pub title: String,
+    pub body: Option<String>,
     pub user: ResourceIssueAuthor,
     pub assigned_to: Option<ResourceIssueAuthor>,
     pub closed_at: Option<String>,
     pub created_at: String,
     pub updated_at: String,
+    pub body_html: Option<String>,
+    pub body_text: Option<String>
 }
 
 impl From<Issue> for ResourceIssue {
@@ -78,6 +81,9 @@ impl From<Issue> for ResourceIssue {
             closed_at: value.closed_at.map(|ca| ca.to_string()),
             created_at: value.created_at.to_string(),
             updated_at: value.updated_at.to_string(),
+            body: value.body,
+            body_html: value.body_html,
+            body_text: value.body_text,
         }
     }
 }
@@ -131,6 +137,14 @@ impl GithubIssueProvider {
 
 #[async_trait]
 impl ResourceIssueProvider for GithubIssueProvider {
+    fn provider_name(&self) -> String {
+        "Github".to_string()
+    }
+
+    fn org_name(&self) -> String {
+        self.org.to_string()
+    }
+
     async fn init(&mut self) -> anyhow::Result<()> {
         let mut builder = octocrab::Octocrab::builder();
 
@@ -227,6 +241,10 @@ impl ResourceIssueProvider for GithubIssueProvider {
 
 #[async_trait]
 pub trait ResourceIssueProvider {
+    /// The provider name
+    fn provider_name(&self) -> String;
+    /// The name of the organization or account
+    fn org_name(&self) -> String;
     // Checks if progress is enabled
     fn progress(&mut self) -> bool;
     /// Initiate the provider resource, perform necessary login

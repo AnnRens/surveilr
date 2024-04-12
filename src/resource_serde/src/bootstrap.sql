@@ -271,6 +271,7 @@ CREATE TABLE IF NOT EXISTS "uniform_resource" (
     "ingest_session_id" VARCHAR NOT NULL,
     "ingest_fs_path_id" VARCHAR,
     "ingest_imap_acct_folder_id" VARCHAR,
+    "ingest_issue_acct_project_id" VARCHAR,
     "uri" TEXT NOT NULL,
     "content_digest" TEXT NOT NULL,
     "content" BLOB,
@@ -291,6 +292,7 @@ CREATE TABLE IF NOT EXISTS "uniform_resource" (
     FOREIGN KEY("ingest_session_id") REFERENCES "ur_ingest_session"("ur_ingest_session_id"),
     FOREIGN KEY("ingest_fs_path_id") REFERENCES "ur_ingest_session_fs_path"("ur_ingest_session_fs_path_id"),
     FOREIGN KEY("ingest_imap_acct_folder_id") REFERENCES "ur_ingest_session_imap_acct_folder"("ur_ingest_session_imap_acct_folder_id"),
+    FOREIGN KEY("ingest_issue_acct_project_id") REFERENCES "ur_ingest_session_issue_acct_project"("ur_ingest_session_issue_acct_project_id"),
     UNIQUE("device_id", "content_digest", "uri", "size_bytes", "last_modified_at")
 );
 CREATE TABLE IF NOT EXISTS "uniform_resource_transform" (
@@ -458,7 +460,9 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_issue_acct_project_ticket" (
     "ticket_id" TEXT NOT NULL,
     "parent_ticket_id" TEXT,
     "title" TEXT NOT NULL,
-    "description" TEXT NOT NULL,
+    "body" TEXT,
+    "body_text" TEXT,
+    "body_html" TEXT,
     "state" TEXT NOT NULL,
     "assigned_to" TEXT CHECK(json_valid(assigned_to) OR assigned_to IS NULL),
     "url" TEXT NOT NULL,
@@ -489,7 +493,7 @@ CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_imap_account__ingest_session_i
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_issue_account__ingest_session_id__org_name" ON "ur_ingest_session_issue_account"("ingest_session_id", "org_name");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_issue_acct_project__ingest_session_id__name" ON "ur_ingest_session_issue_acct_project"("ingest_session_id", "name");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_issue_acct_project_ticket__ingest_session_id" ON "ur_ingest_session_issue_acct_project_ticket"("ingest_session_id");
-', '60e44462d53dfd10c4db4d6f83debb97d26013e1', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+', 'ccbe0d4bfe027c31d92ae196b86a8042235b24a8', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
             interpretable_code = EXCLUDED.interpretable_code,
             notebook_kernel_id = EXCLUDED.notebook_kernel_id,
             updated_at = CURRENT_TIMESTAMP,
@@ -1074,6 +1078,7 @@ CREATE TABLE IF NOT EXISTS "uniform_resource" (
     "ingest_session_id" VARCHAR NOT NULL,
     "ingest_fs_path_id" VARCHAR,
     "ingest_imap_acct_folder_id" VARCHAR,
+    "ingest_issue_acct_project_id" VARCHAR,
     "uri" TEXT NOT NULL,
     "content_digest" TEXT NOT NULL,
     "content" BLOB,
@@ -1094,6 +1099,7 @@ CREATE TABLE IF NOT EXISTS "uniform_resource" (
     FOREIGN KEY("ingest_session_id") REFERENCES "ur_ingest_session"("ur_ingest_session_id"),
     FOREIGN KEY("ingest_fs_path_id") REFERENCES "ur_ingest_session_fs_path"("ur_ingest_session_fs_path_id"),
     FOREIGN KEY("ingest_imap_acct_folder_id") REFERENCES "ur_ingest_session_imap_acct_folder"("ur_ingest_session_imap_acct_folder_id"),
+    FOREIGN KEY("ingest_issue_acct_project_id") REFERENCES "ur_ingest_session_issue_acct_project"("ur_ingest_session_issue_acct_project_id"),
     UNIQUE("device_id", "content_digest", "uri", "size_bytes", "last_modified_at")
 );
 CREATE TABLE IF NOT EXISTS "uniform_resource_transform" (
@@ -1261,7 +1267,9 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_issue_acct_project_ticket" (
     "ticket_id" TEXT NOT NULL,
     "parent_ticket_id" TEXT,
     "title" TEXT NOT NULL,
-    "description" TEXT NOT NULL,
+    "body" TEXT,
+    "body_text" TEXT,
+    "body_html" TEXT,
     "state" TEXT NOT NULL,
     "assigned_to" TEXT CHECK(json_valid(assigned_to) OR assigned_to IS NULL),
     "url" TEXT NOT NULL,
@@ -1353,7 +1361,7 @@ CREATE VIEW IF NOT EXISTS "ur_ingest_session_files_stats" AS
         device_id,
         ingest_session_finished_at,
         file_extension;
-      ', '9e0035878096f7db2ed187c08ca46f3c0baec2ed', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+      ', '4233c6d68883f23eaf93330309b65884ff7b25a3', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
                    interpretable_code = EXCLUDED.interpretable_code,
                    notebook_kernel_id = EXCLUDED.notebook_kernel_id,
                    updated_at = CURRENT_TIMESTAMP,
@@ -1460,6 +1468,7 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
     * ingest_session_id: VARCHAR
       ingest_fs_path_id: VARCHAR
       ingest_imap_acct_folder_id: VARCHAR
+      ingest_issue_acct_project_id: VARCHAR
     * uri: TEXT
     * content_digest: TEXT
       content: BLOB
@@ -1586,7 +1595,9 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
     * ticket_id: TEXT
       parent_ticket_id: TEXT
     * title: TEXT
-    * description: TEXT
+      body: TEXT
+      body_text: TEXT
+      body_html: TEXT
     * state: TEXT
       assigned_to: TEXT
     * url: TEXT
@@ -1602,6 +1613,7 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
   ur_ingest_session |o..o{ uniform_resource
   ur_ingest_session_fs_path |o..o{ uniform_resource
   ur_ingest_session_imap_acct_folder |o..o{ uniform_resource
+  ur_ingest_session_issue_acct_project |o..o{ uniform_resource
   uniform_resource |o..o{ uniform_resource_transform
   ur_ingest_session |o..o{ ur_ingest_session_fs_path_entry
   ur_ingest_session_fs_path |o..o{ ur_ingest_session_fs_path_entry
@@ -1620,7 +1632,7 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
   ur_ingest_session |o..o{ ur_ingest_session_issue_acct_project_ticket
   ur_ingest_session_issue_acct_project |o..o{ ur_ingest_session_issue_acct_project_ticket
   uniform_resource |o..o{ ur_ingest_session_issue_acct_project_ticket
-@enduml', '4bc75fc21fe6e115c10d718703985f2124590693', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+@enduml', '87939d19f1970c3dd6a7bbd31ca2918626dbd2c4', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
              interpretable_code = EXCLUDED.interpretable_code,
              notebook_kernel_id = EXCLUDED.notebook_kernel_id,
              updated_at = CURRENT_TIMESTAMP,

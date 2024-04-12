@@ -597,6 +597,8 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       .ur_ingest_session_fs_path_id().optional(),
     ingest_imap_acct_folder_id: urIngestSessionImapAcctFolder
       .references.ur_ingest_session_imap_acct_folder_id().optional(),
+      ingest_issue_acct_project_id: urIngestSessionIssueAccountProject
+      .references.ur_ingest_session_issue_acct_project_id().optional(),
     uri: gd.text(),
     content_digest: gd.text(),
     content: gd.blobTextNullable(),
@@ -865,7 +867,9 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       ticket_id: gd.text(),
       parent_ticket_id: gd.textNullable(),
       title: gd.text(),
-      description: gd.text(),
+      body: gd.textNullable(),
+      body_text: gd.textNullable(),
+      body_html: gd.textNullable(),
       state: gd.text(),
       assigned_to: gd.jsonTextNullable(),
       url: gd.text(),

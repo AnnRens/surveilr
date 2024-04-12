@@ -13,13 +13,14 @@ use resource::*;
 
 mod files;
 mod imap;
-mod tasks;
 mod issues;
+mod tasks;
+mod shared;
 
 pub use files::ingest_files;
 pub use imap::ingest_imap;
-pub use tasks::ingest_tasks;
 pub use issues::ingest_issues;
+pub use tasks::ingest_tasks;
 
 // separate the SQL from the execute so we can use it in logging, errors, etc.
 const INS_UR_INGEST_SESSION_SQL: &str = indoc! {"
@@ -39,8 +40,8 @@ const INS_UR_ISFSP_SQL: &str = indoc! {"
 
 // in INS_UR_SQL the `DO UPDATE SET size_bytes = EXCLUDED.size_bytes` is a workaround to allow RETURNING uniform_resource_id when the row already exists
 const INS_UR_SQL: &str = indoc! {"
-        INSERT INTO uniform_resource (uniform_resource_id, device_id, ingest_session_id, ingest_fs_path_id, uri, nature, content, content_digest, size_bytes, last_modified_at, content_fm_body_attrs, frontmatter, ingest_imap_acct_folder_id)
-                              VALUES (ulid(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) 
+        INSERT INTO uniform_resource (uniform_resource_id, device_id, ingest_session_id, ingest_fs_path_id, uri, nature, content, content_digest, size_bytes, last_modified_at, content_fm_body_attrs, frontmatter, ingest_imap_acct_folder_id, ingest_issue_acct_project_id)
+                              VALUES (ulid(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) 
                          ON CONFLICT (device_id, content_digest, uri, size_bytes, last_modified_at) 
                            DO UPDATE SET size_bytes = EXCLUDED.size_bytes
                            RETURNING uniform_resource_id"};
@@ -100,6 +101,133 @@ DO UPDATE SET
 RETURNING ur_ingest_session_imap_acct_folder_message_id;
 "};
 
+const INS_UR_INGEST_SESSION_ISSUE_ACCOUNT_SQL: &str = indoc! {"
+    INSERT INTO ur_ingest_session_issue_account (
+        ur_ingest_session_issue_account_id, 
+        ingest_session_id, 
+        provider, 
+        org_name, 
+        created_at, 
+        created_by, 
+        updated_at, 
+        updated_by, 
+        deleted_at, 
+        deleted_by, 
+        activity_log, 
+        elaboration
+    ) VALUES (
+        ulid(), 
+        ?, 
+        ?,
+        ?, 
+        CURRENT_TIMESTAMP,
+        'UNKNOWN',  
+        NULL, 
+        NULL,
+        NULL,
+        NULL,
+        NULL,
+        NULL
+    ) ON CONFLICT (ingest_session_id, org_name) 
+      DO UPDATE SET 
+          provider = EXCLUDED.provider, 
+          updated_at = CURRENT_TIMESTAMP
+      RETURNING ur_ingest_session_issue_account_id"};
+
+const INS_UR_INGEST_SESSION_ISSUE_ACCT_PROJECT_SQL: &str = indoc! {"
+      INSERT INTO ur_ingest_session_issue_acct_project (
+          ur_ingest_session_issue_acct_project_id,
+          ingest_session_id,
+          ingest_account_id,
+          parent_project_id,
+          name,
+          description,
+          elaboration,
+          created_at,
+          created_by,
+          updated_at,
+          updated_by,
+          deleted_at,
+          deleted_by,
+          activity_log
+      ) VALUES (
+          ulid(),
+          ?, 
+          ?,  
+          ?,  
+          ?, 
+          ?, 
+          ?,  
+          CURRENT_TIMESTAMP, 
+          'UNKNOWN',        
+          NULL, 
+          NULL,           
+          NULL,
+          NULL,
+          NULL 
+      ) ON CONFLICT (ingest_session_id, name)
+        DO UPDATE SET 
+            ingest_account_id = EXCLUDED.ingest_account_id,
+            parent_project_id = EXCLUDED.parent_project_id,
+            description = EXCLUDED.description,
+            elaboration = EXCLUDED.elaboration,
+            updated_at = CURRENT_TIMESTAMP
+        RETURNING ur_ingest_session_issue_acct_project_id"};
+
+const INS_UR_INGEST_SESSION_ISSUE_ACCT_PROJECT_TICKET_SQL: &str = indoc! {"
+    INSERT INTO ur_ingest_session_issue_acct_project_ticket (
+        ur_ingest_session_issue_acct_project_ticket_id,
+        ingest_session_id,
+        ur_ingest_session_issue_acct_project_id,
+        uniform_resource_id,
+        ticket_id,
+        parent_ticket_id,
+        title,
+        body,
+        state,
+        assigned_to,
+        url,
+        user,
+        closed_at,
+        created_at,
+        updated_at,
+        created_by,
+        updated_by,
+        deleted_at,
+        deleted_by,
+        activity_log
+    ) VALUES (
+        ulid(),
+        ?, 
+        ?,  
+        ?,  
+        ?,  
+        ?,  
+        ?,  
+        ?, 
+        ?,  
+        ?,  
+        ?,  
+        ?, 
+        ?,  
+        ?,  
+        ?,  
+        'UNKNOWN',  
+        NULL,       
+        NULL,       
+        NULL,       
+        NULL
+    ) ON CONFLICT (ticket_id, title)
+      DO UPDATE SET 
+          body = EXCLUDED.body,
+          state = EXCLUDED.state,
+          assigned_to = EXCLUDED.assigned_to,
+          url = EXCLUDED.url,
+          user = EXCLUDED.user,
+          closed_at = EXCLUDED.closed_at,
+          updated_at = CURRENT_TIMESTAMP
+      RETURNING ur_ingest_session_issue_acct_project_ticket_id"};
+
 #[allow(dead_code)]
 #[derive(Debug)]
 pub struct IngestContext<'conn> {
@@ -111,6 +239,9 @@ pub struct IngestContext<'conn> {
     ur_ingest_session_imap_account_stmt: rusqlite::Statement<'conn>,
     ur_ingest_session_imap_acct_folder_stmt: rusqlite::Statement<'conn>,
     ur_ingest_session_imap_acct_folder_message_stmt: rusqlite::Statement<'conn>,
+    ur_ingest_session_issue_account_stmt: rusqlite::Statement<'conn>,
+    ur_ingest_session_issue_acct_project_stmt: rusqlite::Statement<'conn>,
+    ur_ingest_session_issue_acct_project_ticket_stmt: rusqlite::Statement<'conn>,
 }
 
 impl<'conn> IngestContext<'conn> {
@@ -168,6 +299,27 @@ impl<'conn> IngestContext<'conn> {
             )
         })?;
 
+        let ur_ingest_session_issue_account_stmt = conn.prepare(INS_UR_INGEST_SESSION_ISSUE_ACCOUNT_SQL).with_context(|| {
+            format!(
+                "[IngestContext::from_conn] unable to create `ur_ingest_session_issue_account_stmt` SQL {} in {}",
+                INS_UR_ISFSP_ENTRY_SQL, db_fs_path
+            )
+        })?;
+
+        let ur_ingest_session_issue_acct_project_stmt = conn.prepare(INS_UR_INGEST_SESSION_ISSUE_ACCT_PROJECT_SQL).with_context(|| {
+            format!(
+                "[IngestContext::from_conn] unable to create `ur_ingest_session_issue_account_project_stmt` SQL {} in {}",
+                INS_UR_ISFSP_ENTRY_SQL, db_fs_path
+            )
+        })?;
+
+        let ur_ingest_session_issue_acct_project_ticket_stmt = conn.prepare(INS_UR_INGEST_SESSION_ISSUE_ACCT_PROJECT_TICKET_SQL).with_context(|| {
+            format!(
+                "[IngestContext::from_conn] unable to create `ur_ingest_session_issue_account_project_stmt` SQL {} in {}",
+                INS_UR_ISFSP_ENTRY_SQL, db_fs_path
+            )
+        })?;
+
         Ok(IngestContext {
             ins_ur_isfsp_stmt,
             ins_ur_stmt,
@@ -177,6 +329,9 @@ impl<'conn> IngestContext<'conn> {
             ur_ingest_session_imap_account_stmt,
             ur_ingest_session_imap_acct_folder_stmt,
             ur_ingest_session_imap_acct_folder_message_stmt,
+            ur_ingest_session_issue_account_stmt,
+            ur_ingest_session_issue_acct_project_stmt,
+            ur_ingest_session_issue_acct_project_ticket_stmt,
         })
     }
 }
@@ -345,6 +500,7 @@ pub trait UniformResourceWriter<Resource> {
                         &None::<String>, // content_fm_body_attrs
                         &None::<String>, // frontmatter
                         &None::<String>, // ur_ingest_session_imap_acct_folder_id
+                        &None::<String>, // ur_ingest_session_issue_acct_project_id                        
                     ],
                     |row| row.get(0),
                 ) {
@@ -391,6 +547,7 @@ pub trait UniformResourceWriter<Resource> {
                 &None::<String>, // content_fm_body_attrs
                 &None::<String>, // frontmatter
                 &None::<String>, // ur_ingest_session_imap_acct_folder_id
+                &None::<String>, // ur_ingest_session_issue_acct_project_id                        
             ],
             |row| row.get(0),
         ) {
@@ -428,6 +585,7 @@ impl UniformResourceWriter<ContentResource> for ContentResource {
                 &None::<String>, // content_fm_body_attrs
                 &None::<String>, // frontmatter
                 &None::<String>, // ur_ingest_session_imap_acct_folder_id
+                &None::<String>, // ur_ingest_session_issue_acct_project_id                        
             ],
             |row| row.get(0),
         ) {
@@ -655,6 +813,7 @@ impl UniformResourceWriter<ContentResource> for MarkdownResource<ContentResource
                             fm_attrs,
                             fm_json,
                             &None::<String>, // ur_ingest_session_imap_acct_folder_id
+                            &None::<String>, // ur_ingest_session_issue_acct_project_id                        
                         ],
                         |row| row.get(0),
                     ) {
