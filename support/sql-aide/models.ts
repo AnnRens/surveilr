@@ -862,11 +862,15 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
           .ur_ingest_session_issue_acct_project_id(),
       uniform_resource_id: uniformResource.references.uniform_resource_id()
         .optional(), // if a uniform_resource was prepared for this or already existed
+      ticket_id: gd.text(),
       parent_ticket_id: gd.textNullable(),
       title: gd.text(),
       description: gd.text(),
-      status: gd.text(),
-      assigned_to: gd.text(),
+      state: gd.text(),
+      assigned_to: gd.jsonTextNullable(),
+      url: gd.text(),
+      user: gd.jsonTextNullable(),
+      closed_at: gd.textNullable(),
       ...gm.housekeeping.columns,
     },
     {
@@ -874,7 +878,7 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       constraints: (props, tableName) => {
         const c = SQLa.tableConstraints(tableName, props);
         return [
-          c.unique("title", "status"),
+          c.unique("title", "ticket_id"),
         ];
       },
       indexes: (props, tableName) => {

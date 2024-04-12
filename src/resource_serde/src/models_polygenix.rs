@@ -240,11 +240,15 @@ pub struct UrIngestSessionIssueAcctProjectTicket {
     ingest_session_id: String, // 'string' maps directly to Rust type
     ur_ingest_session_issue_acct_project_id: String, // 'string' maps directly to Rust type
     uniform_resource_id: Option<String>, // 'string' maps directly to Rust type
+    ticket_id: String, // 'string' maps directly to Rust type
     parent_ticket_id: Option<String>, // 'string' maps directly to Rust type
     title: String, // 'string' maps directly to Rust type
     description: String, // 'string' maps directly to Rust type
-    status: String, // 'string' maps directly to Rust type
-    assigned_to: String, // 'string' maps directly to Rust type
+    state: String, // 'string' maps directly to Rust type
+    assigned_to: Option<String>, // uknown type 'string::json', mapping to String by default
+    url: String, // 'string' maps directly to Rust type
+    user: Option<String>, // uknown type 'string::json', mapping to String by default
+    closed_at: Option<String>, // 'string' maps directly to Rust type
 }
 
 // `assurance_schema` table

@@ -5492,6 +5492,7 @@ name = "resource_issues"
 version = "0.7.5"
 dependencies = [
  "anyhow",
+ "async-trait",
  "octocrab",
  "serde",
  "serde_json",

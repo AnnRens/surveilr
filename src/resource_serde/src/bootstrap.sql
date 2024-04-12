@@ -455,11 +455,15 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_issue_acct_project_ticket" (
     "ingest_session_id" VARCHAR NOT NULL,
     "ur_ingest_session_issue_acct_project_id" VARCHAR NOT NULL,
     "uniform_resource_id" VARCHAR,
+    "ticket_id" TEXT NOT NULL,
     "parent_ticket_id" TEXT,
     "title" TEXT NOT NULL,
     "description" TEXT NOT NULL,
-    "status" TEXT NOT NULL,
-    "assigned_to" TEXT NOT NULL,
+    "state" TEXT NOT NULL,
+    "assigned_to" TEXT CHECK(json_valid(assigned_to) OR assigned_to IS NULL),
+    "url" TEXT NOT NULL,
+    "user" TEXT CHECK(json_valid(user) OR user IS NULL),
+    "closed_at" TEXT,
     "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     "created_by" TEXT DEFAULT ''UNKNOWN'',
     "updated_at" TIMESTAMPTZ,
@@ -470,7 +474,7 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_issue_acct_project_ticket" (
     FOREIGN KEY("ingest_session_id") REFERENCES "ur_ingest_session"("ur_ingest_session_id"),
     FOREIGN KEY("ur_ingest_session_issue_acct_project_id") REFERENCES "ur_ingest_session_issue_acct_project"("ur_ingest_session_issue_acct_project_id"),
     FOREIGN KEY("uniform_resource_id") REFERENCES "uniform_resource"("uniform_resource_id"),
-    UNIQUE("title", "status")
+    UNIQUE("title", "ticket_id")
 );
 
 CREATE INDEX IF NOT EXISTS "idx_device__name__state" ON "device"("name", "state");
@@ -485,7 +489,7 @@ CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_imap_account__ingest_session_i
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_issue_account__ingest_session_id__org_name" ON "ur_ingest_session_issue_account"("ingest_session_id", "org_name");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_issue_acct_project__ingest_session_id__name" ON "ur_ingest_session_issue_acct_project"("ingest_session_id", "name");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_issue_acct_project_ticket__ingest_session_id" ON "ur_ingest_session_issue_acct_project_ticket"("ingest_session_id");
-', 'b6b26182a285bae3a5b255989b2dc2fe833a142a', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+', '60e44462d53dfd10c4db4d6f83debb97d26013e1', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
             interpretable_code = EXCLUDED.interpretable_code,
             notebook_kernel_id = EXCLUDED.notebook_kernel_id,
             updated_at = CURRENT_TIMESTAMP,
@@ -1254,11 +1258,15 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_issue_acct_project_ticket" (
     "ingest_session_id" VARCHAR NOT NULL,
     "ur_ingest_session_issue_acct_project_id" VARCHAR NOT NULL,
     "uniform_resource_id" VARCHAR,
+    "ticket_id" TEXT NOT NULL,
     "parent_ticket_id" TEXT,
     "title" TEXT NOT NULL,
     "description" TEXT NOT NULL,
-    "status" TEXT NOT NULL,
-    "assigned_to" TEXT NOT NULL,
+    "state" TEXT NOT NULL,
+    "assigned_to" TEXT CHECK(json_valid(assigned_to) OR assigned_to IS NULL),
+    "url" TEXT NOT NULL,
+    "user" TEXT CHECK(json_valid(user) OR user IS NULL),
+    "closed_at" TEXT,
     "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     "created_by" TEXT DEFAULT ''UNKNOWN'',
     "updated_at" TIMESTAMPTZ,
@@ -1269,7 +1277,7 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_issue_acct_project_ticket" (
     FOREIGN KEY("ingest_session_id") REFERENCES "ur_ingest_session"("ur_ingest_session_id"),
     FOREIGN KEY("ur_ingest_session_issue_acct_project_id") REFERENCES "ur_ingest_session_issue_acct_project"("ur_ingest_session_issue_acct_project_id"),
     FOREIGN KEY("uniform_resource_id") REFERENCES "uniform_resource"("uniform_resource_id"),
-    UNIQUE("title", "status")
+    UNIQUE("title", "ticket_id")
 );
 
 CREATE INDEX IF NOT EXISTS "idx_device__name__state" ON "device"("name", "state");
@@ -1345,7 +1353,7 @@ CREATE VIEW IF NOT EXISTS "ur_ingest_session_files_stats" AS
         device_id,
         ingest_session_finished_at,
         file_extension;
-      ', 'e71635906bf1baf8f0048e8f24567bd243c98a5c', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+      ', '9e0035878096f7db2ed187c08ca46f3c0baec2ed', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
                    interpretable_code = EXCLUDED.interpretable_code,
                    notebook_kernel_id = EXCLUDED.notebook_kernel_id,
                    updated_at = CURRENT_TIMESTAMP,
@@ -1575,11 +1583,15 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
     * ingest_session_id: VARCHAR
     * ur_ingest_session_issue_acct_project_id: VARCHAR
       uniform_resource_id: VARCHAR
+    * ticket_id: TEXT
       parent_ticket_id: TEXT
     * title: TEXT
     * description: TEXT
-    * status: TEXT
-    * assigned_to: TEXT
+    * state: TEXT
+      assigned_to: TEXT
+    * url: TEXT
+      user: TEXT
+      closed_at: TEXT
   }
 
   device |o..o{ behavior
@@ -1608,7 +1620,7 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
   ur_ingest_session |o..o{ ur_ingest_session_issue_acct_project_ticket
   ur_ingest_session_issue_acct_project |o..o{ ur_ingest_session_issue_acct_project_ticket
   uniform_resource |o..o{ ur_ingest_session_issue_acct_project_ticket
-@enduml', '7df7311695f73e199ed3037d74c2c1ad2337ee35', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+@enduml', '4bc75fc21fe6e115c10d718703985f2124590693', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
              interpretable_code = EXCLUDED.interpretable_code,
              notebook_kernel_id = EXCLUDED.notebook_kernel_id,
              updated_at = CURRENT_TIMESTAMP,

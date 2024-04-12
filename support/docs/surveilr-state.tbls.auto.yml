@@ -317,6 +317,8 @@ comments:
       ingest_session_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
       ur_ingest_session_issue_acct_project_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
       uniform_resource_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
+      assigned_to: '{"isSqlDomainZodDescrMeta":true,"isJsonText":true}'
+      user: '{"isSqlDomainZodDescrMeta":true,"isJsonText":true}'
       activity_log: '{"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}'
     tableComment: >-
       Contains messages related in a folder that was ingested. On multiple

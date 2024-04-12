@@ -222,11 +222,15 @@
     * ingest_session_id: VARCHAR
     * ur_ingest_session_issue_acct_project_id: VARCHAR
       uniform_resource_id: VARCHAR
+    * ticket_id: TEXT
       parent_ticket_id: TEXT
     * title: TEXT
     * description: TEXT
-    * status: TEXT
-    * assigned_to: TEXT
+    * state: TEXT
+      assigned_to: TEXT
+    * url: TEXT
+      user: TEXT
+      closed_at: TEXT
   }
 
   device |o..o{ behavior
