@@ -1,7 +1,7 @@
 use anyhow::Context;
 use async_trait::async_trait;
 use octocrab::{
-    models::{self, issues::Issue, Author, IssueState, Label},
+    models::{self, issues::Issue, Author, IssueState, Label, Milestone},
     Octocrab,
 };
 use serde::Serialize;
@@ -47,6 +47,36 @@ impl From<Label> for ResourceIssueLabel {
     }
 }
 
+#[derive(Debug, Clone, Serialize)]
+pub struct ResourceIssueMilestone {
+    pub id: u64,
+    pub url: String,
+    pub html_url: String,
+    pub title: String,
+    pub open_issues: Option<i64>,
+    pub closed_issues: Option<i64>,
+    pub created_at: String,
+    pub updated_at: Option<String>,
+    pub closed_at: Option<String>,
+    pub due_on: Option<String>,
+}
+
+impl From<Milestone> for ResourceIssueMilestone {
+    fn from(value: Milestone) -> Self {
+        ResourceIssueMilestone {
+            id: value.id.0,
+            url: value.url.to_string(),
+            html_url: value.html_url.to_string(),
+            title: value.title,
+            open_issues: value.open_issues,
+            closed_issues: value.closed_issues,
+            created_at: value.created_at.to_string(),
+            updated_at: value.updated_at.map(|dt| dt.to_string()),
+            closed_at: value.closed_at.map(|dt| dt.to_string()),
+            due_on: value.due_on.map(|dt| dt.to_string()),
+        }
+    }
+}
 #[derive(Debug, Clone)]
 pub struct ResourceIssue {
     pub issue_id: u64,
@@ -61,7 +91,9 @@ pub struct ResourceIssue {
     pub created_at: String,
     pub updated_at: String,
     pub body_html: Option<String>,
-    pub body_text: Option<String>
+    pub body_text: Option<String>,
+    pub labels: Vec<ResourceIssueLabel>,
+    pub milestone: Option<ResourceIssueMilestone>,
 }
 
 impl From<Issue> for ResourceIssue {
@@ -84,6 +116,8 @@ impl From<Issue> for ResourceIssue {
             body: value.body,
             body_html: value.body_html,
             body_text: value.body_text,
+            labels: value.labels.into_iter().map(|label| label.into()).collect(),
+            milestone: value.milestone.map(|mt| mt.into()),
         }
     }
 }

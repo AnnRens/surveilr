@@ -15,6 +15,9 @@ const UR_INGEST_SESSION_IMAP_ACCT_FOLDER_MESSAGE: &str = "ur_ingest_session_imap
 const UR_INGEST_SESSION_ISSUE_ACCOUNT: &str = "ur_ingest_session_issue_account";
 const UR_INGEST_SESSION_ISSUE_ACCT_PROJECT: &str = "ur_ingest_session_issue_acct_project";
 const UR_INGEST_SESSION_ISSUE_ACCT_PROJECT_TICKET: &str = "ur_ingest_session_issue_acct_project_ticket";
+const UR_INGEST_SESSION_ISSUE_ACCT_LABEL: &str = "ur_ingest_session_issue_acct_label";
+const UR_INGEST_SESSION_ISSUE_MILESTONE: &str = "ur_ingest_session_issue_milestone";
+const UR_INGEST_SESSION_ISSUE_ACCT_RELATIONSHIP: &str = "ur_ingest_session_issue_acct_relationship";
 const ASSURANCE_SCHEMA: &str = "assurance_schema";
 const CODE_NOTEBOOK_KERNEL: &str = "code_notebook_kernel";
 const CODE_NOTEBOOK_CELL: &str = "code_notebook_cell";
@@ -232,6 +235,9 @@ pub struct UrIngestSessionIssueAcctProject {
     description: Option<String>, // 'string' maps directly to Rust type
     elaboration: Option<String>, // uknown type 'string::json', mapping to String by default
     ur_ingest_session_issue_acct_project_tickets: Vec<UrIngestSessionIssueAcctProjectTicket>, // `ur_ingest_session_issue_acct_project_ticket` belongsTo collection
+    ur_ingest_session_issue_acct_labels: Vec<UrIngestSessionIssueAcctLabel>, // `ur_ingest_session_issue_acct_label` belongsTo collection
+    ur_ingest_session_issue_milestones: Vec<UrIngestSessionIssueMilestone>, // `ur_ingest_session_issue_milestone` belongsTo collection
+    ur_ingest_session_issue_acct_relationships: Vec<UrIngestSessionIssueAcctRelationship>, // `ur_ingest_session_issue_acct_relationship` belongsTo collection
 }
 
 // `ur_ingest_session_issue_acct_project_ticket` table
@@ -252,6 +258,46 @@ pub struct UrIngestSessionIssueAcctProjectTicket {
     url: String, // 'string' maps directly to Rust type
     user: Option<String>, // uknown type 'string::json', mapping to String by default
     closed_at: Option<String>, // 'string' maps directly to Rust type
+    ur_ingest_session_issue_acct_labels: Vec<UrIngestSessionIssueAcctLabel>, // `ur_ingest_session_issue_acct_label` belongsTo collection
+    ur_ingest_session_issue_acct_relationships: Vec<UrIngestSessionIssueAcctRelationship>, // `ur_ingest_session_issue_acct_relationship` belongsTo collection
+}
+
+// `ur_ingest_session_issue_acct_label` table
+#[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct UrIngestSessionIssueAcctLabel {
+    ur_ingest_session_issue_acct_label_id: String, // PRIMARY KEY ('string' maps directly to Rust type)
+    ur_ingest_session_issue_acct_project_id: String, // 'string' maps directly to Rust type
+    ur_ingest_session_issue_acct_project_ticket_id: String, // 'string' maps directly to Rust type
+    lebel: String, // 'string' maps directly to Rust type
+    elaboration: Option<String>, // uknown type 'string::json', mapping to String by default
+}
+
+// `ur_ingest_session_issue_milestone` table
+#[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct UrIngestSessionIssueMilestone {
+    ur_ingest_session_issue_milestone_id: String, // PRIMARY KEY ('string' maps directly to Rust type)
+    ur_ingest_session_issue_acct_project_id: String, // 'string' maps directly to Rust type
+    title: String, // 'string' maps directly to Rust type
+    milestone_id: String, // 'string' maps directly to Rust type
+    url: String, // 'string' maps directly to Rust type
+    html_url: String, // 'string' maps directly to Rust type
+    open_tickets: Option<i64>, // 'integer' maps directly to Rust type
+    closed_tickets: Option<i64>, // 'integer' maps directly to Rust type
+    due_on: Option<String>, // uknown type 'TIMESTAMPTZ', mapping to String by default
+    closed_at: Option<String>, // uknown type 'TIMESTAMPTZ', mapping to String by default
+    elaboration: Option<String>, // uknown type 'string::json', mapping to String by default
+}
+
+// `ur_ingest_session_issue_acct_relationship` table
+#[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct UrIngestSessionIssueAcctRelationship {
+    ur_ingest_session_issue_acct_relationship_id: String, // PRIMARY KEY ('string' maps directly to Rust type)
+    ur_ingest_session_issue_acct_project_id_prime: String, // 'string' maps directly to Rust type
+    ur_ingest_session_issue_acct_project_id_related: String, // 'string' maps directly to Rust type
+    ur_ingest_session_issue_acct_project_ticket_id_prime: String, // 'string' maps directly to Rust type
+    ur_ingest_session_issue_acct_project_ticket_id_related: String, // 'string' maps directly to Rust type
+    relationship: Option<String>, // 'string' maps directly to Rust type
+    elaboration: Option<String>, // uknown type 'string::json', mapping to String by default
 }
 
 // `assurance_schema` table

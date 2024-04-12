@@ -23,6 +23,9 @@ include:
   - ur_ingest_session_issue_account
   - ur_ingest_session_issue_acct_project
   - ur_ingest_session_issue_acct_project_ticket
+  - ur_ingest_session_issue_acct_label
+  - ur_ingest_session_issue_milestone
+  - ur_ingest_session_issue_acct_relationship
 name: Resource Surveillance State Schema
 comments:
   - table: device
@@ -340,3 +343,29 @@ comments:
       message contents
 
       if they were modified across sessions.
+  - table: ur_ingest_session_issue_acct_label
+    columnComments:
+      ur_ingest_session_issue_acct_label_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
+      ur_ingest_session_issue_acct_project_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
+      ur_ingest_session_issue_acct_project_ticket_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
+      elaboration: '{"isSqlDomainZodDescrMeta":true,"isJsonText":true}'
+      activity_log: '{"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}'
+  - table: ur_ingest_session_issue_milestone
+    columnComments:
+      ur_ingest_session_issue_milestone_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
+      ur_ingest_session_issue_acct_project_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
+      due_on: >-
+        {"isSqlDomainZodDescrMeta":true,"isDateSqlDomain":true,"isDateTime":true}
+      closed_at: >-
+        {"isSqlDomainZodDescrMeta":true,"isDateSqlDomain":true,"isDateTime":true}
+      elaboration: '{"isSqlDomainZodDescrMeta":true,"isJsonText":true}'
+      activity_log: '{"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}'
+  - table: ur_ingest_session_issue_acct_relationship
+    columnComments:
+      ur_ingest_session_issue_acct_relationship_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
+      ur_ingest_session_issue_acct_project_id_prime: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
+      ur_ingest_session_issue_acct_project_id_related: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
+      ur_ingest_session_issue_acct_project_ticket_id_prime: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
+      ur_ingest_session_issue_acct_project_ticket_id_related: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
+      elaboration: '{"isSqlDomainZodDescrMeta":true,"isJsonText":true}'
+      activity_log: '{"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}'

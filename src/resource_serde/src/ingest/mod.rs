@@ -14,8 +14,8 @@ use resource::*;
 mod files;
 mod imap;
 mod issues;
-mod tasks;
 mod shared;
+mod tasks;
 
 pub use files::ingest_files;
 pub use imap::ingest_imap;
@@ -228,6 +228,109 @@ const INS_UR_INGEST_SESSION_ISSUE_ACCT_PROJECT_TICKET_SQL: &str = indoc! {"
           updated_at = CURRENT_TIMESTAMP
       RETURNING ur_ingest_session_issue_acct_project_ticket_id"};
 
+const INS_UR_INGEST_SESSION_ISSUE_ACCT_LABEL_SQL: &str = indoc! {"
+    INSERT INTO ur_ingest_session_issue_acct_label (
+        ur_ingest_session_issue_acct_label_id,
+        ur_ingest_session_issue_acct_project_id,
+        ur_ingest_session_issue_acct_project_ticket_id,
+        lebel,
+        elaboration,
+        created_at,
+        created_by,
+        updated_at,
+        updated_by,
+        deleted_at,
+        deleted_by,
+        activity_log
+    ) VALUES (
+        ulid(),
+        ?,  
+        ?,  
+        ?,  
+        ?,  
+        CURRENT_TIMESTAMP,
+        'UNKNOWN',
+        NULL,       
+        NULL,
+        NULL,
+        NULL,
+        NULL 
+    ) RETURNING ur_ingest_session_issue_acct_label_id"};
+
+const INS_UR_INGEST_SESSION_ISSUE_MILESTONE_SQL: &str = indoc! {"
+    INSERT INTO ur_ingest_session_issue_milestone (
+        ur_ingest_session_issue_milestone_id,
+        ur_ingest_session_issue_acct_project_id,
+        title,
+        milestone_id,
+        url,
+        html_url,
+        open_tickets,
+        closed_tickets,
+        due_on,
+        closed_at,
+        elaboration,
+        created_at,
+        created_by,
+        updated_at,
+        updated_by,
+        deleted_at,
+        deleted_by,
+        activity_log
+    ) VALUES (
+        ulid(),
+        ?,
+        ?,
+        ?,
+        ?,
+        ?,
+        ?,
+        ?,
+        ?,
+        ?,
+        ?,
+        ?,
+        'UNKNOWN',
+        NULL,
+        NULL,
+        NULL,
+        NULL,
+        NULL
+    ) RETURNING ur_ingest_session_issue_milestone_id"};
+
+const INS_UR_INGEST_SESSION_ISSUE_ACCT_RELATIONSHIP_SQL: &str = indoc! {"
+    INSERT INTO ur_ingest_session_issue_acct_relationship (
+        ur_ingest_session_issue_acct_relationship_id,
+        ur_ingest_session_issue_acct_project_id_prime,
+        ur_ingest_session_issue_acct_project_id_related,
+        ur_ingest_session_issue_acct_project_ticket_id_prime,
+        ur_ingest_session_issue_acct_project_ticket_id_related,
+        relationship,
+        elaboration,
+        created_at,
+        created_by,
+        updated_at,
+        updated_by,
+        deleted_at,
+        deleted_by,
+        activity_log
+    ) VALUES (
+        ulid(),
+        ?,
+        ?,
+        ?,
+        ?,
+        ?,
+        ?,
+        CURRENT_TIMESTAMP,
+        'UNKNOWN',
+        NULL,
+        NULL,
+        NULL,
+        NULL,
+        NULL
+    ) RETURNING ur_ingest_session_issue_acct_relationship_id"};
+
 #[allow(dead_code)]
 #[derive(Debug)]
 pub struct IngestContext<'conn> {
@@ -242,6 +345,9 @@ pub struct IngestContext<'conn> {
     ur_ingest_session_issue_account_stmt: rusqlite::Statement<'conn>,
     ur_ingest_session_issue_acct_project_stmt: rusqlite::Statement<'conn>,
     ur_ingest_session_issue_acct_project_ticket_stmt: rusqlite::Statement<'conn>,
+    ur_ingest_session_issue_acct_label_stmt: rusqlite::Statement<'conn>,
+    ur_ingest_session_issue_milestone_stmt: rusqlite::Statement<'conn>,
+    ur_ingest_session_issue_acct_relationship_stmt: rusqlite::Statement<'conn>,
 }
 
 impl<'conn> IngestContext<'conn> {
@@ -320,6 +426,27 @@ impl<'conn> IngestContext<'conn> {
             )
         })?;
 
+        let ur_ingest_session_issue_acct_label_stmt = conn.prepare(INS_UR_INGEST_SESSION_ISSUE_ACCT_LABEL_SQL).with_context(|| {
+            format!(
+                "[IngestContext::from_conn] unable to create `ur_ingest_session_issue_acct_label_stmt` SQL {} in {}",
+                INS_UR_ISFSP_ENTRY_SQL, db_fs_path
+            )
+        })?;
+
+        let ur_ingest_session_issue_milestone_stmt = conn.prepare(INS_UR_INGEST_SESSION_ISSUE_MILESTONE_SQL).with_context(|| {
+            format!(
+                "[IngestContext::from_conn] unable to create `ur_ingest_session_issue_milestone_stmt` SQL {} in {}",
+                INS_UR_ISFSP_ENTRY_SQL, db_fs_path
+            )
+        })?;
+
+        let ur_ingest_session_issue_acct_relationship_stmt = conn.prepare(INS_UR_INGEST_SESSION_ISSUE_ACCT_RELATIONSHIP_SQL).with_context(|| {
+            format!(
+                "[IngestContext::from_conn] unable to create `ur_ingest_session_issue_acct_relationship_stmt` SQL {} in {}",
+                INS_UR_ISFSP_ENTRY_SQL, db_fs_path
+            )
+        })?;
+
         Ok(IngestContext {
             ins_ur_isfsp_stmt,
             ins_ur_stmt,
@@ -332,6 +459,9 @@ impl<'conn> IngestContext<'conn> {
             ur_ingest_session_issue_account_stmt,
             ur_ingest_session_issue_acct_project_stmt,
             ur_ingest_session_issue_acct_project_ticket_stmt,
+            ur_ingest_session_issue_acct_label_stmt,
+            ur_ingest_session_issue_milestone_stmt,
+            ur_ingest_session_issue_acct_relationship_stmt,
         })
     }
 }
@@ -500,7 +630,7 @@ pub trait UniformResourceWriter<Resource> {
                         &None::<String>, // content_fm_body_attrs
                         &None::<String>, // frontmatter
                         &None::<String>, // ur_ingest_session_imap_acct_folder_id
-                        &None::<String>, // ur_ingest_session_issue_acct_project_id                        
+                        &None::<String>, // ur_ingest_session_issue_acct_project_id
                     ],
                     |row| row.get(0),
                 ) {
@@ -547,7 +677,7 @@ pub trait UniformResourceWriter<Resource> {
                 &None::<String>, // content_fm_body_attrs
                 &None::<String>, // frontmatter
                 &None::<String>, // ur_ingest_session_imap_acct_folder_id
-                &None::<String>, // ur_ingest_session_issue_acct_project_id                        
+                &None::<String>, // ur_ingest_session_issue_acct_project_id
             ],
             |row| row.get(0),
         ) {
@@ -585,7 +715,7 @@ impl UniformResourceWriter<ContentResource> for ContentResource {
                 &None::<String>, // content_fm_body_attrs
                 &None::<String>, // frontmatter
                 &None::<String>, // ur_ingest_session_imap_acct_folder_id
-                &None::<String>, // ur_ingest_session_issue_acct_project_id                        
+                &None::<String>, // ur_ingest_session_issue_acct_project_id
             ],
             |row| row.get(0),
         ) {
@@ -813,7 +943,7 @@ impl UniformResourceWriter<ContentResource> for MarkdownResource<ContentResource
                             fm_attrs,
                             fm_json,
                             &None::<String>, // ur_ingest_session_imap_acct_folder_id
-                            &None::<String>, // ur_ingest_session_issue_acct_project_id                        
+                            &None::<String>, // ur_ingest_session_issue_acct_project_id
                         ],
                         |row| row.get(0),
                     ) {

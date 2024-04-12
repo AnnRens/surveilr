@@ -1,5 +1,7 @@
 use anyhow::Context;
-use resource_issues::{GithubIssueProvider, ResourceIssueProvider};
+use resource_issues::{
+    GithubIssueProvider, ResourceIssueLabel, ResourceIssueMilestone, ResourceIssueProvider,
+};
 use rusqlite::params;
 use sha1::{Digest, Sha1};
 
@@ -91,7 +93,7 @@ pub async fn ingest_issues(args: &IngestIssuesArgs) -> anyhow::Result<()> {
                 )?
             };
 
-            let _ticket_id: String = {
+            let ticket_id: String = {
                 ingest_stmts
                     .ur_ingest_session_issue_acct_project_ticket_stmt
                     .query_row(
@@ -114,6 +116,13 @@ pub async fn ingest_issues(args: &IngestIssuesArgs) -> anyhow::Result<()> {
                         |row| row.get(0),
                     )?
             };
+
+            insert_labels(&mut ingest_stmts, &ticket_id, &project_id, &issue.labels)
+                .with_context(|| "[ingest_issues: Failed to insert labels]")?;
+            if let Some(milestone) = issue.milestone {
+                insert_milestone(&mut ingest_stmts, &project_id, &milestone)
+                    .with_context(|| "[ingest_issues: Failed to insert milestone]")?;
+            }
         }
 
         // let start = Instant::now();
@@ -122,4 +131,52 @@ pub async fn ingest_issues(args: &IngestIssuesArgs) -> anyhow::Result<()> {
     }
 
     shared::finalize_transaction(tx, "issues")
+}
+
+fn insert_labels(
+    ingest_stmts: &mut IngestContext<'_>,
+    ticket_id: &str,
+    project_id: &str,
+    labels: &[ResourceIssueLabel],
+) -> anyhow::Result<()> {
+    for label in labels {
+        let _: String = ingest_stmts
+            .ur_ingest_session_issue_acct_label_stmt
+            .query_row(
+                params![
+                    project_id,
+                    ticket_id,
+                    label.name,
+                    serde_json::to_string_pretty(label)?
+                ],
+                |row| row.get(0),
+            )?;
+    }
+    Ok(())
+}
+
+fn insert_milestone(
+    ingest_stmts: &mut IngestContext<'_>,
+    project_id: &str,
+    milestone: &ResourceIssueMilestone,
+) -> anyhow::Result<()> {
+    let _: String = ingest_stmts
+        .ur_ingest_session_issue_milestone_stmt
+        .query_row(
+            params![
+                project_id,
+                milestone.id,
+                milestone.url,
+                milestone.html_url,
+                milestone.open_issues,
+                milestone.closed_issues,
+                milestone.due_on,
+                milestone.closed_at,
+                serde_json::to_string_pretty(milestone)?,
+                milestone.created_at,
+            ],
+            |row| row.get(0),
+        )?;
+
+    Ok(())
 }

@@ -597,7 +597,7 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       .ur_ingest_session_fs_path_id().optional(),
     ingest_imap_acct_folder_id: urIngestSessionImapAcctFolder
       .references.ur_ingest_session_imap_acct_folder_id().optional(),
-      ingest_issue_acct_project_id: urIngestSessionIssueAccountProject
+    ingest_issue_acct_project_id: urIngestSessionIssueAccountProject
       .references.ur_ingest_session_issue_acct_project_id().optional(),
     uri: gd.text(),
     content_digest: gd.text(),
@@ -907,6 +907,106 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
     },
   );
 
+  const urIngestSessionIssueAccountLabel = gm.textPkTable(
+    "ur_ingest_session_issue_acct_label",
+    {
+      ur_ingest_session_issue_acct_label_id: gm.keys.varCharPrimaryKey(),
+      ur_ingest_session_issue_acct_project_id:
+        urIngestSessionIssueAccountProject.belongsTo
+          .ur_ingest_session_issue_acct_project_id(),
+      ur_ingest_session_issue_acct_project_ticket_id:
+        urIngestSessionIssueAccountProjectTicket.belongsTo
+          .ur_ingest_session_issue_acct_project_ticket_id(),
+      lebel: gd.text(),
+      elaboration: gd.jsonTextNullable(), // anything that doesn't fit above
+      ...gm.housekeeping.columns,
+    },
+    {
+      isIdempotent: true,
+      indexes: (props, tableName) => {
+        const tif = SQLa.tableIndexesFactory(tableName, props);
+        return [
+          tif.index(
+            { isIdempotent: true },
+            "ur_ingest_session_issue_acct_project_ticket_id",
+          ),
+        ];
+      },
+      populateQS: (_t, _c, _cols, _tableName) => {
+      },
+    },
+  );
+
+  const urIngestSessionIssueMilestone = gm.textPkTable(
+    "ur_ingest_session_issue_milestone",
+    {
+      ur_ingest_session_issue_milestone_id: gm.keys.varCharPrimaryKey(),
+      ur_ingest_session_issue_acct_project_id:
+        urIngestSessionIssueAccountProject.belongsTo
+          .ur_ingest_session_issue_acct_project_id(),
+      title: gd.text(),
+      milestone_id: gd.text(),
+      url: gd.text(),
+      html_url: gd.text(),
+      open_tickets: gd.integerNullable(),
+      closed_tickets: gd.integerNullable(),
+      due_on: gd.dateTimeNullable(),
+      closed_at: gd.dateTimeNullable(),
+      elaboration: gd.jsonTextNullable(),
+      ...gm.housekeeping.columns,
+    },
+    {
+      isIdempotent: true,
+      indexes: (props, tableName) => {
+        const tif = SQLa.tableIndexesFactory(tableName, props);
+        return [
+          tif.index(
+            { isIdempotent: true },
+            "ur_ingest_session_issue_acct_project_id",
+          ),
+        ];
+      },
+      populateQS: (_t, _c, _cols, _tableName) => {
+      },
+    },
+  );
+
+  const urIngestSessionIssueAcctRelationship = gm.textPkTable(
+    "ur_ingest_session_issue_acct_relationship",
+    {
+      ur_ingest_session_issue_acct_relationship_id: gm.keys.varCharPrimaryKey(),
+      ur_ingest_session_issue_acct_project_id_prime:
+        urIngestSessionIssueAccountProject.belongsTo
+          .ur_ingest_session_issue_acct_project_id(),
+      ur_ingest_session_issue_acct_project_id_related:
+        urIngestSessionIssueAccountProject.belongsTo
+          .ur_ingest_session_issue_acct_project_id(),
+      ur_ingest_session_issue_acct_project_ticket_id_prime:
+        urIngestSessionIssueAccountProjectTicket.belongsTo
+          .ur_ingest_session_issue_acct_project_ticket_id(),
+      ur_ingest_session_issue_acct_project_ticket_id_related:
+        urIngestSessionIssueAccountProjectTicket.belongsTo
+          .ur_ingest_session_issue_acct_project_ticket_id(),
+      relationship: gd.textNullable(),
+      elaboration: gd.jsonTextNullable(),
+      ...gm.housekeeping.columns,
+    },
+    {
+      isIdempotent: true,
+      indexes: (props, tableName) => {
+        const tif = SQLa.tableIndexesFactory(tableName, props);
+        return [
+          tif.index(
+            { isIdempotent: true },
+            "ur_ingest_session_issue_acct_project_id_prime",
+          ),
+        ];
+      },
+      populateQS: (_t, _c, _cols, _tableName) => {
+      },
+    },
+  );
+
   const informationSchema = {
     tables: [
       device,
@@ -925,6 +1025,9 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       urIngestSessionIssueAccount,
       urIngestSessionIssueAccountProject,
       urIngestSessionIssueAccountProjectTicket,
+      urIngestSessionIssueAccountLabel,
+      urIngestSessionIssueMilestone,
+      urIngestSessionIssueAcctRelationship,
     ],
     tableIndexes: [
       ...device.indexes,
@@ -943,6 +1046,9 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       ...urIngestSessionIssueAccount.indexes,
       ...urIngestSessionIssueAccountProject.indexes,
       ...urIngestSessionIssueAccountProjectTicket.indexes,
+      ...urIngestSessionIssueAccountLabel.indexes,
+      ...urIngestSessionIssueMilestone.indexes,
+      ...urIngestSessionIssueAcctRelationship.indexes,
     ],
   };
 
@@ -965,6 +1071,9 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
     urIngestSessionIssueAccount,
     urIngestSessionIssueAccountProject,
     urIngestSessionIssueAccountProjectTicket,
+    urIngestSessionIssueAccountLabel,
+    urIngestSessionIssueMilestone,
+    urIngestSessionIssueAcctRelationship,
   };
 }
 
