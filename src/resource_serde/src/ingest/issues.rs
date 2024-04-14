@@ -30,14 +30,14 @@ pub async fn ingest_issues(args: &IngestIssuesArgs) -> anyhow::Result<()> {
     plm
         .init()
         .await
-        .with_context(|| "Failed to initialize provider")?;
+        .with_context(|| "Failed to initialize PLM")?;
 
     {
         let mut ingest_stmts = IngestContext::from_conn(&tx, db_fs_path)
             .with_context(|| format!("[ingest_issues] ingest_stmts in {}", db_fs_path))?;
 
         let acct_id: String = ingest_stmts
-            .ur_ingest_session_issue_account_stmt
+            .ur_ingest_session_plm_account_stmt
             .query_row(
                 params![
                     &ingest_session_id,
@@ -50,7 +50,7 @@ pub async fn ingest_issues(args: &IngestIssuesArgs) -> anyhow::Result<()> {
         let mut project = plm.project_details().await?;
         let project_id: String = {
             ingest_stmts
-                .ur_ingest_session_issue_acct_project_stmt
+                .ur_ingest_session_plm_acct_project_stmt
                 .query_row(
                     params![
                         &ingest_session_id,
@@ -93,9 +93,9 @@ pub async fn ingest_issues(args: &IngestIssuesArgs) -> anyhow::Result<()> {
                 )?
             };
 
-            let ticket_id: String = {
+            let issue_id: String = {
                 ingest_stmts
-                    .ur_ingest_session_issue_acct_project_ticket_stmt
+                    .ur_ingest_session_plm_acct_project_issue_stmt
                     .query_row(
                         params![
                             ingest_session_id,
@@ -117,7 +117,7 @@ pub async fn ingest_issues(args: &IngestIssuesArgs) -> anyhow::Result<()> {
                     )?
             };
 
-            insert_labels(&mut ingest_stmts, &ticket_id, &project_id, &issue.labels)
+            insert_labels(&mut ingest_stmts, &issue_id, &project_id, &issue.labels)
                 .with_context(|| "[ingest_issues: Failed to insert labels]")?;
             if let Some(milestone) = issue.milestone {
                 insert_milestone(&mut ingest_stmts, &project_id, &milestone)
@@ -141,7 +141,7 @@ fn insert_labels(
 ) -> anyhow::Result<()> {
     for label in labels {
         let _: String = ingest_stmts
-            .ur_ingest_session_issue_acct_label_stmt
+            .ur_ingest_session_plm_acct_label_stmt
             .query_row(
                 params![
                     project_id,
@@ -161,7 +161,7 @@ fn insert_milestone(
     milestone: &PlmIssueMilestone,
 ) -> anyhow::Result<()> {
     let _: String = ingest_stmts
-        .ur_ingest_session_issue_milestone_stmt
+        .ur_ingest_session_plm_milestone_stmt
         .query_row(
             params![
                 project_id,
