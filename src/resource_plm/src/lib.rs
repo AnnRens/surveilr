@@ -1,7 +1,7 @@
 use anyhow::Context;
 use async_trait::async_trait;
 use octocrab::{
-    models::{self, issues::Issue, Author, IssueState, Label, Milestone},
+    models::{issues::Issue, Author, IssueState, Label, Milestone},
     Octocrab,
 };
 use serde::Serialize;
@@ -232,7 +232,7 @@ impl PLM for GithubPLM {
             .await
             .with_context(|| "[ingest issues]: Issues page builder".to_string())?;
 
-        let result = crab.all_pages::<models::issues::Issue>(page).await?;
+        let result = page.items;
         let result = result.into_iter().map(|issue| issue.into()).collect();
 
         project.issues(result);
