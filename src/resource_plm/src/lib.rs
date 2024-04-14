@@ -8,15 +8,15 @@ use serde::Serialize;
 use serde_json::Value;
 
 #[derive(Debug, Clone, Serialize)]
-pub struct ResourceIssueAuthor {
+pub struct PlmIssueAuthor {
     pub id: u64,
     pub login: String,
     pub email: Option<String>,
 }
 
-impl From<Author> for ResourceIssueAuthor {
+impl From<Author> for PlmIssueAuthor {
     fn from(value: Author) -> Self {
-        ResourceIssueAuthor {
+        PlmIssueAuthor {
             id: value.id.0,
             login: value.login,
             email: value.email,
@@ -25,7 +25,7 @@ impl From<Author> for ResourceIssueAuthor {
 }
 
 #[derive(Debug, Clone, Serialize)]
-pub struct ResourceIssueLabel {
+pub struct PlmIssueLabel {
     pub id: u64,
     pub url: String,
     pub name: String,
@@ -34,9 +34,9 @@ pub struct ResourceIssueLabel {
     pub default: bool,
 }
 
-impl From<Label> for ResourceIssueLabel {
+impl From<Label> for PlmIssueLabel {
     fn from(value: Label) -> Self {
-        ResourceIssueLabel {
+        PlmIssueLabel {
             id: value.id.0,
             url: value.url.to_string(),
             name: value.name,
@@ -48,7 +48,7 @@ impl From<Label> for ResourceIssueLabel {
 }
 
 #[derive(Debug, Clone, Serialize)]
-pub struct ResourceIssueMilestone {
+pub struct PlmIssueMilestone {
     pub id: u64,
     pub url: String,
     pub html_url: String,
@@ -61,9 +61,9 @@ pub struct ResourceIssueMilestone {
     pub due_on: Option<String>,
 }
 
-impl From<Milestone> for ResourceIssueMilestone {
+impl From<Milestone> for PlmIssueMilestone {
     fn from(value: Milestone) -> Self {
-        ResourceIssueMilestone {
+        PlmIssueMilestone {
             id: value.id.0,
             url: value.url.to_string(),
             html_url: value.html_url.to_string(),
@@ -78,27 +78,27 @@ impl From<Milestone> for ResourceIssueMilestone {
     }
 }
 #[derive(Debug, Clone)]
-pub struct ResourceIssue {
+pub struct PlmIssue {
     pub issue_id: u64,
     pub state: String,
     pub url: String,
     pub raw_issue: String,
     pub title: String,
     pub body: Option<String>,
-    pub user: ResourceIssueAuthor,
-    pub assigned_to: Option<ResourceIssueAuthor>,
+    pub user: PlmIssueAuthor,
+    pub assigned_to: Option<PlmIssueAuthor>,
     pub closed_at: Option<String>,
     pub created_at: String,
     pub updated_at: String,
     pub body_html: Option<String>,
     pub body_text: Option<String>,
-    pub labels: Vec<ResourceIssueLabel>,
-    pub milestone: Option<ResourceIssueMilestone>,
+    pub labels: Vec<PlmIssueLabel>,
+    pub milestone: Option<PlmIssueMilestone>,
 }
 
-impl From<Issue> for ResourceIssue {
+impl From<Issue> for PlmIssue {
     fn from(value: Issue) -> Self {
-        ResourceIssue {
+        PlmIssue {
             issue_id: value.id.0,
             state: match value.state {
                 IssueState::Closed => "CLOSED".to_string(),
@@ -126,26 +126,18 @@ impl From<Issue> for ResourceIssue {
 pub struct Project {
     pub name: String,
     pub description: Option<String>,
-    pub issues: Vec<ResourceIssue>,
+    pub issues: Vec<PlmIssue>,
     pub metadata: Value,
 }
 
 impl Project {
-    pub fn issues(&mut self, issues: Vec<ResourceIssue>) {
+    pub fn issues(&mut self, issues: Vec<PlmIssue>) {
         self.issues = issues
     }
 }
 
 #[derive(Debug, Clone)]
-pub struct IssueProviderConfig {
-    pub org: String,
-    pub token: Option<String>,
-    pub repo: String,
-    pub batch_size: u64,
-}
-
-#[derive(Debug, Clone)]
-pub struct GithubIssueProvider {
+pub struct GithubPLM {
     pub crab: Option<Octocrab>,
     pub org: String,
     pub token: Option<String>,
@@ -153,9 +145,9 @@ pub struct GithubIssueProvider {
     pub batch_size: u64,
 }
 
-impl GithubIssueProvider {
+impl GithubPLM {
     pub fn new(org: &str, repo: &str, token: Option<String>) -> Self {
-        GithubIssueProvider {
+        GithubPLM {
             crab: None,
             org: org.to_string(),
             token,
@@ -170,8 +162,8 @@ impl GithubIssueProvider {
 }
 
 #[async_trait]
-impl ResourceIssueProvider for GithubIssueProvider {
-    fn provider_name(&self) -> String {
+impl PLM for GithubPLM {
+    fn product_name(&self) -> String {
         "Github".to_string()
     }
 
@@ -249,34 +241,12 @@ impl ResourceIssueProvider for GithubIssueProvider {
     }
 }
 
-// pub async fn provide(config: &IssueProviderConfig) -> anyhow::Result<()> {
-//     let mut builder = octocrab::Octocrab::builder();
-
-//     if let Some(token) = &config.token {
-//         builder = builder.personal_token(token.clone());
-//     }
-//     let crab = builder
-//         .build()
-//         .with_context(|| "[ingest issues]: Failed to create gihub builder".to_string())?;
-
-//     let page = crab
-//         .issues(&config.org, &config.repo)
-//         .list()
-//         .per_page(3)
-//         .send()
-//         .await
-//         .with_context(|| "[ingest issues]: Issues page builder".to_string())?;
-
-//     let results = crab.all_pages::<models::issues::Issue>(page).await?;
-//     println!("{results:#?}");
-
-//     Ok(())
-// }
-
 #[async_trait]
-pub trait ResourceIssueProvider {
-    /// The provider name
-    fn provider_name(&self) -> String;
+/// All products that will be supported must implement this trait
+/// which stands for Product Lifecycle Management
+pub trait PLM {
+    /// The PLM name
+    fn product_name(&self) -> String;
     /// The name of the organization or account
     fn org_name(&self) -> String;
     // Checks if progress is enabled

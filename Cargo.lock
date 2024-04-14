@@ -5488,7 +5488,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "resource_issues"
+name = "resource_plm"
 version = "0.7.5"
 dependencies = [
  "anyhow",
@@ -5526,7 +5526,7 @@ dependencies = [
  "regex",
  "resource",
  "resource_imap",
- "resource_issues",
+ "resource_plm",
  "rusqlite",
  "scraper",
  "serde",

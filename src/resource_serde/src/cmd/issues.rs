@@ -1,5 +1,4 @@
 use clap::{Args, Subcommand};
-use resource_issues::IssueProviderConfig;
 use serde::Serialize;
 
 const DEFAULT_STATEDB_FS_PATH: &str = "resource-surveillance.sqlite.db";
@@ -44,17 +43,4 @@ pub struct IngestIssuesArgs {
     /// The platform to ingest issues from. e.g github/jira/bugzilla
     #[command(subcommand)]
     pub command: IssueProviders,
-}
-
-impl From<IngestIssuesArgs> for IssueProviderConfig {
-    fn from(value: IngestIssuesArgs) -> Self {
-        match value.command {
-            IssueProviders::Github(gh_args) => IssueProviderConfig {
-                org: gh_args.org,
-                repo: gh_args.repo,
-                token: gh_args.token,
-                batch_size: value.batch_size,
-            },
-        }
-    }
 }

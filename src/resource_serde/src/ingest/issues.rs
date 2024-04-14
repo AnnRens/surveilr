@@ -1,6 +1,6 @@
 use anyhow::Context;
-use resource_issues::{
-    GithubIssueProvider, ResourceIssueLabel, ResourceIssueMilestone, ResourceIssueProvider,
+use resource_plm::{
+    GithubPLM, PlmIssueLabel, PlmIssueMilestone, PLM,
 };
 use rusqlite::params;
 use sha1::{Digest, Sha1};
@@ -18,16 +18,16 @@ pub async fn ingest_issues(args: &IngestIssuesArgs) -> anyhow::Result<()> {
     let (device_id, _) = shared::upsert_device(&tx, "issues")?;
     let ingest_session_id = shared::create_ingest_session(&tx, &device_id, "issues")?;
 
-    let mut provider: Box<dyn ResourceIssueProvider> = match &args.command {
+    let mut plm: Box<dyn PLM> = match &args.command {
         IssueProviders::Github(iga) => {
             let mut github_provider =
-                GithubIssueProvider::new(&iga.org, &iga.repo, iga.token.clone());
+                GithubPLM::new(&iga.org, &iga.repo, iga.token.clone());
             github_provider.batch_size(args.batch_size);
             Box::new(github_provider)
         }
     };
 
-    provider
+    plm
         .init()
         .await
         .with_context(|| "Failed to initialize provider")?;
@@ -41,13 +41,13 @@ pub async fn ingest_issues(args: &IngestIssuesArgs) -> anyhow::Result<()> {
             .query_row(
                 params![
                     &ingest_session_id,
-                    provider.provider_name(),
-                    provider.org_name(),
+                    plm.product_name(),
+                    plm.org_name(),
                 ],
                 |row| row.get(0),
             )?;
 
-        let mut project = provider.project_details().await?;
+        let mut project = plm.project_details().await?;
         let project_id: String = {
             ingest_stmts
                 .ur_ingest_session_issue_acct_project_stmt
@@ -64,7 +64,7 @@ pub async fn ingest_issues(args: &IngestIssuesArgs) -> anyhow::Result<()> {
                 )?
         };
 
-        provider.process_issues_in_project(&mut project).await?;
+        plm.process_issues_in_project(&mut project).await?;
         // println!("{project:#?}");
 
         for issue in project.issues {
@@ -137,7 +137,7 @@ fn insert_labels(
     ingest_stmts: &mut IngestContext<'_>,
     ticket_id: &str,
     project_id: &str,
-    labels: &[ResourceIssueLabel],
+    labels: &[PlmIssueLabel],
 ) -> anyhow::Result<()> {
     for label in labels {
         let _: String = ingest_stmts
@@ -158,7 +158,7 @@ fn insert_labels(
 fn insert_milestone(
     ingest_stmts: &mut IngestContext<'_>,
     project_id: &str,
-    milestone: &ResourceIssueMilestone,
+    milestone: &PlmIssueMilestone,
 ) -> anyhow::Result<()> {
     let _: String = ingest_stmts
         .ur_ingest_session_issue_milestone_stmt

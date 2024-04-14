@@ -7,7 +7,7 @@ members = [
   "src/udi_pgp",
   "src/udi_pgp_osquery",
   "src/resource_imap",
-  "src/resource_issues"
+  "src/resource_plm"
 ]
 resolver = "2"
 
@@ -89,7 +89,7 @@ resource = { path = "src/resource" }
 udi_pgp = { path = "src/udi_pgp" }
 udi_pgp_osquery = { path = "src/udi_pgp_osquery" }
 resource_imap = { path = "src/resource_imap" }
-resource_issues = { path = "src/resource_issues" }
+resource_plm = { path = "src/resource_plm" }
 
 [profile.release]
 lto = true

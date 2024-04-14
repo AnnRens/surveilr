@@ -77,9 +77,9 @@
     urIngestSessionImapAccounts: UrIngestSessionImapAccount[]
     urIngestSessionImapAcctFolders: UrIngestSessionImapAcctFolder[]
     urIngestSessionImapAcctFolderMessages: UrIngestSessionImapAcctFolderMessage[]
-    urIngestSessionIssueAccounts: UrIngestSessionIssueAccount[]
-    urIngestSessionIssueAcctProjects: UrIngestSessionIssueAcctProject[]
-    urIngestSessionIssueAcctProjectTickets: UrIngestSessionIssueAcctProjectTicket[]
+    urIngestSessionPlmAccounts: UrIngestSessionPlmAccount[]
+    urIngestSessionPlmAcctProjects: UrIngestSessionPlmAcctProject[]
+    urIngestSessionPlmAcctProjectIssues: UrIngestSessionPlmAcctProjectIssue[]
   }
 
   entity "ur_ingest_session_fs_path" as ur_ingest_session_fs_path {
@@ -193,19 +193,19 @@
     * email_references: TEXT
   }
 
-  entity "ur_ingest_session_issue_account" as ur_ingest_session_issue_account {
-    * **ur_ingest_session_issue_account_id**: VARCHAR
+  entity "ur_ingest_session_plm_account" as ur_ingest_session_plm_account {
+    * **ur_ingest_session_plm_account_id**: VARCHAR
     --
     * ingest_session_id: VARCHAR
     * provider: TEXT
     * org_name: TEXT
       elaboration: TEXT
     --
-    urIngestSessionIssueAcctProjects: UrIngestSessionIssueAcctProject[]
+    urIngestSessionPlmAcctProjects: UrIngestSessionPlmAcctProject[]
   }
 
-  entity "ur_ingest_session_issue_acct_project" as ur_ingest_session_issue_acct_project {
-    * **ur_ingest_session_issue_acct_project_id**: VARCHAR
+  entity "ur_ingest_session_plm_acct_project" as ur_ingest_session_plm_acct_project {
+    * **ur_ingest_session_plm_acct_project_id**: VARCHAR
     --
     * ingest_session_id: VARCHAR
     * ingest_account_id: VARCHAR
@@ -214,21 +214,21 @@
       description: TEXT
       elaboration: TEXT
     --
-    urIngestSessionIssueAcctProjectTickets: UrIngestSessionIssueAcctProjectTicket[]
-    urIngestSessionIssueAcctLabels: UrIngestSessionIssueAcctLabel[]
-    urIngestSessionIssueMilestones: UrIngestSessionIssueMilestone[]
-    urIngestSessionIssueAcctRelationships: UrIngestSessionIssueAcctRelationship[]
-    urIngestSessionIssueAcctRelationships: UrIngestSessionIssueAcctRelationship[]
+    urIngestSessionPlmAcctProjectIssues: UrIngestSessionPlmAcctProjectIssue[]
+    urIngestSessionPlmAcctLabels: UrIngestSessionPlmAcctLabel[]
+    urIngestSessionPlmMilestones: UrIngestSessionPlmMilestone[]
+    urIngestSessionPlmAcctRelationships: UrIngestSessionPlmAcctRelationship[]
+    urIngestSessionPlmAcctRelationships: UrIngestSessionPlmAcctRelationship[]
   }
 
-  entity "ur_ingest_session_issue_acct_project_ticket" as ur_ingest_session_issue_acct_project_ticket {
-    * **ur_ingest_session_issue_acct_project_ticket_id**: VARCHAR
+  entity "ur_ingest_session_plm_acct_project_issue" as ur_ingest_session_plm_acct_project_issue {
+    * **ur_ingest_session_plm_acct_project_issue_id**: VARCHAR
     --
     * ingest_session_id: VARCHAR
-    * ur_ingest_session_issue_acct_project_id: VARCHAR
+    * ur_ingest_session_plm_acct_project_id: VARCHAR
       uniform_resource_id: VARCHAR
-    * ticket_id: TEXT
-      parent_ticket_id: TEXT
+    * issue_id: TEXT
+      parent_issue_id: TEXT
     * title: TEXT
       body: TEXT
       body_text: TEXT
@@ -239,42 +239,42 @@
       user: TEXT
       closed_at: TEXT
     --
-    urIngestSessionIssueAcctLabels: UrIngestSessionIssueAcctLabel[]
-    urIngestSessionIssueAcctRelationships: UrIngestSessionIssueAcctRelationship[]
-    urIngestSessionIssueAcctRelationships: UrIngestSessionIssueAcctRelationship[]
+    urIngestSessionPlmAcctLabels: UrIngestSessionPlmAcctLabel[]
+    urIngestSessionPlmAcctRelationships: UrIngestSessionPlmAcctRelationship[]
+    urIngestSessionPlmAcctRelationships: UrIngestSessionPlmAcctRelationship[]
   }
 
-  entity "ur_ingest_session_issue_acct_label" as ur_ingest_session_issue_acct_label {
-    * **ur_ingest_session_issue_acct_label_id**: VARCHAR
+  entity "ur_ingest_session_plm_acct_label" as ur_ingest_session_plm_acct_label {
+    * **ur_ingest_session_plm_acct_label_id**: VARCHAR
     --
-    * ur_ingest_session_issue_acct_project_id: VARCHAR
-    * ur_ingest_session_issue_acct_project_ticket_id: VARCHAR
+    * ur_ingest_session_plm_acct_project_id: VARCHAR
+    * ur_ingest_session_plm_acct_project_issue_id: VARCHAR
     * lebel: TEXT
       elaboration: TEXT
   }
 
-  entity "ur_ingest_session_issue_milestone" as ur_ingest_session_issue_milestone {
-    * **ur_ingest_session_issue_milestone_id**: VARCHAR
+  entity "ur_ingest_session_plm_milestone" as ur_ingest_session_plm_milestone {
+    * **ur_ingest_session_plm_milestone_id**: VARCHAR
     --
-    * ur_ingest_session_issue_acct_project_id: VARCHAR
+    * ur_ingest_session_plm_acct_project_id: VARCHAR
     * title: TEXT
     * milestone_id: TEXT
     * url: TEXT
     * html_url: TEXT
-      open_tickets: INTEGER
-      closed_tickets: INTEGER
+      open_issues: INTEGER
+      closed_issues: INTEGER
       due_on: TIMESTAMPTZ
       closed_at: TIMESTAMPTZ
       elaboration: TEXT
   }
 
-  entity "ur_ingest_session_issue_acct_relationship" as ur_ingest_session_issue_acct_relationship {
-    * **ur_ingest_session_issue_acct_relationship_id**: VARCHAR
+  entity "ur_ingest_session_plm_acct_relationship" as ur_ingest_session_plm_acct_relationship {
+    * **ur_ingest_session_plm_acct_relationship_id**: VARCHAR
     --
-    * ur_ingest_session_issue_acct_project_id_prime: VARCHAR
-    * ur_ingest_session_issue_acct_project_id_related: VARCHAR
-    * ur_ingest_session_issue_acct_project_ticket_id_prime: VARCHAR
-    * ur_ingest_session_issue_acct_project_ticket_id_related: VARCHAR
+    * ur_ingest_session_plm_acct_project_id_prime: VARCHAR
+    * ur_ingest_session_plm_acct_project_id_related: VARCHAR
+    * ur_ingest_session_plm_acct_project_issue_id_prime: VARCHAR
+    * ur_ingest_session_plm_acct_project_issue_id_related: VARCHAR
       relationship: TEXT
       elaboration: TEXT
   }
@@ -287,7 +287,7 @@
   ur_ingest_session |o..o{ uniform_resource
   ur_ingest_session_fs_path |o..o{ uniform_resource
   ur_ingest_session_imap_acct_folder |o..o{ uniform_resource
-  ur_ingest_session_issue_acct_project |o..o{ uniform_resource
+  ur_ingest_session_plm_acct_project |o..o{ uniform_resource
   uniform_resource |o..o{ uniform_resource_transform
   ur_ingest_session |o..o{ ur_ingest_session_fs_path_entry
   ur_ingest_session_fs_path |o..o{ ur_ingest_session_fs_path_entry
@@ -300,17 +300,17 @@
   ur_ingest_session |o..o{ ur_ingest_session_imap_acct_folder_message
   ur_ingest_session_imap_acct_folder |o..o{ ur_ingest_session_imap_acct_folder_message
   uniform_resource |o..o{ ur_ingest_session_imap_acct_folder_message
-  ur_ingest_session |o..o{ ur_ingest_session_issue_account
-  ur_ingest_session |o..o{ ur_ingest_session_issue_acct_project
-  ur_ingest_session_issue_account |o..o{ ur_ingest_session_issue_acct_project
-  ur_ingest_session |o..o{ ur_ingest_session_issue_acct_project_ticket
-  ur_ingest_session_issue_acct_project |o..o{ ur_ingest_session_issue_acct_project_ticket
-  uniform_resource |o..o{ ur_ingest_session_issue_acct_project_ticket
-  ur_ingest_session_issue_acct_project |o..o{ ur_ingest_session_issue_acct_label
-  ur_ingest_session_issue_acct_project_ticket |o..o{ ur_ingest_session_issue_acct_label
-  ur_ingest_session_issue_acct_project |o..o{ ur_ingest_session_issue_milestone
-  ur_ingest_session_issue_acct_project |o..o{ ur_ingest_session_issue_acct_relationship
-  ur_ingest_session_issue_acct_project |o..o{ ur_ingest_session_issue_acct_relationship
-  ur_ingest_session_issue_acct_project_ticket |o..o{ ur_ingest_session_issue_acct_relationship
-  ur_ingest_session_issue_acct_project_ticket |o..o{ ur_ingest_session_issue_acct_relationship
+  ur_ingest_session |o..o{ ur_ingest_session_plm_account
+  ur_ingest_session |o..o{ ur_ingest_session_plm_acct_project
+  ur_ingest_session_plm_account |o..o{ ur_ingest_session_plm_acct_project
+  ur_ingest_session |o..o{ ur_ingest_session_plm_acct_project_issue
+  ur_ingest_session_plm_acct_project |o..o{ ur_ingest_session_plm_acct_project_issue
+  uniform_resource |o..o{ ur_ingest_session_plm_acct_project_issue
+  ur_ingest_session_plm_acct_project |o..o{ ur_ingest_session_plm_acct_label
+  ur_ingest_session_plm_acct_project_issue |o..o{ ur_ingest_session_plm_acct_label
+  ur_ingest_session_plm_acct_project |o..o{ ur_ingest_session_plm_milestone
+  ur_ingest_session_plm_acct_project |o..o{ ur_ingest_session_plm_acct_relationship
+  ur_ingest_session_plm_acct_project |o..o{ ur_ingest_session_plm_acct_relationship
+  ur_ingest_session_plm_acct_project_issue |o..o{ ur_ingest_session_plm_acct_relationship
+  ur_ingest_session_plm_acct_project_issue |o..o{ ur_ingest_session_plm_acct_relationship
 @enduml

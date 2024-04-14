@@ -20,12 +20,12 @@ include:
   - ur_ingest_session_imap_account
   - ur_ingest_session_imap_acct_folder
   - ur_ingest_session_imap_acct_folder_message
-  - ur_ingest_session_issue_account
-  - ur_ingest_session_issue_acct_project
-  - ur_ingest_session_issue_acct_project_ticket
-  - ur_ingest_session_issue_acct_label
-  - ur_ingest_session_issue_milestone
-  - ur_ingest_session_issue_acct_relationship
+  - ur_ingest_session_plm_account
+  - ur_ingest_session_plm_acct_project
+  - ur_ingest_session_plm_acct_project_issue
+  - ur_ingest_session_plm_acct_label
+  - ur_ingest_session_plm_milestone
+  - ur_ingest_session_plm_acct_relationship
 name: Resource Surveillance State Schema
 comments:
   - table: device
@@ -286,9 +286,9 @@ comments:
       message contents
 
       if they were modified across sessions.
-  - table: ur_ingest_session_issue_account
+  - table: ur_ingest_session_plm_account
     columnComments:
-      ur_ingest_session_issue_account_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
+      ur_ingest_session_plm_account_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
       ingest_session_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
       elaboration: '{"isSqlDomainZodDescrMeta":true,"isJsonText":true}'
       activity_log: '{"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}'
@@ -299,9 +299,9 @@ comments:
       session includes an organisation, then org_name is the
 
       folder that was scanned.
-  - table: ur_ingest_session_issue_acct_project
+  - table: ur_ingest_session_plm_acct_project
     columnComments:
-      ur_ingest_session_issue_acct_project_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
+      ur_ingest_session_plm_acct_project_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
       ingest_session_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
       ingest_account_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
       parent_project_id: References itself to allow subprojects.
@@ -315,11 +315,11 @@ comments:
       session includes an organisation, then name is the
 
       folder that was scanned.
-  - table: ur_ingest_session_issue_acct_project_ticket
+  - table: ur_ingest_session_plm_acct_project_issue
     columnComments:
-      ur_ingest_session_issue_acct_project_ticket_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
+      ur_ingest_session_plm_acct_project_issue_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
       ingest_session_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
-      ur_ingest_session_issue_acct_project_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
+      ur_ingest_session_plm_acct_project_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
       uniform_resource_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
       assigned_to: '{"isSqlDomainZodDescrMeta":true,"isJsonText":true}'
       user: '{"isSqlDomainZodDescrMeta":true,"isJsonText":true}'
@@ -328,8 +328,8 @@ comments:
       Contains messages related in a folder that was ingested. On multiple
       executions,
 
-      unlike uniform_resource, ur_ingest_session_issue_acct_project_ticket rows
-      are always inserted and
+      unlike uniform_resource, ur_ingest_session_plm_acct_project_issue rows are
+      always inserted and
 
       references the uniform_resource primary key of its related content.
 
@@ -343,29 +343,29 @@ comments:
       message contents
 
       if they were modified across sessions.
-  - table: ur_ingest_session_issue_acct_label
+  - table: ur_ingest_session_plm_acct_label
     columnComments:
-      ur_ingest_session_issue_acct_label_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
-      ur_ingest_session_issue_acct_project_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
-      ur_ingest_session_issue_acct_project_ticket_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
+      ur_ingest_session_plm_acct_label_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
+      ur_ingest_session_plm_acct_project_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
+      ur_ingest_session_plm_acct_project_issue_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
       elaboration: '{"isSqlDomainZodDescrMeta":true,"isJsonText":true}'
       activity_log: '{"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}'
-  - table: ur_ingest_session_issue_milestone
+  - table: ur_ingest_session_plm_milestone
     columnComments:
-      ur_ingest_session_issue_milestone_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
-      ur_ingest_session_issue_acct_project_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
+      ur_ingest_session_plm_milestone_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
+      ur_ingest_session_plm_acct_project_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
       due_on: >-
         {"isSqlDomainZodDescrMeta":true,"isDateSqlDomain":true,"isDateTime":true}
       closed_at: >-
         {"isSqlDomainZodDescrMeta":true,"isDateSqlDomain":true,"isDateTime":true}
       elaboration: '{"isSqlDomainZodDescrMeta":true,"isJsonText":true}'
       activity_log: '{"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}'
-  - table: ur_ingest_session_issue_acct_relationship
+  - table: ur_ingest_session_plm_acct_relationship
     columnComments:
-      ur_ingest_session_issue_acct_relationship_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
-      ur_ingest_session_issue_acct_project_id_prime: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
-      ur_ingest_session_issue_acct_project_id_related: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
-      ur_ingest_session_issue_acct_project_ticket_id_prime: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
-      ur_ingest_session_issue_acct_project_ticket_id_related: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
+      ur_ingest_session_plm_acct_relationship_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
+      ur_ingest_session_plm_acct_project_id_prime: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
+      ur_ingest_session_plm_acct_project_id_related: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
+      ur_ingest_session_plm_acct_project_issue_id_prime: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
+      ur_ingest_session_plm_acct_project_issue_id_related: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
       elaboration: '{"isSqlDomainZodDescrMeta":true,"isJsonText":true}'
       activity_log: '{"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}'
