@@ -13,19 +13,23 @@ use tracing::{debug, error};
 
 use crate::{
     cmd::imap::IngestImapArgs,
-    ingest::{IngestContext, INS_UR_INGEST_SESSION_FINISH_SQL, INS_UR_INGEST_SESSION_SQL},
+    ingest::{
+        shared::{
+            create_ingest_session, establish_db_connection, finalize_transaction,
+            start_transaction, upsert_device,
+        },
+        IngestContext, INS_UR_INGEST_SESSION_FINISH_SQL,
+    },
 };
-
-use super::{upserted_device, DbConn};
 
 /// Main entry point for ingesting emails from IMAP.
 pub async fn ingest_imap(args: &IngestImapArgs) -> Result<()> {
-    let mut dbc = establish_db_connection(args)?;
+    let mut dbc = establish_db_connection(&args.state_db_fs_path, "imap")?;
     let db_fs_path = &dbc.db_fs_path.clone();
 
-    let tx = start_transaction(&mut dbc, args)?;
-    let (device_id, _) = upsert_device(&tx)?;
-    let ingest_session_id = create_ingest_session(&tx, &device_id)?;
+    let tx = start_transaction(&mut dbc, &args.state_db_init_sql, "imap")?;
+    let (device_id, _) = upsert_device(&tx, "imap")?;
+    let ingest_session_id = create_ingest_session(&tx, &device_id, "imap")?;
 
     debug!("Imap Session: {ingest_session_id}");
 
@@ -35,6 +39,7 @@ pub async fn ingest_imap(args: &IngestImapArgs) -> Result<()> {
     let mut imap_resource = imap(&config).await?;
     imap_resource.init().await?;
     let available_folders = imap_resource.folders().await?;
+
     let mut folders_to_be_ingested = imap_resource.specified_folders(&config.folder).await?;
 
     elaboration.discovered_folder_count = available_folders.len();
@@ -84,48 +89,7 @@ pub async fn ingest_imap(args: &IngestImapArgs) -> Result<()> {
         }
     }
 
-    finalize_transaction(tx)
-}
-
-/// Establishes a connection to the database.
-fn establish_db_connection(args: &IngestImapArgs) -> Result<DbConn> {
-    DbConn::new(&args.state_db_fs_path, 0).with_context(|| {
-        format!(
-            "[ingest_imap] SQLite transaction in {}",
-            args.state_db_fs_path
-        )
-    })
-}
-
-fn start_transaction<'a>(
-    dbc: &'a mut DbConn,
-    args: &'a IngestImapArgs,
-) -> Result<rusqlite::Transaction<'a>> {
-    dbc.init(Some(&args.state_db_init_sql))
-        .with_context(|| "[ingest_imap] Failed to start a database transaction")
-}
-
-fn upsert_device(tx: &rusqlite::Transaction) -> Result<(String, String)> {
-    upserted_device(tx, &common::DEVICE)
-        .with_context(|| format!("[ingest_imap] upserted_device {}", common::DEVICE.name))
-}
-
-fn create_ingest_session(tx: &rusqlite::Transaction, device_id: &String) -> Result<String> {
-    let session_agent = json!({
-        "agent": "surveilr",
-        "version": env!("CARGO_PKG_VERSION")
-    });
-    tx.query_row(
-        INS_UR_INGEST_SESSION_SQL,
-        params![
-            device_id,
-            None::<String>,
-            None::<String>,
-            session_agent.to_string()
-        ],
-        |row| row.get(0),
-    )
-    .with_context(|| "[ingest_imap] Failed to create an ingest session")
+    finalize_transaction(tx, "imap")
 }
 
 async fn process_folders(
@@ -142,10 +106,11 @@ async fn process_folders(
         match resource.process_messages_in_folder(folder).await {
             Ok(_) => {}
             Err(err) => {
-                error!("{err}");
+                eprintln!("{err}");
                 continue;
             }
         };
+
 
         let Folder {
             name,
@@ -212,7 +177,7 @@ async fn process_folders(
                         &None::<String>, // content_fm_body_attrs
                         &None::<String>, // frontmatter
                         acct_folder_id,
-                        &None::<String>, // ur_ingest_session_issue_acct_project_id                        
+                        &None::<String>, // ur_ingest_session_issue_acct_project_id
                     ],
                     |row| row.get(0),
                 )?;
@@ -268,7 +233,7 @@ async fn process_folders(
                         &None::<String>, // content_fm_body_attrs
                         &None::<String>, // frontmatter
                         acct_folder_id,
-                        &None::<String>, // ur_ingest_session_issue_acct_project_id                        
+                        &None::<String>, // ur_ingest_session_issue_acct_project_id
                     ],
                     |row| row.get(0),
                 )?;
@@ -299,7 +264,7 @@ async fn process_folders(
                         &None::<String>, // content_fm_body_attrs
                         &None::<String>, // frontmatter
                         acct_folder_id,
-                        &None::<String>, // ur_ingest_session_issue_acct_project_id                        
+                        &None::<String>, // ur_ingest_session_issue_acct_project_id
                     ],
                     |row| row.get(0),
                 )?;
@@ -334,7 +299,7 @@ async fn process_folders(
                         &None::<String>, // content_fm_body_attrs
                         &None::<String>, // frontmatter
                         acct_folder_id,
-                        &None::<String>, // ur_ingest_session_issue_acct_project_id                        
+                        &None::<String>, // ur_ingest_session_issue_acct_project_id
                     ],
                     |row| row.get(0),
                 )?;
@@ -365,9 +330,4 @@ async fn process_folders(
     }
 
     Ok(folder_elaborations)
-}
-
-fn finalize_transaction(tx: rusqlite::Transaction) -> Result<()> {
-    tx.commit()
-        .with_context(|| "[ingest_imap] Failed to commit the transaction")
 }

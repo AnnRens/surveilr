@@ -9,18 +9,20 @@ async fn poll_for_access_token(
     device_code: &str,
     interval: u64,
     message: &str,
-    client: Arc<Mutex<OAuth>>,
+    oauth: &mut OAuth,
 ) -> GraphResult<serde_json::Value> {
-    let mut oauth = client.lock().await;
-    oauth.device_code(device_code);
 
-    let mut request = oauth.build_async().device_code();
+    let mut request = {
+        oauth.device_code(device_code);
+        oauth.build_async().device_code()
+    };
+
     let response = request.access_token().send().await?;
 
     let status = response.status();
 
     let body: serde_json::Value = response.json().await?;
-
+    
     if !status.is_success() {
         loop {
             // Wait the amount of seconds that interval is.
@@ -98,7 +100,7 @@ pub async fn init(oauth_client: Arc<Mutex<OAuth>>) -> GraphResult<AccessToken> {
     // Poll for the response to the token endpoint. This will go through once
     // the user has entered the code and signed in.
     let access_token_json =
-        poll_for_access_token(device_code, interval, message, oauth_client.clone()).await?;
+        poll_for_access_token(device_code, interval, message, &mut oauth).await?;
     let access_token: AccessToken = serde_json::from_value(access_token_json)?;
 
     // Get a refresh token. First pass the access token to the oauth instance.

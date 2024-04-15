@@ -14,9 +14,9 @@ pub struct AccessCode {
 
 async fn set_and_req_access_code(
     access_code: AccessCode,
-    oauth_client: Arc<Mutex<OAuth>>,
+    oauth: Arc<Mutex<OAuth>>,
 ) -> anyhow::Result<AccessToken> {
-    let mut oauth = oauth_client.lock().await;
+    let mut oauth = oauth.lock().await;
     oauth.access_code(access_code.code.as_str());
     let mut request = oauth.build_async().authorization_code_grant();
 

@@ -1,7 +1,7 @@
 use anyhow::anyhow;
 use async_trait::async_trait;
 use graph_rs_sdk::oauth::{AccessToken, OAuth};
-use indicatif::ProgressBar;
+use indicatif::{ProgressBar, ProgressStyle};
 use serde::{Deserialize, Serialize};
 use std::{fmt::Display, sync::Arc};
 use tokio::sync::{mpsc, Mutex};
@@ -98,6 +98,20 @@ impl MicrosoftImapResource {
     ) -> &mut MicrosoftImapResource {
         self.auth_server = config;
         self
+    }
+
+    fn update_progress(&mut self, message: String, style: bool) -> anyhow::Result<()> {
+        if let Some(spinner) = &self.progress {
+            spinner.set_message(message);
+            if style {
+                spinner.set_style(
+                    ProgressStyle::default_spinner()
+                        .tick_strings(&["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"])
+                        .template("{spinner:.blue} {msg}")?,
+                );
+            }
+        }
+        Ok(())
     }
 
     fn oauth_client(&self) -> OAuth {
@@ -210,28 +224,124 @@ impl ImapResource for MicrosoftImapResource {
         client.specified_folders(folder_pattern).await
     }
 
+    // async fn process_messages_in_folder(&mut self, folder: &mut Folder) -> anyhow::Result<()> {
+    //     self.update_progress(
+    //         format!("Downloading messages from folder: {}", folder.name),
+    //         true,
+    //     )?;
+
+    //     let client = self
+    //         .mail_api_client
+    //         .as_ref()
+    //         .expect("Email client should be present");
+
+    //     let folder_name = folder.name.replace(' ', "");
+
+    //     let mut all_messages = Vec::new();
+    //     let mut total_fetched = 0;
+
+    //     while total_fetched < self.batch_size {
+    //         // calc remaining emails to fetch
+    //         let remaining = self.batch_size - total_fetched;
+    //         // size of the next batch max is 1000
+    //         let next_batch_size = std::cmp::min(remaining, 1000);
+
+    //         self.update_progress(
+    //             format!("Fetching {} messages from {}", next_batch_size, folder.name),
+    //             false,
+    //         )?;
+
+    //         let messages = client
+    //             .messages(&folder_name, next_batch_size, total_fetched)
+    //             .await?;
+
+    //         if self.progress() {
+    //             let spinner = &self.progress.as_ref().unwrap();
+    //             spinner.inc(1);
+    //         }
+
+    //         if messages.is_empty() {
+    //             break;
+    //         }
+
+    //         let messages_len = messages.len();
+    //         all_messages.extend(messages);
+
+    //         // Update the total number of fetched emails
+    //         total_fetched += messages_len;
+
+    //         // If the fetched messages are less than the requested batch size, it means we've fetched all available messages
+    //         if messages_len < next_batch_size {
+    //             break;
+    //         }
+    //     }
+
+    //     if self.progress() {
+    //         let spinner = &self.progress.as_ref().unwrap();
+    //         spinner.finish_with_message(format!(
+    //             "Fetched {} from {} folder successfully",
+    //             all_messages.len(),
+    //             folder.name
+    //         ));
+    //     }
+
+    //     folder.messages(all_messages);
+
+    //     Ok(())
+    // }
+
     async fn process_messages_in_folder(&mut self, folder: &mut Folder) -> anyhow::Result<()> {
+        let folder_name = folder.name.replace(' ', "");
         let client = self
             .mail_api_client
             .as_ref()
-            .expect("Email client should be present");
-        let folder_name = folder.name.replace(' ', "");
-        let mut all_messages = Vec::new();
-        let mut skip_count = 0;
+            .expect("Email client should be present")
+            .clone(); // Clone client if possible or make a new reference/instance
+        let total_messages_to_fetch = self.batch_size;
 
-        loop {
-            let batch_size = std::cmp::min(self.batch_size, 1000);
+        let mut all_messages = Vec::new();
+        let mut total_fetched = 0;
+
+        while total_fetched < total_messages_to_fetch {
+            let remaining = total_messages_to_fetch - total_fetched;
+            let next_batch_size = std::cmp::min(remaining, 1000);
+
+            // Use local variable for progress update to avoid borrowing `self` here
+            let progress_message =
+                format!("Fetching {} messages from {}", next_batch_size, folder_name);
+            self.update_progress(progress_message, false)?;
+
             let messages = client
-                .messages(&folder_name, batch_size, skip_count)
+                .messages(&folder_name, next_batch_size, total_fetched)
                 .await?;
+
+            // Progress update here with direct access, if necessary
+            if let Some(spinner) = &self.progress {
+                spinner.inc(1); // Directly manipulate the progress bar if present
+            }
+
             if messages.is_empty() {
                 break;
             }
-            all_messages.extend(messages);
 
-            // Update skip_count for the next batch
-            skip_count += batch_size;
+            let messages_len = messages.len();
+            all_messages.extend(messages);
+            total_fetched += messages_len;
+
+            if messages_len < next_batch_size {
+                break;
+            }
         }
+
+        // Final progress update or completion message
+        if let Some(spinner) = &self.progress {
+            spinner.finish_with_message(format!(
+                "Fetched {} from {} folder successfully",
+                all_messages.len(),
+                folder_name
+            ));
+        }
+
         folder.messages(all_messages);
 
         Ok(())
