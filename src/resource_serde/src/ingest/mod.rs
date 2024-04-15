@@ -174,59 +174,57 @@ const INS_UR_INGEST_SESSION_ISSUE_PLM_PROJECT_SQL: &str = indoc! {"
             updated_at = CURRENT_TIMESTAMP
         RETURNING ur_ingest_session_plm_acct_project_id"};
 
-const INS_UR_INGEST_SESSION_ISSUE_ACCT_PROJECT_ISSUE_SQL: &str = indoc! {"
-    INSERT INTO ur_ingest_session_plm_acct_project_issue (
-        ur_ingest_session_plm_acct_project_issue_id,
-        ingest_session_id,
-        ur_ingest_session_plm_acct_project_id,
-        uniform_resource_id,
-        issue_id,
-        parent_issue_id,
-        title,
-        body,
-        state,
-        assigned_to,
-        url,
-        user,
-        closed_at,
-        created_at,
-        updated_at,
-        created_by,
-        updated_by,
-        deleted_at,
-        deleted_by,
-        activity_log
-    ) VALUES (
-        ulid(),
-        ?, 
-        ?,  
-        ?,  
-        ?,  
-        ?,  
-        ?,  
-        ?, 
-        ?,  
-        ?,  
-        ?,  
-        ?, 
-        ?,  
-        ?,  
-        ?,  
-        'UNKNOWN',  
-        NULL,       
-        NULL,       
-        NULL,       
-        NULL
-    ) ON CONFLICT (issue_id, title)
-      DO UPDATE SET 
-          body = EXCLUDED.body,
-          state = EXCLUDED.state,
-          assigned_to = EXCLUDED.assigned_to,
-          url = EXCLUDED.url,
-          user = EXCLUDED.user,
-          closed_at = EXCLUDED.closed_at,
-          updated_at = CURRENT_TIMESTAMP
-      RETURNING ur_ingest_session_plm_acct_project_issue_id"};
+        const INS_UR_INGEST_SESSION_ISSUE_ACCT_PROJECT_ISSUE_SQL: &str = indoc! {"
+        INSERT INTO ur_ingest_session_plm_acct_project_issue (
+            ur_ingest_session_plm_acct_project_issue_id,
+            ingest_session_id,
+            ur_ingest_session_plm_acct_project_id,
+            uniform_resource_id,
+            issue_id,
+            parent_issue_id,
+            title,
+            body,
+            state,
+            assigned_to,
+            url,
+            user,
+            closed_at,
+            created_at,
+            updated_at,
+            created_by,
+            updated_by,
+            deleted_at,
+            deleted_by,
+            activity_log
+        ) VALUES (
+            ulid(),
+            ?, 
+            ?,  
+            ?,  
+            ?,  
+            ?,  
+            ?,  
+            ?, 
+            ?,  
+            ?,  
+            ?,  
+            ?, 
+            ?,  
+            ?,  
+            ?,  
+            'UNKNOWN',  
+            NULL,       
+            NULL,       
+            NULL,       
+            NULL
+        ) ON CONFLICT (title, issue_id, body, state, assigned_to)
+          DO UPDATE SET 
+              updated_at = CURRENT_TIMESTAMP,
+              url = EXCLUDED.url,
+              user = EXCLUDED.user,
+              closed_at = EXCLUDED.closed_at
+          RETURNING ur_ingest_session_plm_acct_project_issue_id"};
+    
 
 const INS_UR_INGEST_SESSION_PLM_ACCT_LABEL_SQL: &str = indoc! {"
     INSERT INTO ur_ingest_session_plm_acct_label (

@@ -882,7 +882,7 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       constraints: (props, tableName) => {
         const c = SQLa.tableConstraints(tableName, props);
         return [
-          c.unique("title", "issue_id"),
+          c.unique("title", "issue_id", "body", "state", "assigned_to"),
         ];
       },
       indexes: (props, tableName) => {

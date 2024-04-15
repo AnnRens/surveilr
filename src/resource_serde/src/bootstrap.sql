@@ -478,7 +478,7 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_plm_acct_project_issue" (
     FOREIGN KEY("ingest_session_id") REFERENCES "ur_ingest_session"("ur_ingest_session_id"),
     FOREIGN KEY("ur_ingest_session_plm_acct_project_id") REFERENCES "ur_ingest_session_plm_acct_project"("ur_ingest_session_plm_acct_project_id"),
     FOREIGN KEY("uniform_resource_id") REFERENCES "uniform_resource"("uniform_resource_id"),
-    UNIQUE("title", "issue_id")
+    UNIQUE("title", "issue_id", "body", "state", "assigned_to")
 );
 CREATE TABLE IF NOT EXISTS "ur_ingest_session_plm_acct_label" (
     "ur_ingest_session_plm_acct_label_id" VARCHAR PRIMARY KEY NOT NULL,
@@ -553,7 +553,7 @@ CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_acct_project_issue__ingest
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_acct_label__ur_ingest_session_plm_acct_project_issue_id" ON "ur_ingest_session_plm_acct_label"("ur_ingest_session_plm_acct_project_issue_id");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_milestone__ur_ingest_session_plm_acct_project_id" ON "ur_ingest_session_plm_milestone"("ur_ingest_session_plm_acct_project_id");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_acct_relationship__ur_ingest_session_plm_acct_project_id_prime" ON "ur_ingest_session_plm_acct_relationship"("ur_ingest_session_plm_acct_project_id_prime");
-', '39225476d6a8b9fd36bdf6dd987727e6ff3f99d1', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+', '9bb0aa6feaa1de80d6759eefd41aefde1815ec69', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
             interpretable_code = EXCLUDED.interpretable_code,
             notebook_kernel_id = EXCLUDED.notebook_kernel_id,
             updated_at = CURRENT_TIMESTAMP,
@@ -1345,7 +1345,7 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_plm_acct_project_issue" (
     FOREIGN KEY("ingest_session_id") REFERENCES "ur_ingest_session"("ur_ingest_session_id"),
     FOREIGN KEY("ur_ingest_session_plm_acct_project_id") REFERENCES "ur_ingest_session_plm_acct_project"("ur_ingest_session_plm_acct_project_id"),
     FOREIGN KEY("uniform_resource_id") REFERENCES "uniform_resource"("uniform_resource_id"),
-    UNIQUE("title", "issue_id")
+    UNIQUE("title", "issue_id", "body", "state", "assigned_to")
 );
 CREATE TABLE IF NOT EXISTS "ur_ingest_session_plm_acct_label" (
     "ur_ingest_session_plm_acct_label_id" VARCHAR PRIMARY KEY NOT NULL,
@@ -1481,7 +1481,7 @@ CREATE VIEW IF NOT EXISTS "ur_ingest_session_files_stats" AS
         device_id,
         ingest_session_finished_at,
         file_extension;
-      ', 'ccb9b3c0e924ab4b863096edfba29eb8ac36e917', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+      ', 'ad00c262eabc2d8c7dc71469003222a14cbe09ae', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
                    interpretable_code = EXCLUDED.interpretable_code,
                    notebook_kernel_id = EXCLUDED.notebook_kernel_id,
                    updated_at = CURRENT_TIMESTAMP,
