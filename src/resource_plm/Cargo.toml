@@ -10,3 +10,4 @@ serde.workspace = true
 anyhow.workspace = true
 octocrab = "0.38.0"
 async-trait.workspace = true
+indicatif.workspace = true

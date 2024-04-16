@@ -5493,6 +5493,7 @@ version = "0.8.1"
 dependencies = [
  "anyhow",
  "async-trait",
+ "indicatif",
  "octocrab",
  "serde",
  "serde_json",

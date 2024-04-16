@@ -1,11 +1,17 @@
 use anyhow::Context;
 use async_trait::async_trait;
+use indicatif::ProgressBar;
 use octocrab::{
-    models::{issues::Issue, Author, IssueState, Label, Milestone},
+    models::{
+        issues::{Comment, Issue},
+        Author, IssueState, Label, Milestone,
+    },
     Octocrab,
 };
 use serde::Serialize;
 use serde_json::Value;
+
+mod octocrab_extension;
 
 #[derive(Debug, Clone, Serialize)]
 pub struct PlmIssueAuthor {
@@ -143,6 +149,7 @@ pub struct GithubPLM {
     pub token: Option<String>,
     pub repo: String,
     pub batch_size: u64,
+    pub progress: Option<ProgressBar>,
 }
 
 impl GithubPLM {
@@ -153,11 +160,35 @@ impl GithubPLM {
             token,
             repo: repo.to_string(),
             batch_size: 0,
+            progress: None,
         }
     }
 
     pub fn batch_size(&mut self, batch: u64) {
         self.batch_size = batch
+    }
+
+    pub fn with_progress(&mut self) {
+        self.progress = Some(ProgressBar::new(self.batch_size))
+    }
+
+    async fn list_comments_in_issue(&self, issue_number: u64) -> anyhow::Result<Vec<Comment>> {
+        println!("Fetching comments for issue id: {issue_number}");
+        let crab = self
+            .crab
+            .clone()
+            .expect("Github octocrab is not initialized");
+
+        // TODO: implement batching
+        let page = crab
+            .issues(&self.org, &self.repo)
+            .list_comments(issue_number)
+            .per_page(self.batch_size as u8)
+            .send()
+            .await
+            .with_context(|| "[ingest issues]: Issues page builder".to_string())?;
+
+        Ok(page.items)
     }
 }
 
@@ -223,19 +254,37 @@ impl PLM for GithubPLM {
             .clone()
             .expect("Github octocrab is not initialized");
 
-        // TODO: implement batching
-        let page = crab
-            .issues(&self.org, &self.repo)
-            .list()
-            .per_page(self.batch_size as u8)
-            .send()
-            .await
-            .with_context(|| "[ingest issues]: Issues page builder".to_string())?;
+        let mut remaining = self.batch_size;
+        let mut all_issues = Vec::new();
+        let mut page_number = 1u32;
 
-        let result = page.items;
-        let result = result.into_iter().map(|issue| issue.into()).collect();
+        while remaining > 0 {
+            // max item per req is 500
+            let batch_size = remaining.min(500);
+            let page = crab
+                .issues(&self.org, &self.repo)
+                .list()
+                .per_page(batch_size as u8)
+                .page(page_number)
+                .send()
+                .await
+                .with_context(|| {
+                    format!("[ingest issues]: Fetching page {} of issues", page_number)
+                })?;
 
-        project.issues(result);
+            let issues: Vec<_> = page.items.into_iter().map(Into::into).collect();
+            let fetched = issues.len();
+            all_issues.extend(issues);
+
+            if fetched < batch_size as usize {
+                break;
+            }
+
+            remaining -= fetched as u64;
+            page_number += 1;
+        }
+
+        project.issues(all_issues);
 
         Ok(())
     }
