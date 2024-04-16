@@ -2,7 +2,7 @@ use anyhow::Context;
 use rusqlite::params;
 use serde_json::json;
 
-use super::{upserted_device, DbConn, INS_UR_INGEST_SESSION_SQL};
+use super::{upserted_device, DbConn, IngestContext, INS_UR_INGEST_SESSION_SQL};
 
 /// Establishes a connection to the database.
 pub fn establish_db_connection(state_db_fs_path: &str, command: &str) -> anyhow::Result<DbConn> {
@@ -53,4 +53,11 @@ pub fn create_ingest_session(
 pub fn finalize_transaction(tx: rusqlite::Transaction, cmd: &str) -> anyhow::Result<()> {
     tx.commit()
         .with_context(|| format!("[ingest_{cmd}] Failed to commit the transaction"))
+}
+
+/// All ingestable resource should implement this
+pub trait InsertableResource {
+    /// Insert a resource and return the ID of that resource. 
+    /// It takes in optional arguments that the query might need
+    fn insert(&self, ingest_stmts: &mut IngestContext, args: Option<(String, String, String)>) -> anyhow::Result<String>;
 }

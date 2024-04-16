@@ -26,6 +26,8 @@ include:
   - ur_ingest_session_plm_acct_label
   - ur_ingest_session_plm_milestone
   - ur_ingest_session_plm_acct_relationship
+  - ur_ingest_session_plm_user
+  - ur_ingest_session_plm_comment
 name: Resource Surveillance State Schema
 comments:
   - table: device
@@ -322,7 +324,7 @@ comments:
       ur_ingest_session_plm_acct_project_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
       uniform_resource_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
       assigned_to: '{"isSqlDomainZodDescrMeta":true,"isJsonText":true}'
-      user: '{"isSqlDomainZodDescrMeta":true,"isJsonText":true}'
+      user: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
       activity_log: '{"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}'
     tableComment: >-
       Contains messages related in a folder that was ingested. On multiple
@@ -367,5 +369,17 @@ comments:
       ur_ingest_session_plm_acct_project_id_related: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
       ur_ingest_session_plm_acct_project_issue_id_prime: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
       ur_ingest_session_plm_acct_project_issue_id_related: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
+      elaboration: '{"isSqlDomainZodDescrMeta":true,"isJsonText":true}'
+      activity_log: '{"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}'
+  - table: ur_ingest_session_plm_user
+    columnComments:
+      ur_ingest_session_plm_user_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
+      elaboration: '{"isSqlDomainZodDescrMeta":true,"isJsonText":true}'
+      activity_log: '{"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}'
+  - table: ur_ingest_session_plm_comment
+    columnComments:
+      ur_ingest_session_plm_comment_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
+      ur_ingest_session_plm_acct_project_issue_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
+      user: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
       elaboration: '{"isSqlDomainZodDescrMeta":true,"isJsonText":true}'
       activity_log: '{"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}'

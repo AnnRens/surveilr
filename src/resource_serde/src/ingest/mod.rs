@@ -13,13 +13,13 @@ use resource::*;
 
 mod files;
 mod imap;
-mod issues;
+mod plm;
 mod shared;
 mod tasks;
 
 pub use files::ingest_files;
 pub use imap::ingest_imap;
-pub use issues::ingest_issues;
+pub use plm::ingest_plm;
 pub use tasks::ingest_tasks;
 
 // separate the SQL from the execute so we can use it in logging, errors, etc.
@@ -174,7 +174,7 @@ const INS_UR_INGEST_SESSION_ISSUE_PLM_PROJECT_SQL: &str = indoc! {"
             updated_at = CURRENT_TIMESTAMP
         RETURNING ur_ingest_session_plm_acct_project_id"};
 
-        const INS_UR_INGEST_SESSION_ISSUE_ACCT_PROJECT_ISSUE_SQL: &str = indoc! {"
+const INS_UR_INGEST_SESSION_ISSUE_ACCT_PROJECT_ISSUE_SQL: &str = indoc! {"
         INSERT INTO ur_ingest_session_plm_acct_project_issue (
             ur_ingest_session_plm_acct_project_issue_id,
             ingest_session_id,
@@ -224,7 +224,6 @@ const INS_UR_INGEST_SESSION_ISSUE_PLM_PROJECT_SQL: &str = indoc! {"
               user = EXCLUDED.user,
               closed_at = EXCLUDED.closed_at
           RETURNING ur_ingest_session_plm_acct_project_issue_id"};
-    
 
 const INS_UR_INGEST_SESSION_PLM_ACCT_LABEL_SQL: &str = indoc! {"
     INSERT INTO ur_ingest_session_plm_acct_label (
@@ -329,6 +328,56 @@ const INS_UR_INGEST_SESSION_PLM_ACCT_RELATIONSHIP_SQL: &str = indoc! {"
         NULL
     ) RETURNING ur_ingest_session_plm_acct_relationship_id"};
 
+const INS_UR_INGEST_SESSION_PLM_USER: &str = indoc! {"
+    INSERT INTO ur_ingest_session_plm_user (
+        ur_ingest_session_plm_user_id,
+        user_id,
+        login,
+        email,
+        created_at, 
+        created_by
+    ) VALUES (
+        ulid(),
+        ?, 
+        ?,  
+        ?,  
+        CURRENT_TIMESTAMP,
+        'system'
+    ) ON CONFLICT (user_id, login, email)
+      DO UPDATE SET 
+          updated_at = CURRENT_TIMESTAMP
+      RETURNING ur_ingest_session_plm_user_id"};
+
+const INS_UR_INGEST_SESSION_PLM_COMMENT: &str = indoc! {"
+      INSERT INTO ur_ingest_session_plm_comment (
+          ur_ingest_session_plm_comment_id,
+          ur_ingest_session_plm_acct_project_issue_id,
+          comment_id,
+          node_id,
+          url,
+          body,
+          body_text,
+          body_html,
+          user,
+          created_at, 
+          created_by
+      ) VALUES (
+          ulid(),
+          ?, 
+          ?,  
+          ?, 
+          ?,
+          ?,
+          ?,
+          ?,
+          ?, 
+          CURRENT_TIMESTAMP,
+          'system'
+      ) ON CONFLICT (comment_id, url, body)
+        DO UPDATE SET 
+            updated_at = EXCLUDED.updated_at
+        RETURNING ur_ingest_session_plm_comment_id"};
+
 #[allow(dead_code)]
 #[derive(Debug)]
 pub struct IngestContext<'conn> {
@@ -346,6 +395,8 @@ pub struct IngestContext<'conn> {
     ur_ingest_session_plm_acct_label_stmt: rusqlite::Statement<'conn>,
     ur_ingest_session_plm_milestone_stmt: rusqlite::Statement<'conn>,
     ur_ingest_session_plm_acct_relationship_stmt: rusqlite::Statement<'conn>,
+    ur_ingest_session_plm_user_stmt: rusqlite::Statement<'conn>,
+    ur_ingest_session_plm_comment_stmt: rusqlite::Statement<'conn>,
 }
 
 impl<'conn> IngestContext<'conn> {
@@ -445,6 +496,20 @@ impl<'conn> IngestContext<'conn> {
             )
         })?;
 
+        let ur_ingest_session_plm_user_stmt = conn.prepare(INS_UR_INGEST_SESSION_PLM_USER).with_context(|| {
+            format!(
+                "[IngestContext::from_conn] unable to create `ur_ingest_session_plm_user_stmt` SQL {} in {}",
+                INS_UR_ISFSP_ENTRY_SQL, db_fs_path
+            )
+        })?;
+
+        let ur_ingest_session_plm_comment_stmt = conn.prepare(INS_UR_INGEST_SESSION_PLM_COMMENT).with_context(|| {
+            format!(
+                "[IngestContext::from_conn] unable to create `ur_ingest_session_plm_comment_stmt` SQL {} in {}",
+                INS_UR_ISFSP_ENTRY_SQL, db_fs_path
+            )
+        })?;
+
         Ok(IngestContext {
             ins_ur_isfsp_stmt,
             ins_ur_stmt,
@@ -460,6 +525,8 @@ impl<'conn> IngestContext<'conn> {
             ur_ingest_session_plm_acct_label_stmt,
             ur_ingest_session_plm_milestone_stmt,
             ur_ingest_session_plm_acct_relationship_stmt,
+            ur_ingest_session_plm_user_stmt,
+            ur_ingest_session_plm_comment_stmt,
         })
     }
 }

@@ -1,28 +1,57 @@
-use anyhow::Context;
 use async_trait::async_trait;
-use indicatif::ProgressBar;
-use octocrab::{
-    models::{
-        issues::{Comment, Issue},
-        Author, IssueState, Label, Milestone,
-    },
-    Octocrab,
+use octocrab::models::{
+    issues::{Comment, Issue},
+    Author, IssueState, Label, Milestone,
 };
 use serde::Serialize;
 use serde_json::Value;
 
+mod github_plm;
 mod octocrab_extension;
 
+pub use github_plm::GithubPLM;
+
 #[derive(Debug, Clone, Serialize)]
-pub struct PlmIssueAuthor {
+pub struct PlmComment {
+    pub id: String,
+    pub node_id: String,
+    pub url: String,
+    pub html_url: String,
+    pub body: Option<String>,
+    pub body_text: Option<String>,
+    pub body_html: Option<String>,
+    pub user: PlmAuthor,
+    pub created_at: String,
+    pub updated_at: Option<String>,
+}
+
+impl From<Comment> for PlmComment {
+    fn from(value: Comment) -> Self {
+        PlmComment {
+            id: value.id.to_string(),
+            node_id: value.node_id,
+            url: value.url.to_string(),
+            html_url: value.html_url.to_string(),
+            body: value.body,
+            body_text: value.body_text,
+            body_html: value.body_html,
+            user: value.user.into(),
+            created_at: value.created_at.to_string(),
+            updated_at: value.updated_at.map(|d| d.to_string()),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct PlmAuthor {
     pub id: u64,
     pub login: String,
     pub email: Option<String>,
 }
 
-impl From<Author> for PlmIssueAuthor {
+impl From<Author> for PlmAuthor {
     fn from(value: Author) -> Self {
-        PlmIssueAuthor {
+        PlmAuthor {
             id: value.id.0,
             login: value.login,
             email: value.email,
@@ -91,8 +120,8 @@ pub struct PlmIssue {
     pub raw_issue: String,
     pub title: String,
     pub body: Option<String>,
-    pub user: PlmIssueAuthor,
-    pub assigned_to: Option<PlmIssueAuthor>,
+    pub user: PlmAuthor,
+    pub assigned_to: Option<PlmAuthor>,
     pub closed_at: Option<String>,
     pub created_at: String,
     pub updated_at: String,
@@ -100,6 +129,7 @@ pub struct PlmIssue {
     pub body_text: Option<String>,
     pub labels: Vec<PlmIssueLabel>,
     pub milestone: Option<PlmIssueMilestone>,
+    pub comments: Vec<PlmComment>,
 }
 
 impl From<Issue> for PlmIssue {
@@ -124,6 +154,7 @@ impl From<Issue> for PlmIssue {
             body_text: value.body_text,
             labels: value.labels.into_iter().map(|label| label.into()).collect(),
             milestone: value.milestone.map(|mt| mt.into()),
+            comments: vec![]
         }
     }
 }
@@ -139,154 +170,6 @@ pub struct Project {
 impl Project {
     pub fn issues(&mut self, issues: Vec<PlmIssue>) {
         self.issues = issues
-    }
-}
-
-#[derive(Debug, Clone)]
-pub struct GithubPLM {
-    pub crab: Option<Octocrab>,
-    pub org: String,
-    pub token: Option<String>,
-    pub repo: String,
-    pub batch_size: u64,
-    pub progress: Option<ProgressBar>,
-}
-
-impl GithubPLM {
-    pub fn new(org: &str, repo: &str, token: Option<String>) -> Self {
-        GithubPLM {
-            crab: None,
-            org: org.to_string(),
-            token,
-            repo: repo.to_string(),
-            batch_size: 0,
-            progress: None,
-        }
-    }
-
-    pub fn batch_size(&mut self, batch: u64) {
-        self.batch_size = batch
-    }
-
-    pub fn with_progress(&mut self) {
-        self.progress = Some(ProgressBar::new(self.batch_size))
-    }
-
-    async fn list_comments_in_issue(&self, issue_number: u64) -> anyhow::Result<Vec<Comment>> {
-        println!("Fetching comments for issue id: {issue_number}");
-        let crab = self
-            .crab
-            .clone()
-            .expect("Github octocrab is not initialized");
-
-        // TODO: implement batching
-        let page = crab
-            .issues(&self.org, &self.repo)
-            .list_comments(issue_number)
-            .per_page(self.batch_size as u8)
-            .send()
-            .await
-            .with_context(|| "[ingest issues]: Issues page builder".to_string())?;
-
-        Ok(page.items)
-    }
-}
-
-#[async_trait]
-impl PLM for GithubPLM {
-    fn product_name(&self) -> String {
-        "Github".to_string()
-    }
-
-    fn org_name(&self) -> String {
-        self.org.to_string()
-    }
-
-    async fn init(&mut self) -> anyhow::Result<()> {
-        let mut builder = octocrab::Octocrab::builder();
-
-        if let Some(token) = &self.token {
-            builder = builder.personal_token(token.clone());
-        }
-        let crab = builder
-            .build()
-            .with_context(|| "[ingest issues]: Failed to create gihub builder".to_string())?;
-
-        self.crab = Some(crab);
-
-        Ok(())
-    }
-
-    fn progress(&mut self) -> bool {
-        false
-    }
-
-    async fn project_details(&mut self) -> anyhow::Result<Project> {
-        let crab = self
-            .crab
-            .clone()
-            .expect("Github octocrab is not initialized");
-
-        let repo = crab
-            .repos(&self.org, &self.repo)
-            .get()
-            .await
-            .with_context(|| {
-                format!(
-                    "[ingest issues: Failed to retrirve details about {} project]",
-                    &self.repo
-                )
-            })?;
-
-        let project = Project {
-            metadata: serde_json::to_value(&repo)?,
-            name: repo.name,
-            description: repo.description,
-            issues: vec![],
-        };
-
-        Ok(project)
-    }
-
-    async fn process_issues_in_project(&mut self, project: &mut Project) -> anyhow::Result<()> {
-        let crab = self
-            .crab
-            .clone()
-            .expect("Github octocrab is not initialized");
-
-        let mut remaining = self.batch_size;
-        let mut all_issues = Vec::new();
-        let mut page_number = 1u32;
-
-        while remaining > 0 {
-            // max item per req is 500
-            let batch_size = remaining.min(500);
-            let page = crab
-                .issues(&self.org, &self.repo)
-                .list()
-                .per_page(batch_size as u8)
-                .page(page_number)
-                .send()
-                .await
-                .with_context(|| {
-                    format!("[ingest issues]: Fetching page {} of issues", page_number)
-                })?;
-
-            let issues: Vec<_> = page.items.into_iter().map(Into::into).collect();
-            let fetched = issues.len();
-            all_issues.extend(issues);
-
-            if fetched < batch_size as usize {
-                break;
-            }
-
-            remaining -= fetched as u64;
-            page_number += 1;
-        }
-
-        project.issues(all_issues);
-
-        Ok(())
     }
 }
 

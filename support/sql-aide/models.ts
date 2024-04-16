@@ -852,6 +852,39 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
     },
   );
 
+  const urIngestSessionPlmUser = gm.textPkTable(
+    "ur_ingest_session_plm_user",
+    {
+      ur_ingest_session_plm_user_id: gm.keys.varCharPrimaryKey(),
+
+      user_id: gd.text(),
+      login: gd.text(),
+      email: gd.textNullable(),
+      elaboration: gd.jsonTextNullable(),
+      ...gm.housekeeping.columns,
+    },
+    {
+      isIdempotent: true,
+      constraints: (props, tableName) => {
+        const c = SQLa.tableConstraints(tableName, props);
+        return [
+          c.unique("user_id", "login", "email"),
+        ];
+      },
+      indexes: (props, tableName) => {
+        const tif = SQLa.tableIndexesFactory(tableName, props);
+        return [
+          tif.index(
+            { isIdempotent: true },
+            "user_id",
+          ),
+        ];
+      },
+      populateQS: (_t, _c, _cols, _tableName) => {
+      },
+    },
+  );
+
   const urIngestSessionPlmAccountProjectIssue = gm.textPkTable(
     "ur_ingest_session_plm_acct_project_issue",
     {
@@ -859,9 +892,9 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
         .varCharPrimaryKey(),
       ingest_session_id: urIngestSession.belongsTo
         .ur_ingest_session_id(),
-      ur_ingest_session_plm_acct_project_id:
-        urIngestSessionPlmAccountProject.belongsTo
-          .ur_ingest_session_plm_acct_project_id(),
+      ur_ingest_session_plm_acct_project_id: urIngestSessionPlmAccountProject
+        .belongsTo
+        .ur_ingest_session_plm_acct_project_id(),
       uniform_resource_id: uniformResource.references.uniform_resource_id()
         .optional(), // if a uniform_resource was prepared for this or already existed
       issue_id: gd.text(),
@@ -873,7 +906,7 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       state: gd.text(),
       assigned_to: gd.jsonTextNullable(),
       url: gd.text(),
-      user: gd.jsonTextNullable(),
+      user: urIngestSessionPlmUser.belongsTo.ur_ingest_session_plm_user_id(),
       closed_at: gd.textNullable(),
       ...gm.housekeeping.columns,
     },
@@ -911,9 +944,9 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
     "ur_ingest_session_plm_acct_label",
     {
       ur_ingest_session_plm_acct_label_id: gm.keys.varCharPrimaryKey(),
-      ur_ingest_session_plm_acct_project_id:
-        urIngestSessionPlmAccountProject.belongsTo
-          .ur_ingest_session_plm_acct_project_id(),
+      ur_ingest_session_plm_acct_project_id: urIngestSessionPlmAccountProject
+        .belongsTo
+        .ur_ingest_session_plm_acct_project_id(),
       ur_ingest_session_plm_acct_project_issue_id:
         urIngestSessionPlmAccountProjectIssue.belongsTo
           .ur_ingest_session_plm_acct_project_issue_id(),
@@ -941,9 +974,9 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
     "ur_ingest_session_plm_milestone",
     {
       ur_ingest_session_plm_milestone_id: gm.keys.varCharPrimaryKey(),
-      ur_ingest_session_plm_acct_project_id:
-        urIngestSessionPlmAccountProject.belongsTo
-          .ur_ingest_session_plm_acct_project_id(),
+      ur_ingest_session_plm_acct_project_id: urIngestSessionPlmAccountProject
+        .belongsTo
+        .ur_ingest_session_plm_acct_project_id(),
       title: gd.text(),
       milestone_id: gd.text(),
       url: gd.text(),
@@ -963,6 +996,45 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
           tif.index(
             { isIdempotent: true },
             "ur_ingest_session_plm_acct_project_id",
+          ),
+        ];
+      },
+      populateQS: (_t, _c, _cols, _tableName) => {
+      },
+    },
+  );
+
+  const urIngestSessionPlmComment = gm.textPkTable(
+    "ur_ingest_session_plm_comment",
+    {
+      ur_ingest_session_plm_comment_id: gm.keys.varCharPrimaryKey(),
+      ur_ingest_session_plm_acct_project_issue_id:
+        urIngestSessionPlmAccountProjectIssue.belongsTo
+          .ur_ingest_session_plm_acct_project_issue_id(),
+      comment_id: gd.text(),
+      node_id: gd.text(),
+      url: gd.text(),
+      body: gd.textNullable(),
+      body_text: gd.textNullable(),
+      body_html: gd.textNullable(),
+      user: urIngestSessionPlmUser.belongsTo.ur_ingest_session_plm_user_id(),
+      elaboration: gd.jsonTextNullable(),
+      ...gm.housekeeping.columns,
+    },
+    {
+      isIdempotent: true,
+      constraints: (props, tableName) => {
+        const c = SQLa.tableConstraints(tableName, props);
+        return [
+          c.unique("comment_id", "url", "body"),
+        ];
+      },
+      indexes: (props, tableName) => {
+        const tif = SQLa.tableIndexesFactory(tableName, props);
+        return [
+          tif.index(
+            { isIdempotent: true },
+            "ur_ingest_session_plm_acct_project_issue_id",
           ),
         ];
       },
@@ -1028,6 +1100,8 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       urIngestSessionPlmAccountLabel,
       urIngestSessionPlmMilestone,
       urIngestSessionPlmAcctRelationship,
+      urIngestSessionPlmUser,
+      urIngestSessionPlmComment,
     ],
     tableIndexes: [
       ...device.indexes,
@@ -1049,6 +1123,8 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       ...urIngestSessionPlmAccountLabel.indexes,
       ...urIngestSessionPlmMilestone.indexes,
       ...urIngestSessionPlmAcctRelationship.indexes,
+      ...urIngestSessionPlmUser.indexes,
+      ...urIngestSessionPlmComment.indexes,
     ],
   };
 
@@ -1074,6 +1150,8 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
     urIngestSessionPlmAccountLabel,
     urIngestSessionPlmMilestone,
     urIngestSessionPlmAcctRelationship,
+    urIngestSessionPlmUser,
+    urIngestSessionPlmComment,
   };
 }
 

@@ -236,12 +236,13 @@
     * state: TEXT
       assigned_to: TEXT
     * url: TEXT
-      user: TEXT
+    * user: VARCHAR
       closed_at: TEXT
     --
     urIngestSessionPlmAcctLabels: UrIngestSessionPlmAcctLabel[]
     urIngestSessionPlmAcctRelationships: UrIngestSessionPlmAcctRelationship[]
     urIngestSessionPlmAcctRelationships: UrIngestSessionPlmAcctRelationship[]
+    urIngestSessionPlmComments: UrIngestSessionPlmComment[]
   }
 
   entity "ur_ingest_session_plm_acct_label" as ur_ingest_session_plm_acct_label {
@@ -279,6 +280,32 @@
       elaboration: TEXT
   }
 
+  entity "ur_ingest_session_plm_user" as ur_ingest_session_plm_user {
+    * **ur_ingest_session_plm_user_id**: VARCHAR
+    --
+    * user_id: TEXT
+    * login: TEXT
+      email: TEXT
+      elaboration: TEXT
+    --
+    urIngestSessionPlmAcctProjectIssues: UrIngestSessionPlmAcctProjectIssue[]
+    urIngestSessionPlmComments: UrIngestSessionPlmComment[]
+  }
+
+  entity "ur_ingest_session_plm_comment" as ur_ingest_session_plm_comment {
+    * **ur_ingest_session_plm_comment_id**: VARCHAR
+    --
+    * ur_ingest_session_plm_acct_project_issue_id: VARCHAR
+    * comment_id: TEXT
+    * node_id: TEXT
+    * url: TEXT
+      body: TEXT
+      body_text: TEXT
+      body_html: TEXT
+    * user: VARCHAR
+      elaboration: TEXT
+  }
+
   device |o..o{ behavior
   device |o..o{ ur_ingest_session
   behavior |o..o{ ur_ingest_session
@@ -306,6 +333,7 @@
   ur_ingest_session |o..o{ ur_ingest_session_plm_acct_project_issue
   ur_ingest_session_plm_acct_project |o..o{ ur_ingest_session_plm_acct_project_issue
   uniform_resource |o..o{ ur_ingest_session_plm_acct_project_issue
+  ur_ingest_session_plm_user |o..o{ ur_ingest_session_plm_acct_project_issue
   ur_ingest_session_plm_acct_project |o..o{ ur_ingest_session_plm_acct_label
   ur_ingest_session_plm_acct_project_issue |o..o{ ur_ingest_session_plm_acct_label
   ur_ingest_session_plm_acct_project |o..o{ ur_ingest_session_plm_milestone
@@ -313,4 +341,6 @@
   ur_ingest_session_plm_acct_project |o..o{ ur_ingest_session_plm_acct_relationship
   ur_ingest_session_plm_acct_project_issue |o..o{ ur_ingest_session_plm_acct_relationship
   ur_ingest_session_plm_acct_project_issue |o..o{ ur_ingest_session_plm_acct_relationship
+  ur_ingest_session_plm_acct_project_issue |o..o{ ur_ingest_session_plm_comment
+  ur_ingest_session_plm_user |o..o{ ur_ingest_session_plm_comment
 @enduml
