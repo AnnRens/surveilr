@@ -188,6 +188,7 @@ const INS_UR_INGEST_SESSION_ISSUE_ACCT_PROJECT_ISSUE_SQL: &str = indoc! {"
             assigned_to,
             url,
             user,
+            issue_number,
             closed_at,
             created_at,
             updated_at,
@@ -212,12 +213,13 @@ const INS_UR_INGEST_SESSION_ISSUE_ACCT_PROJECT_ISSUE_SQL: &str = indoc! {"
             ?,  
             ?,  
             ?,  
+            ?,
             'UNKNOWN',  
             NULL,       
             NULL,       
             NULL,       
             NULL
-        ) ON CONFLICT (title, issue_id, body, state, assigned_to)
+        ) ON CONFLICT (title, issue_id, body, state, assigned_to, issue_number)
           DO UPDATE SET 
               updated_at = CURRENT_TIMESTAMP,
               url = EXCLUDED.url,

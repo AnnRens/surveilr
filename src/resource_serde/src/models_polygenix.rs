@@ -250,13 +250,14 @@ pub struct UrIngestSessionPlmAcctProjectIssue {
     ur_ingest_session_plm_acct_project_id: String, // 'string' maps directly to Rust type
     uniform_resource_id: Option<String>, // 'string' maps directly to Rust type
     issue_id: String, // 'string' maps directly to Rust type
+    issue_number: i64, // 'integer' maps directly to Rust type
     parent_issue_id: Option<String>, // 'string' maps directly to Rust type
     title: String, // 'string' maps directly to Rust type
     body: Option<String>, // 'string' maps directly to Rust type
     body_text: Option<String>, // 'string' maps directly to Rust type
     body_html: Option<String>, // 'string' maps directly to Rust type
     state: String, // 'string' maps directly to Rust type
-    assigned_to: Option<String>, // uknown type 'string::json', mapping to String by default
+    assigned_to: String, // 'string' maps directly to Rust type
     url: String, // 'string' maps directly to Rust type
     user: String, // 'string' maps directly to Rust type
     closed_at: Option<String>, // 'string' maps directly to Rust type

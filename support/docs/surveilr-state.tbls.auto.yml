@@ -323,7 +323,7 @@ comments:
       ingest_session_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
       ur_ingest_session_plm_acct_project_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
       uniform_resource_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
-      assigned_to: '{"isSqlDomainZodDescrMeta":true,"isJsonText":true}'
+      assigned_to: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
       user: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
       activity_log: '{"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}'
     tableComment: >-

@@ -36,27 +36,46 @@ impl GithubPLM {
     }
 
     async fn list_comments_in_issue(&self, issue_number: u64) -> anyhow::Result<Vec<Comment>> {
-        println!("Fetching comments for issue id: {issue_number}");
         let crab = self
             .crab
             .clone()
             .expect("Github octocrab is not initialized");
 
-        // TODO: implement batching
-        let page = crab
-            .issues(&self.org, &self.repo)
-            .list_comments(issue_number)
-            .per_page(self.batch_size as u8)
-            .send()
-            .await
-            .with_context(|| "[ingest issues]: Issues page builder".to_string())?;
+        let mut all_comments = Vec::new();
+        let mut page_number = 1u32;
 
-        Ok(page.items)
+        loop {
+            let page = crab
+                .issues(&self.org, &self.repo)
+                .list_comments(issue_number)
+                .per_page(100) // Max GitHub allows
+                .page(page_number)
+                .send()
+                .await
+                .with_context(|| {
+                    format!(
+                        "[ingest issues]: Fetching comments for issue {}, page {}",
+                        issue_number, page_number
+                    )
+                })?;
+
+            let comments: Vec<_> = page.items.into_iter().collect();
+            let fetched = comments.len();
+            all_comments.extend(comments);
+
+            if fetched < 100 {
+                break;
+            }
+
+            page_number += 1;
+        }
+
+        Ok(all_comments)
     }
 
     async fn append_comments(&self, project: &mut Project) -> anyhow::Result<()> {
         for issue in project.issues.iter_mut() {
-            let comments = self.list_comments_in_issue(issue.issue_id).await?;
+            let comments = self.list_comments_in_issue(issue.issue_number).await?;
             issue.comments = comments.into_iter().map(|c| c.into()).collect();
         }
 

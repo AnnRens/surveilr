@@ -21,7 +21,7 @@ tokio-rustls = "0.26.0"
 
 # This isn't needed for macos releases
 [target.'cfg(any(target_os = "linux", target_os = "windows"))'.dependencies]
-aws-lc-rs = { version = "1.2.3", features = ["bindgen" ]}
+aws-lc-rs = { version = "1.7.0", features = ["bindgen"]}
 
 [dependencies.async-imap]
 version = "0.9.7"

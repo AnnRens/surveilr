@@ -163,7 +163,7 @@ impl InsertableResource for PlmIssue {
         let user = self.user.insert(ingest_stmt, None)?;
 
         let issue_id: String = ingest_stmt
-            .ur_ingest_session_plm_comment_stmt
+            .ur_ingest_session_plm_acct_project_issue_stmt
             .query_row(
                 params![
                     ingest_session_id,
@@ -177,13 +177,14 @@ impl InsertableResource for PlmIssue {
                     assigned_to,
                     &self.url,
                     user,
+                    &self.issue_number,
                     &self.closed_at,
                     &self.created_at,
                     &self.updated_at,
                 ],
                 |row| row.get(0),
             )
-            .map_err(|err| anyhow!("[insert plm issue: {}]", err.to_string()))?;
+            .map_err(|err| anyhow!("[insert plm issue]: {}", err.to_string()))?;
 
         if let Some(milestone) = &self.milestone {
             milestone.insert(

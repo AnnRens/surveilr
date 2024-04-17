@@ -116,6 +116,8 @@ impl From<Milestone> for PlmIssueMilestone {
 pub struct PlmIssue {
     pub issue_id: u64,
     pub state: String,
+    pub comments_url: String,
+    pub issue_number: u64,
     pub url: String,
     pub raw_issue: String,
     pub title: String,
@@ -136,11 +138,13 @@ impl From<Issue> for PlmIssue {
     fn from(value: Issue) -> Self {
         PlmIssue {
             issue_id: value.id.0,
+            issue_number: value.number,
             state: match value.state {
                 IssueState::Closed => "CLOSED".to_string(),
                 IssueState::Open => "OPEN".to_string(),
                 _ => todo!(),
             },
+            comments_url: value.comments_url.to_string(),
             url: value.url.to_string(),
             raw_issue: serde_json::to_string_pretty(&value).unwrap(),
             title: value.title,
