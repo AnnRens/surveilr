@@ -384,14 +384,15 @@ const INS_UR_INGEST_SESSION_PLM_REACTION_SQL: &str = indoc! {"
         INSERT INTO ur_ingest_session_plm_reaction (
             ur_ingest_session_plm_reaction_id,
             reaction_id,
-            reaction_type,
+            reaction_type
         ) VALUES (
-            ulid(),
-            ?, 
-            ?,  
+            ulid(),  -- This function needs to be defined in your SQL context or application logic.
+            ?,       -- Placeholder for reaction_id.
+            ?        -- Placeholder for reaction_type.
         ) ON CONFLICT (reaction_type)
-          DO NOTHING
-          RETURNING ur_ingest_session_plm_issue_reaction_id
+        DO UPDATE SET 
+            updated_at = CURRENT_TIMESTAMP
+        RETURNING ur_ingest_session_plm_reaction_id
     "};
 
 const INS_UR_INGEST_SESSION_PLM_ISSUE_REACTION_SQL: &str = indoc! {"
@@ -410,6 +411,10 @@ const INS_UR_INGEST_SESSION_PLM_ISSUE_REACTION_SQL: &str = indoc! {"
               count = ur_ingest_session_plm_issue_reaction.count + EXCLUDED.count
           RETURNING ur_ingest_session_plm_issue_reaction_id
     "};
+
+const SELECT_REACTION_STMT: &str = indoc! {
+    "SELECT ur_ingest_session_plm_reaction_id FROM ur_ingest_session_plm_reaction WHERE reaction_type = ?;"
+};
 
 #[allow(dead_code)]
 #[derive(Debug)]
@@ -432,6 +437,7 @@ pub struct IngestContext<'conn> {
     ur_ingest_session_plm_comment_stmt: rusqlite::Statement<'conn>,
     ur_ingest_session_plm_issue_reaction_stmt: rusqlite::Statement<'conn>,
     ur_ingest_session_plm_reaction_stmt: rusqlite::Statement<'conn>,
+    ur_ingest_session_plm_select_reaction_stmt: rusqlite::Statement<'conn>,
 }
 
 impl<'conn> IngestContext<'conn> {
@@ -559,6 +565,13 @@ impl<'conn> IngestContext<'conn> {
             )
         })?;
 
+        let ur_ingest_session_plm_select_reaction_stmt = conn.prepare(SELECT_REACTION_STMT).with_context(|| {
+            format!(
+                "[IngestContext::from_conn] unable to create `ur_ingest_session_plm_select_reaction_stmt` SQL {} in {}",
+                INS_UR_ISFSP_ENTRY_SQL, db_fs_path
+            )
+        })?;
+
         Ok(IngestContext {
             ins_ur_isfsp_stmt,
             ins_ur_stmt,
@@ -577,7 +590,8 @@ impl<'conn> IngestContext<'conn> {
             ur_ingest_session_plm_user_stmt,
             ur_ingest_session_plm_comment_stmt,
             ur_ingest_session_plm_reaction_stmt,
-            ur_ingest_session_plm_issue_reaction_stmt
+            ur_ingest_session_plm_issue_reaction_stmt,
+            ur_ingest_session_plm_select_reaction_stmt,
         })
     }
 }

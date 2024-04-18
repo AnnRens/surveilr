@@ -259,7 +259,7 @@ pub struct UrIngestSessionPlmAcctProjectIssue {
     body_text: Option<String>, // 'string' maps directly to Rust type
     body_html: Option<String>, // 'string' maps directly to Rust type
     state: String, // 'string' maps directly to Rust type
-    assigned_to: String, // 'string' maps directly to Rust type
+    assigned_to: Option<String>, // 'string' maps directly to Rust type
     url: String, // 'string' maps directly to Rust type
     user: String, // 'string' maps directly to Rust type
     closed_at: Option<String>, // 'string' maps directly to Rust type

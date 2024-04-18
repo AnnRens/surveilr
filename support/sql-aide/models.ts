@@ -905,7 +905,7 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       body_text: gd.textNullable(),
       body_html: gd.textNullable(),
       state: gd.text(),
-      assigned_to: urIngestSessionPlmUser.belongsTo.ur_ingest_session_plm_user_id(),
+      assigned_to: urIngestSessionPlmUser.belongsTo.ur_ingest_session_plm_user_id().optional(),
       url: gd.text(),
       user: urIngestSessionPlmUser.belongsTo.ur_ingest_session_plm_user_id(),
       closed_at: gd.textNullable(),

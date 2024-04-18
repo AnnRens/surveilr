@@ -41,8 +41,13 @@ impl InsertableResource for PlmReaction {
     ) -> Result<String> {
         ingest_stmt
             .ur_ingest_session_plm_reaction_stmt
-            .query_row(params![&self.id, &self.content,], |row| row.get(0))
+            .query_row(params![&self.id, &self.content], |row| row.get(0))
             .map_err(|err| anyhow!("[insert plm reaction: {}]", err.to_string()))
+
+        // ingest_stmt
+        //     .ur_ingest_session_plm_select_reaction_stmt
+        //     .query_row(params![&self.content], |row| row.get(0))
+        // .map_err(|err| anyhow!("[select plm reaction id: {}]", err.to_string()))
     }
 }
 
@@ -224,9 +229,9 @@ impl InsertableResource for PlmIssue {
 
         for reaction in &self.reactions {
             let reaction_id = reaction.insert(ingest_stmt, None)?;
-            ingest_stmt
+            let _: String = ingest_stmt
                 .ur_ingest_session_plm_issue_reaction_stmt
-                .query(params![issue_id, reaction_id])?;
+                .query_row(params![issue_id, reaction_id, 1], |row| row.get(0))?;
         }
 
         Ok(issue_id)

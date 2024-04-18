@@ -235,7 +235,7 @@
       body_text: TEXT
       body_html: TEXT
     * state: TEXT
-    * assigned_to: VARCHAR
+      assigned_to: VARCHAR
     * url: TEXT
     * user: VARCHAR
       closed_at: TEXT
