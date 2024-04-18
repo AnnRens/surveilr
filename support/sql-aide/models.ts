@@ -1044,6 +1044,70 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
     },
   );
 
+  const urIngestSessionPlmReaction = gm.textPkTable(
+    "ur_ingest_session_plm_reaction",
+    {
+      ur_ingest_session_plm_reaction_id: gm.keys.varCharPrimaryKey(),
+      reaction_id: gd.text(),
+      reaction_type: gd.text(),
+      elaboration: gd.jsonTextNullable(),
+      ...gm.housekeeping.columns,
+    },
+    {
+      isIdempotent: true,
+      constraints: (props, tableName) => {
+        const c = SQLa.tableConstraints(tableName, props);
+        return [
+          c.unique("reaction_type"),
+        ];
+      },
+      indexes: (props, tableName) => {
+        const tif = SQLa.tableIndexesFactory(tableName, props);
+        return [
+          tif.index(
+            { isIdempotent: true },
+            "ur_ingest_session_plm_reaction_id",
+          ),
+        ];
+      },
+      populateQS: (_t, _c, _cols, _tableName) => {
+      },
+    },
+  );
+
+  const urIngestSessionPlmIssueReaction = gm.textPkTable(
+    "ur_ingest_session_plm_issue_reaction",
+    {
+      ur_ingest_session_plm_issue_reaction_id: gm.keys.varCharPrimaryKey(),
+      ur_ingest_plm_reaction_id: urIngestSessionPlmReaction.belongsTo.ur_ingest_session_plm_reaction_id(),
+      ur_ingest_plm_issue_id: urIngestSessionPlmAccountProjectIssue.belongsTo.ur_ingest_session_plm_acct_project_issue_id(),
+      count: gd.integer().default(1),
+      elaboration: gd.jsonTextNullable(),
+      ...gm.housekeeping.columns,
+    },
+    {
+      isIdempotent: true,
+      constraints: (props, tableName) => {
+        const c = SQLa.tableConstraints(tableName, props);
+        return [
+          c.unique("ur_ingest_plm_issue_id", "ur_ingest_plm_reaction_id"),
+        ];
+      },
+      indexes: (props, tableName) => {
+        const tif = SQLa.tableIndexesFactory(tableName, props);
+        return [
+          tif.index(
+            { isIdempotent: true },
+            "ur_ingest_session_plm_issue_reaction_id",
+          ),
+        ];
+      },
+      populateQS: (_t, _c, _cols, _tableName) => {
+      },
+    },
+  );
+
+
   const urIngestSessionPlmAcctRelationship = gm.textPkTable(
     "ur_ingest_session_plm_acct_relationship",
     {
@@ -1103,6 +1167,8 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       urIngestSessionPlmAcctRelationship,
       urIngestSessionPlmUser,
       urIngestSessionPlmComment,
+      urIngestSessionPlmReaction,
+      urIngestSessionPlmIssueReaction
     ],
     tableIndexes: [
       ...device.indexes,
@@ -1126,6 +1192,8 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       ...urIngestSessionPlmAcctRelationship.indexes,
       ...urIngestSessionPlmUser.indexes,
       ...urIngestSessionPlmComment.indexes,
+      ...urIngestSessionPlmReaction.indexes,
+      ...urIngestSessionPlmIssueReaction.indexes,
     ],
   };
 
@@ -1153,6 +1221,8 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
     urIngestSessionPlmAcctRelationship,
     urIngestSessionPlmUser,
     urIngestSessionPlmComment,
+    urIngestSessionPlmReaction,
+    urIngestSessionPlmIssueReaction
   };
 }
 

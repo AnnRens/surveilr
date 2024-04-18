@@ -380,6 +380,37 @@ const INS_UR_INGEST_SESSION_PLM_COMMENT: &str = indoc! {"
             updated_at = EXCLUDED.updated_at
         RETURNING ur_ingest_session_plm_comment_id"};
 
+const INS_UR_INGEST_SESSION_PLM_REACTION_SQL: &str = indoc! {"
+        INSERT INTO ur_ingest_session_plm_reaction (
+            ur_ingest_session_plm_reaction_id,
+            reaction_id,
+            reaction_type,
+        ) VALUES (
+            ulid(),
+            ?, 
+            ?,  
+        ) ON CONFLICT (reaction_type)
+          DO NOTHING
+          RETURNING ur_ingest_session_plm_issue_reaction_id
+    "};
+
+const INS_UR_INGEST_SESSION_PLM_ISSUE_REACTION_SQL: &str = indoc! {"
+        INSERT INTO ur_ingest_session_plm_issue_reaction (
+            ur_ingest_session_plm_issue_reaction_id,
+            ur_ingest_plm_issue_id,
+            ur_ingest_plm_reaction_id,
+            count
+        ) VALUES (
+            ulid(),
+            ?, 
+            ?,  
+            ?
+        ) ON CONFLICT (ur_ingest_plm_issue_id, ur_ingest_plm_reaction_id)
+          DO UPDATE SET 
+              count = ur_ingest_session_plm_issue_reaction.count + EXCLUDED.count
+          RETURNING ur_ingest_session_plm_issue_reaction_id
+    "};
+
 #[allow(dead_code)]
 #[derive(Debug)]
 pub struct IngestContext<'conn> {
@@ -399,6 +430,8 @@ pub struct IngestContext<'conn> {
     ur_ingest_session_plm_acct_relationship_stmt: rusqlite::Statement<'conn>,
     ur_ingest_session_plm_user_stmt: rusqlite::Statement<'conn>,
     ur_ingest_session_plm_comment_stmt: rusqlite::Statement<'conn>,
+    ur_ingest_session_plm_issue_reaction_stmt: rusqlite::Statement<'conn>,
+    ur_ingest_session_plm_reaction_stmt: rusqlite::Statement<'conn>,
 }
 
 impl<'conn> IngestContext<'conn> {
@@ -512,6 +545,20 @@ impl<'conn> IngestContext<'conn> {
             )
         })?;
 
+        let ur_ingest_session_plm_reaction_stmt = conn.prepare(INS_UR_INGEST_SESSION_PLM_REACTION_SQL).with_context(|| {
+            format!(
+                "[IngestContext::from_conn] unable to create `ur_ingest_session_plm_reaction_stmt` SQL {} in {}",
+                INS_UR_ISFSP_ENTRY_SQL, db_fs_path
+            )
+        })?;
+
+        let ur_ingest_session_plm_issue_reaction_stmt = conn.prepare(INS_UR_INGEST_SESSION_PLM_ISSUE_REACTION_SQL).with_context(|| {
+            format!(
+                "[IngestContext::from_conn] unable to create `ur_ingest_session_plm_issue_reaction_stmt` SQL {} in {}",
+                INS_UR_ISFSP_ENTRY_SQL, db_fs_path
+            )
+        })?;
+
         Ok(IngestContext {
             ins_ur_isfsp_stmt,
             ins_ur_stmt,
@@ -529,6 +576,8 @@ impl<'conn> IngestContext<'conn> {
             ur_ingest_session_plm_acct_relationship_stmt,
             ur_ingest_session_plm_user_stmt,
             ur_ingest_session_plm_comment_stmt,
+            ur_ingest_session_plm_reaction_stmt,
+            ur_ingest_session_plm_issue_reaction_stmt
         })
     }
 }

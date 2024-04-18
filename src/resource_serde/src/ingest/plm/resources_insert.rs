@@ -1,5 +1,7 @@
 use anyhow::{anyhow, Result};
-use resource_plm::{PlmAuthor, PlmComment, PlmIssue, PlmIssueLabel, PlmIssueMilestone, Project};
+use resource_plm::{
+    PlmAuthor, PlmComment, PlmIssue, PlmIssueLabel, PlmIssueMilestone, PlmReaction, Project,
+};
 use rusqlite::params;
 use sha1::{Digest, Sha1};
 
@@ -28,6 +30,19 @@ impl InsertableResource for Project {
                 |row| row.get(0),
             )
             .map_err(|err| anyhow!("[insert plm project: {}]", err.to_string()))
+    }
+}
+
+impl InsertableResource for PlmReaction {
+    fn insert(
+        &self,
+        ingest_stmt: &mut IngestContext,
+        _args: Option<(String, String, String)>,
+    ) -> Result<String> {
+        ingest_stmt
+            .ur_ingest_session_plm_reaction_stmt
+            .query_row(params![&self.id, &self.content,], |row| row.get(0))
+            .map_err(|err| anyhow!("[insert plm reaction: {}]", err.to_string()))
     }
 }
 
@@ -205,6 +220,13 @@ impl InsertableResource for PlmIssue {
                 ingest_stmt,
                 Some((project_id.clone(), issue_id.clone(), "".to_string())),
             )?;
+        }
+
+        for reaction in &self.reactions {
+            let reaction_id = reaction.insert(ingest_stmt, None)?;
+            ingest_stmt
+                .ur_ingest_session_plm_issue_reaction_stmt
+                .query(params![issue_id, reaction_id])?;
         }
 
         Ok(issue_id)

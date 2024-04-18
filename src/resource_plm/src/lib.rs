@@ -1,6 +1,7 @@
 use async_trait::async_trait;
 use octocrab::models::{
     issues::{Comment, Issue},
+    reactions::Reaction,
     Author, IssueState, Label, Milestone,
 };
 use serde::Serialize;
@@ -10,6 +11,27 @@ mod github_plm;
 mod octocrab_extension;
 
 pub use github_plm::GithubPLM;
+
+#[derive(Debug, Clone, Serialize)]
+pub struct PlmReaction {
+    pub id: String,
+    pub node_id: String,
+    pub user: PlmAuthor,
+    pub content: String,
+    pub created_at: String,
+}
+
+impl From<Reaction> for PlmReaction {
+    fn from(value: Reaction) -> Self {
+        PlmReaction {
+            id: value.id.to_string(),
+            node_id: value.node_id,
+            user: value.user.into(),
+            content: serde_json::to_string(&value.content).unwrap(),
+            created_at: value.created_at.to_string(),
+        }
+    }
+}
 
 #[derive(Debug, Clone, Serialize)]
 pub struct PlmComment {
@@ -23,6 +45,7 @@ pub struct PlmComment {
     pub user: PlmAuthor,
     pub created_at: String,
     pub updated_at: Option<String>,
+    pub reactions: Vec<PlmReaction>,
 }
 
 impl From<Comment> for PlmComment {
@@ -38,6 +61,7 @@ impl From<Comment> for PlmComment {
             user: value.user.into(),
             created_at: value.created_at.to_string(),
             updated_at: value.updated_at.map(|d| d.to_string()),
+            reactions: vec![],
         }
     }
 }
@@ -132,6 +156,7 @@ pub struct PlmIssue {
     pub labels: Vec<PlmIssueLabel>,
     pub milestone: Option<PlmIssueMilestone>,
     pub comments: Vec<PlmComment>,
+    pub reactions: Vec<PlmReaction>,
 }
 
 impl From<Issue> for PlmIssue {
@@ -158,7 +183,8 @@ impl From<Issue> for PlmIssue {
             body_text: value.body_text,
             labels: value.labels.into_iter().map(|label| label.into()).collect(),
             milestone: value.milestone.map(|mt| mt.into()),
-            comments: vec![]
+            comments: vec![],
+            reactions: vec![],
         }
     }
 }

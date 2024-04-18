@@ -244,6 +244,7 @@
     urIngestSessionPlmAcctRelationships: UrIngestSessionPlmAcctRelationship[]
     urIngestSessionPlmAcctRelationships: UrIngestSessionPlmAcctRelationship[]
     urIngestSessionPlmComments: UrIngestSessionPlmComment[]
+    urIngestSessionPlmIssueReactions: UrIngestSessionPlmIssueReaction[]
   }
 
   entity "ur_ingest_session_plm_acct_label" as ur_ingest_session_plm_acct_label {
@@ -308,6 +309,25 @@
       elaboration: TEXT
   }
 
+  entity "ur_ingest_session_plm_reaction" as ur_ingest_session_plm_reaction {
+    * **ur_ingest_session_plm_reaction_id**: VARCHAR
+    --
+    * reaction_id: TEXT
+    * reaction_type: TEXT
+      elaboration: TEXT
+    --
+    urIngestSessionPlmIssueReactions: UrIngestSessionPlmIssueReaction[]
+  }
+
+  entity "ur_ingest_session_plm_issue_reaction" as ur_ingest_session_plm_issue_reaction {
+    * **ur_ingest_session_plm_issue_reaction_id**: VARCHAR
+    --
+    * ur_ingest_plm_reaction_id: VARCHAR
+    * ur_ingest_plm_issue_id: VARCHAR
+    * count: INTEGER
+      elaboration: TEXT
+  }
+
   device |o..o{ behavior
   device |o..o{ ur_ingest_session
   behavior |o..o{ ur_ingest_session
@@ -346,4 +366,6 @@
   ur_ingest_session_plm_acct_project_issue |o..o{ ur_ingest_session_plm_acct_relationship
   ur_ingest_session_plm_acct_project_issue |o..o{ ur_ingest_session_plm_comment
   ur_ingest_session_plm_user |o..o{ ur_ingest_session_plm_comment
+  ur_ingest_session_plm_reaction |o..o{ ur_ingest_session_plm_issue_reaction
+  ur_ingest_session_plm_acct_project_issue |o..o{ ur_ingest_session_plm_issue_reaction
 @enduml

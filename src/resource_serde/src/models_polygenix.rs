@@ -20,6 +20,8 @@ const UR_INGEST_SESSION_PLM_MILESTONE: &str = "ur_ingest_session_plm_milestone";
 const UR_INGEST_SESSION_PLM_ACCT_RELATIONSHIP: &str = "ur_ingest_session_plm_acct_relationship";
 const UR_INGEST_SESSION_PLM_USER: &str = "ur_ingest_session_plm_user";
 const UR_INGEST_SESSION_PLM_COMMENT: &str = "ur_ingest_session_plm_comment";
+const UR_INGEST_SESSION_PLM_REACTION: &str = "ur_ingest_session_plm_reaction";
+const UR_INGEST_SESSION_PLM_ISSUE_REACTION: &str = "ur_ingest_session_plm_issue_reaction";
 const ASSURANCE_SCHEMA: &str = "assurance_schema";
 const CODE_NOTEBOOK_KERNEL: &str = "code_notebook_kernel";
 const CODE_NOTEBOOK_CELL: &str = "code_notebook_cell";
@@ -264,6 +266,7 @@ pub struct UrIngestSessionPlmAcctProjectIssue {
     ur_ingest_session_plm_acct_labels: Vec<UrIngestSessionPlmAcctLabel>, // `ur_ingest_session_plm_acct_label` belongsTo collection
     ur_ingest_session_plm_acct_relationships: Vec<UrIngestSessionPlmAcctRelationship>, // `ur_ingest_session_plm_acct_relationship` belongsTo collection
     ur_ingest_session_plm_comments: Vec<UrIngestSessionPlmComment>, // `ur_ingest_session_plm_comment` belongsTo collection
+    ur_ingest_session_plm_issue_reactions: Vec<UrIngestSessionPlmIssueReaction>, // `ur_ingest_session_plm_issue_reaction` belongsTo collection
 }
 
 // `ur_ingest_session_plm_acct_label` table
@@ -328,6 +331,26 @@ pub struct UrIngestSessionPlmComment {
     body_text: Option<String>, // 'string' maps directly to Rust type
     body_html: Option<String>, // 'string' maps directly to Rust type
     user: String, // 'string' maps directly to Rust type
+    elaboration: Option<String>, // uknown type 'string::json', mapping to String by default
+}
+
+// `ur_ingest_session_plm_reaction` table
+#[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct UrIngestSessionPlmReaction {
+    ur_ingest_session_plm_reaction_id: String, // PRIMARY KEY ('string' maps directly to Rust type)
+    reaction_id: String, // 'string' maps directly to Rust type
+    reaction_type: String, // 'string' maps directly to Rust type
+    elaboration: Option<String>, // uknown type 'string::json', mapping to String by default
+    ur_ingest_session_plm_issue_reactions: Vec<UrIngestSessionPlmIssueReaction>, // `ur_ingest_session_plm_issue_reaction` belongsTo collection
+}
+
+// `ur_ingest_session_plm_issue_reaction` table
+#[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct UrIngestSessionPlmIssueReaction {
+    ur_ingest_session_plm_issue_reaction_id: String, // PRIMARY KEY ('string' maps directly to Rust type)
+    ur_ingest_plm_reaction_id: String, // 'string' maps directly to Rust type
+    ur_ingest_plm_issue_id: String, // 'string' maps directly to Rust type
+    count: i64, // 'integer' maps directly to Rust type
     elaboration: Option<String>, // uknown type 'string::json', mapping to String by default
 }
 
