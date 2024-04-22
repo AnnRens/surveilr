@@ -18,11 +18,29 @@ pub struct GithubArgs {
     pub repo: String,
 }
 
+#[derive(Debug, Serialize, Args, Clone)]
+pub struct JiraArgs {
+    /// The host to fetch projects from. e.g https://issues.redhat.com
+    #[arg(short, long)]
+    pub org: String,
+
+    /// API Key for accessing private instances
+    #[arg(short, long, env = "JIRA_API_KEY")]
+    pub key: Option<String>,
+
+    /// Name of the project for fetch issues from.
+    /// Leaving it empty fetches from all projects under the host.
+    #[arg(short, long)]
+    pub project: Option<String>,
+}
+
 /// Issue providers. e.g github, jira, bugzilla
 #[derive(Debug, Serialize, Subcommand, Clone)]
 pub enum IssueProviders {
     /// Github credentials
     Github(GithubArgs),
+    /// Jira Instance
+    Jira(JiraArgs)
 }
 
 /// Ingest content from issues

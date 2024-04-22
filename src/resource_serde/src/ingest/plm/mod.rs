@@ -1,5 +1,5 @@
 use anyhow::Context;
-use resource_plm::{GithubPLM, PLM};
+use resource_plm::{GithubPLM, JiraPLM, PLM};
 use rusqlite::params;
 
 mod resources_insert;
@@ -24,6 +24,14 @@ pub async fn ingest_plm(args: &IngestIssuesArgs) -> anyhow::Result<()> {
             let mut github_provider = GithubPLM::new(&iga.org, &iga.repo, iga.token.clone());
             github_provider.batch_size(args.batch_size);
             Box::new(github_provider)
+        }
+        IssueProviders::Jira(ja) => {
+            let mut jira_config = JiraPLM::new(&ja.org, ja.key.clone());
+            jira_config.batch_size(args.batch_size);
+            if let Some(project) = &ja.project {
+                jira_config.with_project(project);
+            }
+            Box::new(jira_config)
         }
     };
 

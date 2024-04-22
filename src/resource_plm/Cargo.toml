@@ -11,3 +11,4 @@ anyhow.workspace = true
 octocrab = "0.38.0"
 async-trait.workspace = true
 indicatif.workspace = true
+jira_query = "1.3.0"

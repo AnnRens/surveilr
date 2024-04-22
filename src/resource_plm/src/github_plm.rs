@@ -2,11 +2,113 @@ use anyhow::Context;
 use async_trait::async_trait;
 use indicatif::ProgressBar;
 use octocrab::{
-    models::{issues::Comment, reactions::Reaction},
+    models::{
+        issues::{Comment, Issue}, reactions::Reaction, Author, IssueState, Label, Milestone
+    },
     Octocrab,
 };
 
-use crate::{Project, PLM};
+use crate::{PlmAuthor, PlmComment, PlmIssue, PlmIssueLabel, PlmIssueMilestone, PlmReaction, Project, PLM};
+
+impl From<Reaction> for PlmReaction {
+    fn from(value: Reaction) -> Self {
+        PlmReaction {
+            id: value.id.to_string(),
+            node_id: value.node_id,
+            user: value.user.into(),
+            content: serde_json::to_string(&value.content).unwrap(),
+            created_at: value.created_at.to_string(),
+        }
+    }
+}
+
+impl From<Comment> for PlmComment {
+    fn from(value: Comment) -> Self {
+        PlmComment {
+            id: value.id.to_string(),
+            node_id: value.node_id,
+            url: value.url.to_string(),
+            html_url: value.html_url.to_string(),
+            body: value.body,
+            body_text: value.body_text,
+            body_html: value.body_html,
+            user: value.user.into(),
+            created_at: value.created_at.to_string(),
+            updated_at: value.updated_at.map(|d| d.to_string()),
+            reactions: vec![],
+        }
+    }
+}
+
+impl From<Label> for PlmIssueLabel {
+    fn from(value: Label) -> Self {
+        PlmIssueLabel {
+            id: value.id.0,
+            url: value.url.to_string(),
+            name: value.name,
+            description: value.description,
+            color: value.color,
+            default: value.default,
+        }
+    }
+}
+
+impl From<Milestone> for PlmIssueMilestone {
+    fn from(value: Milestone) -> Self {
+        PlmIssueMilestone {
+            id: value.id.0,
+            url: value.url.to_string(),
+            html_url: value.html_url.to_string(),
+            title: value.title,
+            open_issues: value.open_issues,
+            closed_issues: value.closed_issues,
+            created_at: value.created_at.to_string(),
+            updated_at: value.updated_at.map(|dt| dt.to_string()),
+            closed_at: value.closed_at.map(|dt| dt.to_string()),
+            due_on: value.due_on.map(|dt| dt.to_string()),
+        }
+    }
+}
+
+impl From<Author> for PlmAuthor {
+    fn from(value: Author) -> Self {
+        PlmAuthor {
+            id: value.id.0,
+            login: value.login,
+            email: value.email,
+        }
+    }
+}
+
+impl From<Issue> for PlmIssue {
+    fn from(value: Issue) -> Self {
+        PlmIssue {
+            issue_id: value.id.0,
+            issue_number: value.number,
+            state: match value.state {
+                IssueState::Closed => "CLOSED".to_string(),
+                IssueState::Open => "OPEN".to_string(),
+                _ => todo!(),
+            },
+            comments_url: value.comments_url.to_string(),
+            url: value.url.to_string(),
+            raw_issue: serde_json::to_string_pretty(&value).unwrap(),
+            title: value.title,
+            user: value.user.into(),
+            assigned_to: { value.assignee.map(|assignee| assignee.into()) },
+            closed_at: value.closed_at.map(|ca| ca.to_string()),
+            created_at: value.created_at.to_string(),
+            updated_at: value.updated_at.to_string(),
+            body: value.body,
+            body_html: value.body_html,
+            body_text: value.body_text,
+            labels: value.labels.into_iter().map(|label| label.into()).collect(),
+            milestone: value.milestone.map(|mt| mt.into()),
+            comments: vec![],
+            reactions: vec![],
+        }
+    }
+}
 
 #[derive(Debug, Clone)]
 pub struct GithubPLM {
