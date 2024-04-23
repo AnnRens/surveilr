@@ -440,6 +440,8 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_plm_acct_project" (
     "parent_project_id" TEXT,
     "name" TEXT NOT NULL,
     "description" TEXT,
+    "id" TEXT,
+    "key" TEXT,
     "elaboration" TEXT CHECK(json_valid(elaboration) OR elaboration IS NULL),
     "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     "created_by" TEXT DEFAULT ''UNKNOWN'',
@@ -469,6 +471,18 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_plm_acct_project_issue" (
     "url" TEXT NOT NULL,
     "user" VARCHAR NOT NULL,
     "closed_at" TEXT,
+    "issue_type_id" VARCHAR,
+    "time_estimate" INTEGER,
+    "aggregate_time_estimate" INTEGER,
+    "time_original_estimate" INTEGER,
+    "time_spent" INTEGER,
+    "aggregate_time_spent" INTEGER,
+    "aggregate_time_original_estimate" INTEGER,
+    "workratio" INTEGER,
+    "current_progress" INTEGER,
+    "total_progress" INTEGER,
+    "resolution_name" TEXT,
+    "resolution_date" TEXT,
     "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     "created_by" TEXT DEFAULT ''UNKNOWN'',
     "updated_at" TIMESTAMPTZ,
@@ -481,6 +495,7 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_plm_acct_project_issue" (
     FOREIGN KEY("uniform_resource_id") REFERENCES "uniform_resource"("uniform_resource_id"),
     FOREIGN KEY("assigned_to") REFERENCES "ur_ingest_session_plm_user"("ur_ingest_session_plm_user_id"),
     FOREIGN KEY("user") REFERENCES "ur_ingest_session_plm_user"("ur_ingest_session_plm_user_id"),
+    FOREIGN KEY("issue_type_id") REFERENCES "ur_ingest_session_plm_issue_type"("ur_ingest_session_plm_issue_type_id"),
     UNIQUE("title", "issue_id", "body", "state", "assigned_to", "issue_number")
 );
 CREATE TABLE IF NOT EXISTS "ur_ingest_session_plm_acct_label" (
@@ -545,6 +560,8 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_plm_user" (
     "user_id" TEXT NOT NULL,
     "login" TEXT NOT NULL,
     "email" TEXT,
+    "name" TEXT,
+    "url" TEXT NOT NULL,
     "elaboration" TEXT CHECK(json_valid(elaboration) OR elaboration IS NULL),
     "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     "created_by" TEXT DEFAULT ''UNKNOWN'',
@@ -553,7 +570,7 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_plm_user" (
     "deleted_at" TIMESTAMPTZ,
     "deleted_by" TEXT,
     "activity_log" TEXT,
-    UNIQUE("user_id", "login", "email")
+    UNIQUE("user_id", "login", "email", "name")
 );
 CREATE TABLE IF NOT EXISTS "ur_ingest_session_plm_comment" (
     "ur_ingest_session_plm_comment_id" VARCHAR PRIMARY KEY NOT NULL,
@@ -608,6 +625,25 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_plm_issue_reaction" (
     FOREIGN KEY("ur_ingest_plm_issue_id") REFERENCES "ur_ingest_session_plm_acct_project_issue"("ur_ingest_session_plm_acct_project_issue_id"),
     UNIQUE("ur_ingest_plm_issue_id", "ur_ingest_plm_reaction_id")
 );
+CREATE TABLE IF NOT EXISTS "ur_ingest_session_plm_issue_type" (
+    "ur_ingest_session_plm_issue_type_id" VARCHAR PRIMARY KEY NOT NULL,
+    "avatar_id" TEXT,
+    "description" TEXT NOT NULL,
+    "icon_url" TEXT NOT NULL,
+    "id" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "subtask" BOOLEAN NOT NULL,
+    "url" TEXT NOT NULL,
+    "elaboration" TEXT CHECK(json_valid(elaboration) OR elaboration IS NULL),
+    "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+    "created_by" TEXT DEFAULT ''UNKNOWN'',
+    "updated_at" TIMESTAMPTZ,
+    "updated_by" TEXT,
+    "deleted_at" TIMESTAMPTZ,
+    "deleted_by" TEXT,
+    "activity_log" TEXT,
+    UNIQUE("id", "name")
+);
 
 CREATE INDEX IF NOT EXISTS "idx_device__name__state" ON "device"("name", "state");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_fs_path__ingest_session_id__root_path" ON "ur_ingest_session_fs_path"("ingest_session_id", "root_path");
@@ -628,7 +664,8 @@ CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_user__user_id" ON "ur_inge
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_comment__ur_ingest_session_plm_acct_project_issue_id" ON "ur_ingest_session_plm_comment"("ur_ingest_session_plm_acct_project_issue_id");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_reaction__ur_ingest_session_plm_reaction_id" ON "ur_ingest_session_plm_reaction"("ur_ingest_session_plm_reaction_id");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_issue_reaction__ur_ingest_session_plm_issue_reaction_id" ON "ur_ingest_session_plm_issue_reaction"("ur_ingest_session_plm_issue_reaction_id");
-', '0188644bc4c8acef33ca8ac305284c349a0423d4', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_issue_type__id" ON "ur_ingest_session_plm_issue_type"("id");
+', 'd1cad5fd25c1cb1bf8815e65760bb8f441d2e0a3', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
             interpretable_code = EXCLUDED.interpretable_code,
             notebook_kernel_id = EXCLUDED.notebook_kernel_id,
             updated_at = CURRENT_TIMESTAMP,
@@ -1382,6 +1419,8 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_plm_acct_project" (
     "parent_project_id" TEXT,
     "name" TEXT NOT NULL,
     "description" TEXT,
+    "id" TEXT,
+    "key" TEXT,
     "elaboration" TEXT CHECK(json_valid(elaboration) OR elaboration IS NULL),
     "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     "created_by" TEXT DEFAULT ''UNKNOWN'',
@@ -1411,6 +1450,18 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_plm_acct_project_issue" (
     "url" TEXT NOT NULL,
     "user" VARCHAR NOT NULL,
     "closed_at" TEXT,
+    "issue_type_id" VARCHAR,
+    "time_estimate" INTEGER,
+    "aggregate_time_estimate" INTEGER,
+    "time_original_estimate" INTEGER,
+    "time_spent" INTEGER,
+    "aggregate_time_spent" INTEGER,
+    "aggregate_time_original_estimate" INTEGER,
+    "workratio" INTEGER,
+    "current_progress" INTEGER,
+    "total_progress" INTEGER,
+    "resolution_name" TEXT,
+    "resolution_date" TEXT,
     "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     "created_by" TEXT DEFAULT ''UNKNOWN'',
     "updated_at" TIMESTAMPTZ,
@@ -1423,6 +1474,7 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_plm_acct_project_issue" (
     FOREIGN KEY("uniform_resource_id") REFERENCES "uniform_resource"("uniform_resource_id"),
     FOREIGN KEY("assigned_to") REFERENCES "ur_ingest_session_plm_user"("ur_ingest_session_plm_user_id"),
     FOREIGN KEY("user") REFERENCES "ur_ingest_session_plm_user"("ur_ingest_session_plm_user_id"),
+    FOREIGN KEY("issue_type_id") REFERENCES "ur_ingest_session_plm_issue_type"("ur_ingest_session_plm_issue_type_id"),
     UNIQUE("title", "issue_id", "body", "state", "assigned_to", "issue_number")
 );
 CREATE TABLE IF NOT EXISTS "ur_ingest_session_plm_acct_label" (
@@ -1487,6 +1539,8 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_plm_user" (
     "user_id" TEXT NOT NULL,
     "login" TEXT NOT NULL,
     "email" TEXT,
+    "name" TEXT,
+    "url" TEXT NOT NULL,
     "elaboration" TEXT CHECK(json_valid(elaboration) OR elaboration IS NULL),
     "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     "created_by" TEXT DEFAULT ''UNKNOWN'',
@@ -1495,7 +1549,7 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_plm_user" (
     "deleted_at" TIMESTAMPTZ,
     "deleted_by" TEXT,
     "activity_log" TEXT,
-    UNIQUE("user_id", "login", "email")
+    UNIQUE("user_id", "login", "email", "name")
 );
 CREATE TABLE IF NOT EXISTS "ur_ingest_session_plm_comment" (
     "ur_ingest_session_plm_comment_id" VARCHAR PRIMARY KEY NOT NULL,
@@ -1550,6 +1604,25 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_plm_issue_reaction" (
     FOREIGN KEY("ur_ingest_plm_issue_id") REFERENCES "ur_ingest_session_plm_acct_project_issue"("ur_ingest_session_plm_acct_project_issue_id"),
     UNIQUE("ur_ingest_plm_issue_id", "ur_ingest_plm_reaction_id")
 );
+CREATE TABLE IF NOT EXISTS "ur_ingest_session_plm_issue_type" (
+    "ur_ingest_session_plm_issue_type_id" VARCHAR PRIMARY KEY NOT NULL,
+    "avatar_id" TEXT,
+    "description" TEXT NOT NULL,
+    "icon_url" TEXT NOT NULL,
+    "id" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "subtask" BOOLEAN NOT NULL,
+    "url" TEXT NOT NULL,
+    "elaboration" TEXT CHECK(json_valid(elaboration) OR elaboration IS NULL),
+    "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+    "created_by" TEXT DEFAULT ''UNKNOWN'',
+    "updated_at" TIMESTAMPTZ,
+    "updated_by" TEXT,
+    "deleted_at" TIMESTAMPTZ,
+    "deleted_by" TEXT,
+    "activity_log" TEXT,
+    UNIQUE("id", "name")
+);
 
 CREATE INDEX IF NOT EXISTS "idx_device__name__state" ON "device"("name", "state");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_fs_path__ingest_session_id__root_path" ON "ur_ingest_session_fs_path"("ingest_session_id", "root_path");
@@ -1570,6 +1643,7 @@ CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_user__user_id" ON "ur_inge
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_comment__ur_ingest_session_plm_acct_project_issue_id" ON "ur_ingest_session_plm_comment"("ur_ingest_session_plm_acct_project_issue_id");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_reaction__ur_ingest_session_plm_reaction_id" ON "ur_ingest_session_plm_reaction"("ur_ingest_session_plm_reaction_id");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_issue_reaction__ur_ingest_session_plm_issue_reaction_id" ON "ur_ingest_session_plm_issue_reaction"("ur_ingest_session_plm_issue_reaction_id");
+CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_issue_type__id" ON "ur_ingest_session_plm_issue_type"("id");
 
 
 DROP VIEW IF EXISTS "ur_ingest_session_files_stats";
@@ -1631,7 +1705,7 @@ CREATE VIEW IF NOT EXISTS "ur_ingest_session_files_stats" AS
         device_id,
         ingest_session_finished_at,
         file_extension;
-      ', '64091f6e2d98ff2da03e905db782dcd5d939235f', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+      ', 'ca89fb94cc98792d1174e981b95ce0eebe5d5a61', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
                    interpretable_code = EXCLUDED.interpretable_code,
                    notebook_kernel_id = EXCLUDED.notebook_kernel_id,
                    updated_at = CURRENT_TIMESTAMP,
@@ -1851,6 +1925,8 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
       parent_project_id: TEXT
     * name: TEXT
       description: TEXT
+      id: TEXT
+      key: TEXT
       elaboration: TEXT
     --
     urIngestSessionPlmAcctProjectIssues: UrIngestSessionPlmAcctProjectIssue[]
@@ -1878,6 +1954,18 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
     * url: TEXT
     * user: VARCHAR
       closed_at: TEXT
+      issue_type_id: VARCHAR
+      time_estimate: INTEGER
+      aggregate_time_estimate: INTEGER
+      time_original_estimate: INTEGER
+      time_spent: INTEGER
+      aggregate_time_spent: INTEGER
+      aggregate_time_original_estimate: INTEGER
+      workratio: INTEGER
+      current_progress: INTEGER
+      total_progress: INTEGER
+      resolution_name: TEXT
+      resolution_date: TEXT
     --
     urIngestSessionPlmAcctLabels: UrIngestSessionPlmAcctLabel[]
     urIngestSessionPlmAcctRelationships: UrIngestSessionPlmAcctRelationship[]
@@ -1927,6 +2015,8 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
     * user_id: TEXT
     * login: TEXT
       email: TEXT
+      name: TEXT
+    * url: TEXT
       elaboration: TEXT
     --
     urIngestSessionPlmAcctProjectIssues: UrIngestSessionPlmAcctProjectIssue[]
@@ -1967,6 +2057,21 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
       elaboration: TEXT
   }
 
+  entity "ur_ingest_session_plm_issue_type" as ur_ingest_session_plm_issue_type {
+    * **ur_ingest_session_plm_issue_type_id**: VARCHAR
+    --
+      avatar_id: TEXT
+    * description: TEXT
+    * icon_url: TEXT
+    * id: TEXT
+    * name: TEXT
+    * subtask: BOOLEAN
+    * url: TEXT
+      elaboration: TEXT
+    --
+    urIngestSessionPlmAcctProjectIssues: UrIngestSessionPlmAcctProjectIssue[]
+  }
+
   device |o..o{ behavior
   device |o..o{ ur_ingest_session
   behavior |o..o{ ur_ingest_session
@@ -1996,6 +2101,7 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
   uniform_resource |o..o{ ur_ingest_session_plm_acct_project_issue
   ur_ingest_session_plm_user |o..o{ ur_ingest_session_plm_acct_project_issue
   ur_ingest_session_plm_user |o..o{ ur_ingest_session_plm_acct_project_issue
+  ur_ingest_session_plm_issue_type |o..o{ ur_ingest_session_plm_acct_project_issue
   ur_ingest_session_plm_acct_project |o..o{ ur_ingest_session_plm_acct_label
   ur_ingest_session_plm_acct_project_issue |o..o{ ur_ingest_session_plm_acct_label
   ur_ingest_session_plm_acct_project |o..o{ ur_ingest_session_plm_milestone
@@ -2007,7 +2113,7 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
   ur_ingest_session_plm_user |o..o{ ur_ingest_session_plm_comment
   ur_ingest_session_plm_reaction |o..o{ ur_ingest_session_plm_issue_reaction
   ur_ingest_session_plm_acct_project_issue |o..o{ ur_ingest_session_plm_issue_reaction
-@enduml', 'f0810af515cce385c4ad3615ec12f7219ec8894a', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+@enduml', 'e60460a19e4149bd959c47c61140255be4fd296a', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
              interpretable_code = EXCLUDED.interpretable_code,
              notebook_kernel_id = EXCLUDED.notebook_kernel_id,
              updated_at = CURRENT_TIMESTAMP,

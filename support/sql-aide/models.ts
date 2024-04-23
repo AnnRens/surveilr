@@ -560,6 +560,8 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       parent_project_id: gd.textNullable(),
       name: gd.text(),
       description: gd.textNullable(),
+      id: gd.textNullable(),
+      key: gd.textNullable(),
       elaboration: gd.jsonTextNullable(),
       ...gm.housekeeping.columns,
     },
@@ -856,10 +858,11 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
     "ur_ingest_session_plm_user",
     {
       ur_ingest_session_plm_user_id: gm.keys.varCharPrimaryKey(),
-
       user_id: gd.text(),
       login: gd.text(),
       email: gd.textNullable(),
+      name: gd.textNullable(),
+      url: gd.text(),
       elaboration: gd.jsonTextNullable(),
       ...gm.housekeeping.columns,
     },
@@ -868,7 +871,7 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       constraints: (props, tableName) => {
         const c = SQLa.tableConstraints(tableName, props);
         return [
-          c.unique("user_id", "login", "email"),
+          c.unique("user_id", "login", "email", "name"),
         ];
       },
       indexes: (props, tableName) => {
@@ -881,6 +884,40 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
         ];
       },
       populateQS: (_t, _c, _cols, _tableName) => {
+      },
+    },
+  );
+
+  const urIngestSessionPlmIssueType = gm.textPkTable(
+    "ur_ingest_session_plm_issue_type",
+    {
+      ur_ingest_session_plm_issue_type_id: gm.keys.varCharPrimaryKey(),
+      avatar_id: gd.textNullable(),
+      description: gd.text(),
+      icon_url: gd.text(),
+      id: gd.text(),
+      name: gd.text(),
+      subtask: gd.boolean(),
+      url: gd.text(),
+      elaboration: gd.jsonTextNullable(),
+      ...gm.housekeeping.columns,
+    },
+    {
+      isIdempotent: true,
+      constraints: (props, tableName) => {
+        const c = SQLa.tableConstraints(tableName, props);
+        return [
+          c.unique("id", "name"),
+        ];
+      },
+      indexes: (props, tableName) => {
+        const tif = SQLa.tableIndexesFactory(tableName, props);
+        return [
+          tif.index({ isIdempotent: true }, "id"),
+        ];
+      },
+      populateQS: (t, _c, _cols, _tableName) => {
+        t.description = markdown``;
       },
     },
   );
@@ -905,10 +942,24 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       body_text: gd.textNullable(),
       body_html: gd.textNullable(),
       state: gd.text(),
-      assigned_to: urIngestSessionPlmUser.belongsTo.ur_ingest_session_plm_user_id().optional(),
+      assigned_to: urIngestSessionPlmUser.belongsTo
+        .ur_ingest_session_plm_user_id().optional(),
       url: gd.text(),
       user: urIngestSessionPlmUser.belongsTo.ur_ingest_session_plm_user_id(),
       closed_at: gd.textNullable(),
+      issue_type_id: urIngestSessionPlmIssueType.belongsTo
+        .ur_ingest_session_plm_issue_type_id().optional(),
+      time_estimate: gd.integerNullable(),
+      aggregate_time_estimate: gd.integerNullable(),
+      time_original_estimate: gd.integerNullable(),
+      time_spent: gd.integerNullable(),
+      aggregate_time_spent: gd.integerNullable(),
+      aggregate_time_original_estimate: gd.integerNullable(),
+      workratio: gd.integerNullable(),
+      current_progress: gd.integerNullable(),
+      total_progress: gd.integerNullable(),
+      resolution_name: gd.textNullable(),
+      resolution_date: gd.textNullable(),
       ...gm.housekeeping.columns,
     },
     {
@@ -916,7 +967,14 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       constraints: (props, tableName) => {
         const c = SQLa.tableConstraints(tableName, props);
         return [
-          c.unique("title", "issue_id", "body", "state", "assigned_to", "issue_number"),
+          c.unique(
+            "title",
+            "issue_id",
+            "body",
+            "state",
+            "assigned_to",
+            "issue_number",
+          ),
         ];
       },
       indexes: (props, tableName) => {
@@ -1079,8 +1137,10 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
     "ur_ingest_session_plm_issue_reaction",
     {
       ur_ingest_session_plm_issue_reaction_id: gm.keys.varCharPrimaryKey(),
-      ur_ingest_plm_reaction_id: urIngestSessionPlmReaction.belongsTo.ur_ingest_session_plm_reaction_id(),
-      ur_ingest_plm_issue_id: urIngestSessionPlmAccountProjectIssue.belongsTo.ur_ingest_session_plm_acct_project_issue_id(),
+      ur_ingest_plm_reaction_id: urIngestSessionPlmReaction.belongsTo
+        .ur_ingest_session_plm_reaction_id(),
+      ur_ingest_plm_issue_id: urIngestSessionPlmAccountProjectIssue.belongsTo
+        .ur_ingest_session_plm_acct_project_issue_id(),
       count: gd.integer().default(1),
       elaboration: gd.jsonTextNullable(),
       ...gm.housekeeping.columns,
@@ -1106,7 +1166,6 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       },
     },
   );
-
 
   const urIngestSessionPlmAcctRelationship = gm.textPkTable(
     "ur_ingest_session_plm_acct_relationship",
@@ -1168,7 +1227,8 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       urIngestSessionPlmUser,
       urIngestSessionPlmComment,
       urIngestSessionPlmReaction,
-      urIngestSessionPlmIssueReaction
+      urIngestSessionPlmIssueReaction,
+      urIngestSessionPlmIssueType,
     ],
     tableIndexes: [
       ...device.indexes,
@@ -1194,6 +1254,7 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       ...urIngestSessionPlmComment.indexes,
       ...urIngestSessionPlmReaction.indexes,
       ...urIngestSessionPlmIssueReaction.indexes,
+      ...urIngestSessionPlmIssueType.indexes,
     ],
   };
 
@@ -1222,7 +1283,8 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
     urIngestSessionPlmUser,
     urIngestSessionPlmComment,
     urIngestSessionPlmReaction,
-    urIngestSessionPlmIssueReaction
+    urIngestSessionPlmIssueReaction,
+    urIngestSessionPlmIssueType,
   };
 }
 

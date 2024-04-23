@@ -3,12 +3,16 @@ use async_trait::async_trait;
 use indicatif::ProgressBar;
 use octocrab::{
     models::{
-        issues::{Comment, Issue}, reactions::Reaction, Author, IssueState, Label, Milestone
+        issues::{Comment, Issue},
+        reactions::Reaction,
+        Author, IssueState, Label, Milestone,
     },
     Octocrab,
 };
 
-use crate::{PlmAuthor, PlmComment, PlmIssue, PlmIssueLabel, PlmIssueMilestone, PlmReaction, Project, PLM};
+use crate::{
+    PlmAuthor, PlmComment, PlmIssue, PlmIssueLabel, PlmIssueMilestone, PlmReaction, Project, PLM,
+};
 
 impl From<Reaction> for PlmReaction {
     fn from(value: Reaction) -> Self {
@@ -43,12 +47,12 @@ impl From<Comment> for PlmComment {
 impl From<Label> for PlmIssueLabel {
     fn from(value: Label) -> Self {
         PlmIssueLabel {
-            id: value.id.0,
-            url: value.url.to_string(),
+            id: Some(value.id.0.to_string()),
+            url: Some(value.url.to_string()),
             name: value.name,
             description: value.description,
-            color: value.color,
-            default: value.default,
+            color: Some(value.color),
+            default: Some(value.default),
         }
     }
 }
@@ -73,9 +77,11 @@ impl From<Milestone> for PlmIssueMilestone {
 impl From<Author> for PlmAuthor {
     fn from(value: Author) -> Self {
         PlmAuthor {
-            id: value.id.0,
+            id: value.id.0.to_string(),
             login: value.login,
             email: value.email,
+            name: None,
+            url: value.url.to_string(),
         }
     }
 }
@@ -83,14 +89,14 @@ impl From<Author> for PlmAuthor {
 impl From<Issue> for PlmIssue {
     fn from(value: Issue) -> Self {
         PlmIssue {
-            issue_id: value.id.0,
-            issue_number: value.number,
+            issue_id: value.id.0.to_string(),
+            issue_number: Some(value.number),
             state: match value.state {
                 IssueState::Closed => "CLOSED".to_string(),
                 IssueState::Open => "OPEN".to_string(),
                 _ => todo!(),
             },
-            comments_url: value.comments_url.to_string(),
+            comments_url: Some(value.comments_url.to_string()),
             url: value.url.to_string(),
             raw_issue: serde_json::to_string_pretty(&value).unwrap(),
             title: value.title,
@@ -106,6 +112,19 @@ impl From<Issue> for PlmIssue {
             milestone: value.milestone.map(|mt| mt.into()),
             comments: vec![],
             reactions: vec![],
+            issue_type: None,
+            time_estimate: None,
+            time_original_estimate: None,
+            time_spent: None,
+            aggregate_time_estimate: None,
+            aggregate_time_original_estimate: None,
+            aggregate_time_spent: None,
+            workratio: None,
+            total_progress: None,
+            current_progress: None,
+            resolution_date: value.closed_at.map(|d| d.to_string()),
+            resolution_name: None,
+            parent_issue_id: None,
         }
     }
 }
@@ -222,10 +241,12 @@ impl GithubPLM {
 
     async fn append_comments_and_reactions(&self, project: &mut Project) -> anyhow::Result<()> {
         for issue in project.issues.iter_mut() {
-            let comments = self.list_comments_in_issue(issue.issue_number).await?;
-            issue.comments = comments.into_iter().map(|c| c.into()).collect();
-            let reactions = self.list_reactions_in_issue(issue.issue_number).await?;
-            issue.reactions = reactions.into_iter().map(|r| r.into()).collect()
+            if let Some(issue_number) = issue.issue_number {
+                let comments = self.list_comments_in_issue(issue_number).await?;
+                issue.comments = comments.into_iter().map(|c| c.into()).collect();
+                let reactions = self.list_reactions_in_issue(issue_number).await?;
+                issue.reactions = reactions.into_iter().map(|r| r.into()).collect()
+            }
         }
 
         Ok(())
@@ -283,6 +304,8 @@ impl PLM for GithubPLM {
             name: repo.name,
             description: repo.description,
             issues: vec![],
+            id: Some(repo.id.to_string()),
+            key: None,
         };
 
         Ok(project)

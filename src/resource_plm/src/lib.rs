@@ -35,19 +35,34 @@ pub struct PlmComment {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct PlmAuthor {
-    pub id: u64,
+    pub id: String,
     pub login: String,
     pub email: Option<String>,
+    pub name: Option<String>,
+    pub url: String,
 }
 
 #[derive(Debug, Clone, Serialize)]
 pub struct PlmIssueLabel {
-    pub id: u64,
-    pub url: String,
+    pub id: Option<String>,
+    pub url: Option<String>,
     pub name: String,
     pub description: Option<String>,
-    pub color: String,
-    pub default: bool,
+    pub color: Option<String>,
+    pub default: Option<bool>,
+}
+
+impl From<String> for PlmIssueLabel {
+    fn from(value: String) -> Self {
+        PlmIssueLabel {
+            id: None,
+            url: None,
+            name: value,
+            description: None,
+            color: None,
+            default: None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -65,11 +80,22 @@ pub struct PlmIssueMilestone {
 }
 
 #[derive(Debug, Clone)]
+pub struct PlmIssueType {
+    pub avatar_id: Option<i32>,
+    pub description: String,
+    pub icon_url: String,
+    pub id: String,
+    pub name: String,
+    pub subtask: bool,
+    pub url: String,
+}
+
+#[derive(Debug, Clone)]
 pub struct PlmIssue {
-    pub issue_id: u64,
+    pub issue_id: String,
     pub state: String,
-    pub comments_url: String,
-    pub issue_number: u64,
+    pub comments_url: Option<String>,
+    pub issue_number: Option<u64>,
     pub url: String,
     pub raw_issue: String,
     pub title: String,
@@ -85,6 +111,19 @@ pub struct PlmIssue {
     pub milestone: Option<PlmIssueMilestone>,
     pub comments: Vec<PlmComment>,
     pub reactions: Vec<PlmReaction>,
+    pub issue_type: Option<PlmIssueType>,
+    pub time_estimate: Option<i32>,
+    pub aggregate_time_estimate: Option<i32>,
+    pub time_original_estimate: Option<i32>,
+    pub time_spent: Option<i32>,
+    pub aggregate_time_spent: Option<i32>,
+    pub aggregate_time_original_estimate: Option<i32>,
+    pub workratio: Option<i32>,
+    pub current_progress: Option<i32>,
+    pub total_progress: Option<i32>,
+    pub resolution_name: Option<String>,
+    pub resolution_date: Option<String>,
+    pub parent_issue_id: Option<String>,
 }
 
 /// This a project. It represents a repo in Github, a project in Jira and the likes
@@ -92,6 +131,8 @@ pub struct PlmIssue {
 pub struct Project {
     pub name: String,
     pub description: Option<String>,
+    pub id: Option<String>,
+    pub key: Option<String>,
     pub issues: Vec<PlmIssue>,
     pub metadata: Value,
 }
