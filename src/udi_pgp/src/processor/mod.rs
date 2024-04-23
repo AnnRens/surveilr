@@ -168,6 +168,9 @@ impl UdiPgpProcessor {
     ) -> Pin<Box<dyn Stream<Item = PgWireResult<DataRow>> + Send + Sync>> {
         debug!("encoding rows");
 
+        println!("{schema:#?}");
+        println!("{rows:#?}");
+
         let mut results = Vec::new();
         let ncols = schema.len();
 
@@ -189,29 +192,30 @@ impl UdiPgpProcessor {
         &self,
         statement: &UdiPgpStatment,
         query_id: &Uuid,
-    ) -> PgWireResult<Vec<Response<'a>>> {
+    ) -> PgWireResult<Response<'a>> {
         if let Err(err) = self.update(statement, query_id).await {
             error!("{}", err);
             return Err(err);
         };
-        Ok(vec![Response::Execution(Tag::new("UDI-PGP CONFIG SET"))])
+        Ok(Response::Execution(Tag::new("UDI-PGP CONFIG SET")))
     }
 
-    pub fn handle_driver<'a>(&self, query: &'a str) -> PgWireResult<Vec<Response<'a>>> {
+    pub fn handle_driver<'a>(&self, query: String) -> PgWireResult<Response<'a>> {
+        let query = query.as_str();
         match query {
             SET_SEARCH_PATH | SET_TIME_ZONE | SET_DATE_STYLE | SET_EXTRA_FLOAT_DIGITS => {
-                Ok(vec![Response::Execution(Tag::new("SET"))])
+                Ok(Response::Execution(Tag::new("SET")))
             }
-            CLOSE_CURSOR => Ok(vec![Response::Execution(Tag::new("CLOSE"))]),
-            START_TRANSACTION => Ok(vec![Response::Execution(Tag::new("START"))]),
-            COMMIT_TRANSACTION => Ok(vec![Response::Execution(Tag::new("COMMIT"))]),
+            CLOSE_CURSOR => Ok(Response::Execution(Tag::new("CLOSE"))),
+            START_TRANSACTION => Ok(Response::Execution(Tag::new("START"))),
+            COMMIT_TRANSACTION => Ok(Response::Execution(Tag::new("COMMIT"))),
             _ => {
                 let (schema, rows) = self.simulate_driver_responses(query)?;
 
                 let row_stream = self.encode_rows(schema.clone().into(), &rows);
                 let response = Response::Query(QueryResponse::new(schema.into(), row_stream));
 
-                Ok(vec![response])
+                Ok(response)
             }
         }
     }

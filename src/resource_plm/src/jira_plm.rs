@@ -73,7 +73,7 @@ impl PLM for JiraPLM {
         todo!()
     }
 
-    async fn process_issues_in_project(&mut self, project: &mut Project) -> anyhow::Result<()> {
+    async fn process_issues_in_project(&mut self, _project: &mut Project) -> anyhow::Result<()> {
         todo!()
     }
 }

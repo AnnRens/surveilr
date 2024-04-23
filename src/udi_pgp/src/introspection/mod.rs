@@ -165,7 +165,7 @@ impl IntrospectionBackend {
         stream::iter(results)
     }
 
-    pub fn do_query<'a>(&self, stmt: &UdiPgpStatment) -> PgWireResult<Vec<Response<'a>>> {
+    pub fn do_query<'a>(&self, stmt: &UdiPgpStatment) -> PgWireResult<Response<'a>> {
         let conn = self.conn.lock().unwrap();
         let mut stmt = conn
             .prepare(&stmt.query)
@@ -174,7 +174,7 @@ impl IntrospectionBackend {
         stmt.query(())
             .map(|rows| {
                 let s = self.encode_row_data(rows, header.clone());
-                vec![Response::Query(QueryResponse::new(header, s))]
+                Response::Query(QueryResponse::new(header, s))
             })
             .map_err(|e| PgWireError::ApiError(Box::new(e)))
     }
