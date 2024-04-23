@@ -29,7 +29,10 @@ use futures::{stream, Stream};
 use pgwire::{
     api::{
         portal::Format,
-        results::{DataRowEncoder, FieldInfo, QueryResponse, Response},
+        results::{
+            DataRowEncoder, DescribePortalResponse, DescribeStatementResponse, FieldInfo,
+            QueryResponse, Response,
+        },
         Type,
     },
     error::{ErrorInfo, PgWireError, PgWireResult},
@@ -177,5 +180,31 @@ impl IntrospectionBackend {
                 Response::Query(QueryResponse::new(header, s))
             })
             .map_err(|e| PgWireError::ApiError(Box::new(e)))
+    }
+
+    pub fn do_describe_statement(
+        &self,
+        stmt: &UdiPgpStatment,
+        param_types: Vec<Type>,
+    ) -> PgWireResult<DescribeStatementResponse> {
+        let conn = self.conn.lock().unwrap();
+        let stmt = conn
+            .prepare_cached(&stmt.query)
+            .map_err(|e| PgWireError::ApiError(Box::new(e)))?;
+        self.row_desc_from_stmt(&stmt, &Format::UnifiedBinary)
+            .map(|fields| DescribeStatementResponse::new(param_types, fields))
+    }
+
+    pub fn do_describe_portal(
+        &self,
+        statement: &UdiPgpStatment,
+        result_column_format: &Format,
+    ) -> PgWireResult<DescribePortalResponse> {
+        let conn = self.conn.lock().unwrap();
+        let stmt = conn
+            .prepare_cached(&statement.query)
+            .map_err(|e| PgWireError::ApiError(Box::new(e)))?;
+        self.row_desc_from_stmt(&stmt, result_column_format)
+            .map(DescribePortalResponse::new)
     }
 }

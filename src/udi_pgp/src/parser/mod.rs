@@ -82,10 +82,10 @@ pub struct UdiPgpQueryParser;
 impl UdiPgpQueryParser {
     pub fn parse(query: &str, schema: bool) -> PgWireResult<UdiPgpStatment> {
         let query = Self::remove_sql_comments(query)?;
-        println!("{query}");
         let ast = Self::parse_query_to_ast(&query)?;
         let config_query = Self::query_is_udi_configuration(&ast);
-        let (tables, columns) = Self::determine_tables_and_columns(schema, config_query, &ast, &query)?;
+        let (tables, columns) =
+            Self::determine_tables_and_columns(schema, config_query, &ast, &query)?;
         let introspection_query = Self::is_introspection_query(&tables);
 
         Ok(UdiPgpStatment {
@@ -124,13 +124,13 @@ impl UdiPgpQueryParser {
         schema: bool,
         config_query: bool,
         ast: &Statement,
-        query: &str
+        query: &str,
     ) -> PgWireResult<(Vec<String>, Vec<ColumnMetadata>)> {
         if schema {
             Self::parse_create_table(ast)
         } else if config_query || Self::check_if_query_is_from_driver(query) {
             Ok((vec![], vec![]))
-        }  else {
+        } else {
             Self::parse_query_statement(ast)
         }
     }
@@ -267,7 +267,7 @@ impl UdiPgpQueryParser {
             }
             q if q.contains("select 1") => true,
             q if q.contains("select 1+1 as result") => true,
-            _ => count_driver_words(query) >= 2
+            _ => count_driver_words(query) >= 2,
         }
     }
 }

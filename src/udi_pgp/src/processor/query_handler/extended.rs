@@ -9,12 +9,13 @@ use pgwire::{
         stmt::StoredStatement,
         ClientInfo,
     },
-    error::PgWireResult,
+    error::{ErrorInfo, PgWireError, PgWireResult},
 };
 use tracing::debug;
 use uuid::Uuid;
 
 use crate::{
+    introspection::IntrospectionBackend,
     parser::{
         stmt::{StmtType, UdiPgpStatment},
         UdiPgpQueryParser,
@@ -68,6 +69,7 @@ impl ExtendedQueryHandler for UdiPgpProcessor {
     {
         let param_types = stmt.parameter_types.clone();
         let stmt = &stmt.statement;
+        
         match stmt.stmt_type {
             StmtType::Config => Ok(DescribeStatementResponse::no_data()),
             StmtType::Driver => {
@@ -79,6 +81,18 @@ impl ExtendedQueryHandler for UdiPgpProcessor {
                     }
                     _ => Ok(DescribeStatementResponse::no_data()),
                 }
+            }
+            StmtType::Introspection => {
+                let config = self.read_config().await?;
+                let introspection = IntrospectionBackend::new(&config.admin_state_fs_path)
+                    .map_err(|err| {
+                        PgWireError::UserError(Box::new(ErrorInfo::new(
+                            "FATAL".to_string(),
+                            "INTROSPECTION".to_string(),
+                            err.to_string(),
+                        )))
+                    })?;
+                introspection.do_describe_statement(stmt, param_types)
             }
             _ => row_desc_from_stmt(stmt, &Format::UnifiedBinary)
                 .map(|fields| DescribeStatementResponse::new(param_types, fields)),
@@ -105,6 +119,18 @@ impl ExtendedQueryHandler for UdiPgpProcessor {
                     }
                     _ => Ok(DescribePortalResponse::no_data()),
                 }
+            }
+            StmtType::Introspection => {
+                let config = self.read_config().await?;
+                let introspection = IntrospectionBackend::new(&config.admin_state_fs_path)
+                    .map_err(|err| {
+                        PgWireError::UserError(Box::new(ErrorInfo::new(
+                            "FATAL".to_string(),
+                            "INTROSPECTION".to_string(),
+                            err.to_string(),
+                        )))
+                    })?;
+                introspection.do_describe_portal(stmt, &portal.result_column_format)
             }
             _ => row_desc_from_stmt(stmt, &portal.result_column_format)
                 .map(DescribePortalResponse::new),

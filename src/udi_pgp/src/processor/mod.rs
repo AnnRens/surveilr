@@ -168,8 +168,8 @@ impl UdiPgpProcessor {
     ) -> Pin<Box<dyn Stream<Item = PgWireResult<DataRow>> + Send + Sync>> {
         debug!("encoding rows");
 
-        println!("{schema:#?}");
-        println!("{rows:#?}");
+        // println!("{schema:#?}");
+        // println!("{rows:#?}");
 
         let mut results = Vec::new();
         let ncols = schema.len();
@@ -177,7 +177,10 @@ impl UdiPgpProcessor {
         rows.iter().for_each(|row| {
             let mut encoder = DataRowEncoder::new(schema.clone());
             for idx in 0..ncols {
-                let data = &row.get(idx).unwrap().value;
+                let data = match &row.get(idx) {
+                    Some(r) => r.value.to_string(),
+                    None => "NULL".to_string()
+                };
                 encoder.encode_field(&data).unwrap();
             }
 
