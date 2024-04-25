@@ -1,6 +1,7 @@
 use anyhow::{anyhow, Result};
 use resource_plm::{
-    PlmAuthor, PlmComment, PlmIssue, PlmIssueLabel, PlmIssueMilestone, PlmReaction, Project,
+    PlmAuthor, PlmComment, PlmIssue, PlmIssueLabel, PlmIssueMilestone, PlmIssueType, PlmReaction,
+    Project,
 };
 use rusqlite::params;
 use sha1::{Digest, Sha1};
@@ -59,9 +60,10 @@ impl InsertableResource for PlmAuthor {
     ) -> Result<String> {
         ingest_stmt
             .ur_ingest_session_plm_user_stmt
-            .query_row(params![&self.id, &self.login, &self.email], |row| {
-                row.get(0)
-            })
+            .query_row(
+                params![&self.id, &self.login, &self.email, &self.name, &self.url],
+                |row| row.get(0),
+            )
             .map_err(|err| anyhow!("[insert plm author: {}]", err.to_string()))
     }
 }
@@ -111,6 +113,30 @@ impl InsertableResource for PlmIssueLabel {
                 |row| row.get(0),
             )
             .map_err(|err| anyhow!("[insert plm label: {}]", err.to_string()))
+    }
+}
+
+impl InsertableResource for PlmIssueType {
+    fn insert(
+        &self,
+        ingest_stmt: &mut IngestContext,
+        _args: Option<(String, String, String)>,
+    ) -> Result<String> {
+        ingest_stmt
+            .ur_ingest_session_plm_issue_type_stmt
+            .query_row(
+                params![
+                    &self.avatar_id,
+                    &self.description,
+                    &self.icon_url,
+                    &self.id,
+                    &self.name,
+                    &self.subtask,
+                    &self.url
+                ],
+                |row| row.get(0),
+            )
+            .map_err(|err| anyhow!("[insert plm issue type: {}]", err.to_string()))
     }
 }
 
@@ -182,6 +208,11 @@ impl InsertableResource for PlmIssue {
             .map(|user| user.insert(ingest_stmt, None).unwrap());
         let user = self.user.insert(ingest_stmt, None)?;
 
+        let issue_type_id = match &self.issue_type {
+            None => None,
+            Some(issue_type) => Some(issue_type.insert(ingest_stmt, None)?),
+        };
+
         let issue_id: String = ingest_stmt
             .ur_ingest_session_plm_acct_project_issue_stmt
             .query_row(
@@ -201,6 +232,19 @@ impl InsertableResource for PlmIssue {
                     &self.closed_at,
                     &self.created_at,
                     &self.updated_at,
+                    issue_type_id,
+                    &self.time_estimate,
+                    &self.aggregate_time_estimate,
+                    &self.time_original_estimate,
+                    &self.time_spent,
+                    &self.aggregate_time_spent,
+                    &self.aggregate_time_original_estimate,
+                    &self.current_progress,
+                    &self.workratio,
+                    &self.total_progress,
+                    &self.resolution_name,
+                    &self.resolution_date,
+                    &self.parent_issue_id
                 ],
                 |row| row.get(0),
             )

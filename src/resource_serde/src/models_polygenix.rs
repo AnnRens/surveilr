@@ -245,7 +245,6 @@ pub struct UrIngestSessionPlmAcctProject {
     ur_ingest_session_plm_acct_labels: Vec<UrIngestSessionPlmAcctLabel>, // `ur_ingest_session_plm_acct_label` belongsTo collection
     ur_ingest_session_plm_milestones: Vec<UrIngestSessionPlmMilestone>, // `ur_ingest_session_plm_milestone` belongsTo collection
     ur_ingest_session_plm_acct_relationships: Vec<UrIngestSessionPlmAcctRelationship>, // `ur_ingest_session_plm_acct_relationship` belongsTo collection
-    ur_ingest_session_plm_acct_relationships: Vec<UrIngestSessionPlmAcctRelationship>, // `ur_ingest_session_plm_acct_relationship` belongsTo collection
 }
 
 // `ur_ingest_session_plm_acct_project_issue` table
@@ -256,7 +255,7 @@ pub struct UrIngestSessionPlmAcctProjectIssue {
     ur_ingest_session_plm_acct_project_id: String, // 'string' maps directly to Rust type
     uniform_resource_id: Option<String>, // 'string' maps directly to Rust type
     issue_id: String, // 'string' maps directly to Rust type
-    issue_number: i64, // 'integer' maps directly to Rust type
+    issue_number: Option<i64>, // 'integer' maps directly to Rust type
     parent_issue_id: Option<String>, // 'string' maps directly to Rust type
     title: String, // 'string' maps directly to Rust type
     body: Option<String>, // 'string' maps directly to Rust type
@@ -280,7 +279,6 @@ pub struct UrIngestSessionPlmAcctProjectIssue {
     resolution_name: Option<String>, // 'string' maps directly to Rust type
     resolution_date: Option<String>, // 'string' maps directly to Rust type
     ur_ingest_session_plm_acct_labels: Vec<UrIngestSessionPlmAcctLabel>, // `ur_ingest_session_plm_acct_label` belongsTo collection
-    ur_ingest_session_plm_acct_relationships: Vec<UrIngestSessionPlmAcctRelationship>, // `ur_ingest_session_plm_acct_relationship` belongsTo collection
     ur_ingest_session_plm_acct_relationships: Vec<UrIngestSessionPlmAcctRelationship>, // `ur_ingest_session_plm_acct_relationship` belongsTo collection
     ur_ingest_session_plm_comments: Vec<UrIngestSessionPlmComment>, // `ur_ingest_session_plm_comment` belongsTo collection
     ur_ingest_session_plm_issue_reactions: Vec<UrIngestSessionPlmIssueReaction>, // `ur_ingest_session_plm_issue_reaction` belongsTo collection
@@ -334,7 +332,6 @@ pub struct UrIngestSessionPlmUser {
     name: Option<String>, // 'string' maps directly to Rust type
     url: String, // 'string' maps directly to Rust type
     elaboration: Option<String>, // uknown type 'string::json', mapping to String by default
-    ur_ingest_session_plm_acct_project_issues: Vec<UrIngestSessionPlmAcctProjectIssue>, // `ur_ingest_session_plm_acct_project_issue` belongsTo collection
     ur_ingest_session_plm_acct_project_issues: Vec<UrIngestSessionPlmAcctProjectIssue>, // `ur_ingest_session_plm_acct_project_issue` belongsTo collection
     ur_ingest_session_plm_comments: Vec<UrIngestSessionPlmComment>, // `ur_ingest_session_plm_comment` belongsTo collection
 }

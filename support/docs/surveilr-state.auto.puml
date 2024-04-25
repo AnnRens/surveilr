@@ -230,7 +230,7 @@
     * ur_ingest_session_plm_acct_project_id: VARCHAR
       uniform_resource_id: VARCHAR
     * issue_id: TEXT
-    * issue_number: INTEGER
+      issue_number: INTEGER
       parent_issue_id: TEXT
     * title: TEXT
       body: TEXT

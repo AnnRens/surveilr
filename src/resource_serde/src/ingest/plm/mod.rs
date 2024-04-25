@@ -26,11 +26,8 @@ pub async fn ingest_plm(args: &IngestIssuesArgs) -> anyhow::Result<()> {
             Box::new(github_provider)
         }
         IssueProviders::Jira(ja) => {
-            let mut jira_config = JiraPLM::new(&ja.org, ja.key.clone());
+            let mut jira_config = JiraPLM::new(&ja.org, ja.key.clone(), &ja.project);
             jira_config.batch_size(args.batch_size);
-            if let Some(project) = &ja.project {
-                jira_config.with_project(project);
-            }
             Box::new(jira_config)
         }
     };

@@ -935,7 +935,7 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       uniform_resource_id: uniformResource.references.uniform_resource_id()
         .optional(), // if a uniform_resource was prepared for this or already existed
       issue_id: gd.text(),
-      issue_number: gd.integer(),
+      issue_number: gd.integerNullable(),
       parent_issue_id: gd.textNullable(),
       title: gd.text(),
       body: gd.textNullable(),

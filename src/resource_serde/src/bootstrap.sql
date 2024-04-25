@@ -460,7 +460,7 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_plm_acct_project_issue" (
     "ur_ingest_session_plm_acct_project_id" VARCHAR NOT NULL,
     "uniform_resource_id" VARCHAR,
     "issue_id" TEXT NOT NULL,
-    "issue_number" INTEGER NOT NULL,
+    "issue_number" INTEGER,
     "parent_issue_id" TEXT,
     "title" TEXT NOT NULL,
     "body" TEXT,
@@ -665,7 +665,7 @@ CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_comment__ur_ingest_session
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_reaction__ur_ingest_session_plm_reaction_id" ON "ur_ingest_session_plm_reaction"("ur_ingest_session_plm_reaction_id");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_issue_reaction__ur_ingest_session_plm_issue_reaction_id" ON "ur_ingest_session_plm_issue_reaction"("ur_ingest_session_plm_issue_reaction_id");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_issue_type__id" ON "ur_ingest_session_plm_issue_type"("id");
-', 'd1cad5fd25c1cb1bf8815e65760bb8f441d2e0a3', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+', '94dc617225060896b274c29306615e445944c3af', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
             interpretable_code = EXCLUDED.interpretable_code,
             notebook_kernel_id = EXCLUDED.notebook_kernel_id,
             updated_at = CURRENT_TIMESTAMP,
@@ -1439,7 +1439,7 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_plm_acct_project_issue" (
     "ur_ingest_session_plm_acct_project_id" VARCHAR NOT NULL,
     "uniform_resource_id" VARCHAR,
     "issue_id" TEXT NOT NULL,
-    "issue_number" INTEGER NOT NULL,
+    "issue_number" INTEGER,
     "parent_issue_id" TEXT,
     "title" TEXT NOT NULL,
     "body" TEXT,
@@ -1705,7 +1705,7 @@ CREATE VIEW IF NOT EXISTS "ur_ingest_session_files_stats" AS
         device_id,
         ingest_session_finished_at,
         file_extension;
-      ', 'ca89fb94cc98792d1174e981b95ce0eebe5d5a61', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+      ', '1e160b6902d5de77964155f35d41897bc8ad3c2f', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
                    interpretable_code = EXCLUDED.interpretable_code,
                    notebook_kernel_id = EXCLUDED.notebook_kernel_id,
                    updated_at = CURRENT_TIMESTAMP,
@@ -1943,7 +1943,7 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
     * ur_ingest_session_plm_acct_project_id: VARCHAR
       uniform_resource_id: VARCHAR
     * issue_id: TEXT
-    * issue_number: INTEGER
+      issue_number: INTEGER
       parent_issue_id: TEXT
     * title: TEXT
       body: TEXT
@@ -2113,7 +2113,7 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
   ur_ingest_session_plm_user |o..o{ ur_ingest_session_plm_comment
   ur_ingest_session_plm_reaction |o..o{ ur_ingest_session_plm_issue_reaction
   ur_ingest_session_plm_acct_project_issue |o..o{ ur_ingest_session_plm_issue_reaction
-@enduml', 'e60460a19e4149bd959c47c61140255be4fd296a', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+@enduml', '8391ccd311690df049c98ca38fc2ec629833aa78', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
              interpretable_code = EXCLUDED.interpretable_code,
              notebook_kernel_id = EXCLUDED.notebook_kernel_id,
              updated_at = CURRENT_TIMESTAMP,

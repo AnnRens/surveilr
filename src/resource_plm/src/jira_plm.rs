@@ -1,4 +1,4 @@
-use anyhow::Context;
+use anyhow::{anyhow, Context};
 use async_trait::async_trait;
 use indicatif::ProgressBar;
 use jira_query::{Issue, IssueType, JiraInstance, User};
@@ -94,30 +94,27 @@ pub struct JiraPLM {
     pub instance: Option<JiraInstance>,
     pub host: String,
     pub api_key: Option<String>,
-    pub project: Option<String>,
+    pub project: String,
     pub batch_size: u64,
     pub progress: Option<ProgressBar>,
+    issues: Vec<jira_query::Issue>,
 }
 
 impl JiraPLM {
-    pub fn new(host: &str, api_key: Option<String>) -> Self {
+    pub fn new(host: &str, api_key: Option<String>, project: &str) -> Self {
         JiraPLM {
             instance: None,
             host: host.to_string(),
             api_key,
-            project: None,
+            project: project.to_string(),
             batch_size: 0,
             progress: None,
+            issues: vec![],
         }
     }
 
     pub fn batch_size(&mut self, batch: u64) -> &mut Self {
         self.batch_size = batch;
-        self
-    }
-
-    pub fn with_project(&mut self, project: &str) -> &mut Self {
-        self.project = Some(project.to_string());
         self
     }
 
@@ -151,10 +148,49 @@ impl PLM for JiraPLM {
     }
 
     async fn project_details(&mut self) -> anyhow::Result<Project> {
-        todo!()
+        println!(
+            "Fetching project details for project: {} in host: {}",
+            &self.project, &self.host
+        );
+
+        let jira = self
+            .instance
+            .as_ref()
+            .expect("Failed to initialize Jira instance");
+
+        let query = format!("project='{}'", &self.project);
+        // Because we can't get the project directly, I have to fetch the issues first.
+        let issues = jira.search(&query).await?;
+        if issues.is_empty() {
+            return Err(anyhow!(
+                "Failed to find a project: {} in {} organization",
+                &self.project,
+                &self.host
+            ));
+        }
+
+        if let Some(issue) = issues.first() {
+            let project = issue.fields.project.clone();
+            self.issues = issues;
+            return Ok(project.into());
+        } else {
+            return Err(anyhow!(
+                "Failed to find a project: {} in {} organization",
+                &self.project,
+                &self.host
+            ));
+        }
     }
 
-    async fn process_issues_in_project(&mut self, _project: &mut Project) -> anyhow::Result<()> {
-        todo!()
+    async fn process_issues_in_project(&mut self, project: &mut Project) -> anyhow::Result<()> {
+        let issues = self
+            .issues
+            .clone()
+            .into_iter()
+            .map(|issue| issue.into())
+            .collect();
+
+        project.issues(issues);
+        Ok(())
     }
 }
