@@ -212,6 +212,8 @@
       parent_project_id: TEXT
     * name: TEXT
       description: TEXT
+      id: TEXT
+      key: TEXT
       elaboration: TEXT
     --
     urIngestSessionPlmAcctProjectIssues: UrIngestSessionPlmAcctProjectIssue[]
@@ -228,7 +230,7 @@
     * ur_ingest_session_plm_acct_project_id: VARCHAR
       uniform_resource_id: VARCHAR
     * issue_id: TEXT
-    * issue_number: INTEGER
+      issue_number: INTEGER
       parent_issue_id: TEXT
     * title: TEXT
       body: TEXT
@@ -239,6 +241,18 @@
     * url: TEXT
     * user: VARCHAR
       closed_at: TEXT
+      issue_type_id: VARCHAR
+      time_estimate: INTEGER
+      aggregate_time_estimate: INTEGER
+      time_original_estimate: INTEGER
+      time_spent: INTEGER
+      aggregate_time_spent: INTEGER
+      aggregate_time_original_estimate: INTEGER
+      workratio: INTEGER
+      current_progress: INTEGER
+      total_progress: INTEGER
+      resolution_name: TEXT
+      resolution_date: TEXT
     --
     urIngestSessionPlmAcctLabels: UrIngestSessionPlmAcctLabel[]
     urIngestSessionPlmAcctRelationships: UrIngestSessionPlmAcctRelationship[]
@@ -288,6 +302,8 @@
     * user_id: TEXT
     * login: TEXT
       email: TEXT
+      name: TEXT
+    * url: TEXT
       elaboration: TEXT
     --
     urIngestSessionPlmAcctProjectIssues: UrIngestSessionPlmAcctProjectIssue[]
@@ -328,6 +344,21 @@
       elaboration: TEXT
   }
 
+  entity "ur_ingest_session_plm_issue_type" as ur_ingest_session_plm_issue_type {
+    * **ur_ingest_session_plm_issue_type_id**: VARCHAR
+    --
+      avatar_id: TEXT
+    * description: TEXT
+    * icon_url: TEXT
+    * id: TEXT
+    * name: TEXT
+    * subtask: BOOLEAN
+    * url: TEXT
+      elaboration: TEXT
+    --
+    urIngestSessionPlmAcctProjectIssues: UrIngestSessionPlmAcctProjectIssue[]
+  }
+
   device |o..o{ behavior
   device |o..o{ ur_ingest_session
   behavior |o..o{ ur_ingest_session
@@ -357,6 +388,7 @@
   uniform_resource |o..o{ ur_ingest_session_plm_acct_project_issue
   ur_ingest_session_plm_user |o..o{ ur_ingest_session_plm_acct_project_issue
   ur_ingest_session_plm_user |o..o{ ur_ingest_session_plm_acct_project_issue
+  ur_ingest_session_plm_issue_type |o..o{ ur_ingest_session_plm_acct_project_issue
   ur_ingest_session_plm_acct_project |o..o{ ur_ingest_session_plm_acct_label
   ur_ingest_session_plm_acct_project_issue |o..o{ ur_ingest_session_plm_acct_label
   ur_ingest_session_plm_acct_project |o..o{ ur_ingest_session_plm_milestone

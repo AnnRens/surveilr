@@ -29,9 +29,8 @@ pub struct JiraArgs {
     pub key: Option<String>,
 
     /// Name of the project for fetch issues from.
-    /// Leaving it empty fetches from all projects under the host.
     #[arg(short, long)]
-    pub project: Option<String>,
+    pub project: String,
 }
 
 /// Issue providers. e.g github, jira, bugzilla

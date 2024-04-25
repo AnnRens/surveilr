@@ -192,6 +192,19 @@ const INS_UR_INGEST_SESSION_ISSUE_ACCT_PROJECT_ISSUE_SQL: &str = indoc! {"
             closed_at,
             created_at,
             updated_at,
+            issue_type_id,
+            time_estimate,
+            aggregate_time_estimate,
+            time_original_estimate,
+            time_spent,
+            aggregate_time_spent,
+            aggregate_time_original_estimate,
+            current_progress,
+            workratio,
+            total_progress,
+            resolution_name,
+            resolution_date,
+            parent_issue_id,
             created_by,
             updated_by,
             deleted_at,
@@ -213,6 +226,19 @@ const INS_UR_INGEST_SESSION_ISSUE_ACCT_PROJECT_ISSUE_SQL: &str = indoc! {"
             ?,  
             ?,  
             ?,  
+            ?,
+            ?,
+            ?,
+            ?,
+            ?,
+            ?,
+            ?,
+            ?,
+            ?,
+            ?,
+            ?,
+            ?,
+            ?,
             ?,
             'UNKNOWN',  
             NULL,       
@@ -336,6 +362,8 @@ const INS_UR_INGEST_SESSION_PLM_USER: &str = indoc! {"
         user_id,
         login,
         email,
+        name,
+        url,
         created_at, 
         created_by
     ) VALUES (
@@ -343,9 +371,11 @@ const INS_UR_INGEST_SESSION_PLM_USER: &str = indoc! {"
         ?, 
         ?,  
         ?,  
+        ?,
+        ?,
         CURRENT_TIMESTAMP,
         'system'
-    ) ON CONFLICT (user_id, login, email)
+    ) ON CONFLICT (user_id, login, email, name)
       DO UPDATE SET 
           updated_at = CURRENT_TIMESTAMP
       RETURNING ur_ingest_session_plm_user_id"};
@@ -416,6 +446,32 @@ const SELECT_REACTION_STMT: &str = indoc! {
     "SELECT ur_ingest_session_plm_reaction_id FROM ur_ingest_session_plm_reaction WHERE reaction_type = ?;"
 };
 
+const INS_UR_INGEST_SESSION_PLM_ISSUE_TYPE_SQL: &str = indoc! {"
+        INSERT INTO ur_ingest_session_plm_issue_type (
+            ur_ingest_session_plm_issue_type_id,
+            avatar_id,
+            description,
+            icon_url,
+            id,
+            name,
+            subtask,
+            url
+        ) VALUES (
+            ulid(),
+            ?, 
+            ?,  
+            ?,
+            ?,
+            ?,
+            ?,
+            ?
+        ) ON CONFLICT (id, name)
+          DO UPDATE SET 
+              url = EXCLUDED.url
+          RETURNING ur_ingest_session_plm_issue_type_id
+    "};
+
+
 #[allow(dead_code)]
 #[derive(Debug)]
 pub struct IngestContext<'conn> {
@@ -438,6 +494,7 @@ pub struct IngestContext<'conn> {
     ur_ingest_session_plm_issue_reaction_stmt: rusqlite::Statement<'conn>,
     ur_ingest_session_plm_reaction_stmt: rusqlite::Statement<'conn>,
     ur_ingest_session_plm_select_reaction_stmt: rusqlite::Statement<'conn>,
+    ur_ingest_session_plm_issue_type_stmt: rusqlite::Statement<'conn>,
 }
 
 impl<'conn> IngestContext<'conn> {
@@ -572,6 +629,13 @@ impl<'conn> IngestContext<'conn> {
             )
         })?;
 
+        let ur_ingest_session_plm_issue_type_stmt = conn.prepare(INS_UR_INGEST_SESSION_PLM_ISSUE_TYPE_SQL).with_context(|| {
+            format!(
+                "[IngestContext::from_conn] unable to create `ur_ingest_session_plm_issue_type_stmt` SQL {} in {}",
+                INS_UR_ISFSP_ENTRY_SQL, db_fs_path
+            )
+        })?;
+
         Ok(IngestContext {
             ins_ur_isfsp_stmt,
             ins_ur_stmt,
@@ -592,6 +656,7 @@ impl<'conn> IngestContext<'conn> {
             ur_ingest_session_plm_reaction_stmt,
             ur_ingest_session_plm_issue_reaction_stmt,
             ur_ingest_session_plm_select_reaction_stmt,
+            ur_ingest_session_plm_issue_type_stmt,
         })
     }
 }

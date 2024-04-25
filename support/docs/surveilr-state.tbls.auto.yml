@@ -30,6 +30,7 @@ include:
   - ur_ingest_session_plm_comment
   - ur_ingest_session_plm_reaction
   - ur_ingest_session_plm_issue_reaction
+  - ur_ingest_session_plm_issue_type
 name: Resource Surveillance State Schema
 comments:
   - table: device
@@ -327,6 +328,7 @@ comments:
       uniform_resource_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
       assigned_to: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
       user: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
+      issue_type_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
       activity_log: '{"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}'
     tableComment: >-
       Contains messages related in a folder that was ingested. On multiple
@@ -395,5 +397,10 @@ comments:
       ur_ingest_session_plm_issue_reaction_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
       ur_ingest_plm_reaction_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
       ur_ingest_plm_issue_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
+      elaboration: '{"isSqlDomainZodDescrMeta":true,"isJsonText":true}'
+      activity_log: '{"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}'
+  - table: ur_ingest_session_plm_issue_type
+    columnComments:
+      ur_ingest_session_plm_issue_type_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
       elaboration: '{"isSqlDomainZodDescrMeta":true,"isJsonText":true}'
       activity_log: '{"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}'
