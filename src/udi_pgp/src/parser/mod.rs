@@ -20,7 +20,9 @@ mod columns;
 pub mod stmt;
 mod tables;
 
-static DRIVER_WORDS: [&str; 51] = [
+static DRIVER_WORDS: [&str; 53] = [
+    "standard_conforming_strings",
+    "client_min_messages",
     "show",
     "current_session",
     "session_user",
@@ -81,6 +83,7 @@ pub struct UdiPgpQueryParser;
 
 impl UdiPgpQueryParser {
     pub fn parse(query: &str, schema: bool) -> PgWireResult<UdiPgpStatment> {
+        println!("{query}");
         let query = Self::remove_sql_comments(query)?;
         let ast = Self::parse_query_to_ast(&query)?;
         let config_query = Self::query_is_udi_configuration(&ast);
@@ -208,8 +211,7 @@ impl UdiPgpQueryParser {
         res.map_err(|err| anyhow!(err.to_string()))
             .and_then(|mut ast| match ast.len() {
                 0 => Err(anyhow!("Empty input")),
-                1 => Ok(ast.remove(0)),
-                _ => Err(anyhow!("Expected only a single statement.")),
+                _ => Ok(ast.remove(0)),
             })
     }
 
