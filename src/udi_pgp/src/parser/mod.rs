@@ -20,13 +20,13 @@ mod columns;
 pub mod stmt;
 mod tables;
 
-static DRIVER_WORDS: [&str; 50] = [
+static DRIVER_WORDS: [&str; 51] = [
     "show",
     "current_session",
     "session_user",
     "search_path",
     "current_schema()",
-    // "set",
+    "set",
     "session",
     "committed",
     "datname",
@@ -84,7 +84,8 @@ impl UdiPgpQueryParser {
         let query = Self::remove_sql_comments(query)?;
         let ast = Self::parse_query_to_ast(&query)?;
         let config_query = Self::query_is_udi_configuration(&ast);
-        let (tables, columns) = Self::determine_tables_and_columns(schema, config_query, &ast)?;
+        let (tables, columns) =
+            Self::determine_tables_and_columns(schema, config_query, &ast, &query)?;
         let introspection_query = Self::is_introspection_query(&tables);
 
         Ok(UdiPgpStatment {
@@ -123,10 +124,11 @@ impl UdiPgpQueryParser {
         schema: bool,
         config_query: bool,
         ast: &Statement,
+        query: &str,
     ) -> PgWireResult<(Vec<String>, Vec<ColumnMetadata>)> {
         if schema {
             Self::parse_create_table(ast)
-        } else if config_query {
+        } else if config_query || Self::check_if_query_is_from_driver(query) {
             Ok((vec![], vec![]))
         } else {
             Self::parse_query_statement(ast)
@@ -214,8 +216,8 @@ impl UdiPgpQueryParser {
     /// This checks for configuration queries. e.e
     /// SET udi_pgp_serve_ncl = '' or
     /// SET udi_pgp_serve_json = '' or
-    /// STE udi_pgp_serve_ncl_uri or
-    /// STE udi_pgp_serve_json_uri
+    /// SET udi_pgp_serve_ncl_uri or
+    /// SET udi_pgp_serve_json_uri
     fn query_is_udi_configuration(ast: &Statement) -> bool {
         match ast {
             Statement::SetVariable { variable, .. } => {
