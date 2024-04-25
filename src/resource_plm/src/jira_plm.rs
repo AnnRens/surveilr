@@ -1,9 +1,11 @@
+use std::vec;
+
 use anyhow::{anyhow, Context};
 use async_trait::async_trait;
 use indicatif::ProgressBar;
-use jira_query::{Issue, IssueType, JiraInstance, User};
+use jira_query::{Comment, Issue, IssueType, JiraInstance, User};
 
-use crate::{PlmAuthor, PlmIssue, PlmIssueLabel, PlmIssueType, Project, PLM};
+use crate::{PlmAuthor, PlmComment, PlmIssue, PlmIssueLabel, PlmIssueType, Project, PLM};
 
 impl From<jira_query::Project> for Project {
     fn from(value: jira_query::Project) -> Self {
@@ -44,6 +46,24 @@ impl From<IssueType> for PlmIssueType {
     }
 }
 
+impl From<Comment> for PlmComment {
+    fn from(value: Comment) -> Self {
+        PlmComment {
+            id: value.id.clone(),
+            node_id: value.id,
+            url: value.self_link.clone(),
+            html_url: value.self_link,
+            body: Some(value.body),
+            body_text: None,
+            body_html: None,
+            user: value.update_author.into(),
+            created_at: value.created.to_string(),
+            updated_at: Some(value.updated.to_string()),
+            reactions: vec![],
+        }
+    }
+}
+
 impl From<Issue> for PlmIssue {
     fn from(value: Issue) -> Self {
         PlmIssue {
@@ -71,7 +91,10 @@ impl From<Issue> for PlmIssue {
                 .map(PlmIssueLabel::from)
                 .collect(),
             milestone: None,
-            comments: vec![],
+            comments: match value.fields.comment {
+                None => vec![],
+                Some(comments) => comments.comments.into_iter().map(|c| c.into()).collect(),
+            },
             reactions: vec![],
             issue_type: Some(value.fields.issuetype.into()),
             time_estimate: value.fields.timeestimate,
@@ -135,7 +158,8 @@ impl PLM for JiraPLM {
 
     async fn init(&mut self) -> anyhow::Result<()> {
         let mut jira = JiraInstance::at(self.host.to_string())
-            .with_context(|| "[ingest issues: jira]. Failed to initialize Jira instance")?;
+            .with_context(|| "[ingest issues: jira]. Failed to initialize Jira instance")?
+            .paginate(jira_query::Pagination::MaxResults(self.batch_size as u32));
         if let Some(key) = &self.api_key {
             jira = jira.authenticate(jira_query::Auth::ApiKey(key.to_string()));
         }
@@ -158,7 +182,9 @@ impl PLM for JiraPLM {
             .as_ref()
             .expect("Failed to initialize Jira instance");
 
-        let query = format!("project='{}'", &self.project);
+        let query = format!("project=\"{}\"", &self.project);
+        println!("{query}");
+
         // Because we can't get the project directly, I have to fetch the issues first.
         let issues = jira.search(&query).await?;
         if issues.is_empty() {
