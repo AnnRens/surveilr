@@ -111,6 +111,7 @@
       elaboration: TEXT
     --
     uniformResourceTransforms: UniformResourceTransform[]
+    urIngestSessionAttachments: UrIngestSessionAttachment[]
   }
 
   entity "uniform_resource_transform" as uniform_resource_transform {
@@ -359,6 +360,20 @@
     urIngestSessionPlmAcctProjectIssues: UrIngestSessionPlmAcctProjectIssue[]
   }
 
+  entity "ur_ingest_session_attachment" as ur_ingest_session_attachment {
+    * **ur_ingest_session_attachment_id**: VARCHAR
+    --
+    * uniform_resource_id: VARCHAR
+    * name: TEXT
+    * uri: TEXT
+    * mime_type: TEXT
+      content: BLOB
+      nature: TEXT
+      size: INTEGER
+      checksum: TEXT
+      elaboration: TEXT
+  }
+
   device |o..o{ behavior
   device |o..o{ ur_ingest_session
   behavior |o..o{ ur_ingest_session
@@ -400,4 +415,5 @@
   ur_ingest_session_plm_user |o..o{ ur_ingest_session_plm_comment
   ur_ingest_session_plm_reaction |o..o{ ur_ingest_session_plm_issue_reaction
   ur_ingest_session_plm_acct_project_issue |o..o{ ur_ingest_session_plm_issue_reaction
+  uniform_resource |o..o{ ur_ingest_session_attachment
 @enduml

@@ -1203,6 +1203,60 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
     },
   );
 
+  const urIngestSessionAttachment = gm.textPkTable(
+    `ur_ingest_session_attachment`,
+    {
+      ur_ingest_session_attachment_id: gm.keys.varCharPrimaryKey(),
+      uniform_resource_id: uniformResource.belongsTo.uniform_resource_id(),
+      name: gd.text(),
+      uri: gd.text(),
+      mime_type: gd.text(),
+      content: gd.blobTextNullable(),
+      nature: gd.textNullable(),
+      size: gd.integerNullable(),
+      checksum: gd.textNullable(),
+      elaboration: gd.jsonTextNullable(),
+      ...gm.housekeeping.columns,
+    },
+    {
+      isIdempotent: true,
+      constraints: (props, tableName) => {
+        const c = SQLa.tableConstraints(tableName, props);
+        return [
+          c.unique(
+            "uniform_resource_id",
+            "checksum",
+            "nature",
+            "size",
+          ),
+        ];
+      },
+      indexes: (props, tableName) => {
+        const tif = SQLa.tableIndexesFactory(tableName, props);
+        return [
+          tif.index(
+            { isIdempotent: true },
+            "uniform_resource_id",
+            "content",
+          ),
+        ];
+      },
+      populateQS: (t, c, _cols, tableName) => {
+        t.description = markdown`
+          ${uniformResource.tableName} transformed content`;
+        c.ur_ingest_session_attachment_id.description =
+          `${tableName} ULID primary key`;
+        c.uniform_resource_id.description =
+          `${uniformResource.tableName} row ID of original content`;
+        c.content.description = `transformed content hash`;
+        c.content.description = `transformed content`;
+        c.nature.description = `file extension or MIME`;
+        c.elaboration.description =
+          `anything that doesn't fit in other columns (JSON)`;
+      },
+    },
+  );
+
   const informationSchema = {
     tables: [
       device,
@@ -1229,6 +1283,7 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       urIngestSessionPlmReaction,
       urIngestSessionPlmIssueReaction,
       urIngestSessionPlmIssueType,
+      urIngestSessionAttachment,
     ],
     tableIndexes: [
       ...device.indexes,
@@ -1255,6 +1310,7 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       ...urIngestSessionPlmReaction.indexes,
       ...urIngestSessionPlmIssueReaction.indexes,
       ...urIngestSessionPlmIssueType.indexes,
+      ...urIngestSessionAttachment.indexes,
     ],
   };
 
@@ -1285,6 +1341,7 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
     urIngestSessionPlmReaction,
     urIngestSessionPlmIssueReaction,
     urIngestSessionPlmIssueType,
+    urIngestSessionAttachment,
   };
 }
 

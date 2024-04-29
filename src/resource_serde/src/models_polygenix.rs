@@ -23,6 +23,7 @@ const UR_INGEST_SESSION_PLM_COMMENT: &str = "ur_ingest_session_plm_comment";
 const UR_INGEST_SESSION_PLM_REACTION: &str = "ur_ingest_session_plm_reaction";
 const UR_INGEST_SESSION_PLM_ISSUE_REACTION: &str = "ur_ingest_session_plm_issue_reaction";
 const UR_INGEST_SESSION_PLM_ISSUE_TYPE: &str = "ur_ingest_session_plm_issue_type";
+const UR_INGEST_SESSION_ATTACHMENT: &str = "ur_ingest_session_attachment";
 const ASSURANCE_SCHEMA: &str = "assurance_schema";
 const CODE_NOTEBOOK_KERNEL: &str = "code_notebook_kernel";
 const CODE_NOTEBOOK_CELL: &str = "code_notebook_cell";
@@ -132,6 +133,7 @@ pub struct UniformResource {
     frontmatter: Option<String>, // uknown type 'string::json', mapping to String by default
     elaboration: Option<String>, // uknown type 'string::json', mapping to String by default
     uniform_resource_transforms: Vec<UniformResourceTransform>, // `uniform_resource_transform` belongsTo collection
+    ur_ingest_session_attachments: Vec<UrIngestSessionAttachment>, // `ur_ingest_session_attachment` belongsTo collection
 }
 
 // `uniform_resource_transform` table
@@ -384,6 +386,21 @@ pub struct UrIngestSessionPlmIssueType {
     url: String, // 'string' maps directly to Rust type
     elaboration: Option<String>, // uknown type 'string::json', mapping to String by default
     ur_ingest_session_plm_acct_project_issues: Vec<UrIngestSessionPlmAcctProjectIssue>, // `ur_ingest_session_plm_acct_project_issue` belongsTo collection
+}
+
+// `ur_ingest_session_attachment` table
+#[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct UrIngestSessionAttachment {
+    ur_ingest_session_attachment_id: String, // PRIMARY KEY ('string' maps directly to Rust type)
+    uniform_resource_id: String, // 'string' maps directly to Rust type
+    name: String, // 'string' maps directly to Rust type
+    uri: String, // 'string' maps directly to Rust type
+    mime_type: String, // 'string' maps directly to Rust type
+    content: Option<Vec<u8>>, // 'blob' maps directly to Rust type
+    nature: Option<String>, // 'string' maps directly to Rust type
+    size: Option<i64>, // 'integer' maps directly to Rust type
+    checksum: Option<String>, // 'string' maps directly to Rust type
+    elaboration: Option<String>, // uknown type 'string::json', mapping to String by default
 }
 
 // `assurance_schema` table

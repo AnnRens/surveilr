@@ -31,6 +31,7 @@ include:
   - ur_ingest_session_plm_reaction
   - ur_ingest_session_plm_issue_reaction
   - ur_ingest_session_plm_issue_type
+  - ur_ingest_session_attachment
 name: Resource Surveillance State Schema
 comments:
   - table: device
@@ -404,3 +405,12 @@ comments:
       ur_ingest_session_plm_issue_type_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
       elaboration: '{"isSqlDomainZodDescrMeta":true,"isJsonText":true}'
       activity_log: '{"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}'
+  - table: ur_ingest_session_attachment
+    columnComments:
+      ur_ingest_session_attachment_id: ur_ingest_session_attachment ULID primary key
+      uniform_resource_id: uniform_resource row ID of original content
+      content: transformed content
+      nature: file extension or MIME
+      elaboration: anything that doesn't fit in other columns (JSON)
+      activity_log: '{"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}'
+    tableComment: uniform_resource transformed content
