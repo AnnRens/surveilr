@@ -34,62 +34,6 @@ impl InsertableResource for Project {
     }
 }
 
-// impl InsertableResource for Attachment {
-//     fn insert(
-//         &self,
-//         ingest_stmt: &mut IngestContext,
-//         args: Option<(String, String, String)>,
-//     ) -> Result<String> {
-//         let (device_id, ingest_session_id, project_id) =
-//             args.expect("device_id must be passed to insert an attachment");
-
-//         let uniform_resource_id: String = {
-//             ingest_stmt.ins_ur_stmt.query_row(
-//                 params![
-//                     device_id,
-//                     ingest_session_id,
-//                     &None::<String>,
-//                     &self.uri,
-//                     &self.nature,
-//                     &self.content,
-//                     {
-//                         let mut hasher = Sha1::new();
-//                         hasher.update(self.content.as_bytes());
-//                         format!("{:x}", hasher.finalize())
-//                     },
-//                     &self.content.as_bytes().len(),
-//                     &None::<String>,
-//                     &None::<String>, // content_fm_body_attrs
-//                     &None::<String>, // frontmatter
-//                     &None::<String>,
-//                     project_id
-//                 ],
-//                 |row| row.get(0),
-//             )?
-//         };
-
-//         // TODO: based on the nature, insert into uniform resource transform
-
-//         ingest_stmt
-//             .ur_ingest_session_attachment_stmt
-//             .query_row(
-//                 params![
-//                     uniform_resource_id,
-//                     &self.name,
-//                     &self.uri,
-//                     &self.mime_type,
-//                     &self.content,
-//                     &self.nature,
-//                     &self.size,
-//                     &self.checksum,
-//                     &None::<String>
-//                 ],
-//                 |row| row.get(0),
-//             )
-//             .map_err(|err| anyhow!("[insert attachment: {}]", err.to_string()))
-//     }
-// }
-
 impl InsertableResource for PlmReaction {
     fn insert(
         &self,

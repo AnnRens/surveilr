@@ -1,4 +1,5 @@
-use anyhow::Context;
+use anyhow::{Context, anyhow};
+use resource::Attachment;
 use rusqlite::params;
 use serde_json::json;
 
@@ -60,4 +61,56 @@ pub trait InsertableResource {
     /// Insert a resource and return the ID of that resource. 
     /// It takes in optional arguments that the query might need
     fn insert(&self, ingest_stmts: &mut IngestContext, args: Option<(String, String, String)>) -> anyhow::Result<String>;
+}
+
+impl InsertableResource for Attachment {
+    fn insert(
+        &self,
+        ingest_stmt: &mut IngestContext,
+        args: Option<(String, String, String)>,
+    ) -> anyhow::Result<String> {
+        let (device_id, ingest_session_id, project_id) =
+            args.expect("device_id must be passed to insert an attachment");
+
+        let uniform_resource_id: String = {
+            ingest_stmt.ins_ur_stmt.query_row(
+                params![
+                    device_id,
+                    ingest_session_id,
+                    &None::<String>,
+                    &self.uri,
+                    &self.nature,
+                    &self.content,
+                    &self.checksum,
+                    &self.size,
+                    &None::<String>,
+                    &None::<String>, // content_fm_body_attrs
+                    &None::<String>, // frontmatter
+                    &None::<String>,
+                    project_id
+                ],
+                |row| row.get(0),
+            )?
+        };
+
+        // TODO: based on the nature, insert into uniform resource transform
+
+        ingest_stmt
+            .ur_ingest_session_attachment_stmt
+            .query_row(
+                params![
+                    uniform_resource_id,
+                    &self.name,
+                    &self.uri,
+                    &self.mime_type,
+                    &self.content,
+                    &self.nature,
+                    &self.size,
+                    &self.checksum,
+                    &None::<String>
+                ],
+                |row| row.get(0),
+            )
+            .map_err(|err| anyhow!("[insert attachment: {}]", err.to_string()))
+    }
 }

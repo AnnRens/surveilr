@@ -1,4 +1,5 @@
 use async_trait::async_trait;
+use resource::Attachment;
 use serde::{Deserialize, Serialize};
 
 mod default_imap_service;
@@ -24,14 +25,6 @@ pub trait ImapResource {
     async fn process_messages_in_folder(&mut self, folder: &mut Folder) -> anyhow::Result<()>;
     /// Username of the IMAP server
     fn username(&mut self) -> String;
-}
-
-#[derive(Serialize, Deserialize, Debug)]
-pub struct Attachment {
-    filename: String,
-    content_type: String,
-    content: Vec<u8>,
-    content_id: String,
 }
 
 #[derive(Serialize, Deserialize, Debug)]

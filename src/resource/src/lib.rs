@@ -17,7 +17,6 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value as JsonValue;
 use sha1::{Digest, Sha1};
 use tracing::error;
-use resource_imap::EmailResource;
 
 use crate::frontmatter::frontmatter;
 use crate::shell::*;
@@ -27,6 +26,18 @@ pub mod frontmatter;
 pub mod shell;
 
 // See src/resources.states.puml for PlantUML specification of the state machine
+
+
+#[derive(Serialize, Deserialize, Debug, Clone)]
+pub struct Attachment {
+    pub name: String,
+    pub uri: String,
+    pub mime_type: String,
+    pub content: Vec<u8>,
+    pub nature: String,
+    pub size: usize,
+    pub checksum: String
+}
 
 pub trait BinaryContent {
     fn content_digest_hash(&self) -> &str;
@@ -496,16 +507,6 @@ impl XmlResource<ContentResource> {
     }
 }
 
-pub struct ImapResource<Resource> {
-    pub resource: Resource,
-}
-
-impl ImapResource<EmailResource> {
-    pub fn uri() -> String {
-        "".to_string()
-    }
-}
-
 pub enum UniformResource<Resource> {
     CapturableExec(CapturableExecResource<Resource>),
     Html(HtmlResource<Resource>),
@@ -517,7 +518,6 @@ pub enum UniformResource<Resource> {
     SourceCode(SourceCodeResource<Resource>),
     Xml(XmlResource<Resource>),
     Unknown(Resource, Option<String>),
-    ImapResource(ImapResource<Resource>),
 }
 
 pub trait UniformResourceSupplier<Resource> {
@@ -545,7 +545,6 @@ impl UriNatureSupplier<ContentResource> for UniformResource<ContentResource> {
             UniformResource::SourceCode(sc) => &sc.resource.uri,
             UniformResource::Xml(xml) => &xml.resource.uri,
             UniformResource::Unknown(cr, _alternate) => &cr.uri,
-            UniformResource::ImapResource(email) => &email.resource.uri,
         }
     }
 
@@ -560,7 +559,6 @@ impl UriNatureSupplier<ContentResource> for UniformResource<ContentResource> {
             UniformResource::PlainText(txt) => &txt.resource.nature,
             UniformResource::SourceCode(sc) => &sc.resource.nature,
             UniformResource::Xml(xml) => &xml.resource.nature,
-            UniformResource::ImapResource(email) => &email.resource.nature,
             UniformResource::Unknown(_cr, _alternate) => &None::<String>,
         }
     }

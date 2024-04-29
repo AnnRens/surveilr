@@ -7,6 +7,7 @@ use async_trait::async_trait;
 use futures_util::TryStreamExt;
 use indicatif::{ProgressBar, ProgressStyle};
 use mail_parser::{Message, MessageParser, MimeHeaders, PartType};
+use sha1::{Digest, Sha1};
 use std::{fmt::Debug, sync::Arc};
 use tokio::net::TcpStream;
 use tokio_rustls::TlsConnector;
@@ -159,13 +160,19 @@ impl DefaultImapService {
                     .content_type()
                     .map(|ct| ct.c_type.to_string())
                     .unwrap_or_else(|| ".txt".to_string());
-                let content = attachment.contents().to_vec();
-                let id = attachment.content_id().unwrap_or_default().to_string();
+                let content = attachment.contents();
                 attachments.push(Attachment {
-                    filename: name,
-                    content_type: file_type,
-                    content,
-                    content_id: id,
+                    content: content.to_vec(),
+                    name,
+                    uri: "".to_string(),
+                    mime_type: file_type.clone(),
+                    nature: file_type,
+                    size: content.len(),
+                    checksum: {
+                        let mut hasher = Sha1::new();
+                        hasher.update(content);
+                        format!("{:x}", hasher.finalize())
+                    },
                 });
             } else if let Some(inner_message) = attachment.message() {
                 Self::extract_attachments_recursive(inner_message, attachments);
@@ -254,7 +261,7 @@ impl ImapResource for DefaultImapService {
         let conn = TlsConnector::from(config_ref.clone());
         let stream = TcpStream::connect(format!("{}:{}", self.addr, self.port)).await?;
         let tls = conn.connect(server_name, stream).await?;
-        
+
         let client = async_imap::Client::new(tls);
 
         let session = client
