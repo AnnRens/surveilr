@@ -442,10 +442,6 @@ const INS_UR_INGEST_SESSION_PLM_ISSUE_REACTION_SQL: &str = indoc! {"
           RETURNING ur_ingest_session_plm_issue_reaction_id
     "};
 
-const SELECT_REACTION_STMT: &str = indoc! {
-    "SELECT ur_ingest_session_plm_reaction_id FROM ur_ingest_session_plm_reaction WHERE reaction_type = ?;"
-};
-
 const INS_UR_INGEST_SESSION_PLM_ISSUE_TYPE_SQL: &str = indoc! {"
         INSERT INTO ur_ingest_session_plm_issue_type (
             ur_ingest_session_plm_issue_type_id,
@@ -471,6 +467,12 @@ const INS_UR_INGEST_SESSION_PLM_ISSUE_TYPE_SQL: &str = indoc! {"
           RETURNING ur_ingest_session_plm_issue_type_id
     "};
 
+pub const UR_INGEST_ATTACHMENT_SQL: &str = indoc! {"
+        INSERT INTO ur_ingest_session_attachment (ur_ingest_session_attachment_id, uniform_resource_id, name, uri, mime_type, content, nature, size, checksum, elaboration)
+                                        VALUES (ulid(), ?, ?, ?, ?, ?, ?, ?, ?, ?) 
+                                   ON CONFLICT (uniform_resource_id, checksum, nature, size) 
+                                 DO UPDATE SET size = EXCLUDED.size
+                                     RETURNING ur_ingest_session_attachment_id"};
 
 #[allow(dead_code)]
 #[derive(Debug)]
@@ -493,8 +495,8 @@ pub struct IngestContext<'conn> {
     ur_ingest_session_plm_comment_stmt: rusqlite::Statement<'conn>,
     ur_ingest_session_plm_issue_reaction_stmt: rusqlite::Statement<'conn>,
     ur_ingest_session_plm_reaction_stmt: rusqlite::Statement<'conn>,
-    ur_ingest_session_plm_select_reaction_stmt: rusqlite::Statement<'conn>,
     ur_ingest_session_plm_issue_type_stmt: rusqlite::Statement<'conn>,
+    ur_ingest_session_attachment_stmt: rusqlite::Statement<'conn>,
 }
 
 impl<'conn> IngestContext<'conn> {
@@ -622,16 +624,17 @@ impl<'conn> IngestContext<'conn> {
             )
         })?;
 
-        let ur_ingest_session_plm_select_reaction_stmt = conn.prepare(SELECT_REACTION_STMT).with_context(|| {
-            format!(
-                "[IngestContext::from_conn] unable to create `ur_ingest_session_plm_select_reaction_stmt` SQL {} in {}",
-                INS_UR_ISFSP_ENTRY_SQL, db_fs_path
-            )
-        })?;
 
         let ur_ingest_session_plm_issue_type_stmt = conn.prepare(INS_UR_INGEST_SESSION_PLM_ISSUE_TYPE_SQL).with_context(|| {
             format!(
                 "[IngestContext::from_conn] unable to create `ur_ingest_session_plm_issue_type_stmt` SQL {} in {}",
+                INS_UR_ISFSP_ENTRY_SQL, db_fs_path
+            )
+        })?;
+
+        let ur_ingest_session_attachment_stmt = conn.prepare(UR_INGEST_ATTACHMENT_SQL).with_context(|| {
+            format!(
+                "[IngestContext::from_conn] unable to create `ur_ingest_session_attachment_stmt` SQL {} in {}",
                 INS_UR_ISFSP_ENTRY_SQL, db_fs_path
             )
         })?;
@@ -655,8 +658,8 @@ impl<'conn> IngestContext<'conn> {
             ur_ingest_session_plm_comment_stmt,
             ur_ingest_session_plm_reaction_stmt,
             ur_ingest_session_plm_issue_reaction_stmt,
-            ur_ingest_session_plm_select_reaction_stmt,
             ur_ingest_session_plm_issue_type_stmt,
+            ur_ingest_session_attachment_stmt
         })
     }
 }
