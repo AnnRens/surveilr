@@ -5512,8 +5512,11 @@ dependencies = [
  "indicatif",
  "jira_query",
  "octocrab",
+ "regex",
+ "resource",
  "serde",
  "serde_json",
+ "sha1",
 ]
 
 [[package]]

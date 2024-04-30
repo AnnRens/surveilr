@@ -109,6 +109,7 @@ impl From<Issue> for PlmIssue {
             resolution_date: value.fields.resolutiondate.map(|d| d.to_string()),
             resolution_name: value.fields.resolution.map(|rs| rs.name),
             parent_issue_id: value.fields.parent.map(|p| p.id),
+            attachments: vec![],
         }
     }
 }

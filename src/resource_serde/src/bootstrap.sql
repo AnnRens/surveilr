@@ -647,9 +647,8 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_plm_issue_type" (
 CREATE TABLE IF NOT EXISTS "ur_ingest_session_attachment" (
     "ur_ingest_session_attachment_id" VARCHAR PRIMARY KEY NOT NULL,
     "uniform_resource_id" VARCHAR NOT NULL,
-    "name" TEXT NOT NULL,
+    "name" TEXT,
     "uri" TEXT NOT NULL,
-    "mime_type" TEXT NOT NULL,
     "content" BLOB,
     "nature" TEXT,
     "size" INTEGER,
@@ -687,7 +686,7 @@ CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_reaction__ur_ingest_sessio
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_issue_reaction__ur_ingest_session_plm_issue_reaction_id" ON "ur_ingest_session_plm_issue_reaction"("ur_ingest_session_plm_issue_reaction_id");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_issue_type__id" ON "ur_ingest_session_plm_issue_type"("id");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_attachment__uniform_resource_id__content" ON "ur_ingest_session_attachment"("uniform_resource_id", "content");
-', '4ff554dc2a2a9af97811bda1deb63ce7a27af509', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+', '9cba971a1139dfd38764447ac6a80fb9c2d570dc', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
             interpretable_code = EXCLUDED.interpretable_code,
             notebook_kernel_id = EXCLUDED.notebook_kernel_id,
             updated_at = CURRENT_TIMESTAMP,
@@ -1648,9 +1647,8 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_plm_issue_type" (
 CREATE TABLE IF NOT EXISTS "ur_ingest_session_attachment" (
     "ur_ingest_session_attachment_id" VARCHAR PRIMARY KEY NOT NULL,
     "uniform_resource_id" VARCHAR NOT NULL,
-    "name" TEXT NOT NULL,
+    "name" TEXT,
     "uri" TEXT NOT NULL,
-    "mime_type" TEXT NOT NULL,
     "content" BLOB,
     "nature" TEXT,
     "size" INTEGER,
@@ -1749,7 +1747,7 @@ CREATE VIEW IF NOT EXISTS "ur_ingest_session_files_stats" AS
         device_id,
         ingest_session_finished_at,
         file_extension;
-      ', '5c8a64f878108147693b54092203a320b7b4055d', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+      ', '1185892620a4d487b8fc72e26c8aa27b67411822', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
                    interpretable_code = EXCLUDED.interpretable_code,
                    notebook_kernel_id = EXCLUDED.notebook_kernel_id,
                    updated_at = CURRENT_TIMESTAMP,
@@ -2121,9 +2119,8 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
     * **ur_ingest_session_attachment_id**: VARCHAR
     --
     * uniform_resource_id: VARCHAR
-    * name: TEXT
+      name: TEXT
     * uri: TEXT
-    * mime_type: TEXT
       content: BLOB
       nature: TEXT
       size: INTEGER
@@ -2173,7 +2170,7 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
   ur_ingest_session_plm_reaction |o..o{ ur_ingest_session_plm_issue_reaction
   ur_ingest_session_plm_acct_project_issue |o..o{ ur_ingest_session_plm_issue_reaction
   uniform_resource |o..o{ ur_ingest_session_attachment
-@enduml', 'cc31620018629f9c61918963709867f60374c2b6', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+@enduml', '119c3dad241ff191f849c7e3fa73aa62f4bdd350', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
              interpretable_code = EXCLUDED.interpretable_code,
              notebook_kernel_id = EXCLUDED.notebook_kernel_id,
              updated_at = CURRENT_TIMESTAMP,

@@ -9,6 +9,9 @@ use octocrab::{
     },
     Octocrab,
 };
+use regex::Regex;
+use resource::Attachment;
+use sha1::{Digest, Sha1};
 
 use crate::{
     PlmAuthor, PlmComment, PlmIssue, PlmIssueLabel, PlmIssueMilestone, PlmReaction, Project, PLM,
@@ -86,6 +89,34 @@ impl From<Author> for PlmAuthor {
     }
 }
 
+fn extract_attachment_from_body(issue_body: &str) -> Vec<Attachment> {
+    let pattern = r"!\[.*?\]\((.*?)\)|\[.*?\]\((.*?\.(?:png|jpg|jpeg|svg|pdf|txt))\)";
+
+    let re = Regex::new(pattern).unwrap();
+
+    let mut attachments = Vec::new();
+
+    for caps in re.captures_iter(issue_body) {
+        if let Some(url) = caps.get(1).or(caps.get(2)) {
+            let attachment = Attachment {
+                name: None,
+                uri: url.as_str().to_string(),
+                content: None,
+                nature: None,
+                size: None,
+                checksum: {
+                    let mut hasher = Sha1::new();
+                    hasher.update(url.as_str());
+                    Some(format!("{:x}", hasher.finalize()))
+                },
+            };
+            attachments.push(attachment);
+        }
+    }
+
+    attachments
+}
+
 impl From<Issue> for PlmIssue {
     fn from(value: Issue) -> Self {
         PlmIssue {
@@ -105,7 +136,6 @@ impl From<Issue> for PlmIssue {
             closed_at: value.closed_at.map(|ca| ca.to_string()),
             created_at: value.created_at.to_string(),
             updated_at: value.updated_at.to_string(),
-            body: value.body,
             body_html: value.body_html,
             body_text: value.body_text,
             labels: value.labels.into_iter().map(|label| label.into()).collect(),
@@ -125,6 +155,11 @@ impl From<Issue> for PlmIssue {
             resolution_date: value.closed_at.map(|d| d.to_string()),
             resolution_name: None,
             parent_issue_id: None,
+            attachments: match &value.body {
+                Some(body) => extract_attachment_from_body(body),
+                None => vec![],
+            },
+            body: value.body,
         }
     }
 }

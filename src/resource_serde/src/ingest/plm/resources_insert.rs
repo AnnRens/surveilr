@@ -278,6 +278,17 @@ impl InsertableResource for PlmIssue {
                 .query_row(params![issue_id, reaction_id, 1], |row| row.get(0))?;
         }
 
+        for attachment in &self.attachments {
+            attachment.insert(
+                ingest_stmt,
+                Some((
+                    device_id.clone(),
+                    ingest_session_id.clone(),
+                    project_id.clone(),
+                )),
+            )?;
+        }
+
         Ok(issue_id)
     }
 }

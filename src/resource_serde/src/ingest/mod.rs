@@ -468,8 +468,8 @@ const INS_UR_INGEST_SESSION_PLM_ISSUE_TYPE_SQL: &str = indoc! {"
     "};
 
 pub const UR_INGEST_ATTACHMENT_SQL: &str = indoc! {"
-        INSERT INTO ur_ingest_session_attachment (ur_ingest_session_attachment_id, uniform_resource_id, name, uri, mime_type, content, nature, size, checksum, elaboration)
-                                        VALUES (ulid(), ?, ?, ?, ?, ?, ?, ?, ?, ?) 
+        INSERT INTO ur_ingest_session_attachment (ur_ingest_session_attachment_id, uniform_resource_id, name, uri, content, nature, size, checksum, elaboration)
+                                        VALUES (ulid(), ?, ?, ?, ?, ?, ?, ?, ?) 
                                    ON CONFLICT (uniform_resource_id, checksum, nature, size) 
                                  DO UPDATE SET size = EXCLUDED.size
                                      RETURNING ur_ingest_session_attachment_id"};

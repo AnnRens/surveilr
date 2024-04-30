@@ -1,4 +1,5 @@
 use async_trait::async_trait;
+use resource::Attachment;
 use serde::Serialize;
 use serde_json::Value;
 
@@ -124,6 +125,7 @@ pub struct PlmIssue {
     pub resolution_name: Option<String>,
     pub resolution_date: Option<String>,
     pub parent_issue_id: Option<String>,
+    pub attachments: Vec<Attachment>
 }
 
 /// This a project. It represents a repo in Github, a project in Jira and the likes

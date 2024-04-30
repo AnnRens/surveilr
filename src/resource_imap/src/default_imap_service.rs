@@ -162,16 +162,15 @@ impl DefaultImapService {
                     .unwrap_or_else(|| ".txt".to_string());
                 let content = attachment.contents();
                 attachments.push(Attachment {
-                    content: content.to_vec(),
-                    name,
+                    content: Some(content.to_vec()),
+                    name: Some(name),
                     uri: "".to_string(),
-                    mime_type: file_type.clone(),
-                    nature: file_type,
-                    size: content.len(),
+                    nature: Some(file_type),
+                    size: Some(content.len()),
                     checksum: {
                         let mut hasher = Sha1::new();
                         hasher.update(content);
-                        format!("{:x}", hasher.finalize())
+                        Some(format!("{:x}", hasher.finalize()))
                     },
                 });
             } else if let Some(inner_message) = attachment.message() {

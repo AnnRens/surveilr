@@ -102,7 +102,6 @@ impl InsertableResource for Attachment {
                     uniform_resource_id,
                     &self.name,
                     &self.uri,
-                    &self.mime_type,
                     &self.content,
                     &self.nature,
                     &self.size,

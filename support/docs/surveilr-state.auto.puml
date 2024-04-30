@@ -364,9 +364,8 @@
     * **ur_ingest_session_attachment_id**: VARCHAR
     --
     * uniform_resource_id: VARCHAR
-    * name: TEXT
+      name: TEXT
     * uri: TEXT
-    * mime_type: TEXT
       content: BLOB
       nature: TEXT
       size: INTEGER

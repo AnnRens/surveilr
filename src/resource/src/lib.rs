@@ -30,13 +30,12 @@ pub mod shell;
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct Attachment {
-    pub name: String,
+    pub name: Option<String>,
     pub uri: String,
-    pub mime_type: String,
-    pub content: Vec<u8>,
-    pub nature: String,
-    pub size: usize,
-    pub checksum: String
+    pub content: Option<Vec<u8>>,
+    pub nature: Option<String>,
+    pub size: Option<usize>,
+    pub checksum: Option<String>
 }
 
 pub trait BinaryContent {

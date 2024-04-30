@@ -393,9 +393,8 @@ pub struct UrIngestSessionPlmIssueType {
 pub struct UrIngestSessionAttachment {
     ur_ingest_session_attachment_id: String, // PRIMARY KEY ('string' maps directly to Rust type)
     uniform_resource_id: String, // 'string' maps directly to Rust type
-    name: String, // 'string' maps directly to Rust type
+    name: Option<String>, // 'string' maps directly to Rust type
     uri: String, // 'string' maps directly to Rust type
-    mime_type: String, // 'string' maps directly to Rust type
     content: Option<Vec<u8>>, // 'blob' maps directly to Rust type
     nature: Option<String>, // 'string' maps directly to Rust type
     size: Option<i64>, // 'integer' maps directly to Rust type
