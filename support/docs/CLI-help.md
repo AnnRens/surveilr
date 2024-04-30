@@ -25,6 +25,7 @@ This document contains the help content for the `surveilr` command-line program.
 * [`surveilr ingest imap microsoft-365`↴](#surveilr-ingest-imap-microsoft-365)
 * [`surveilr ingest issues`↴](#surveilr-ingest-issues)
 * [`surveilr ingest issues github`↴](#surveilr-ingest-issues-github)
+* [`surveilr ingest issues jira`↴](#surveilr-ingest-issues-jira)
 * [`surveilr notebooks`↴](#surveilr-notebooks)
 * [`surveilr notebooks cat`↴](#surveilr-notebooks-cat)
 * [`surveilr notebooks ls`↴](#surveilr-notebooks-ls)
@@ -449,6 +450,7 @@ Ingest content from issues
 ###### **Subcommands:**
 
 * `github` — Github credentials
+* `jira` — Jira Instance
 
 ###### **Options:**
 
@@ -473,6 +475,20 @@ Github credentials
 * `-o`, `--org <ORG>` — Organisation Name
 * `-t`, `--token <TOKEN>` — Github PAT for accessing private repositiories
 * `-r`, `--repo <REPO>` — Name of the repository to fetch issues from
+
+
+
+## `surveilr ingest issues jira`
+
+Jira Instance
+
+**Usage:** `surveilr ingest issues jira [OPTIONS] --org <ORG> --project <PROJECT>`
+
+###### **Options:**
+
+* `-o`, `--org <ORG>` — The host to fetch projects from. e.g https://issues.redhat.com
+* `-k`, `--key <KEY>` — API Key for accessing private instances
+* `-p`, `--project <PROJECT>` — Name of the project for fetch issues from
 
 
 
