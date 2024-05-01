@@ -1,27 +1,31 @@
 use anyhow::{anyhow, Result};
 use resource_plm::{
-    PlmAuthor, PlmComment, PlmIssue, PlmIssueLabel, PlmIssueMilestone, PlmIssueType, PlmReaction,
-    Project,
+    elaboration::PlmElaboration, PlmAuthor, PlmComment, PlmIssue, PlmIssueLabel, PlmIssueMilestone,
+    PlmIssueType, PlmReaction, Project,
 };
 use rusqlite::params;
 use sha1::{Digest, Sha1};
 
-use crate::ingest::{shared::InsertableResource, IngestContext};
+use crate::ingest::{
+    shared::{InsertableResource, ResourceElaboration},
+    IngestContext,
+};
 
-impl InsertableResource for Project {
+impl InsertableResource<PlmElaboration> for Project {
     fn insert(
         &self,
         ingest_stmt: &mut IngestContext,
         args: Option<(String, String, String)>,
+        elaboration: &mut ResourceElaboration<PlmElaboration>,
     ) -> Result<String> {
-        let (ingest_session_id, acct_id, _) =
-            args.expect("ingest_session_id must be passed to insert a project");
+        let (acct_id, _, _) =
+            args.expect("acct_id must be passed to insert a project");
 
         ingest_stmt
             .ur_ingest_session_plm_acct_project_stmt
             .query_row(
                 params![
-                    &ingest_session_id,
+                    &elaboration.ingest_session_id,
                     acct_id,
                     None::<String>,
                     &self.name,
@@ -34,11 +38,12 @@ impl InsertableResource for Project {
     }
 }
 
-impl InsertableResource for PlmReaction {
+impl InsertableResource<PlmElaboration> for PlmReaction {
     fn insert(
         &self,
         ingest_stmt: &mut IngestContext,
         _args: Option<(String, String, String)>,
+        _elaboration: &mut ResourceElaboration<PlmElaboration>,
     ) -> Result<String> {
         ingest_stmt
             .ur_ingest_session_plm_reaction_stmt
@@ -52,11 +57,12 @@ impl InsertableResource for PlmReaction {
     }
 }
 
-impl InsertableResource for PlmAuthor {
+impl InsertableResource<PlmElaboration> for PlmAuthor {
     fn insert(
         &self,
         ingest_stmt: &mut IngestContext,
         _args: Option<(String, String, String)>,
+        _elaboration: &mut ResourceElaboration<PlmElaboration>,
     ) -> Result<String> {
         ingest_stmt
             .ur_ingest_session_plm_user_stmt
@@ -68,11 +74,12 @@ impl InsertableResource for PlmAuthor {
     }
 }
 
-impl InsertableResource for PlmComment {
+impl InsertableResource<PlmElaboration> for PlmComment {
     fn insert(
         &self,
         ingest_stmt: &mut IngestContext,
         args: Option<(String, String, String)>,
+        _elaboration: &mut ResourceElaboration<PlmElaboration>,
     ) -> Result<String> {
         let (issue_id, user_id, _) = args.expect("issue_id must be passed to insert a comment");
         ingest_stmt
@@ -94,11 +101,12 @@ impl InsertableResource for PlmComment {
     }
 }
 
-impl InsertableResource for PlmIssueLabel {
+impl InsertableResource<PlmElaboration> for PlmIssueLabel {
     fn insert(
         &self,
         ingest_stmt: &mut IngestContext,
         args: Option<(String, String, String)>,
+        _elaboration: &mut ResourceElaboration<PlmElaboration>,
     ) -> Result<String> {
         let (project_id, issue_id, _) = args.expect("project_id must be passed to insert a label");
         ingest_stmt
@@ -116,11 +124,12 @@ impl InsertableResource for PlmIssueLabel {
     }
 }
 
-impl InsertableResource for PlmIssueType {
+impl InsertableResource<PlmElaboration> for PlmIssueType {
     fn insert(
         &self,
         ingest_stmt: &mut IngestContext,
         _args: Option<(String, String, String)>,
+        _elaboration: &mut ResourceElaboration<PlmElaboration>,
     ) -> Result<String> {
         ingest_stmt
             .ur_ingest_session_plm_issue_type_stmt
@@ -140,11 +149,12 @@ impl InsertableResource for PlmIssueType {
     }
 }
 
-impl InsertableResource for PlmIssueMilestone {
+impl InsertableResource<PlmElaboration> for PlmIssueMilestone {
     fn insert(
         &self,
         ingest_stmt: &mut IngestContext,
         args: Option<(String, String, String)>,
+        _elaboration: &mut ResourceElaboration<PlmElaboration>,
     ) -> Result<String> {
         let (project_id, _, _) = args.expect("project_id must be passed to insert a milestone");
         ingest_stmt
@@ -168,20 +178,20 @@ impl InsertableResource for PlmIssueMilestone {
     }
 }
 
-impl InsertableResource for PlmIssue {
+impl InsertableResource<PlmElaboration> for PlmIssue {
     fn insert(
         &self,
         ingest_stmt: &mut IngestContext,
         args: Option<(String, String, String)>,
+        elaboration: &mut ResourceElaboration<PlmElaboration>,
     ) -> Result<String> {
-        let (device_id, ingest_session_id, project_id) =
-            args.expect("device_id must be passed to insert an issue");
+        let (project_id, _, _) = args.expect("project_id must be passed to insert an issue");
 
         let uniform_resource_id: String = {
             ingest_stmt.ins_ur_stmt.query_row(
                 params![
-                    device_id,
-                    ingest_session_id,
+                    elaboration.device_id,
+                    elaboration.ingest_session_id,
                     &None::<String>,
                     &self.url,
                     "json".to_string(),
@@ -205,19 +215,19 @@ impl InsertableResource for PlmIssue {
         let assigned_to = self
             .assigned_to
             .clone()
-            .map(|user| user.insert(ingest_stmt, None).unwrap());
-        let user = self.user.insert(ingest_stmt, None)?;
+            .map(|user| user.insert(ingest_stmt, None, elaboration).unwrap());
+        let user = self.user.insert(ingest_stmt, None, elaboration)?;
 
         let issue_type_id = match &self.issue_type {
             None => None,
-            Some(issue_type) => Some(issue_type.insert(ingest_stmt, None)?),
+            Some(issue_type) => Some(issue_type.insert(ingest_stmt, None, elaboration)?),
         };
 
         let issue_id: String = ingest_stmt
             .ur_ingest_session_plm_acct_project_issue_stmt
             .query_row(
                 params![
-                    ingest_session_id,
+                    elaboration.ingest_session_id,
                     project_id,
                     uniform_resource_id,
                     &self.issue_id,
@@ -254,6 +264,7 @@ impl InsertableResource for PlmIssue {
             milestone.insert(
                 ingest_stmt,
                 Some((project_id.clone(), "".to_string(), "".to_string())),
+                elaboration,
             )?;
         }
 
@@ -261,6 +272,7 @@ impl InsertableResource for PlmIssue {
             comment.insert(
                 ingest_stmt,
                 Some((issue_id.clone(), user.clone(), "".to_string())),
+                elaboration,
             )?;
         }
 
@@ -268,11 +280,12 @@ impl InsertableResource for PlmIssue {
             label.insert(
                 ingest_stmt,
                 Some((project_id.clone(), issue_id.clone(), "".to_string())),
+                elaboration,
             )?;
         }
 
         for reaction in &self.reactions {
-            let reaction_id = reaction.insert(ingest_stmt, None)?;
+            let reaction_id = reaction.insert(ingest_stmt, None, elaboration)?;
             let _: String = ingest_stmt
                 .ur_ingest_session_plm_issue_reaction_stmt
                 .query_row(params![issue_id, reaction_id, 1], |row| row.get(0))?;
@@ -281,11 +294,8 @@ impl InsertableResource for PlmIssue {
         for attachment in &self.attachments {
             attachment.insert(
                 ingest_stmt,
-                Some((
-                    device_id.clone(),
-                    ingest_session_id.clone(),
-                    project_id.clone(),
-                )),
+                Some((project_id.clone(), "".to_string(), "".to_string())),
+                elaboration,
             )?;
         }
 

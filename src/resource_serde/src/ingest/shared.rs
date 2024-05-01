@@ -1,6 +1,9 @@
 use anyhow::{Context, anyhow};
 use resource::Attachment;
+use resource_imap::elaboration::ImapElaboration;
+use resource_plm::elaboration::PlmElaboration;
 use rusqlite::params;
+use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 use super::{upserted_device, DbConn, IngestContext, INS_UR_INGEST_SESSION_SQL};
@@ -57,26 +60,95 @@ pub fn finalize_transaction(tx: rusqlite::Transaction, cmd: &str) -> anyhow::Res
 }
 
 /// All ingestable resource should implement this
-pub trait InsertableResource {
+pub trait InsertableResource<Elaboration> {
     /// Insert a resource and return the ID of that resource. 
     /// It takes in optional arguments that the query might need
-    fn insert(&self, ingest_stmts: &mut IngestContext, args: Option<(String, String, String)>) -> anyhow::Result<String>;
+    fn insert(&self, ingest_stmts: &mut IngestContext, args: Option<(String, String, String)>, elaboration: &mut ResourceElaboration<Elaboration>) -> anyhow::Result<String>;
 }
 
-impl InsertableResource for Attachment {
+#[derive(Debug, Serialize, Deserialize)]
+pub enum ResourceElaborationType {
+    Imap,
+    Plm,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+/// Elaboration on the events and happenings while ingesting resources
+pub struct ResourceElaboration<Elaboration> {
+    pub resource_type: ResourceElaborationType,
+    pub device_id: String,
+    pub ingest_session_id: String,
+    pub progress: bool,
+    pub elaboration: Elaboration
+}
+
+impl InsertableResource<PlmElaboration> for Attachment {
     fn insert(
         &self,
         ingest_stmt: &mut IngestContext,
         args: Option<(String, String, String)>,
+        elaboration: &mut ResourceElaboration<PlmElaboration>,
     ) -> anyhow::Result<String> {
-        let (device_id, ingest_session_id, project_id) =
-            args.expect("device_id must be passed to insert an attachment");
+        let (project_id, _, _) =
+            args.expect("project_id must be passed to insert an attachment");
 
         let uniform_resource_id: String = {
             ingest_stmt.ins_ur_stmt.query_row(
                 params![
-                    device_id,
-                    ingest_session_id,
+                    elaboration.device_id,
+                    elaboration.ingest_session_id,
+                    &None::<String>,
+                    &self.uri,
+                    &self.nature,
+                    &self.content,
+                    &self.checksum,
+                    &self.size,
+                    &None::<String>,
+                    &None::<String>, // content_fm_body_attrs
+                    &None::<String>, // frontmatter
+                    &None::<String>,
+                    project_id
+                ],
+                |row| row.get(0),
+            )?
+        };
+
+        // TODO: based on the nature, insert into uniform resource transform
+
+        ingest_stmt
+            .ur_ingest_session_attachment_stmt
+            .query_row(
+                params![
+                    uniform_resource_id,
+                    &self.name,
+                    &self.uri,
+                    &self.content,
+                    &self.nature,
+                    &self.size,
+                    &self.checksum,
+                    &None::<String>
+                ],
+                |row| row.get(0),
+            )
+            .map_err(|err| anyhow!("[insert attachment: {}]", err.to_string()))
+    }
+}
+
+impl InsertableResource<ImapElaboration> for Attachment {
+    fn insert(
+        &self,
+        ingest_stmt: &mut IngestContext,
+        args: Option<(String, String, String)>,
+        elaboration: &mut ResourceElaboration<ImapElaboration>,
+    ) -> anyhow::Result<String> {
+        let (project_id, _, _) =
+            args.expect("project_id must be passed to insert an attachment");
+
+        let uniform_resource_id: String = {
+            ingest_stmt.ins_ur_stmt.query_row(
+                params![
+                    elaboration.device_id,
+                    elaboration.ingest_session_id,
                     &None::<String>,
                     &self.uri,
                     &self.nature,

@@ -9,6 +9,7 @@ mod octocrab_extension;
 
 pub use github_plm::GithubPLM;
 pub use jira_plm::JiraPLM;
+pub mod elaboration;
 
 #[derive(Debug, Clone, Serialize)]
 pub struct PlmReaction {

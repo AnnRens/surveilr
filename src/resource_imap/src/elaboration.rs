@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 
+use indicatif::{ProgressBar, ProgressStyle};
 use serde::{Deserialize, Serialize};
 
 use crate::ImapConfig;
@@ -21,6 +22,8 @@ pub struct ImapElaboration {
     pub folders_available: Vec<String>,
     /// All the folders ingested
     pub folders_ingested: Vec<String>,
+    #[serde(skip)]
+    pub pb: Option<ProgressBar>,
 }
 
 impl ImapElaboration {
@@ -33,7 +36,18 @@ impl ImapElaboration {
             folders: HashMap::new(),
             folders_available: vec![],
             folders_ingested: vec![],
+            pb: None,
         }
+    }
+
+    /// Set the progress bar for a message
+    pub fn init_progress(&mut self, messages: u64, folder_name: &str) {
+        let pb = ProgressBar::new(messages);
+        pb.set_style(ProgressStyle::default_bar()
+                    .template("{spinner:.green} [{elapsed_precise}] [{bar:40.cyan/blue}] {pos:>7}/{len:7} {msg}").unwrap()
+                    .progress_chars("##-"));
+        pb.set_message(format!("Processing Messages in folder: {}", folder_name));
+        self.pb = Some(pb);
     }
 }
 

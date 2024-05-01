@@ -1,5 +1,5 @@
 use anyhow::Context;
-use resource_plm::{GithubPLM, JiraPLM, PLM};
+use resource_plm::{elaboration::PlmElaboration, GithubPLM, JiraPLM, PLM};
 use rusqlite::params;
 
 mod resources_insert;
@@ -9,7 +9,7 @@ use crate::{
     ingest::{shared, IngestContext},
 };
 
-use super::shared::InsertableResource;
+use super::shared::{InsertableResource, ResourceElaboration, ResourceElaborationType};
 
 pub async fn ingest_plm(args: &IngestIssuesArgs) -> anyhow::Result<()> {
     let mut dbc = shared::establish_db_connection(&args.state_db_fs_path, "issues")?;
@@ -45,10 +45,20 @@ pub async fn ingest_plm(args: &IngestIssuesArgs) -> anyhow::Result<()> {
             |row| row.get(0),
         )?;
 
+        let mut elaboration = ResourceElaboration {
+            resource_type: ResourceElaborationType::Plm,
+            elaboration: PlmElaboration {
+                config: serde_json::Value::Null,
+            },
+            device_id,
+            ingest_session_id,
+            progress: plm.progress()
+        };
         let mut project = plm.project_details().await?;
         let inserted_project_id = project.insert(
             &mut ingest_stmts,
-            Some((ingest_session_id.clone(), acct_id.clone(), "".to_string())),
+            Some((acct_id.clone(), "".to_string(), "".to_string())),
+            &mut elaboration,
         )?;
 
         plm.process_issues_in_project(&mut project).await?;
@@ -57,11 +67,8 @@ pub async fn ingest_plm(args: &IngestIssuesArgs) -> anyhow::Result<()> {
         for issue in project.issues {
             issue.insert(
                 &mut ingest_stmts,
-                Some((
-                    device_id.clone(),
-                    ingest_session_id.clone(),
-                    inserted_project_id.clone(),
-                )),
+                Some((inserted_project_id.clone(), "".to_string(), "".to_string())),
+                &mut elaboration,
             )?;
         }
     }

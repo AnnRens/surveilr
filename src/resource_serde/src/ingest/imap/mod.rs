@@ -16,11 +16,13 @@ use crate::{
     ingest::{
         shared::{
             create_ingest_session, establish_db_connection, finalize_transaction,
-            start_transaction, upsert_device,
+            start_transaction, upsert_device, InsertableResource, ResourceElaboration,
         },
         IngestContext, INS_UR_INGEST_SESSION_FINISH_SQL,
     },
 };
+
+mod resources_insert;
 
 /// Main entry point for ingesting emails from IMAP.
 pub async fn ingest_imap(args: &IngestImapArgs) -> Result<()> {
@@ -34,15 +36,19 @@ pub async fn ingest_imap(args: &IngestImapArgs) -> Result<()> {
     debug!("Imap Session: {ingest_session_id}");
 
     let config: ImapConfig = args.clone().into();
-    let mut elaboration = ImapElaboration::new(&config);
+    let mut resource_elaboration = ResourceElaboration {
+        resource_type: crate::ingest::shared::ResourceElaborationType::Imap,
+        device_id,
+        ingest_session_id: ingest_session_id.clone(),
+        progress: config.progress,
+        elaboration: ImapElaboration::new(&config),
+    };
 
     let mut imap_resource = imap(&config).await?;
     imap_resource.init().await?;
     let available_folders = imap_resource.folders().await?;
-
-    let mut folders_to_be_ingested = imap_resource.specified_folders(&config.folder).await?;
-
-    elaboration.discovered_folder_count = available_folders.len();
+    let mut ingestion_folders = imap_resource.specified_folders(&config.folder).await?;
+    resource_elaboration.elaboration.discovered_folder_count = available_folders.len();
 
     {
         let mut ingest_stmts = IngestContext::from_conn(&tx, db_fs_path)
@@ -58,26 +64,30 @@ pub async fn ingest_imap(args: &IngestImapArgs) -> Result<()> {
         )?;
 
         let start = Instant::now();
-        let folder_elaborations = process_folders(
-            &mut ingest_stmts,
-            &ingest_session_id,
-            &device_id,
-            &acct_id,
-            &mut folders_to_be_ingested,
-            &mut imap_resource,
-        )
-        .await?;
-        let email_ingest_duration = format!("{:.2?}", start.elapsed());
+        for folder in ingestion_folders.iter_mut() {
+            match imap_resource.process_messages_in_folder(folder).await {
+                Ok(_) => {}
+                Err(err) => {
+                    eprintln!("{err}");
+                    continue;
+                }
+            };
+            folder.insert(
+                &mut ingest_stmts,
+                Some((acct_id.clone(), imap_resource.username(), "".to_string())),
+                &mut resource_elaboration,
+            )?;
+        }
 
-        elaboration.folders = folder_elaborations;
-        elaboration.email_ingest_duration = Some(email_ingest_duration);
+        let email_ingest_duration = format!("{:.2?}", start.elapsed());
+        resource_elaboration.elaboration.email_ingest_duration = Some(email_ingest_duration);
     }
 
     match tx.execute(
         INS_UR_INGEST_SESSION_FINISH_SQL,
         params![
             ingest_session_id,
-            serde_json::to_string_pretty(&elaboration)?
+            serde_json::to_string_pretty(&resource_elaboration.elaboration)?
         ],
     ) {
         Ok(_) => {}
@@ -111,7 +121,6 @@ async fn process_folders(
             }
         };
 
-
         let Folder {
             name,
             messages,
@@ -120,7 +129,7 @@ async fn process_folders(
 
         let pb = ProgressBar::new(messages.len() as u64);
         if resource.progress() {
-            let pb = ProgressBar::new(messages.len() as u64);
+            // let pb = ProgressBar::new(messages.len() as u64);
             pb.set_style(ProgressStyle::default_bar()
                 .template("{spinner:.green} [{elapsed_precise}] [{bar:40.cyan/blue}] {pos:>7}/{len:7} {msg}")?
                 .progress_chars("##-"));
