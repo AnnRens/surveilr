@@ -4,6 +4,10 @@ set -o errexit -o nounset -o pipefail
 # Set environment variable
 export SURVEILR_STATEDB_FS_PATH="/tmp/resource-surveillance-cloud.sqlite.db"
 export RSSD_DEST_PATH="/home/resource-surveillance/RSSD"
+export GITHUB_TOKEN_FILE="$HOME/.engrsb/secrets.d/surveilr.env"
+
+# Load GitHub token from file
+source "$GITHUB_TOKEN_FILE"
 
 # Set the directory for cnquery-packs
 CNQUERY_PACKS_DIR="$HOME/cnquery-packs"
@@ -34,13 +38,14 @@ if ! command -v eget &>/dev/null; then
 fi
 
 # Use eget to fetch the latest surveilr binary
-eget opsfolio/resource-surveillance --asset tar.gz
+eget opsfolio/releases.opsfolio.com --asset tar.gz
 
 # Define the GitHub repository and directory URL
-GITHUB_REPO_URL="https://api.github.com/repos/opsfolio/resource-surveillance/contents/support/tasks/typical"
+GITHUB_API_URL="https://api.github.com/repos/opsfolio/resource-surveillance/contents/support/tasks/typical"
 
-# Fetch all file URLs using GitHub API and filter based on criteria
-CLOUD_JSONL=$(curl -s "$GITHUB_REPO_URL" | grep -o 'https://raw.githubusercontent.com[^"]*' | grep 'cloud-.*\.jsonl$')
+# Fetch JSONL file URLs using GitHub API and filter to include only 'device' and exclude 'cloud'
+CLOUD_JSONL=$(curl -s -H "Authorization: token $GITHUB_TOKEN" "$GITHUB_API_URL" | jq -r '.[] | select(.name | test("cloud") and endswith(".jsonl")) | .download_url')
+
 
 # Loop through the filtered URLs and execute surveilr ingest tasks
 for url in $CLOUD_JSONL; do
