@@ -247,7 +247,7 @@ impl InsertableResource<ImapElaboration> for EmailResource {
             for attachment in attachments {
                 attachment.insert(
                     ingest_stmts,
-                    Some((acct_folder_id.clone(), "".to_string(), "".to_string())),
+                    Some((acct_folder_id.clone(), uri.to_string(), "".to_string())),
                     elaboration,
                 )?;
             }

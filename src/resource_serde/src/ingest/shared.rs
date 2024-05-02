@@ -1,4 +1,4 @@
-use anyhow::{Context, anyhow};
+use anyhow::{anyhow, Context};
 use resource::Attachment;
 use resource_imap::elaboration::ImapElaboration;
 use resource_plm::elaboration::PlmElaboration;
@@ -61,9 +61,14 @@ pub fn finalize_transaction(tx: rusqlite::Transaction, cmd: &str) -> anyhow::Res
 
 /// All ingestable resource should implement this
 pub trait InsertableResource<Elaboration> {
-    /// Insert a resource and return the ID of that resource. 
+    /// Insert a resource and return the ID of that resource.
     /// It takes in optional arguments that the query might need
-    fn insert(&self, ingest_stmts: &mut IngestContext, args: Option<(String, String, String)>, elaboration: &mut ResourceElaboration<Elaboration>) -> anyhow::Result<String>;
+    fn insert(
+        &self,
+        ingest_stmts: &mut IngestContext,
+        args: Option<(String, String, String)>,
+        elaboration: &mut ResourceElaboration<Elaboration>,
+    ) -> anyhow::Result<String>;
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -79,7 +84,7 @@ pub struct ResourceElaboration<Elaboration> {
     pub device_id: String,
     pub ingest_session_id: String,
     pub progress: bool,
-    pub elaboration: Elaboration
+    pub elaboration: Elaboration,
 }
 
 impl InsertableResource<PlmElaboration> for Attachment {
@@ -89,8 +94,7 @@ impl InsertableResource<PlmElaboration> for Attachment {
         args: Option<(String, String, String)>,
         elaboration: &mut ResourceElaboration<PlmElaboration>,
     ) -> anyhow::Result<String> {
-        let (project_id, _, _) =
-            args.expect("project_id must be passed to insert an attachment");
+        let (project_id, _, _) = args.expect("project_id must be passed to insert an attachment");
 
         let uniform_resource_id: String = {
             ingest_stmt.ins_ur_stmt.query_row(
@@ -113,9 +117,7 @@ impl InsertableResource<PlmElaboration> for Attachment {
             )?
         };
 
-        // TODO: based on the nature, insert into uniform resource transform
-
-        ingest_stmt
+        let attachment_id: String = ingest_stmt
             .ur_ingest_session_attachment_stmt
             .query_row(
                 params![
@@ -130,7 +132,31 @@ impl InsertableResource<PlmElaboration> for Attachment {
                 ],
                 |row| row.get(0),
             )
-            .map_err(|err| anyhow!("[insert attachment: {}]", err.to_string()))
+            .map_err(|err| anyhow!("[insert attachment: {}]", err.to_string()))?;
+
+        // handle compressed files
+        if let Some(sub_attachments) = self.decompress().with_context(|| {
+            format!(
+                "[ingest_plm]: [decompress attachment]: {:#?} of type {:#?}",
+                &self.name, &self.nature
+            )
+        })? {
+            for att in sub_attachments {
+                att.insert(
+                    ingest_stmt,
+                    Some((project_id.clone(), "".to_string(), "".to_string())),
+                    elaboration,
+                )
+                .with_context(|| {
+                    format!(
+                        "[ingest_plm]: Failed to insert sub attachment: {:#?}",
+                        att.name
+                    )
+                })?;
+            }
+        }
+
+        Ok(attachment_id)
     }
 }
 
@@ -141,8 +167,14 @@ impl InsertableResource<ImapElaboration> for Attachment {
         args: Option<(String, String, String)>,
         elaboration: &mut ResourceElaboration<ImapElaboration>,
     ) -> anyhow::Result<String> {
-        let (acct_folder_id, _, _) =
+        let (acct_folder_id, uri, _) =
             args.expect("uniform_resource_id must be passed to insert an attachment");
+
+        let url = if self.uri.is_empty() {
+            format!("{uri}/{}", self.name.clone().unwrap())
+        } else {
+            format!("{uri}/{}", &self.uri)
+        };
 
         let uniform_resource_id: String = {
             ingest_stmt.ins_ur_stmt.query_row(
@@ -150,7 +182,7 @@ impl InsertableResource<ImapElaboration> for Attachment {
                     elaboration.device_id,
                     elaboration.ingest_session_id,
                     &None::<String>,
-                    &self.uri,
+                    url,
                     &self.nature,
                     &self.content,
                     &self.checksum,
@@ -165,15 +197,13 @@ impl InsertableResource<ImapElaboration> for Attachment {
             )?
         };
 
-        // TODO: based on the nature, insert into uniform resource transform
-
-        ingest_stmt
+        let attachment_id: String = ingest_stmt
             .ur_ingest_session_attachment_stmt
             .query_row(
                 params![
                     uniform_resource_id,
                     &self.name,
-                    &self.uri,
+                    url,
                     &self.content,
                     &self.nature,
                     &self.size,
@@ -182,6 +212,30 @@ impl InsertableResource<ImapElaboration> for Attachment {
                 ],
                 |row| row.get(0),
             )
-            .map_err(|err| anyhow!("[insert attachment: {}]", err.to_string()))
+            .map_err(|err| anyhow!("[insert attachment: {}]", err.to_string()))?;
+
+        // handle compressed files
+        if let Some(sub_attachments) = self.decompress().with_context(|| {
+            format!(
+                "[ingest_imap]: [decompress attachment]: {:#?} of type {:#?}",
+                &self.name, &self.nature
+            )
+        })? {
+            for att in sub_attachments {
+                att.insert(
+                    ingest_stmt,
+                    Some((acct_folder_id.clone(), uri.clone(), "".to_string())),
+                    elaboration,
+                )
+                .with_context(|| {
+                    format!(
+                        "[ingest_imap]: Failed to insert sub attachment: {:#?}",
+                        att.name
+                    )
+                })?;
+            }
+        }
+
+        Ok(attachment_id)
     }
 }
