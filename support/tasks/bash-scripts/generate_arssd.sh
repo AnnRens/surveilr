@@ -37,9 +37,6 @@ sudo mv surveilr /usr/local/bin/
 # Execute surveilr admin merge
 surveilr admin merge
 
-###Copy nmap db file from S3bucket
-s3cmd get s3://opsfolio-nmap/nmap.zip
-
 # Copy the ARSSD file to the docker 'suite-opsfolio' infra-evidence volume path
 cp ${RSSD_DEST_PATH}/resource-surveillance-aggregated.sqlite.db ${ARSSD_PATH}
 

@@ -137,4 +137,43 @@ sudo dpkg -i $OSQ_APT_CACHE/$OSQ_DEB_FILE
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/opsfolio/resource-surveillance/main/support/tasks/typical/device-evidence-collector.sh | bash
+
 ```
+
+
+## Environment Setup
+
+This project uses environment variables and specific commands for efficient data management and deployment. Here's a brief overview of key elements:
+
+### Environment Variables
+
+- **`GITHUB_TOKEN_FILE`**: This environment variable specifies the path to a file that contains your GitHub token. The token is used to authenticate API requests when interacting with GitHub and to provide secure access to repository data and resources. Add the following line to your `.bashrc` or `.zshrc` file:
+
+    ```bash
+    export GITHUB_TOKEN_FILE="/path/to/surveilr.env"
+    ```
+
+    Make sure the file at the specified path contains your GitHub token.
+  
+- **Sample File Content:**
+    Here's a sample content for the secrets file (`surveilr.env`) that should contain your GitHub token:
+
+    ```plaintext
+    GITHUB_TOKEN=<github_token>
+    ```
+
+### Data Management
+
+- **Copying Files with rclone**: This project uses `rclone` to copy data files from a local path to a remote server using SFTP. For more information about using `rclone`, refer to [rclone documentation](https://github.com/opsfolio/resource-surveillance/blob/main/support/docs/rclone-documentation.md).
+
+    For example, the following command is used to copy the SQLite database file from a local path (`${SURVEILR_STATEDB_FS_PATH}`) to a specified destination path (`${RSSD_DEST_PATH}`) on the remote server:
+
+    ```bash
+    rclone -vv copy "${SURVEILR_STATEDB_FS_PATH}" sftp:${RSSD_DEST_PATH}
+    ```
+
+    - The `-vv` flag enables verbose logging, providing detailed information during the file copy process.
+    - Replace the source (`${SURVEILR_STATEDB_FS_PATH}`) and destination (`${RSSD_DEST_PATH}`) paths with appropriate paths according to your setup.
+
+Make sure you have the necessary permissions and configurations set up for using `rclone` with SFTP.
+
