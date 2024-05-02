@@ -363,7 +363,7 @@
   entity "ur_ingest_session_attachment" as ur_ingest_session_attachment {
     * **ur_ingest_session_attachment_id**: VARCHAR
     --
-    * uniform_resource_id: VARCHAR
+      uniform_resource_id: VARCHAR
       name: TEXT
     * uri: TEXT
       content: BLOB

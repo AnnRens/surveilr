@@ -1,5 +1,5 @@
 use anyhow::{anyhow, Context};
-use resource::Attachment;
+use resource::{Attachment, AttachmentExtraction};
 use resource_imap::elaboration::ImapElaboration;
 use resource_plm::elaboration::PlmElaboration;
 use rusqlite::params;
@@ -84,6 +84,7 @@ pub struct ResourceElaboration<Elaboration> {
     pub device_id: String,
     pub ingest_session_id: String,
     pub progress: bool,
+    pub extract_attachment_method: AttachmentExtraction,
     pub elaboration: Elaboration,
 }
 
@@ -96,43 +97,74 @@ impl InsertableResource<PlmElaboration> for Attachment {
     ) -> anyhow::Result<String> {
         let (project_id, _, _) = args.expect("project_id must be passed to insert an attachment");
 
-        let uniform_resource_id: String = {
-            ingest_stmt.ins_ur_stmt.query_row(
-                params![
-                    elaboration.device_id,
-                    elaboration.ingest_session_id,
-                    &None::<String>,
-                    &self.uri,
-                    &self.nature,
-                    &self.content,
-                    &self.checksum,
-                    &self.size,
-                    &None::<String>,
-                    &None::<String>, // content_fm_body_attrs
-                    &None::<String>, // frontmatter
-                    &None::<String>,
-                    project_id
-                ],
-                |row| row.get(0),
-            )?
+        let url = if self.uri.is_empty() {
+            format!("{}/{}", &self.uri, self.name.clone().unwrap())
+        } else {
+            format!("{}/{}", &self.uri, &self.uri)
         };
 
-        let attachment_id: String = ingest_stmt
-            .ur_ingest_session_attachment_stmt
-            .query_row(
-                params![
-                    uniform_resource_id,
-                    &self.name,
-                    &self.uri,
-                    &self.content,
-                    &self.nature,
-                    &self.size,
-                    &self.checksum,
-                    &None::<String>
-                ],
-                |row| row.get(0),
-            )
-            .map_err(|err| anyhow!("[insert attachment: {}]", err.to_string()))?;
+        let mut attachment_id = String::new();
+
+        match elaboration.extract_attachment_method {
+            AttachmentExtraction::AttachmentTable => {
+                attachment_id = ingest_stmt
+                    .ur_ingest_session_attachment_stmt
+                    .query_row(
+                        params![
+                            &None::<String>,
+                            &self.name,
+                            url,
+                            &self.content,
+                            &self.nature,
+                            &self.size,
+                            &self.checksum,
+                            &None::<String>
+                        ],
+                        |row| row.get(0),
+                    )
+                    .map_err(|err| anyhow!("[insert attachment: {}]", err.to_string()))?;
+            }
+            AttachmentExtraction::UniformResource => {
+                let uniform_resource_id: String = {
+                    ingest_stmt.ins_ur_stmt.query_row(
+                        params![
+                            elaboration.device_id,
+                            elaboration.ingest_session_id,
+                            &None::<String>,
+                            url,
+                            &self.nature,
+                            &self.content,
+                            &self.checksum,
+                            &self.size,
+                            &None::<String>,
+                            &None::<String>, // content_fm_body_attrs
+                            &None::<String>, // frontmatter
+                            project_id,
+                            &None::<String>
+                        ],
+                        |row| row.get(0),
+                    )?
+                };
+
+                attachment_id = ingest_stmt
+                    .ur_ingest_session_attachment_stmt
+                    .query_row(
+                        params![
+                            uniform_resource_id,
+                            &self.name,
+                            url,
+                            &self.content,
+                            &self.nature,
+                            &self.size,
+                            &self.checksum,
+                            &None::<String>
+                        ],
+                        |row| row.get(0),
+                    )
+                    .map_err(|err| anyhow!("[insert attachment: {}]", err.to_string()))?;
+            }
+            AttachmentExtraction::Skip => {}
+        };
 
         // handle compressed files
         if let Some(sub_attachments) = self.decompress().with_context(|| {
@@ -176,43 +208,68 @@ impl InsertableResource<ImapElaboration> for Attachment {
             format!("{uri}/{}", &self.uri)
         };
 
-        let uniform_resource_id: String = {
-            ingest_stmt.ins_ur_stmt.query_row(
-                params![
-                    elaboration.device_id,
-                    elaboration.ingest_session_id,
-                    &None::<String>,
-                    url,
-                    &self.nature,
-                    &self.content,
-                    &self.checksum,
-                    &self.size,
-                    &None::<String>,
-                    &None::<String>, // content_fm_body_attrs
-                    &None::<String>, // frontmatter
-                    acct_folder_id,
-                    &None::<String>
-                ],
-                |row| row.get(0),
-            )?
-        };
+        let mut attachment_id = String::new();
 
-        let attachment_id: String = ingest_stmt
-            .ur_ingest_session_attachment_stmt
-            .query_row(
-                params![
-                    uniform_resource_id,
-                    &self.name,
-                    url,
-                    &self.content,
-                    &self.nature,
-                    &self.size,
-                    &self.checksum,
-                    &None::<String>
-                ],
-                |row| row.get(0),
-            )
-            .map_err(|err| anyhow!("[insert attachment: {}]", err.to_string()))?;
+        match elaboration.extract_attachment_method {
+            AttachmentExtraction::AttachmentTable => {
+                attachment_id = ingest_stmt
+                    .ur_ingest_session_attachment_stmt
+                    .query_row(
+                        params![
+                            &None::<String>,
+                            &self.name,
+                            url,
+                            &self.content,
+                            &self.nature,
+                            &self.size,
+                            &self.checksum,
+                            &None::<String>
+                        ],
+                        |row| row.get(0),
+                    )
+                    .map_err(|err| anyhow!("[insert attachment: {}]", err.to_string()))?;
+            }
+            AttachmentExtraction::UniformResource => {
+                let uniform_resource_id: String = {
+                    ingest_stmt.ins_ur_stmt.query_row(
+                        params![
+                            elaboration.device_id,
+                            elaboration.ingest_session_id,
+                            &None::<String>,
+                            url,
+                            &self.nature,
+                            &self.content,
+                            &self.checksum,
+                            &self.size,
+                            &None::<String>,
+                            &None::<String>, // content_fm_body_attrs
+                            &None::<String>, // frontmatter
+                            acct_folder_id,
+                            &None::<String>
+                        ],
+                        |row| row.get(0),
+                    )?
+                };
+
+                attachment_id = ingest_stmt
+                    .ur_ingest_session_attachment_stmt
+                    .query_row(
+                        params![
+                            uniform_resource_id,
+                            &self.name,
+                            url,
+                            &self.content,
+                            &self.nature,
+                            &self.size,
+                            &self.checksum,
+                            &None::<String>
+                        ],
+                        |row| row.get(0),
+                    )
+                    .map_err(|err| anyhow!("[insert attachment: {}]", err.to_string()))?;
+            }
+            AttachmentExtraction::Skip => {}
+        };
 
         // handle compressed files
         if let Some(sub_attachments) = self.decompress().with_context(|| {

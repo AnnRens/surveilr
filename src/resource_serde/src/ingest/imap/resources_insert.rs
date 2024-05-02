@@ -1,4 +1,5 @@
 use anyhow::anyhow;
+use resource::AttachmentExtraction;
 use resource_imap::{
     elaboration::{FolderElaboration, ImapElaboration},
     EmailResource, Folder,
@@ -242,7 +243,13 @@ impl InsertableResource<ImapElaboration> for EmailResource {
             self.text_html.len()
         );
 
-        if let Some(attachments) = &self.attachments {
+        if let (Some(attachments), true) = (
+            &self.attachments,
+            !matches!(
+                elaboration.extract_attachment_method,
+                AttachmentExtraction::Skip
+            ),
+        ) {
             let start = Instant::now();
             for attachment in attachments {
                 attachment.insert(

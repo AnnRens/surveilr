@@ -1,16 +1,18 @@
 use std::time::Instant;
 
 use anyhow::{Context, Result};
+use resource::AttachmentExtraction;
 use resource_imap::{elaboration::ImapElaboration, imap, ImapConfig};
 use rusqlite::params;
 use tracing::{debug, error};
 
 use crate::{
-    cmd::imap::IngestImapArgs,
+    cmd::imap::{ExtractAttachment, IngestImapArgs},
     ingest::{
         shared::{
             create_ingest_session, establish_db_connection, finalize_transaction,
             start_transaction, upsert_device, InsertableResource, ResourceElaboration,
+            ResourceElaborationType,
         },
         IngestContext, INS_UR_INGEST_SESSION_FINISH_SQL,
     },
@@ -31,11 +33,22 @@ pub async fn ingest_imap(args: &IngestImapArgs) -> Result<()> {
 
     let config: ImapConfig = args.clone().into();
     let mut resource_elaboration = ResourceElaboration {
-        resource_type: crate::ingest::shared::ResourceElaborationType::Imap,
+        resource_type: ResourceElaborationType::Imap,
         device_id,
         ingest_session_id: ingest_session_id.clone(),
         progress: config.progress,
         elaboration: ImapElaboration::new(&config),
+        extract_attachment_method: {
+            if let Some(method) = &args.extract_attachments {
+                match method {
+                    ExtractAttachment::No => AttachmentExtraction::Skip,
+                    ExtractAttachment::UniformResource => AttachmentExtraction::UniformResource,
+                    ExtractAttachment::Yes => AttachmentExtraction::AttachmentTable,
+                }
+            } else {
+                AttachmentExtraction::Skip
+            }
+        },
     };
 
     let mut imap_resource = imap(&config).await?;

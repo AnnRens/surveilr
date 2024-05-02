@@ -392,7 +392,7 @@ pub struct UrIngestSessionPlmIssueType {
 #[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct UrIngestSessionAttachment {
     ur_ingest_session_attachment_id: String, // PRIMARY KEY ('string' maps directly to Rust type)
-    uniform_resource_id: String, // 'string' maps directly to Rust type
+    uniform_resource_id: Option<String>, // 'string' maps directly to Rust type
     name: Option<String>, // 'string' maps directly to Rust type
     uri: String, // 'string' maps directly to Rust type
     content: Option<Vec<u8>>, // 'blob' maps directly to Rust type

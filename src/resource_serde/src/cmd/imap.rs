@@ -56,6 +56,17 @@ pub enum ImapMessageStatus {
     Starred,
 }
 
+#[derive(Debug, Serialize, Clone, ValueEnum, Default)]
+pub enum ExtractAttachment {
+    #[default]
+    /// Pass "no" or omit to skip extracting attachments.
+    No,
+    /// Pass "yes" to extract to put into `ur_ingest_session_attachment table` only.
+    Yes,
+    /// Pass "uniform-resource" to put into both `ur_ingest_session_attachment`` table and `uniform_resource`` table
+    UniformResource,
+}
+
 /// Ingest content from email boxes
 #[derive(Debug, Serialize, Args, Clone)]
 pub struct IngestImapArgs {
@@ -97,9 +108,9 @@ pub struct IngestImapArgs {
     #[arg(short, long, default_value = "1000")]
     pub batch_size: u64,
 
-    /// Extract Attachments
-    #[arg(short, long, default_value = "true")]
-    pub extract_attachments: bool,
+    /// Extract Attachments.
+    #[arg(short, long)]
+    pub extract_attachments: Option<ExtractAttachment>,
 
     /// Display progress animation for emails downloading and processing
     #[arg(long, default_value = "false")]
@@ -120,7 +131,13 @@ impl From<IngestImapArgs> for ImapConfig {
             folder: value.folder,
             mailboxes: vec![],
             batch_size: value.batch_size,
-            extract_attachments: value.extract_attachments,
+            extract_attachments: {
+                if let Some(method) = value.extract_attachments {
+                    !matches!(method, ExtractAttachment::No)
+                } else {
+                    false
+                }
+            },
             progress: value.progress,
             microsoft365: {
                 if let Some(service_cmds) = value.command {
@@ -150,10 +167,9 @@ impl From<IngestImapArgs> for ImapConfig {
                                         }
                                         Microsoft365AuthMethod::DeviceCode => {
                                             resource_imap::TokenGenerationMethod::DeviceCode
-                                        }
-                                        // Microsoft365AuthMethod::ClientCredential => {
-                                        //     resource_imap::TokenGenerationMethod::ClientCredential
-                                        // }
+                                        } // Microsoft365AuthMethod::ClientCredential => {
+                                          //     resource_imap::TokenGenerationMethod::ClientCredential
+                                          // }
                                     }
                                 },
                                 auth_server: server,

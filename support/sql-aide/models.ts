@@ -1207,7 +1207,7 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
     `ur_ingest_session_attachment`,
     {
       ur_ingest_session_attachment_id: gm.keys.varCharPrimaryKey(),
-      uniform_resource_id: uniformResource.belongsTo.uniform_resource_id(),
+      uniform_resource_id: uniformResource.belongsTo.uniform_resource_id().optional(),
       name: gd.textNullable(),
       uri: gd.text(),
       content: gd.blobTextNullable(),

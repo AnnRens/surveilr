@@ -52,7 +52,8 @@ pub async fn ingest_plm(args: &IngestIssuesArgs) -> anyhow::Result<()> {
             },
             device_id,
             ingest_session_id,
-            progress: plm.progress()
+            progress: plm.progress(),
+            extract_attachment_method: resource::AttachmentExtraction::Skip,
         };
         let mut project = plm.project_details().await?;
         let inserted_project_id = project.insert(
