@@ -9,12 +9,13 @@ export GITHUB_TOKEN_FILE="$HOME/.engrsb/secrets.d/surveilr.env"
 # Load GitHub token from file
 source "$GITHUB_TOKEN_FILE"
 
+# Create the RSSD_DEST_PATH directory if it doesn't exist
+mkdir -p "$RSSD_DEST_PATH"
+
 # Remove the current file if it exists
 if [ -e "$SURVEILR_STATEDB_FS_PATH" ]; then
   rm "$SURVEILR_STATEDB_FS_PATH" || true  # Ignore errors during removal
 fi
-
-
 
 # Function to install eget if not found
 install_eget() {
@@ -28,12 +29,10 @@ if ! command -v eget &>/dev/null; then
 fi
 
 # Use eget to fetch the latest surveilr binary
-#eget opsfolio/resource-surveillance --asset tar.gz
 eget opsfolio/releases.opsfolio.com --asset tar.gz
 
 # Move surveilr binary to /usr/local/bin (you may need sudo privileges)
 sudo mv surveilr /usr/local/bin/
-
 
 # Define the GitHub API URL
 GITHUB_API_URL="https://api.github.com/repos/opsfolio/resource-surveillance/contents/support/tasks/typical"
