@@ -141,8 +141,8 @@ impl InsertableResource<ImapElaboration> for Attachment {
         args: Option<(String, String, String)>,
         elaboration: &mut ResourceElaboration<ImapElaboration>,
     ) -> anyhow::Result<String> {
-        let (project_id, _, _) =
-            args.expect("project_id must be passed to insert an attachment");
+        let (acct_folder_id, _, _) =
+            args.expect("uniform_resource_id must be passed to insert an attachment");
 
         let uniform_resource_id: String = {
             ingest_stmt.ins_ur_stmt.query_row(
@@ -158,8 +158,8 @@ impl InsertableResource<ImapElaboration> for Attachment {
                     &None::<String>,
                     &None::<String>, // content_fm_body_attrs
                     &None::<String>, // frontmatter
-                    &None::<String>,
-                    project_id
+                    acct_folder_id,
+                    &None::<String>
                 ],
                 |row| row.get(0),
             )?

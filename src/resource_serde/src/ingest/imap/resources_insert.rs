@@ -242,6 +242,22 @@ impl InsertableResource<ImapElaboration> for EmailResource {
             self.text_html.len()
         );
 
+        if let Some(attachments) = &self.attachments {
+            let start = Instant::now();
+            for attachment in attachments {
+                attachment.insert(
+                    ingest_stmts,
+                    Some((acct_folder_id.clone(), "".to_string(), "".to_string())),
+                    elaboration,
+                )?;
+            }
+            debug!(
+                "It took {:.2?} to insert {} attachments in Uniform Resource and the attachments table",
+                start.elapsed(),
+                attachments.len()
+            );
+        }
+
         if elaboration.progress {
             let pb = elaboration
                 .elaboration

@@ -160,6 +160,7 @@ impl DefaultImapService {
                     .content_type()
                     .map(|ct| ct.c_type.to_string())
                     .unwrap_or_else(|| ".txt".to_string());
+                // println!("{file_type}");
                 let content = attachment.contents();
                 attachments.push(Attachment {
                     content: Some(content.to_vec()),
@@ -197,6 +198,8 @@ impl DefaultImapService {
             .parse(body)
             .ok_or_else(|| anyhow!("Failed to parse email message"))?;
 
+        // println!("attachment=={}", message.attachment_count());
+
         let email = EmailResource {
             subject: message.subject().unwrap_or_default().to_string(),
             from: message
@@ -218,20 +221,24 @@ impl DefaultImapService {
             message_id: message.message_id().unwrap_or_default().to_string(),
             to: Self::parse_addresses(message.to()),
             date: message.date().map(|d| d.to_rfc3339()).unwrap_or_default(),
-            text_plain: message
-                .text_bodies()
-                .map(|s| match &s.body {
-                    PartType::Text(txt) => txt.to_string(),
-                    _ => "".to_string(),
-                })
-                .collect(),
-            text_html: message
-                .html_bodies()
-                .map(|s| match &s.body {
-                    PartType::Html(html) => html.to_string(),
-                    _ => "".to_string(),
-                })
-                .collect(),
+            text_plain: {
+                message
+                    .text_bodies()
+                    .map(|s| match &s.body {
+                        PartType::Text(txt) => txt.to_string(),
+                        _ => "".to_string(),
+                    })
+                    .collect()
+            },
+            text_html: {
+                message
+                    .html_bodies()
+                    .map(|s| match &s.body {
+                        PartType::Html(html) => html.to_string(),
+                        _ => "".to_string(),
+                    })
+                    .collect()
+            },
             raw_text: String::from_utf8_lossy(message.raw_message()).into_owned(),
             raw_json: serde_json::to_string(&message)?,
             attachments: if extract_attachments {
@@ -353,6 +360,8 @@ impl ImapResource for DefaultImapService {
                 let fetched_messages = sess.fetch_messages_from_folder(&fetch_range).await?;
                 for message in fetched_messages.iter() {
                     let email = Self::convert_to_email_resource(message, extract_attachments)?;
+                    // println!("{:#?}", message.);
+                    // println!("{:#?}", email.text_html);
                     emails.push(email);
                 }
             }

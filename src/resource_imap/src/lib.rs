@@ -42,7 +42,8 @@ pub struct EmailResource {
     pub text_html: Vec<String>,
     pub raw_text: String,
     pub raw_json: String,
-    attachments: Option<Vec<Attachment>>,
+    #[serde(skip)]
+    pub attachments: Option<Vec<Attachment>>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
