@@ -5,6 +5,10 @@ set -o errexit -o nounset -o pipefail
 export RSSD_DEST_PATH="/home/resource-surveillance/RSSD"
 export ARSSD_PATH="/opt/suite-opsfolio-com/infra-evidence"
 
+# Create the RSSD_DEST_PATH directory if it doesn't exist
+mkdir -p "$RSSD_DEST_PATH"
+
+# Navigate to the RSSD_DEST_PATH directory
 cd ${RSSD_DEST_PATH}
 
 # Check if the file exists and remove it if found

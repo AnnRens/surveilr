@@ -9,6 +9,9 @@ export GITHUB_TOKEN_FILE="$HOME/.engrsb/secrets.d/surveilr.env"
 # Load GitHub token from file
 source "$GITHUB_TOKEN_FILE"
 
+# Create the RSSD_DEST_PATH directory if it doesn't exist
+mkdir -p "$RSSD_DEST_PATH"
+
 # Set the directory for cnquery-packs
 CNQUERY_PACKS_DIR="$HOME/cnquery-packs"
 
