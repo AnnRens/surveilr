@@ -89,34 +89,6 @@ impl From<Author> for PlmAuthor {
     }
 }
 
-fn extract_attachment_from_body(issue_body: &str) -> Vec<Attachment> {
-    let pattern = r"!\[.*?\]\((.*?)\)|\[.*?\]\((.*?\.(?:png|jpg|jpeg|svg|pdf|txt))\)";
-
-    let re = Regex::new(pattern).unwrap();
-
-    let mut attachments = Vec::new();
-
-    for caps in re.captures_iter(issue_body) {
-        if let Some(url) = caps.get(1).or(caps.get(2)) {
-            let attachment = Attachment {
-                name: None,
-                uri: url.as_str().to_string(),
-                content: None,
-                nature: None,
-                size: None,
-                checksum: {
-                    let mut hasher = Sha1::new();
-                    hasher.update(url.as_str());
-                    Some(format!("{:x}", hasher.finalize()))
-                },
-            };
-            attachments.push(attachment);
-        }
-    }
-
-    attachments
-}
-
 impl From<Issue> for PlmIssue {
     fn from(value: Issue) -> Self {
         PlmIssue {
@@ -155,10 +127,7 @@ impl From<Issue> for PlmIssue {
             resolution_date: value.closed_at.map(|d| d.to_string()),
             resolution_name: None,
             parent_issue_id: None,
-            attachments: match &value.body {
-                Some(body) => extract_attachment_from_body(body),
-                None => vec![],
-            },
+            attachments: vec![],
             body: value.body,
         }
     }
@@ -192,6 +161,45 @@ impl GithubPLM {
 
     pub fn with_progress(&mut self) {
         self.progress = Some(ProgressBar::new(self.batch_size))
+    }
+
+    async fn issue_attachments(&self, issue_body: &str) -> anyhow::Result<Vec<Attachment>> {
+        let pattern = r"!\[.*?\]\((.*?)\)|\[.*?\]\((.*?\.(?:png|jpg|jpeg|svg|pdf|txt))\)";
+
+        let re = Regex::new(pattern)?;
+
+        let mut attachments = Vec::new();
+
+        for caps in re.captures_iter(issue_body) {
+            if let Some(url) = caps.get(1).or(caps.get(2)) {
+                let url = url.as_str();
+
+                // TODO: handle URLs that return 404
+                let bytes = reqwest::get(url).await?.bytes().await.with_context(|| {
+                    format!(
+                        "[ingest plm github]: Failed to fetch attachment bytes for: {}",
+                        url
+                    )
+                })?;
+                let content = bytes.to_vec();
+
+                let attachment = Attachment {
+                    name: Some(url.to_string()),
+                    uri: url.to_string(),
+                    nature: None,
+                    size: Some(content.len()),
+                    checksum: {
+                        let mut hasher = Sha1::new();
+                        hasher.update(&content);
+                        Some(format!("{:x}", hasher.finalize()))
+                    },
+                    content: Some(content),
+                };
+                attachments.push(attachment);
+            }
+        }
+
+        Ok(attachments)
     }
 
     async fn list_reactions_in_issue(&self, issue_number: u64) -> anyhow::Result<Vec<Reaction>> {
@@ -282,6 +290,11 @@ impl GithubPLM {
                 let reactions = self.list_reactions_in_issue(issue_number).await?;
                 issue.reactions = reactions.into_iter().map(|r| r.into()).collect()
             }
+
+            if let Some(body) = &issue.body {
+                let attachments = self.issue_attachments(body).await?;
+                issue.attachments = attachments;
+            }
         }
 
         Ok(())
@@ -314,7 +327,7 @@ impl PLM for GithubPLM {
     }
 
     fn progress(&mut self) -> bool {
-        false
+        self.progress.is_some()
     }
 
     async fn project_details(&mut self) -> anyhow::Result<Project> {

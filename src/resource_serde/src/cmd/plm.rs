@@ -1,6 +1,8 @@
 use clap::{Args, Subcommand};
 use serde::Serialize;
 
+use super::imap::ExtractAttachment;
+
 const DEFAULT_STATEDB_FS_PATH: &str = "resource-surveillance.sqlite.db";
 
 #[derive(Debug, Serialize, Args, Clone)]
@@ -35,16 +37,16 @@ pub struct JiraArgs {
 
 /// Issue providers. e.g github, jira, bugzilla
 #[derive(Debug, Serialize, Subcommand, Clone)]
-pub enum IssueProviders {
+pub enum PLMProviders {
     /// Github credentials
     Github(GithubArgs),
     /// Jira Instance
-    Jira(JiraArgs)
+    Jira(JiraArgs),
 }
 
 /// Ingest content from issues
 #[derive(Debug, Serialize, Args, Clone)]
-pub struct IngestIssuesArgs {
+pub struct IngestPlmArgs {
     /// target SQLite database
     #[arg(short='d', long, default_value = DEFAULT_STATEDB_FS_PATH, default_missing_value = "always", env="SURVEILR_STATEDB_FS_PATH")]
     pub state_db_fs_path: String,
@@ -57,7 +59,15 @@ pub struct IngestIssuesArgs {
     #[arg(short, long, default_value = "1000")]
     pub batch_size: u64,
 
+    /// Extract Attachments.
+    #[arg(short, long)]
+    pub extract_attachments: Option<ExtractAttachment>,
+
+    /// Display progress animation for PLM resources downloading and processing
+    #[arg(long, default_value = "false")]
+    pub progress: bool,
+
     /// The platform to ingest issues from. e.g github/jira/bugzilla
     #[command(subcommand)]
-    pub command: IssueProviders,
+    pub command: PLMProviders,
 }

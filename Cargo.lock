@@ -5617,6 +5617,7 @@ dependencies = [
  "jira_query",
  "octocrab",
  "regex",
+ "reqwest",
  "resource",
  "serde",
  "serde_json",

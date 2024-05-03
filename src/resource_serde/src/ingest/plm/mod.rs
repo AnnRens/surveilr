@@ -1,17 +1,21 @@
 use anyhow::Context;
+use resource::AttachmentExtraction;
 use resource_plm::{elaboration::PlmElaboration, GithubPLM, JiraPLM, PLM};
 use rusqlite::params;
 
 mod resources_insert;
 
 use crate::{
-    cmd::issues::{IngestIssuesArgs, IssueProviders},
+    cmd::{
+        imap::ExtractAttachment,
+        plm::{IngestPlmArgs, PLMProviders},
+    },
     ingest::{shared, IngestContext},
 };
 
 use super::shared::{InsertableResource, ResourceElaboration, ResourceElaborationType};
 
-pub async fn ingest_plm(args: &IngestIssuesArgs) -> anyhow::Result<()> {
+pub async fn ingest_plm(args: &IngestPlmArgs) -> anyhow::Result<()> {
     let mut dbc = shared::establish_db_connection(&args.state_db_fs_path, "issues")?;
     let db_fs_path = &dbc.db_fs_path.clone();
 
@@ -20,14 +24,20 @@ pub async fn ingest_plm(args: &IngestIssuesArgs) -> anyhow::Result<()> {
     let ingest_session_id = shared::create_ingest_session(&tx, &device_id, "issues")?;
 
     let mut plm: Box<dyn PLM> = match &args.command {
-        IssueProviders::Github(iga) => {
+        PLMProviders::Github(iga) => {
             let mut github_provider = GithubPLM::new(&iga.org, &iga.repo, iga.token.clone());
             github_provider.batch_size(args.batch_size);
+            if args.progress {
+                github_provider.with_progress();
+            }
             Box::new(github_provider)
         }
-        IssueProviders::Jira(ja) => {
+        PLMProviders::Jira(ja) => {
             let mut jira_config = JiraPLM::new(&ja.org, ja.key.clone(), &ja.project);
             jira_config.batch_size(args.batch_size);
+            if args.progress {
+                jira_config.with_progress();
+            }
             Box::new(jira_config)
         }
     };
@@ -53,8 +63,19 @@ pub async fn ingest_plm(args: &IngestIssuesArgs) -> anyhow::Result<()> {
             device_id,
             ingest_session_id,
             progress: plm.progress(),
-            extract_attachment_method: resource::AttachmentExtraction::Skip,
+            extract_attachment_method: {
+                if let Some(method) = &args.extract_attachments {
+                    match method {
+                        ExtractAttachment::No => AttachmentExtraction::Skip,
+                        ExtractAttachment::UniformResource => AttachmentExtraction::UniformResource,
+                        ExtractAttachment::Yes => AttachmentExtraction::AttachmentTable,
+                    }
+                } else {
+                    AttachmentExtraction::Skip
+                }
+            },
         };
+
         let mut project = plm.project_details().await?;
         let inserted_project_id = project.insert(
             &mut ingest_stmts,
