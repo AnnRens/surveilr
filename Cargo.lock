@@ -1442,7 +1442,7 @@ dependencies = [
 
 [[package]]
 name = "common"
-version = "0.8.5"
+version = "0.8.6"
 dependencies = [
  "anyhow",
  "assert_cmd",
@@ -5543,7 +5543,7 @@ dependencies = [
 
 [[package]]
 name = "resource"
-version = "0.8.5"
+version = "0.8.6"
 dependencies = [
  "anyhow",
  "assert_cmd",
@@ -5585,7 +5585,7 @@ dependencies = [
 
 [[package]]
 name = "resource_imap"
-version = "0.8.5"
+version = "0.8.6"
 dependencies = [
  "anyhow",
  "async-imap",
@@ -5609,7 +5609,7 @@ dependencies = [
 
 [[package]]
 name = "resource_plm"
-version = "0.8.5"
+version = "0.8.6"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -5626,7 +5626,7 @@ dependencies = [
 
 [[package]]
 name = "resource_serde"
-version = "0.8.5"
+version = "0.8.6"
 dependencies = [
  "ammonia",
  "anyhow",
@@ -6993,7 +6993,7 @@ checksum = "81cdd64d312baedb58e21336b31bc043b77e01cc99033ce76ef539f78e965ebc"
 
 [[package]]
 name = "surveilr"
-version = "0.8.5"
+version = "0.8.6"
 dependencies = [
  "anyhow",
  "autometrics",
@@ -7703,7 +7703,7 @@ checksum = "ed646292ffc8188ef8ea4d1e0e0150fb15a5c2e12ad9b8fc191ae7a8a7f3c4b9"
 
 [[package]]
 name = "udi_pgp"
-version = "0.8.5"
+version = "0.8.6"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -7737,7 +7737,7 @@ dependencies = [
 
 [[package]]
 name = "udi_pgp_osquery"
-version = "0.8.5"
+version = "0.8.6"
 dependencies = [
  "anyhow",
  "async-trait",
