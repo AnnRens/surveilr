@@ -64,6 +64,8 @@ pub struct MicrosoftImapResource {
     access_token: Option<AccessToken>,
     /// MAIL API Client
     mail_api_client: Option<MsftGraphApiEmail>,
+    /// Extract Attachments
+    extract_attachments: bool,
     batch_size: usize,
     progress: Option<ProgressBar>,
 }
@@ -79,6 +81,7 @@ impl MicrosoftImapResource {
             access_token: None,
             mail_api_client: None,
             batch_size: config.batch_size as usize,
+            extract_attachments: config.extract_attachments,
             progress: if config.progress {
                 Some(ProgressBar::new_spinner())
             } else {
@@ -198,7 +201,7 @@ impl ImapResource for MicrosoftImapResource {
             }
         };
 
-        self.mail_api_client = Some(MsftGraphApiEmail::new(&access_token));
+        self.mail_api_client = Some(MsftGraphApiEmail::new(&access_token, self.extract_attachments));
         self.access_token = Some(access_token);
 
         Ok(())

@@ -1,7 +1,9 @@
 use crate::{EmailResource, Folder};
 use anyhow::Context;
 use graph_rs_sdk::{oauth::AccessToken, Graph, ODataQuery};
+use resource::Attachment;
 use serde::{Deserialize, Serialize};
+use sha1::{Digest, Sha1};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -58,6 +60,23 @@ struct Body {
     content: String,
 }
 
+#[derive(Serialize, Deserialize, Debug)]
+struct AttachmentList {
+    value: Vec<MsftAttachment>,
+}
+
+#[derive(Serialize, Deserialize, Debug)]
+#[serde(rename_all = "camelCase")]
+struct MsftAttachment {
+    last_modified_date_time: String,
+    name: String,
+    content_type: String,
+    size: usize,
+    content_id: String,
+    content_bytes: String,
+    id: String,
+}
+
 #[derive(Debug, Deserialize)]
 struct MailFoldersResponse {
     #[serde(rename = "value")]
@@ -103,12 +122,14 @@ impl TryFrom<Message> for EmailResource {
 #[derive(Debug, Clone)]
 pub struct MsftGraphApiEmail {
     graph_client: Graph,
+    extract_attachments: bool,
 }
 
 impl MsftGraphApiEmail {
-    pub fn new(token: &AccessToken) -> Self {
+    pub fn new(token: &AccessToken, extract_attachments: bool) -> Self {
         MsftGraphApiEmail {
             graph_client: Graph::new(token.bearer_token()),
+            extract_attachments,
         }
     }
 
@@ -163,6 +184,68 @@ impl MsftGraphApiEmail {
         Ok(folders)
     }
 
+    pub async fn message_attachments(&self, message_id: &str) -> anyhow::Result<Vec<Attachment>> {
+        let res = self
+            .graph_client
+            .me()
+            .message(message_id)
+            .attachments()
+            .list_attachments()
+            .send()
+            .await
+            .with_context(|| {
+                format!(
+                    "[ingest_imap]: microsoft_365. Failed to get attachments for message {}",
+                    message_id
+                )
+            })?;
+
+        let attachments_list: AttachmentList = res.json().await.with_context(|| {
+            "[ingest_imap]: microsoft_365. Deserializing attachment list failed"
+        })?;
+
+        // println!("{attachments_list:#?}");
+        let mut attachments = Vec::new();
+
+        for att in attachments_list.value {
+            let response = self
+                .graph_client
+                .me()
+                .message(message_id)
+                .attachment(att.id.clone())
+                .get_attachments_content()
+                .send()
+                .await
+                .with_context(|| {
+                    format!(
+                        "[ingest_imap]: microsoft_365. Failed to get attachments for message {}",
+                        message_id
+                    )
+                })?;
+
+            // println!("{response:#?}");
+
+            let content = response.bytes().await.with_context(|| {
+                "[ingest_imap]: microsoft_365. Getting attachment content bytes failed"
+            })?;
+
+            attachments.push(Attachment {
+                name: Some(att.name),
+                uri: att.id,
+                content: Some(content.to_vec()),
+                nature: Some(att.content_type),
+                size: Some(att.size),
+                checksum: {
+                    let mut hasher = Sha1::new();
+                    hasher.update(content);
+                    Some(format!("{:x}", hasher.finalize()))
+                },
+            });
+        }
+
+        Ok(attachments)
+    }
+
     pub async fn messages(
         &self,
         folder: &str,
@@ -190,10 +273,19 @@ impl MsftGraphApiEmail {
             "[ingest_imap]: microsoft_365. Deserializing email messages list failed"
         })?;
 
-        messages_list
-            .value
-            .into_iter()
-            .map(EmailResource::try_from)
-            .collect()
+        let mut emails = Vec::new();
+        for message in messages_list.value {
+            let has_attachments = message.has_attachments;
+            let message_id = message.id.clone();
+            let mut email_resource = EmailResource::try_from(message)?;
+            if has_attachments && self.extract_attachments {
+                println!("Extracting attachments");
+                let attachments = self.message_attachments(&message_id).await?;
+                email_resource.attachments = Some(attachments);
+            }
+            emails.push(email_resource);
+        }
+
+        Ok(emails)
     }
 }

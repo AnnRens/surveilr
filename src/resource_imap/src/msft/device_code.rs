@@ -11,7 +11,6 @@ async fn poll_for_access_token(
     message: &str,
     oauth: &mut OAuth,
 ) -> GraphResult<serde_json::Value> {
-
     let mut request = {
         oauth.device_code(device_code);
         oauth.build_async().device_code()
@@ -22,7 +21,7 @@ async fn poll_for_access_token(
     let status = response.status();
 
     let body: serde_json::Value = response.json().await?;
-    
+
     if !status.is_success() {
         loop {
             // Wait the amount of seconds that interval is.
@@ -45,7 +44,10 @@ async fn poll_for_access_token(
                         "authorization_pending" => println!("Still waiting on user to sign in"),
                         "authorization_declined" => panic!("user declined to sign in"),
                         "bad_verification_code" => println!("User is lost\n{message:#?}"),
-                        "expired_token" => panic!("token has expired - user did not sign in"),
+                        "expired_token" => {
+                            eprintln!("token has expired - user did not sign in");
+                            exit(1);
+                        }
                         _ => {
                             eprintln!("This isn't the error we expected: {error:#?}");
                             exit(1);
