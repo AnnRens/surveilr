@@ -20,7 +20,7 @@ license = "GPL-3.0"
 # Before getting arbitrary crates check https://blessed.rs for opinionated list of "best" crates.
 [workspace.dependencies]
 anyhow = "1.0.75"
-base64 = "0.21.5"
+base64 = "0.22.1"
 bitflags = { version = "2.4.1", features = ["serde"] }
 chrono = { version = "0.4.31", features = ["serde"] }
 clap = { version = "4.4.7", features = ["derive", "env"] }
@@ -28,8 +28,8 @@ clap-markdown = "0.1.3"
 comfy-table = "7.1.0"
 glob = "0.3.1"
 globset = "0.4.13"
-globwalk = "0.8.1"
-hostname = "0.3.1"
+globwalk = "0.9.1"
+hostname = "0.4.0"
 ignore = "0.4.20"
 is_executable = "1.0.1"
 lazy_static = "1.4.0"
@@ -47,21 +47,21 @@ serde_rusqlite = "0.35.0"
 serde_yaml = "0.9.27"
 sha1 = "0.10.6"
 subprocess = "0.2.9"
-sysinfo = { version = "0.29.10", features = ["multithread", "rayon", "serde"] }
+sysinfo = { version = "0.30.11", features = ["multithread", "rayon", "serde"] }
 tempfile = "3.8.1"
 tokio = { version = "1.34.0", features = ["full"] }
 ulid = { version = "1.1.0", features = ["rand", "std", "serde", "uuid"] }
 walkdir = "2.4.0"
 tracing = "0.1.40"
 tracing-log = "0.2.0"
-opentelemetry_sdk = { version = "0.21.2", features = [
+opentelemetry_sdk = { version = "0.22.1", features = [
   "opentelemetry-http",
   "trace",
   "metrics",
   "logs",
   "rt-tokio",
 ] }
-opentelemetry = { version = "0.21.0", features = ["trace"] }
+opentelemetry = { version = "0.22.0", features = ["trace"] }
 autometrics = { version = "1.0.0", features = [
   "otel-push-exporter-http",
   "otel-push-exporter-grpc",

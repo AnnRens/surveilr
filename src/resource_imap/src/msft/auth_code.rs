@@ -36,7 +36,8 @@ async fn set_and_req_access_code(
 
         Ok(access_token)
     } else {
-        let result: reqwest::Result<serde_json::Value> = response.json().await;
+        let result: anyhow::Result<serde_json::Value> =
+            response.json().await.map_err(|err| anyhow!(err));
         match result {
             Ok(body) => {
                 if let Some(err) = body["error_description"].as_str() {

@@ -25,10 +25,10 @@ serde.workspace = true
 sha1.workspace = true
 regex.workspace = true
 serde_regex = "1.1.0"
-vfs = { version = "0.10.0", features = ["embedded-fs"] }
+vfs = { version = "0.12.0", features = ["embedded-fs"] }
 walkdir.workspace = true
 ignore.workspace = true
-deno_task_shell = { version = "0.14.2", features = ["shell", "serialization"] }
+deno_task_shell = { version = "0.16.0", features = ["shell", "serialization"] }
 tokio.workspace = true
 lazy_static.workspace = true
 subprocess.workspace = true
@@ -40,8 +40,8 @@ common.workspace = true
 resource.workspace= true
 clap.workspace = true
 resource_imap.workspace = true
-html_parser = "0.6.3"
-ammonia = "3.3.0"
+html_parser = "0.7.0"
+ammonia = "4.0.0"
 scraper = "0.19.0"
 indicatif.workspace = true
 resource_plm.workspace = true

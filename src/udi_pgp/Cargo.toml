@@ -8,13 +8,13 @@ license.workspace = true
 tokio.workspace = true
 tracing.workspace = true
 serde.workspace = true
-pgwire = "0.20.0"
+pgwire = "0.22.0"
 async-trait.workspace = true
 derive-new = "0.6.0"
 futures = "0.3.30"
 resource_serde.workspace = true
 anyhow.workspace = true
-sqlparser = "0.41.0"
+sqlparser = "0.45.0"
 clap.workspace = true
 thiserror = "1.0.56"
 include_dir = "0.7.3"
@@ -22,8 +22,8 @@ serde_json.workspace = true
 ssh-key = { version = "0.6.4", features = ["ed25519", "alloc"] }
 rand = "0.8.5"
 tempfile = "3.9.0"
-config = { version = "0.13.4", features = ["json"] }
-nickel-lang-core = "0.5.0"
+config = { version = "0.14.0", features = ["json"] }
+nickel-lang-core = "0.7.0"
 regex.workspace = true
 axum = { version = "0.7.4", features = ["json"] }
 autometrics.workspace = true

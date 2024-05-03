@@ -1,5 +1,5 @@
 use serde_json::json;
-use sysinfo::{System, SystemExt};
+use sysinfo::System;
 
 #[derive(Debug, PartialEq)]
 pub struct Device {
