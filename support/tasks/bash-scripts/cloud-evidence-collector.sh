@@ -9,9 +9,6 @@ export GITHUB_TOKEN_FILE="$HOME/.engrsb/secrets.d/surveilr.env"
 # Load GitHub token from file
 source "$GITHUB_TOKEN_FILE"
 
-# Create the RSSD_DEST_PATH directory if it doesn't exist
-mkdir -p "$RSSD_DEST_PATH"
-
 # Set the directory for cnquery-packs
 CNQUERY_PACKS_DIR="$HOME/cnquery-packs"
 
@@ -31,24 +28,30 @@ fi
 
 # Function to install eget if not found
 install_eget() {
-  curl https://zyedidia.github.io/eget.sh | bash
+    curl -sSL https://zyedidia.github.io/eget.sh | bash
 }
 
-# Check if eget is installed, if not, install it
-if ! command -v eget &>/dev/null; then
-  echo "eget not found. Installing..."
-  install_eget
-fi
+# Check if surveilr is installed and upgrade it if it is
+if command -v surveilr &>/dev/null; then
+    echo "surveilr is installed. Upgrading..."
+   ./surveilr upgrade
+else
+    # If surveilr is not installed, check if eget is installed, if not, install it
+    if ! command -v eget &>/dev/null; then
+        echo "eget not found. Installing..."
+        install_eget
+    fi
 
-# Use eget to fetch the latest surveilr binary
-eget opsfolio/releases.opsfolio.com --asset tar.gz
+    # Use eget to fetch the latest surveilr binary
+    eget opsfolio/releases.opsfolio.com --asset tar.gz
+fi
 
 # Define the GitHub repository and directory URL
 GITHUB_API_URL="https://api.github.com/repos/opsfolio/resource-surveillance/contents/support/tasks/typical"
 
+
 # Fetch JSONL file URLs using GitHub API and filter to include only 'device' and exclude 'cloud'
 CLOUD_JSONL=$(curl -s -H "Authorization: token $GITHUB_TOKEN" "$GITHUB_API_URL" | jq -r '.[] | select(.name | test("cloud") and endswith(".jsonl")) | .download_url')
-
 
 # Loop through the filtered URLs and execute surveilr ingest tasks
 for url in $CLOUD_JSONL; do
