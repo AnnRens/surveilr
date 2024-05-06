@@ -9,8 +9,6 @@ use resource_serde::cmd::{
 };
 use serde_json::json;
 use tracing::debug;
-use tracing::error;
-use tracing::info;
 
 // Implement methods for `CapturableExecCommands`, ensure that whether the commands
 // are called from CLI or natively within Rust, all the calls remain ergonomic.
@@ -100,7 +98,7 @@ impl CapturableExec {
         }
 
         if !found.is_empty() {
-            info!(
+            println!(
                 "{}",
                 common::format::as_ascii_table(&["Executable", "Nature", "Issue"], &found)
             );
@@ -239,7 +237,7 @@ impl CapturableExec {
         }
 
         if !markdown.is_empty() {
-            info!("{}", markdown.join(""));
+            println!("{}", markdown.join(""));
         }
 
         Ok(())
@@ -307,32 +305,32 @@ impl CapturableExecTest {
                     (uri.clone(), &unknown_nature, &false)
                 }
             };
-            info!("src: {}", src);
-            info!("nature: {} (is batch SQL: {})", nature, is_batch_sql);
+            println!("src: {}", src);
+            println!("nature: {} (is batch SQL: {})", nature, is_batch_sql);
             let mut emitted = 0;
 
             if nature == "json" {
-                info!("{:?}", ce.executed_result_as_json(stdin.clone()));
+                println!("{:?}", ce.executed_result_as_json(stdin.clone()));
                 emitted += 1;
             }
 
             if nature == "surveilr-SQL" {
-                info!("{:?}", ce.executed_result_as_sql(stdin.clone()));
+                println!("{:?}", ce.executed_result_as_sql(stdin.clone()));
                 emitted += 1;
             }
 
             if emitted == 0 {
                 match ce.executed_result_as_text(stdin) {
                     Ok((stdout_text, _nature, _is_batch_sql)) => {
-                        info!("{}", stdout_text)
+                        println!("{}", stdout_text)
                     }
                     Err(error_json) => {
-                        error!("{}", serde_json::to_string_pretty(&error_json).unwrap())
+                        eprintln!("{}", serde_json::to_string_pretty(&error_json).unwrap())
                     }
                 }
             }
         } else {
-            error!("Unable to classify {} as a capturable executable.", fs_path)
+            eprintln!("Unable to classify {} as a capturable executable.", fs_path)
         }
 
         Ok(())
@@ -365,43 +363,43 @@ impl CapturableExecTest {
             match ur {
                 Ok(resource) => match &resource {
                     UniformResource::CapturableExec(cer) => {
-                        info!("URI: '{}', nature: {:?}", resource.uri(), resource.nature());
+                        println!("URI: '{}', nature: {:?}", resource.uri(), resource.nature());
                         let stdin = shell::ShellStdIn::None;
                         match &cer.resource.nature {
                             Some(nature) => match nature.as_str() {
                                 "json" | "text/json" | "application/json" => {
                                     match cer.executable.executed_result_as_json(stdin) {
                                         Ok((json_value, _nature, _is_sql_exec)) => {
-                                            info!(
+                                            println!(
                                                 "{}",
                                                 serde_json::to_string_pretty(&json_value).unwrap()
                                             );
                                         }
                                         Err(err) => {
-                                            error!("ERROR in JSON -- did you remember to have your command output JSON?\n{:?}", err);
+                                            eprintln!("ERROR in JSON -- did you remember to have your command output JSON?\n{:?}", err);
                                         }
                                     }
                                 }
                                 _ => match cer.executable.executed_result_as_text(stdin) {
                                     Ok((stdout, _nature, _is_sql_exec)) => {
-                                        info!("{stdout}");
+                                        println!("{stdout}");
                                     }
                                     Err(err) => {
-                                        error!("ERROR in text\n{:?}", err);
+                                        eprintln!("ERROR in text\n{:?}", err);
                                     }
                                 },
                             },
                             None => {
-                                error!("Ideterminate nature");
+                                eprintln!("Ideterminate nature");
                             }
                         }
                     }
                     _ => {
-                        error!("Can only handle UniformResource::CapturableExec resources");
+                        eprintln!("Can only handle UniformResource::CapturableExec resources");
                     }
                 },
                 Err(e) => {
-                    error!("Error processing a ingest_tasks resource: {}", e);
+                    eprintln!("Error processing a ingest_tasks resource: {}", e);
                 }
             }
         }
