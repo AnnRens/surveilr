@@ -9,30 +9,33 @@ export GITHUB_TOKEN_FILE="$HOME/.engrsb/secrets.d/surveilr.env"
 # Load GitHub token from file
 source "$GITHUB_TOKEN_FILE"
 
-# Create the RSSD_DEST_PATH directory if it doesn't exist
-mkdir -p "$RSSD_DEST_PATH"
-
 # Remove the current file if it exists
 if [ -e "$SURVEILR_STATEDB_FS_PATH" ]; then
-  rm "$SURVEILR_STATEDB_FS_PATH" || true  # Ignore errors during removal
+    rm "$SURVEILR_STATEDB_FS_PATH" || true  # Ignore errors during removal
 fi
 
 # Function to install eget if not found
 install_eget() {
-  curl https://zyedidia.github.io/eget.sh | bash
+    curl -sSL https://zyedidia.github.io/eget.sh | bash
 }
 
-# Check if eget is installed, if not, install it
-if ! command -v eget &>/dev/null; then
-  echo "eget not found. Installing..."
-  install_eget
+# Check if surveilr is installed and upgrade it if it is
+if command -v surveilr &>/dev/null; then
+    echo "surveilr is installed. Upgrading..."
+    surveilr upgrade
+else
+    # If surveilr is not installed, check if eget is installed, if not, install it
+    if ! command -v eget &>/dev/null; then
+        echo "eget not found. Installing..."
+        install_eget
+    fi
+
+    # Use eget to fetch the latest surveilr binary
+    eget opsfolio/resource-surveillance --asset tar.gz
+
+    # Move surveilr binary to /usr/local/bin (you may need sudo privileges)
+    sudo mv surveilr /usr/local/bin/
 fi
-
-# Use eget to fetch the latest surveilr binary
-eget opsfolio/releases.opsfolio.com --asset tar.gz
-
-# Move surveilr binary to /usr/local/bin (you may need sudo privileges)
-sudo mv surveilr /usr/local/bin/
 
 # Define the GitHub API URL
 GITHUB_API_URL="https://api.github.com/repos/opsfolio/resource-surveillance/contents/support/tasks/typical"
