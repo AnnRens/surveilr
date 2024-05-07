@@ -2,10 +2,12 @@ use std::{collections::HashMap, fmt::Debug, fmt::Write};
 
 use chrono::prelude::*;
 use derive_new::new;
+use opentelemetry_sdk::metrics::SdkMeterProvider;
 use tokio::sync::{mpsc, oneshot};
 use tracing::field::{Field, Visit};
 use tracing::subscriber::set_global_default;
 use tracing::{debug, error, span, Event, Id, Level, Subscriber};
+use tracing_opentelemetry::{MetricsLayer, OpenTelemetryLayer};
 use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::registry::LookupSpan;
 use tracing_subscriber::{fmt, EnvFilter, Layer, Registry};
@@ -14,8 +16,24 @@ use crate::error::{UdiPgpError, UdiPgpResult};
 use crate::state::messages::{Message, UpdateLogEntry};
 
 use self::log_entry::QueryLogEntry;
+use self::open_observe::{init_meter_provider, init_tracer};
 pub mod log_entry;
 pub type QueryLogEntryMap = HashMap<Id, QueryLogEntry>;
+
+mod open_observe;
+
+struct OtelGuard {
+    meter_provider: SdkMeterProvider,
+}
+
+impl Drop for OtelGuard {
+    fn drop(&mut self) {
+        if let Err(err) = self.meter_provider.shutdown() {
+            eprintln!("{err:?}");
+        }
+        opentelemetry::global::shutdown_tracer_provider();
+    }
+}
 
 pub struct StringVisitor<'a> {
     string: &'a mut String,
@@ -154,11 +172,15 @@ pub fn init(state_tx: &mpsc::Sender<Message>, verbose: bool) -> anyhow::Result<(
     let level = if verbose { Level::DEBUG } else { Level::INFO };
     let env_filter = EnvFilter::new(level.to_string());
 
+    let meter_provider = init_meter_provider();
+
     let fmt_layer = fmt::layer().compact().with_line_number(true);
 
     let subscriber = Registry::default()
         .with(env_filter)
         .with(UdiPgpTracingLayer::new(state_tx.clone())) // Assuming UdiPgpTracingLayer is your custom layer
+        .with(MetricsLayer::new(meter_provider.clone()))
+        .with(OpenTelemetryLayer::new(init_tracer()))
         .with(fmt_layer);
 
     set_global_default(subscriber)?;

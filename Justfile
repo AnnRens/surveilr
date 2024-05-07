@@ -101,3 +101,9 @@ run *args='--help':
 
 # Perform all the functions to prepare for a release
 prepare-release: lint help-markdown tbls test test-e2e
+
+# Start Openobserve
+openobserve:
+    docker run -v $PWD/data:/data -e ZO_DATA_DIR="/data" -p 5080:5080 -p 5081:5081 \
+    -e ZO_ROOT_USER_EMAIL="root@example.com" -e ZO_ROOT_USER_PASSWORD="Complexpass#123" \
+    public.ecr.aws/zinclabs/openobserve:latest

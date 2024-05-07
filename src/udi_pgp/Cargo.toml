@@ -32,6 +32,14 @@ chrono.workspace = true
 uuid.workspace = true
 rusqlite.workspace = true
 common.workspace = true
+tracing-opentelemetry = "0.23.0"
+opentelemetry_sdk.workspace = true
+opentelemetry.workspace = true
+opentelemetry-semantic-conventions = "0.14.0"
+opentelemetry-otlp.workspace = true
+opentelemetry-stdout = { version = "0.3.0" , features = ["logs", "metrics", "trace"]}
+base64.workspace = true
+tonic = "0.11.0"
 
 # SSH tunnels
 [target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]
