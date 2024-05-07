@@ -113,7 +113,7 @@ pub async fn run(config: &UdiPgpConfig, suppliers: SqlSupplierMap) -> anyhow::Re
         });
     }
 
-    observability::init(&tx, config.verbose)?;
+    observability::init(&tx, config)?;
 
     let authenticator = Arc::new(UdiPgpStartupHandler::new(
         UdiPgpAuthSource::new(tx.clone()),

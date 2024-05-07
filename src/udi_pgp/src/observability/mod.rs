@@ -12,6 +12,7 @@ use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::registry::LookupSpan;
 use tracing_subscriber::{fmt, EnvFilter, Layer, Registry};
 
+use crate::config::UdiPgpConfig;
 use crate::error::{UdiPgpError, UdiPgpResult};
 use crate::state::messages::{Message, UpdateLogEntry};
 
@@ -168,21 +169,35 @@ where
     }
 }
 
-pub fn init(state_tx: &mpsc::Sender<Message>, verbose: bool) -> anyhow::Result<()> {
-    let level = if verbose { Level::DEBUG } else { Level::INFO };
+pub fn init(state_tx: &mpsc::Sender<Message>, config: &UdiPgpConfig) -> anyhow::Result<()> {    
+    let level = if config.verbose {
+        Level::DEBUG
+    } else {
+        Level::INFO
+    };
     let env_filter = EnvFilter::new(level.to_string());
 
-    let meter_provider = init_meter_provider();
+    match &config.open_observe {
+        Some(open_observe_config) => {
+            let fmt_layer = fmt::layer().compact().with_line_number(true);
+            let meter_provider = init_meter_provider(open_observe_config);
+            let subscriber = Registry::default()
+                .with(env_filter)
+                .with(UdiPgpTracingLayer::new(state_tx.clone()))
+                .with(MetricsLayer::new(meter_provider.clone()))
+                .with(OpenTelemetryLayer::new(init_tracer(open_observe_config))) // Assuming UdiPgpTracingLayer is your custom layer
+                .with(fmt_layer);
+            set_global_default(subscriber)?;
+        }
+        None => {
+            let fmt_layer = fmt::layer().compact().with_line_number(true);
+            let subscriber = Registry::default()
+                .with(env_filter)
+                .with(UdiPgpTracingLayer::new(state_tx.clone()))
+                .with(fmt_layer);
+            set_global_default(subscriber)?;
+        }
+    };
 
-    let fmt_layer = fmt::layer().compact().with_line_number(true);
-
-    let subscriber = Registry::default()
-        .with(env_filter)
-        .with(UdiPgpTracingLayer::new(state_tx.clone())) // Assuming UdiPgpTracingLayer is your custom layer
-        .with(MetricsLayer::new(meter_provider.clone()))
-        .with(OpenTelemetryLayer::new(init_tracer()))
-        .with(fmt_layer);
-
-    set_global_default(subscriber)?;
     Ok(())
 }

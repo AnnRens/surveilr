@@ -35,6 +35,27 @@ let Authentication = {
   password | ConfigString,
 } in
 
+let OpenObserveConfig = {
+  email | ConfigString,
+  password | ConfigString,
+  organization
+    | String
+    | optional
+    | doc "The name of the organization to display in the OpenObserve dashboard",
+  stream-name
+    | String
+    | optional
+    | doc "The name of the stream to display in the OpenObserve dashboard",
+  endpoint
+    | String
+    | optional
+    | doc "The GRPC endpoint OpenObserve is listening on",
+  duration
+    | Number
+    | optional
+    | doc "Interval to scrape data from surveilr. Defaults to every 5 seconds.",
+} in
+
 let Supplier =
   {
     type
@@ -84,6 +105,10 @@ let ConfigSchema =
       | optional
       | default
       = "resource-surveillance-admin.sqlite.db",
+    open-observe
+      | OpenObserveConfig
+      | optional
+      | doc "Open Observe Configuration",
     suppliers | { _: Supplier },
   } in
 
@@ -93,6 +118,11 @@ let ConfigSchema =
     metrics = "127.0.0.1:6666",
     health = "127.0.0.1:5566",
     verbose = false,
+    open-observe = {
+      email = "root@example.com",
+      password = "Complexpass#123",
+      organization = "opsfolio",
+    },
     suppliers = {}
   } | ConfigSchema
 }

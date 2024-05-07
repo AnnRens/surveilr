@@ -16,17 +16,22 @@ use opentelemetry_semantic_conventions::{
 };
 use tonic::metadata::MetadataMap;
 
+use crate::config::OpenObserveConfig;
+
 // Create the required Metadata headers for OpenObserve
-fn otl_metadata() -> MetadataMap {
+fn otl_metadata(config: &OpenObserveConfig) -> MetadataMap {
+    let auth = format!("{}:{}", config.email, config.password);
+    let organization = config.organization.clone().unwrap_or("default".to_string());
+    let stream_name = config.stream_name.clone().unwrap_or("default".to_string());
+
     let mut map = MetadataMap::with_capacity(3);
-    let authorization_value = base64::engine::general_purpose::STANDARD_NO_PAD
-        .encode(b"root@example.com:Complexpass#123");
+    let authorization_value = base64::engine::general_purpose::STANDARD_NO_PAD.encode(auth);
     map.insert(
         "authorization",
         format!("Basic {authorization_value}").parse().unwrap(),
     );
-    map.insert("organization", "default".parse().unwrap());
-    map.insert("stream-name", "default".parse().unwrap());
+    map.insert("organization", organization.parse().unwrap());
+    map.insert("stream-name", stream_name.parse().unwrap());
 
     map
 }
@@ -42,14 +47,19 @@ fn resource() -> Resource {
     )
 }
 
-pub fn init_meter_provider() -> SdkMeterProvider {
+pub fn init_meter_provider(config: &OpenObserveConfig) -> SdkMeterProvider {
+    let endpoint = config
+        .clone()
+        .grpc_endpoint
+        .unwrap_or("http://localhost:5081".to_string());
+
     let exporter = opentelemetry_otlp::new_exporter()
         .tonic()
         // .http()
         // NOTE: The default endpoint of OpenObserve is on port 5081
         // whereas OTL default is http://localhost:4317
-        .with_endpoint("http://localhost:5081")
-        .with_metadata(otl_metadata())
+        .with_endpoint(endpoint)
+        .with_metadata(otl_metadata(config))
         // .with_headers(otl_metadata())
         .build_metrics_exporter(
             Box::new(DefaultAggregationSelector::new()),
@@ -58,7 +68,9 @@ pub fn init_meter_provider() -> SdkMeterProvider {
         .unwrap();
 
     let reader = PeriodicReader::builder(exporter, runtime::Tokio)
-        .with_interval(std::time::Duration::from_secs(5))
+        .with_interval(std::time::Duration::from_secs(
+            config.scrape_duration.unwrap_or(5),
+        ))
         .build();
 
     // For debugging in development
@@ -111,7 +123,12 @@ pub fn init_meter_provider() -> SdkMeterProvider {
 }
 
 // Construct Tracer for OpenTelemetryLayer
-pub fn init_tracer() -> Tracer {
+pub fn init_tracer(config: &OpenObserveConfig) -> Tracer {
+    let endpoint = config
+        .grpc_endpoint
+        .clone()
+        .unwrap_or("http://localhost:5081".to_string());
+
     opentelemetry_otlp::new_pipeline()
         .tracing()
         .with_trace_config(
@@ -131,9 +148,8 @@ pub fn init_tracer() -> Tracer {
                 // .http()
                 // NOTE: The default endpoint of OpenObserve is on port 5081
                 // whereas OTL default is http://localhost:4317
-                .with_endpoint("http://localhost:5081")
-                .with_metadata(otl_metadata())
-                // .with_headers(otl_metadata()),
+                .with_endpoint(endpoint)
+                .with_metadata(otl_metadata(config)), // .with_headers(otl_metadata()),
         )
         .install_batch(runtime::Tokio)
         .unwrap()

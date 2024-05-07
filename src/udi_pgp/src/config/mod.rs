@@ -229,6 +229,19 @@ impl Supplier {
 }
 
 #[derive(Debug, Clone, Deserialize)]
+pub struct OpenObserveConfig {
+    pub email: String,
+    pub password: String,
+    pub organization: Option<String>,
+    #[serde(rename = "stream-name")]
+    pub stream_name: Option<String>,
+    #[serde(rename = "endpoint")]
+    pub grpc_endpoint: Option<String>,
+    #[serde(rename = "duration")]
+    pub scrape_duration: Option<u64>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
 // TODO add a watcher to the file if present
 pub struct UdiPgpConfig {
     #[serde(default = "default_addr", deserialize_with = "deserialize_socket_addr")]
@@ -241,6 +254,8 @@ pub struct UdiPgpConfig {
     pub verbose: bool,
     #[serde(rename = "admin-state-fs-path", default = "default_admin_state_path")]
     pub admin_state_fs_path: PathBuf,
+    #[serde(rename = "open-observe")]
+    pub open_observe: Option<OpenObserveConfig>,
 }
 
 impl UdiPgpConfig {
