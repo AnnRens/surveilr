@@ -51,7 +51,7 @@ impl Attachment {
             .as_ref()
             .ok_or_else(|| anyhow::anyhow!("No content available"))?;
 
-        // some applications don't have extensions, for example executables, so, we just skip
+        // some files don't have extensions, for example executables, so, we just skip
         let ext = match self.get_extension(filename) {
             Some(ext) => ext,
             None => return Ok(None),
@@ -89,31 +89,65 @@ impl Attachment {
 
     fn handle_gzip(&self, content: &[u8]) -> anyhow::Result<Option<Vec<Attachment>>> {
         let mut sub_attachments = Vec::new();
-        let tar_gz = Cursor::new(content);
-        let gz_decoder = GzDecoder::new(tar_gz);
-        let mut archive = Archive::new(gz_decoder);
 
-        for file in archive.entries()? {
-            let mut file = file?;
-            let mut contents = Vec::new();
-            file.read_to_end(&mut contents)?;
+        let filename = self
+            .name
+            .as_ref()
+            .ok_or_else(|| anyhow::anyhow!("File has no name"))?;
 
-            if file.header().entry_type().is_file() {
-                let file_path = file.path()?;
-                let file_path_str = file_path
-                    .to_str()
-                    .ok_or_else(|| anyhow::anyhow!("Invalid UTF-8 sequence in file path"))?;
+        if filename.ends_with(".tar.gz") {
+            let tar_gz = Cursor::new(content);
+            let gz_decoder: GzDecoder<Cursor<&[u8]>> = GzDecoder::new(tar_gz);
+            let mut archive = Archive::new(gz_decoder);
+            for file in archive.entries()? {
+                let mut file = file?;
+                let mut contents = Vec::new();
+                file.read_to_end(&mut contents)?;
 
-                sub_attachments.push(Attachment {
-                    name: Some(file_path_str.to_string()),
-                    uri: file_path_str.to_string(),
-                    checksum: self.calculate_checksum(&contents),
-                    content: Some(contents),
-                    nature: self.get_extension(file_path_str).map(String::from),
-                    size: Some(file.size() as usize),
-                });
+                if file.header().entry_type().is_file() {
+                    let file_path = file.path()?;
+                    let file_path_str = file_path
+                        .to_str()
+                        .ok_or_else(|| anyhow::anyhow!("Invalid UTF-8 sequence in file path"))?;
+
+                    sub_attachments.push(Attachment {
+                        name: Some(file_path_str.to_string()),
+                        uri: file_path_str.to_string(),
+                        checksum: self.calculate_checksum(&contents),
+                        content: Some(contents),
+                        nature: self.get_extension(file_path_str).map(String::from),
+                        size: Some(file.size() as usize),
+                    });
+                }
             }
-        }
+            // sometimes, a compressed file might not be archive for example files
+            // ending in .xml.gz. These should be handles as files themselves
+        } else {
+            let mut sub_attachments = Vec::new();
+            let mut gz_decoder = GzDecoder::new(Cursor::new(content));
+
+            let mut decompressed_contents = Vec::new();
+            gz_decoder.read_to_end(&mut decompressed_contents)?;
+
+            let filename = self
+                .name
+                .as_ref()
+                .ok_or_else(|| anyhow::anyhow!("File has no name"))?;
+            let file_name_without_gz = filename.strip_suffix(".gz").unwrap_or(filename);
+            let nature = self.get_extension(file_name_without_gz).map(String::from);
+
+            let checksum = self.calculate_checksum(&decompressed_contents);
+
+            sub_attachments.push(Attachment {
+                name: Some(filename.to_string()),
+                uri: filename.to_string(),
+                checksum,
+                content: Some(decompressed_contents),
+                nature,
+                size: Some(content.len()),
+            });
+        };
+
         Ok(Some(sub_attachments))
     }
 
