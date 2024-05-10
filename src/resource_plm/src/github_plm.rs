@@ -10,6 +10,7 @@ use octocrab::{
     Octocrab,
 };
 use regex::Regex;
+use reqwest::{header::HeaderMap, Client};
 use resource::Attachment;
 use sha1::{Digest, Sha1};
 
@@ -163,6 +164,34 @@ impl GithubPLM {
         self.progress = Some(ProgressBar::new(self.batch_size))
     }
 
+    async fn fetch_content(&self, url: &str) -> anyhow::Result<Vec<u8>> {
+        let client = Client::new();
+
+        let mut headers = HeaderMap::new();
+        if let Some(token) = &self.token {
+            headers.insert(
+                "Authorization",
+                format!("Bearer {}", token).parse().unwrap(),
+            );
+        }
+
+        let response = client
+            .get(url)
+            .headers(headers)
+            .send()
+            .await
+            .with_context(|| format!("[ingest plm github]: Failed to send request to: {}", url))?;
+
+        let bytes = response.bytes().await.with_context(|| {
+            format!(
+                "[ingest plm github]: Failed to fetch attachment bytes for: {}",
+                url
+            )
+        })?;
+
+        Ok(bytes.to_vec())
+    }
+
     async fn issue_attachments(&self, issue_body: &str) -> anyhow::Result<Vec<Attachment>> {
         let pattern = r"!\[.*?\]\((.*?)\)|\[.*?\]\((.*?\.(?:png|jpg|jpeg|svg|pdf|txt))\)";
 
@@ -175,13 +204,7 @@ impl GithubPLM {
                 let url = url.as_str();
 
                 // TODO: handle URLs that return 404
-                let bytes = reqwest::get(url).await?.bytes().await.with_context(|| {
-                    format!(
-                        "[ingest plm github]: Failed to fetch attachment bytes for: {}",
-                        url
-                    )
-                })?;
-                let content = bytes.to_vec();
+                let content = self.fetch_content(url).await?;
 
                 let attachment = Attachment {
                     name: Some(url.to_string()),
