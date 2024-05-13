@@ -19,16 +19,16 @@ into a data warehouse.
 You can install the latest `surveilr` using either of the following one-liners:
 
 ```bash
-$ curl -sL https://raw.githubusercontent.com/opsfolio/resource-surveillance/main/install.sh | sh
+$ curl -sL https://raw.githubusercontent.com/opsfolio/releases.opsfolio.com/main/surveilr/install.sh | sh
 
 # if you want a different install path
-$ SURVEILR_HOME="$HOME/bin" curl -sL https://raw.githubusercontent.com/opsfolio/resource-surveillance/main/install.sh | sh
+$ SURVEILR_HOME="$HOME/bin" curl -sL https://raw.githubusercontent.com/opsfolio/releases.opsfolio.com/main/surveilr/install.sh | sh
 ```
 
 If you use `eget`:
 
 ```bash
-$ eget opsfolio/resource-surveillance --asset tar.gz
+$ eget opsfolio/releases.opsfolio.com --asset tar.gz
 ```
 
 Here's how you get help for the various commands that `surveilr` provides:
