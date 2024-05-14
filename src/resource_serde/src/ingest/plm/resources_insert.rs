@@ -162,6 +162,7 @@ impl InsertableResource<PlmElaboration> for PlmIssueMilestone {
             .query_row(
                 params![
                     project_id,
+                    &self.title,
                     &self.id,
                     &self.url,
                     &self.html_url,
