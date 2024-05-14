@@ -1,7 +1,15 @@
 use std::{collections::HashMap, fs::canonicalize};
 
-use crate::{resource_type::{capexec::CapturableExecutable, CapturableExecResource, ContentResource, HtmlResource, ImageResource, JsonFormat, JsonResource, JsonableTextResource, JsonableTextSchema, MarkdownResource, PlainTextResource, SourceCodeInterpreter, SourceCodeResource, UniformResource, XmlResource, XmlSchema}, EncounterableResource, EncounterableResourceClass, EncounterableResourceFlags, EncounterableResourcePathClassifier, EncounterableResourceUriClassifier, EncounteredResource};
-
+use crate::{
+    resource_type::{
+        capexec::CapturableExecutable, CapturableExecResource, ContentResource, HtmlResource,
+        ImageResource, JsonFormat, JsonResource, JsonableTextResource, JsonableTextSchema,
+        MarkdownResource, PlainTextResource, SourceCodeInterpreter, SourceCodeResource,
+        UniformResource, XSVResource, XmlResource, XmlSchema, XSV,
+    },
+    EncounterableResource, EncounterableResourceClass, EncounterableResourceFlags,
+    EncounterableResourcePathClassifier, EncounterableResourceUriClassifier, EncounteredResource,
+};
 
 pub struct ResourcesCollection {
     pub encounterable: Vec<EncounterableResource>,
@@ -153,8 +161,9 @@ impl ResourcesCollection {
 
     pub fn uniform_resources(
         &self,
-    ) -> impl Iterator<Item = anyhow::Result<UniformResource<ContentResource>, Box<dyn std::error::Error>>> + '_
-    {
+    ) -> impl Iterator<
+        Item = anyhow::Result<UniformResource<ContentResource>, Box<dyn std::error::Error>>,
+    > + '_ {
         self.encountered()
             .filter_map(move |er: EncounteredResource<ContentResource>| match er {
                 EncounteredResource::Resource(resource, _) => {
@@ -267,6 +276,14 @@ impl ResourcesCollection {
                         schema,
                     };
                     Ok(Box::new(UniformResource::Xml(xml)))
+                }
+                "csv" | "tsv" | "psv" | "ssv" => {
+                    let delimeter = XSV::from(candidate_nature.to_string());
+                    let xsv = XSVResource {
+                        resource: cr,
+                        delimeter,
+                    };
+                    Ok(Box::new(UniformResource::Xsv(xsv)))
                 }
                 _ => Ok(Box::new(UniformResource::Unknown(cr, None))),
             }

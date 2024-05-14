@@ -19,9 +19,9 @@ use common::query_sql_rows_no_args;
 
 mod attachment;
 
-pub mod resource_type;
-pub mod frontmatter;
 pub mod collection;
+pub mod frontmatter;
+pub mod resource_type;
 pub mod shell;
 
 pub use attachment::{Attachment, AttachmentExtraction};
@@ -417,6 +417,7 @@ impl UriNatureSupplier<ContentResource> for UniformResource<ContentResource> {
             UniformResource::PlainText(txt) => &txt.resource.uri,
             UniformResource::SourceCode(sc) => &sc.resource.uri,
             UniformResource::Xml(xml) => &xml.resource.uri,
+            UniformResource::Xsv(xsv) => &xsv.resource.uri,
             UniformResource::Unknown(cr, _alternate) => &cr.uri,
         }
     }
@@ -432,6 +433,7 @@ impl UriNatureSupplier<ContentResource> for UniformResource<ContentResource> {
             UniformResource::PlainText(txt) => &txt.resource.nature,
             UniformResource::SourceCode(sc) => &sc.resource.nature,
             UniformResource::Xml(xml) => &xml.resource.nature,
+            UniformResource::Xsv(xsv) => &xsv.resource.nature,
             UniformResource::Unknown(_cr, _alternate) => &None::<String>,
         }
     }

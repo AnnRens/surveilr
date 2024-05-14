@@ -1193,6 +1193,16 @@ impl UniformResourceWriter<ContentResource> for SourceCodeResource<ContentResour
     }
 }
 
+impl UniformResourceWriter<ContentResource> for XSVResource<ContentResource> {
+    fn insert(
+        &self,
+        urw_state: &mut UniformResourceWriterState<'_, '_>,
+        entry: &mut UniformResourceWriterEntry,
+    ) -> UniformResourceWriterResult {
+        self.insert_text(urw_state, &self.resource, entry)
+    }
+}
+
 impl UniformResourceWriter<ContentResource> for XmlResource<ContentResource> {
     fn insert(
         &self,
@@ -1255,6 +1265,7 @@ fn insert_uniform_resource(
         UniformResource::PlainText(txt) => txt.insert(urw_state, entry),
         UniformResource::SourceCode(sc) => sc.insert(urw_state, entry),
         UniformResource::Xml(xml) => xml.insert(urw_state, entry),
+        UniformResource::Xsv(xsv) => xsv.insert(urw_state, entry),
         UniformResource::Unknown(unknown, tried_alternate_nature) => {
             if let Some(tried_alternate_nature) = tried_alternate_nature {
                 entry.tried_alternate_nature = Some(tried_alternate_nature.clone());

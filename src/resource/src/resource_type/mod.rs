@@ -1,5 +1,5 @@
-use chrono::{DateTime, Utc};
 use anyhow::anyhow;
+use chrono::{DateTime, Utc};
 use sha1::{Digest, Sha1};
 
 use crate::{BinaryContentSupplier, ContentResourceFlags, TextContentSupplier};
@@ -110,6 +110,34 @@ impl XmlResource<ContentResource> {
     }
 }
 
+pub enum XSV {
+    Csv,
+    Tsv,
+    /// Space separated values
+    Ssv,
+    /// Pipe separated values
+    Psv,
+    Unknown,
+}
+
+pub struct XSVResource<Resource> {
+    pub resource: Resource,
+    pub delimeter: XSV,
+}
+
+impl From<String> for XSV {
+    fn from(value: String) -> Self {
+        match value.as_str() {
+            "csv" => XSV::Csv,
+            "tsv" => XSV::Tsv,
+            "psv" => XSV::Psv,
+            "ssv" => XSV::Ssv,
+            _ => XSV::Unknown
+        }
+
+    }
+}
+
 pub enum UniformResource<Resource> {
     CapturableExec(CapturableExecResource<Resource>),
     Html(HtmlResource<Resource>),
@@ -120,5 +148,6 @@ pub enum UniformResource<Resource> {
     PlainText(PlainTextResource<Resource>),
     SourceCode(SourceCodeResource<Resource>),
     Xml(XmlResource<Resource>),
+    Xsv(XSVResource<Resource>),
     Unknown(Resource, Option<String>),
 }
