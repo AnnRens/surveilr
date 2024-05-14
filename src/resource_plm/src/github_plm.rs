@@ -169,10 +169,12 @@ impl GithubPLM {
 
         let mut headers = HeaderMap::new();
         if let Some(token) = &self.token {
-            headers.insert(
-                "Authorization",
-                format!("Bearer {}", token).parse().unwrap(),
-            );
+            if !url.contains("githubusercontent.com") {
+                headers.insert(
+                    "Authorization",
+                    format!("Bearer {}", token).parse().unwrap(),
+                );
+            }
         }
 
         let response = client
