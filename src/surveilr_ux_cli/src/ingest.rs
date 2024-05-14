@@ -7,7 +7,7 @@ use comfy_table::*;
 use serde_rusqlite::rusqlite;
 use tracing::info;
 
-use resource::*;
+use resource::{collection::ResourcesCollection, resource_type::*, *};
 use resource_serde::cmd::{IngestArgs, IngestCommands, IngestFilesArgs, IngestTasksArgs};
 use resource_serde::{ingest, persist::*};
 
@@ -461,12 +461,14 @@ mod tests {
         );
         let ingest_cmd = IngestCommands::Files(ingest_file_args);
         let ingest = Ingest::default();
-        let res = ingest.execute(
-            &cli,
-            &IngestArgs {
-                command: ingest_cmd.clone(),
-            },
-        ).await;
+        let res = ingest
+            .execute(
+                &cli,
+                &IngestArgs {
+                    command: ingest_cmd.clone(),
+                },
+            )
+            .await;
         assert!(res.is_ok());
     }
 
@@ -494,12 +496,14 @@ mod tests {
         );
         let ingest_cmd = IngestCommands::Files(ingest_file_args);
         let ingest = Ingest::default();
-        let res = ingest.execute(
-            &cli,
-            &IngestArgs {
-                command: ingest_cmd.clone(),
-            },
-        ).await;
+        let res = ingest
+            .execute(
+                &cli,
+                &IngestArgs {
+                    command: ingest_cmd.clone(),
+                },
+            )
+            .await;
         assert!(res.is_ok());
     }
 }

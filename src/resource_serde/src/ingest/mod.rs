@@ -2,8 +2,11 @@ use crate::cmd::IngestFilesArgs;
 use anyhow::{Context, Result};
 use autometrics::autometrics;
 use indoc::indoc;
-use resource::shell::ShellResult;
-use resource::shell::ShellStdIn;
+use resource::{
+    collection::ResourcesCollection,
+    resource_type::{capexec::CapturableExecutable, *},
+    shell::{ShellResult, ShellStdIn},
+};
 use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -624,7 +627,6 @@ impl<'conn> IngestContext<'conn> {
             )
         })?;
 
-
         let ur_ingest_session_plm_issue_type_stmt = conn.prepare(INS_UR_INGEST_SESSION_PLM_ISSUE_TYPE_SQL).with_context(|| {
             format!(
                 "[IngestContext::from_conn] unable to create `ur_ingest_session_plm_issue_type_stmt` SQL {} in {}",
@@ -659,7 +661,7 @@ impl<'conn> IngestContext<'conn> {
             ur_ingest_session_plm_reaction_stmt,
             ur_ingest_session_plm_issue_reaction_stmt,
             ur_ingest_session_plm_issue_type_stmt,
-            ur_ingest_session_attachment_stmt
+            ur_ingest_session_attachment_stmt,
         })
     }
 }
@@ -1237,7 +1239,6 @@ impl UniformResourceWriter<ContentResource> for XmlResource<ContentResource> {
         }
     }
 }
-
 
 fn insert_uniform_resource(
     resource: &UniformResource<ContentResource>,

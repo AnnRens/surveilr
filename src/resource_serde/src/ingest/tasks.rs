@@ -7,6 +7,7 @@ use super::{
 };
 use crate::cmd::IngestTasksArgs;
 use anyhow::{Context, Result};
+use resource::collection::ResourcesCollection;
 use rusqlite::params;
 use serde_json::json;
 use tracing::debug;

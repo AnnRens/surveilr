@@ -9,6 +9,7 @@ use globset::Glob;
 use is_executable::IsExecutable;
 use opentelemetry::trace::get_active_span;
 use opentelemetry::KeyValue;
+use resource::resource_type::capexec::CapturableExecutable;
 // adds path.is_executable
 use rusqlite::functions::FunctionFlags;
 use rusqlite::{types::ValueRef, Connection, Result as RusqliteResult, ToSql};
@@ -21,7 +22,6 @@ extern crate globwalk;
 use common::{execute_sql, execute_sql_batch, query_sql_rows_no_args, query_sql_single};
 
 use common::device::Device;
-use resource::*;
 
 #[autometrics]
 pub fn prepare_conn(db: &Connection) -> RusqliteResult<()> {

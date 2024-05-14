@@ -8,7 +8,7 @@ use crate::{
     },
 };
 use anyhow::{Context, Result};
-use resource::{extract_path_info, ResourcesCollection, UriNatureSupplier};
+use resource::{extract_path_info, collection::ResourcesCollection, UriNatureSupplier};
 use rusqlite::params;
 use serde_json::json;
 use tracing::{debug, error};

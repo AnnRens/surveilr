@@ -2,8 +2,7 @@ use std::collections::HashMap;
 use std::env;
 
 use autometrics::autometrics;
-use resource::shell::ShellStdIn;
-use resource::*;
+use resource::{collection::ResourcesCollection, resource_type::{*, capexec::*}, shell::ShellStdIn, *};
 use resource_serde::cmd::{
     CapturableExecArgs, CapturableExecCommands, CapturableExecTestArgs, CapturableExecTestCommands,
 };
@@ -59,7 +58,7 @@ impl CapturableExec {
                         relative_path.insert(0, '.')
                     }
 
-                    if let resource::UniformResource::CapturableExec(cer) = ur {
+                    if let UniformResource::CapturableExec(cer) = ur {
                         match &cer.executable {
                             CapturableExecutable::UriShellExecutive(
                                 _executive,
