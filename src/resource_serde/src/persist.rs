@@ -196,6 +196,18 @@ impl DbConn {
 
         Ok(json!(rows))
     }
+
+    pub fn toggle_foreign_keys(&self, on: bool) -> Result<()> {
+        let sql = if on {
+            "PRAGMA foreign_keys = ON;"
+        } else {
+            "PRAGMA foreign_keys = OFF;"
+        };
+
+        self.conn.execute(sql, [])?;
+
+        Ok(())
+    }
 }
 
 execute_sql_batch!(bootstrap_ddl, include_str!("bootstrap.sql"));

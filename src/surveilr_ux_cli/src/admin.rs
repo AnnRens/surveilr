@@ -72,7 +72,7 @@ impl Admin {
         with_device: bool,
         sql_script: Option<&str>,
     ) -> anyhow::Result<()> {
-        debug!("Initializing {}", db_fs_path);
+        println!("Initializing {}", db_fs_path);
 
         if remove_existing_first {
             match std::fs::remove_file(db_fs_path) {
@@ -84,6 +84,10 @@ impl Admin {
 
         let mut dbc = DbConn::new(db_fs_path, cli.debug)
             .with_context(|| format!("[AdminCommands::init] SQLite database {}", db_fs_path))?;
+
+        // Disable foreign keys
+        dbc.toggle_foreign_keys(false)
+            .with_context(|| "[AdminCommands::init] failed to turn off foreign keys constraints")?;
 
         let tx = dbc
             .init(Some(db_init_sql_globs))
@@ -100,7 +104,7 @@ impl Admin {
                     )
                 })?;
 
-            debug!(
+            println!(
                 "Initialized {} with device {} ({})",
                 db_fs_path, device_name, device_id
             );
@@ -116,6 +120,10 @@ impl Admin {
 
         tx.commit()
             .with_context(|| format!("[AdminCommands::init] transaction commit {}", db_fs_path))?;
+
+        dbc.toggle_foreign_keys(true)
+            .with_context(|| "[AdminCommands::init] failed to turn on foreign keys constraints")?;
+
         result
     }
 
@@ -178,6 +186,9 @@ impl Admin {
         }
 
         let mut sql_script = String::from("");
+        // Turn off foreign key constraints
+        // sql_script.push_str("PRAGMA foreign_keys = OFF;\n");
+
         for db_path in &db_paths {
             let db_path_sql_identifier = common::format::to_sql_friendly_identifier(db_path);
             sql_script.push_str(
@@ -222,6 +233,9 @@ impl Admin {
                     .push_str(format!("DETACH DATABASE {};\n", db_path_sql_identifier).as_str());
             }
         }
+
+        // Put it back on
+        // sql_script.push_str("PRAGMA foreign_keys = ON;\n");
 
         if sql_only {
             Ok(())
