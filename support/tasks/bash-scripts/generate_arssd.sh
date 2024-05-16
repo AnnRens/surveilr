@@ -37,7 +37,6 @@ else
     sudo mv surveilr /usr/local/bin/
 fi
 
-
 # Execute surveilr admin merge
 surveilr admin merge
 
@@ -59,11 +58,24 @@ sqlite3 "${NMAP_DEST_PATH}/nmap.db" '.dump' | sqlite3 "${RSSD_DEST_PATH}/resourc
 # Copy the ARSSD file to the docker 'suite-opsfolio' infra-evidence volume path
 cp ${RSSD_DEST_PATH}/resource-surveillance-aggregated.sqlite.db ${ARSSD_PATH}
 
+# Check if aggregated-rssd.db exists
+if [ -f "${ARSSD_PATH}/aggregated-rssd.db" ]; then
+    # Generate a timestamp for the backup file name
+    timestamp=$(date +"%Y%m%d_%H%M%S")
+    backup_file="${ARSSD_PATH}/aggregated-rssd_${timestamp}.db"
+    
+    echo "File 'aggregated-rssd.db' already exists at '${ARSSD_PATH}'. Backing up the existing file to '${backup_file}'..."
+    mv "${ARSSD_PATH}/aggregated-rssd.db" "${backup_file}"
+fi
+
+# Rename resource-surveillance-aggregated.sqlite.db to aggregated-rssd.db
+mv "${ARSSD_PATH}/resource-surveillance-aggregated.sqlite.db" "${ARSSD_PATH}/aggregated-rssd.db"
+
 
 # Remove all resource-surveillance files except resource-surveillance-aggregated.sqlite.db
 for file in ${RSSD_DEST_PATH}/resource-surveillance-*.sqlite.db; do
     if [ "$file" != "${RSSD_DEST_PATH}/resource-surveillance-aggregated.sqlite.db" ]; then
         rm -f "$file"
         echo "Removed $file"
-     fi
+    fi
 done
