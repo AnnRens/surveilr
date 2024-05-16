@@ -10,11 +10,15 @@ pub struct UpgradeArgs {
     /// The version to update to. If not present, it defaults to the latest.
     #[arg(short, long)]
     pub version: Option<String>,
+    /// Skip confirmation
+    #[arg(short, long, default_value = "false")]
+    pub yes: bool,
 }
 
 impl UpgradeArgs {
     pub async fn upgrade(&self) -> Result<()> {
         let version = self.version.clone();
+        let no_confirm = self.yes;
 
         let target = match env::consts::OS {
             "linux" => "x86_64-unknown-linux-musl",
@@ -31,6 +35,7 @@ impl UpgradeArgs {
                 .bin_name("surveilr")
                 .current_version(cargo_crate_version!())
                 .target(target)
+                .no_confirm(no_confirm)
                 .show_download_progress(true);
 
             if let Some(ref ver) = version {
