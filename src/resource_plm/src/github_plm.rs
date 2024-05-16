@@ -7,6 +7,7 @@ use octocrab::{
         reactions::Reaction,
         Author, IssueState, Label, Milestone,
     },
+    params::State,
     Octocrab,
 };
 use regex::Regex;
@@ -141,11 +142,19 @@ pub struct GithubPLM {
     pub token: Option<String>,
     pub repo: String,
     pub batch_size: u64,
+    pub state: State,
     pub progress: Option<ProgressBar>,
 }
 
 impl GithubPLM {
-    pub fn new(org: &str, repo: &str, token: Option<String>) -> Self {
+    pub fn new(org: &str, repo: &str, token: Option<String>, status: &str) -> Self {
+        let state = match status {
+            "all" => State::All,
+            "open" => State::Open,
+            "closed" => State::Closed,
+            _ => State::All,
+        };
+
         GithubPLM {
             crab: None,
             org: org.to_string(),
@@ -153,6 +162,7 @@ impl GithubPLM {
             repo: repo.to_string(),
             batch_size: 0,
             progress: None,
+            state,
         }
     }
 
@@ -402,6 +412,7 @@ impl PLM for GithubPLM {
             let page = crab
                 .issues(&self.org, &self.repo)
                 .list()
+                .state(self.state)
                 .per_page(batch_size as u8)
                 .page(page_number)
                 .send()

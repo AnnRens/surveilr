@@ -25,7 +25,12 @@ pub async fn ingest_plm(args: &IngestPlmArgs) -> anyhow::Result<()> {
 
     let mut plm: Box<dyn PLM> = match &args.command {
         PLMProviders::Github(iga) => {
-            let mut github_provider = GithubPLM::new(&iga.org, &iga.repo, iga.token.clone());
+            let mut github_provider = GithubPLM::new(
+                &iga.org,
+                &iga.repo,
+                iga.token.clone(),
+                iga.state.clone().unwrap_or_default().to_string().as_str(),
+            );
             github_provider.batch_size(args.batch_size);
             if args.progress {
                 github_provider.with_progress();

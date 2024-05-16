@@ -1,9 +1,33 @@
-use clap::{Args, Subcommand};
+use std::fmt::Display;
+
+use clap::{Args, Subcommand, ValueEnum};
 use serde::Serialize;
 
 use super::imap::ExtractAttachment;
 
 const DEFAULT_STATEDB_FS_PATH: &str = "resource-surveillance.sqlite.db";
+
+/// The status of a github issue
+#[derive(Debug, Serialize, ValueEnum, Clone, Default)]
+pub enum GithubIssueStatus {
+    /// All Issues
+    #[default]
+    All,
+    /// Open issues only
+    Open,
+    /// Closed Issues only
+    Closed,
+}
+
+impl Display for GithubIssueStatus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            GithubIssueStatus::All => f.write_str("all"),
+            GithubIssueStatus::Closed => f.write_str("closed"),
+            GithubIssueStatus::Open => f.write_str("open"),
+        }
+    }
+}
 
 #[derive(Debug, Serialize, Args, Clone)]
 pub struct GithubArgs {
@@ -18,6 +42,10 @@ pub struct GithubArgs {
     /// Name of the repository to fetch issues from
     #[arg(short, long)]
     pub repo: String,
+
+    /// Filter the github issues by state. Defaults to All
+    #[arg(short, long)]
+    pub state: Option<GithubIssueStatus>,
 }
 
 #[derive(Debug, Serialize, Args, Clone)]
