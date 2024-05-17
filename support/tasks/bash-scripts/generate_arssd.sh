@@ -31,7 +31,7 @@ else
     fi
 
     # Use eget to fetch the latest surveilr binary
-    eget opsfolio/resource-surveillance --asset tar.gz
+    eget opsfolio/releases.opsfolio.com --asset tar.gz
 
     # Move surveilr binary to /usr/local/bin (you may need sudo privileges)
     sudo mv surveilr /usr/local/bin/
