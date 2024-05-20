@@ -393,8 +393,7 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
   );
 
   const person = gm.textPkTable("person", {
-    person_id: gm.keys.varCharPrimaryKey(),
-    party_id: party.references.party_id(),
+    person_id: party.references.party_id(),
     person_first_name: gd.text(),
     person_middle_name: gd.textNullable(),
     person_last_name: gd.text(),
@@ -408,12 +407,12 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
     constraints: (props, tableName) => {
       const c = SQLa.tableConstraints(tableName, props);
       return [
-        c.unique("party_id", "person_type_id"),
+        c.unique("person_id", "person_type_id"),
       ];
     },
     indexes: (props, tableName) => {
       const tif = SQLa.tableIndexesFactory(tableName, props);
-      return [tif.index({ isIdempotent: true }, "party_id", "person_type_id", "person_first_name", "person_middle_name", "person_last_name")];
+      return [tif.index({ isIdempotent: true }, "person_id", "person_type_id", "person_first_name", "person_middle_name", "person_last_name")];
     },
     populateQS: (t, c) => {
       t.description =
@@ -428,14 +427,13 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
   });
 
   const organization = gm.textPkTable("organization", {
-    organization_id: gm.keys.varCharPrimaryKey(),
-    party_id: party.references.party_id(),
+    organization_id: party.references.party_id(),
     name: gd.text(),
     alias: gd.textNullable(),
     description: gd.textNullable(),
-    license: gd.text(),
+    license: gd.textNullable(),
     federal_tax_id_num: gd.textNullable(),
-    registration_date: gd.date(),
+    registration_date: gd.dateTimeNullable(),
     elaboration: gd.jsonTextNullable(),
     ...gm.housekeeping.columns,
   },
@@ -444,12 +442,12 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       constraints: (props, tableName) => {
         const c = SQLa.tableConstraints(tableName, props);
         return [
-          c.unique("party_id", "name"),
+          c.unique("organization_id", "name"),
         ];
       },
       indexes: (props, tableName) => {
         const tif = SQLa.tableIndexesFactory(tableName, props);
-        return [tif.index({ isIdempotent: true }, "party_id", "name")];
+        return [tif.index({ isIdempotent: true }, "organization_id", "name")];
       },
       populateQS: (t, c) => {
         t.description =
