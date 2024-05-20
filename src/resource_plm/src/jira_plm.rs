@@ -23,10 +23,10 @@ impl From<jira_query::Project> for Project {
 impl From<User> for PlmAuthor {
     fn from(value: User) -> Self {
         PlmAuthor {
-            id: value.key,
+            id: value.key.unwrap_or_default(),
             login: value.display_name,
             email: value.email_address,
-            name: Some(value.name),
+            name: value.name,
             url: value.self_link,
         }
     }
@@ -103,7 +103,7 @@ impl From<Issue> for PlmIssue {
             aggregate_time_estimate: value.fields.aggregatetimeestimate,
             aggregate_time_original_estimate: value.fields.aggregatetimeoriginalestimate,
             aggregate_time_spent: value.fields.aggregatetimespent,
-            workratio: Some(value.fields.workratio),
+            workratio: Some(value.fields.workratio.try_into().unwrap()),
             total_progress: Some(value.fields.progress.total),
             current_progress: Some(value.fields.progress.progress),
             resolution_date: value.fields.resolutiondate.map(|d| d.to_string()),
@@ -206,8 +206,11 @@ impl PLM for JiraPLM {
         let query = format!("project=\"{}\"", &self.project);
         // println!("{query}");
 
+
+
         // Because we can't get the project directly, I have to fetch the issues first.
         let issues = jira.search(&query).await?;
+        // let issues = vec![jira.issue("TEST-2").await?];
         if issues.is_empty() {
             return Err(anyhow!(
                 "Failed to find a project: {} in {} organization",
