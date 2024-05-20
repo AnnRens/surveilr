@@ -58,6 +58,10 @@ pub struct JiraArgs {
     #[arg(short, long, env = "JIRA_API_KEY")]
     pub key: Option<String>,
 
+    /// Username for accessing private instances using the Basic Authentication mechanism
+    #[arg(short, long, env = "JIRA_USER")]
+    pub user: Option<String>,
+
     /// Name of the project for fetch issues from.
     #[arg(short, long)]
     pub project: String,

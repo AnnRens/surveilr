@@ -121,11 +121,12 @@ pub struct JiraPLM {
     pub project: String,
     pub batch_size: u64,
     pub progress: Option<ProgressBar>,
+    pub email: Option<String>,
     issues: Vec<jira_query::Issue>,
 }
 
 impl JiraPLM {
-    pub fn new(host: &str, api_key: Option<String>, project: &str) -> Self {
+    pub fn new(host: &str, api_key: Option<String>, project: &str, email: Option<String>) -> Self {
         JiraPLM {
             instance: None,
             host: host.to_string(),
@@ -133,6 +134,7 @@ impl JiraPLM {
             project: project.to_string(),
             batch_size: 0,
             progress: None,
+            email,
             issues: vec![],
         }
     }
@@ -161,9 +163,27 @@ impl PLM for JiraPLM {
         let mut jira = JiraInstance::at(self.host.to_string())
             .with_context(|| "[ingest issues: jira]. Failed to initialize Jira instance")?
             .paginate(jira_query::Pagination::MaxResults(self.batch_size as u32));
-        if let Some(key) = &self.api_key {
-            jira = jira.authenticate(jira_query::Auth::ApiKey(key.to_string()));
-        }
+
+        match (&self.api_key, &self.email) {
+            (None, None) => {}
+            (None, Some(_)) => {
+                return Err(anyhow!(
+                    "API Key must be present to use either the Basic Auth or API Key mechanism"
+                ))
+            }
+            (Some(key), None) => {
+                println!("Authenticating with the API Key mechanism");
+                jira = jira.authenticate(jira_query::Auth::ApiKey(key.to_string()))
+            }
+            (Some(key), Some(username)) => {
+                println!("Authenticating with the Basic Authentication mechanism");
+                jira = jira.authenticate(jira_query::Auth::Basic {
+                    user: username.to_string(),
+                    password: key.to_string(),
+                })
+            }
+        };
+
         self.instance = Some(jira);
         Ok(())
     }
@@ -173,10 +193,10 @@ impl PLM for JiraPLM {
     }
 
     async fn project_details(&mut self) -> anyhow::Result<Project> {
-        println!(
-            "Fetching project details for project: {} in host: {}",
-            &self.project, &self.host
-        );
+        // println!(
+        //     "Fetching project details for project: {} in host: {}",
+        //     &self.project, &self.host
+        // );
 
         let jira = self
             .instance
@@ -184,7 +204,7 @@ impl PLM for JiraPLM {
             .expect("Failed to initialize Jira instance");
 
         let query = format!("project=\"{}\"", &self.project);
-        println!("{query}");
+        // println!("{query}");
 
         // Because we can't get the project directly, I have to fetch the issues first.
         let issues = jira.search(&query).await?;

@@ -38,7 +38,8 @@ pub async fn ingest_plm(args: &IngestPlmArgs) -> anyhow::Result<()> {
             Box::new(github_provider)
         }
         PLMProviders::Jira(ja) => {
-            let mut jira_config = JiraPLM::new(&ja.org, ja.key.clone(), &ja.project);
+            let mut jira_config =
+                JiraPLM::new(&ja.org, ja.key.clone(), &ja.project, ja.user.clone());
             jira_config.batch_size(args.batch_size);
             if args.progress {
                 jira_config.with_progress();
