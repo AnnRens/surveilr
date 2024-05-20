@@ -519,7 +519,6 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
 
   const device = gm.textPkTable("device", {
     device_id: gm.keys.varCharPrimaryKey(),
-    tenant_id: party.references.party_id().optional(),
     name: gd.text(),
     state: gd.jsonText(),
     boundary: gd.text(),
