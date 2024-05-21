@@ -3,15 +3,30 @@ use crate::{
     ingest::{
         insert_uniform_resource, upserted_device, DbConn, IngestContext, IngestFilesBehavior,
         UniformResourceWriterAction, UniformResourceWriterEntry, UniformResourceWriterState,
-        INS_UR_INGEST_SESSION_FINISH_SQL, INS_UR_INGEST_SESSION_SQL, INS_UR_ISFSP_ENTRY_SQL,
-        INS_UR_ISFSP_SQL,
+        DEVICE_PARTY_INS_SQL, INS_UR_INGEST_SESSION_FINISH_SQL, INS_UR_INGEST_SESSION_SQL,
+        INS_UR_ISFSP_ENTRY_SQL, INS_UR_ISFSP_SQL, ORGANIZATION_INS_SQL, PARTY_INS_SQL,
     },
 };
 use anyhow::{Context, Result};
-use resource::{extract_path_info, collection::ResourcesCollection, UriNatureSupplier};
-use rusqlite::params;
+use common::query_sql_single;
+use resource::{collection::ResourcesCollection, extract_path_info, UriNatureSupplier};
+use rusqlite::{params, Connection, Result as RusqliteResult, ToSql};
 use serde_json::json;
 use tracing::{debug, error};
+
+query_sql_single!(
+    select_organization_party_id,
+    "SELECT party_type_id FROM party_type WHERE value = ?1 LIMIT 1",
+    value: &str;
+    party_type_id: String
+);
+
+query_sql_single!(
+    check_for_tenant_id,
+    "SELECT party_id FROM party WHERE party_id = ?1 LIMIT 1",
+    tenant_id: &str;
+    party_id: String
+);
 
 pub fn ingest_files(debug: u8, ingest_args: &IngestFilesArgs) -> Result<String> {
     let mut dbc = DbConn::new(&ingest_args.state_db_fs_path, debug).with_context(|| {
@@ -31,6 +46,65 @@ pub fn ingest_files(debug: u8, ingest_args: &IngestFilesArgs) -> Result<String> 
             db_fs_path
         )
     })?;
+
+    // handle multitenancy
+    if let (Some(tenant_id), Some(tenant_name)) = (&ingest_args.tenant_id, &ingest_args.tenant_name)
+    {
+        let party_type_id = select_organization_party_id(&tx, "Organization")
+            .with_context(|| format!("[ingest_files] party_type_id in {}", db_fs_path))?;
+
+        if check_for_tenant_id(&tx, tenant_id).is_err() {
+            let new_party_id: String = tx
+                .query_row(PARTY_INS_SQL, params![&party_type_id, tenant_name], |row| {
+                    row.get(0)
+                })
+                .with_context(|| {
+                    format!(
+                        "[ingest_files] inserting party details using {} in {}",
+                        PARTY_INS_SQL, db_fs_path
+                    )
+                })?;
+
+            let _organization_id: String = tx
+                .query_row(
+                    ORGANIZATION_INS_SQL,
+                    params![&new_party_id, tenant_name],
+                    |row| row.get(0),
+                )
+                .with_context(|| {
+                    format!(
+                        "[ingest_files] inserting organization details using {} in {}",
+                        ORGANIZATION_INS_SQL, db_fs_path
+                    )
+                })?;
+
+            let _: String = tx
+                .query_row(
+                    DEVICE_PARTY_INS_SQL,
+                    params![&device_id, &new_party_id],
+                    |row| row.get(0),
+                )
+                .with_context(|| {
+                    format!(
+                        "[ingest_files] inserting device_party details using {} in {}",
+                        DEVICE_PARTY_INS_SQL, db_fs_path
+                    )
+                })?;
+        } else {
+            let _: String = tx
+                .query_row(
+                    DEVICE_PARTY_INS_SQL,
+                    params![&device_id, &tenant_id],
+                    |row| row.get(0),
+                )
+                .with_context(|| {
+                    format!(
+                        "[ingest_files] inserting device_party details using {} in {}",
+                        DEVICE_PARTY_INS_SQL, db_fs_path
+                    )
+                })?;
+        }
+    };
 
     // the ulid() function we're using below is not built into SQLite, we define
     // it in persist::prepare_conn so it's initialized as part of `dbc`.
