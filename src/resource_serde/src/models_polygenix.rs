@@ -1,5 +1,15 @@
 /*
+const PARTY_TYPE: &str = "party_type";
+const PARTY: &str = "party";
+const PARTY_RELATION_TYPE: &str = "party_relation_type";
+const PARTY_RELATION: &str = "party_relation";
+const GENDER_TYPE: &str = "gender_type";
+const PERSON: &str = "person";
+const ORGANIZATION: &str = "organization";
+const ORGANIZATION_ROLE_TYPE: &str = "organization_role_type";
+const ORGANIZATION_ROLE: &str = "organization_role";
 const DEVICE: &str = "device";
+const DEVICE_PARTY_RELATIONSHIP: &str = "device_party_relationship";
 const BEHAVIOR: &str = "behavior";
 const UR_INGEST_RESOURCE_PATH_MATCH_RULE: &str = "ur_ingest_resource_path_match_rule";
 const UR_INGEST_RESOURCE_PATH_REWRITE_RULE: &str = "ur_ingest_resource_path_rewrite_rule";
@@ -30,6 +40,93 @@ const CODE_NOTEBOOK_CELL: &str = "code_notebook_cell";
 const CODE_NOTEBOOK_STATE: &str = "code_notebook_state";
 */
 
+// `party_type` table
+#[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct PartyType {
+    party_type_id: String, // PRIMARY KEY ('string' maps directly to Rust type)
+    code: String, // 'string' maps directly to Rust type
+    value: String, // 'string' maps directly to Rust type
+}
+
+// `party` table
+#[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct Party {
+    party_id: String, // PRIMARY KEY ('string' maps directly to Rust type)
+    party_type_id: String, // 'string' maps directly to Rust type
+    party_name: String, // 'string' maps directly to Rust type
+    elaboration: Option<String>, // uknown type 'string::json', mapping to String by default
+}
+
+// `party_relation_type` table
+#[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct PartyRelationType {
+    party_relation_type_id: String, // PRIMARY KEY ('string' maps directly to Rust type)
+    code: String, // 'string' maps directly to Rust type
+    value: String, // 'string' maps directly to Rust type
+}
+
+// `party_relation` table
+#[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct PartyRelation {
+    party_relation_id: String, // PRIMARY KEY ('string' maps directly to Rust type)
+    party_id: String, // 'string' maps directly to Rust type
+    related_party_id: String, // 'string' maps directly to Rust type
+    relation_type_id: String, // 'string' maps directly to Rust type
+    elaboration: Option<String>, // uknown type 'string::json', mapping to String by default
+}
+
+// `gender_type` table
+#[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct GenderType {
+    gender_type_id: String, // PRIMARY KEY ('string' maps directly to Rust type)
+    code: String, // 'string' maps directly to Rust type
+    value: String, // 'string' maps directly to Rust type
+}
+
+// `person` table
+#[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct Person {
+    person_id: String, // 'string' maps directly to Rust type
+    person_first_name: String, // 'string' maps directly to Rust type
+    person_middle_name: Option<String>, // 'string' maps directly to Rust type
+    person_last_name: String, // 'string' maps directly to Rust type
+    honorific_prefix: Option<String>, // 'string' maps directly to Rust type
+    honorific_suffix: Option<String>, // 'string' maps directly to Rust type
+    gender_id: String, // 'string' maps directly to Rust type
+    elaboration: Option<String>, // uknown type 'string::json', mapping to String by default
+}
+
+// `organization` table
+#[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct Organization {
+    organization_id: String, // 'string' maps directly to Rust type
+    name: String, // 'string' maps directly to Rust type
+    alias: Option<String>, // 'string' maps directly to Rust type
+    description: Option<String>, // 'string' maps directly to Rust type
+    license: Option<String>, // 'string' maps directly to Rust type
+    federal_tax_id_num: Option<String>, // 'string' maps directly to Rust type
+    registration_date: Option<String>, // uknown type 'TIMESTAMPTZ', mapping to String by default
+    elaboration: Option<String>, // uknown type 'string::json', mapping to String by default
+}
+
+// `organization_role_type` table
+#[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct OrganizationRoleType {
+    organization_role_type_id: String, // PRIMARY KEY ('string' maps directly to Rust type)
+    code: String, // 'string' maps directly to Rust type
+    value: String, // 'string' maps directly to Rust type
+}
+
+// `organization_role` table
+#[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct OrganizationRole {
+    organization_role_id: String, // PRIMARY KEY ('string' maps directly to Rust type)
+    person_id: String, // 'string' maps directly to Rust type
+    organization_id: String, // 'string' maps directly to Rust type
+    organization_role_type_id: String, // 'string' maps directly to Rust type
+    elaboration: Option<String>, // uknown type 'string::json', mapping to String by default
+}
+
 // `device` table
 #[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Device {
@@ -43,6 +140,15 @@ pub struct Device {
     behaviors: Vec<Behavior>, // `behavior` belongsTo collection
     ur_ingest_sessions: Vec<UrIngestSession>, // `ur_ingest_session` belongsTo collection
     uniform_resources: Vec<UniformResource>, // `uniform_resource` belongsTo collection
+}
+
+// `device_party_relationship` table
+#[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct DevicePartyRelationship {
+    device_party_relationship_id: String, // PRIMARY KEY ('string' maps directly to Rust type)
+    device_id: String, // 'string' maps directly to Rust type
+    party_id: String, // 'string' maps directly to Rust type
+    elaboration: Option<String>, // uknown type 'string::json', mapping to String by default
 }
 
 // `behavior` table

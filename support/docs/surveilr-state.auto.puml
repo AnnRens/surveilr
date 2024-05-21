@@ -10,6 +10,82 @@
     FontSize 12
   }
 
+  entity "party_type" as party_type {
+    * **party_type_id**: VARCHAR
+    --
+    * code: TEXT
+    * value: TEXT
+  }
+
+  entity "party" as party {
+    * **party_id**: VARCHAR
+    --
+    * party_type_id: VARCHAR
+    * party_name: TEXT
+      elaboration: TEXT
+  }
+
+  entity "party_relation_type" as party_relation_type {
+    * **party_relation_type_id**: VARCHAR
+    --
+    * code: TEXT
+    * value: TEXT
+  }
+
+  entity "party_relation" as party_relation {
+    * **party_relation_id**: VARCHAR
+    --
+    * party_id: VARCHAR
+    * related_party_id: VARCHAR
+    * relation_type_id: VARCHAR
+      elaboration: TEXT
+  }
+
+  entity "gender_type" as gender_type {
+    * **gender_type_id**: VARCHAR
+    --
+    * code: TEXT
+    * value: TEXT
+  }
+
+  entity "person" as person {
+    * person_id: VARCHAR
+    * person_first_name: TEXT
+      person_middle_name: TEXT
+    * person_last_name: TEXT
+      honorific_prefix: TEXT
+      honorific_suffix: TEXT
+    * gender_id: VARCHAR
+      elaboration: TEXT
+  }
+
+  entity "organization" as organization {
+    * organization_id: VARCHAR
+    * name: TEXT
+      alias: TEXT
+      description: TEXT
+      license: TEXT
+      federal_tax_id_num: TEXT
+      registration_date: TIMESTAMPTZ
+      elaboration: TEXT
+  }
+
+  entity "organization_role_type" as organization_role_type {
+    * **organization_role_type_id**: VARCHAR
+    --
+    * code: TEXT
+    * value: TEXT
+  }
+
+  entity "organization_role" as organization_role {
+    * **organization_role_id**: VARCHAR
+    --
+    * person_id: VARCHAR
+    * organization_id: VARCHAR
+    * organization_role_type_id: VARCHAR
+      elaboration: TEXT
+  }
+
   entity "device" as device {
     * **device_id**: VARCHAR
     --
@@ -23,6 +99,14 @@
     behaviors: Behavior[]
     urIngestSessions: UrIngestSession[]
     uniformResources: UniformResource[]
+  }
+
+  entity "device_party_relationship" as device_party_relationship {
+    * **device_party_relationship_id**: VARCHAR
+    --
+    * device_id: VARCHAR
+    * party_id: VARCHAR
+      elaboration: TEXT
   }
 
   entity "behavior" as behavior {
@@ -373,6 +457,18 @@
       elaboration: TEXT
   }
 
+  party_type |o..o{ party
+  party |o..o{ party_relation
+  party |o..o{ party_relation
+  party_relation_type |o..o{ party_relation
+  party |o..o{ person
+  gender_type |o..o{ person
+  party |o..o{ organization
+  person |o..o{ organization_role
+  organization |o..o{ organization_role
+  organization_role_type |o..o{ organization_role
+  device |o..o{ device_party_relationship
+  party |o..o{ device_party_relationship
   device |o..o{ behavior
   device |o..o{ ur_ingest_session
   behavior |o..o{ ur_ingest_session
