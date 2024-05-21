@@ -7,8 +7,8 @@ const DEFAULT_STATEDB_FS_PATH: &str = "resource-surveillance.sqlite.db";
 const DEFAULT_MERGED_STATEDB_FS_PATH: &str = "resource-surveillance-aggregated.sqlite.db";
 
 pub mod imap;
-pub mod transform;
 pub mod plm;
+pub mod transform;
 
 /// Admin / maintenance utilities
 #[derive(Debug, Serialize, Args, Clone)]
@@ -17,8 +17,8 @@ pub struct AdminArgs {
     pub command: AdminCommands,
 }
 
-    #[derive(Debug, Serialize, Subcommand, Clone)]
-    pub enum AdminCommands {
+#[derive(Debug, Serialize, Subcommand, Clone)]
+pub enum AdminCommands {
     /// initialize an empty database with bootstrap.sql
     Init {
         /// target SQLite database
@@ -65,8 +65,8 @@ pub struct AdminArgs {
         sql_only: bool,
 
         /// Add `DETACH` statements to the SQL statements for the merge
-        #[arg(long, default_value="false")]
-        detach_on_exit: bool
+        #[arg(long, default_value = "false")]
+        detach_on_exit: bool,
     },
 
     /// generate CLI help markdown
@@ -235,6 +235,14 @@ pub struct IngestFilesArgs {
     /// save the options as a new behavior
     #[arg(long)]
     pub save_behavior: Option<String>,
+
+    /// Tenant Identifier for multitenancy
+    #[arg(long)]
+    pub tenant_id: Option<String>,
+
+    /// Tenant name for multitenancy
+    #[arg(long)]
+    pub tenant_name: Option<String>,
 }
 
 /// Notebooks maintenance utilities
@@ -268,7 +276,7 @@ pub enum IngestCommands {
     Files(IngestFilesArgs),
     Tasks(IngestTasksArgs),
     Imap(IngestImapArgs),
-    Plm(IngestPlmArgs)
+    Plm(IngestPlmArgs),
 }
 
 /// Notebooks maintenance utilities

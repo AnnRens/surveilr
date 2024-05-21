@@ -350,14 +350,14 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
     constraints: (props, tableName) => {
       const c = SQLa.tableConstraints(tableName, props);
       return [
-        c.unique("party_id", "related_party_id", "relation_type_id", "party_role_id"),
+        c.unique("party_id", "related_party_id", "relation_type_id"),
       ];
     },
     indexes: (props, tableName) => {
       const tif = SQLa.tableIndexesFactory(tableName, props);
-      return [tif.index({ isIdempotent: true }, "party_id", "related_party_id", "relation_type_id", "party_role_id")];
+      return [tif.index({ isIdempotent: true }, "party_id", "related_party_id", "relation_type_id")];
     },
-    populateQS: (t, c) => {
+    populateQS: (t, _c) => {
       t.description =
         `Entity to define relationships between parties. Each party relation has a unique ID associated with it.`
     }
@@ -407,12 +407,12 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
     constraints: (props, tableName) => {
       const c = SQLa.tableConstraints(tableName, props);
       return [
-        c.unique("person_id", "person_type_id"),
+        c.unique("person_id"),
       ];
     },
     indexes: (props, tableName) => {
       const tif = SQLa.tableIndexesFactory(tableName, props);
-      return [tif.index({ isIdempotent: true }, "person_id", "person_type_id", "person_first_name", "person_middle_name", "person_last_name")];
+      return [tif.index({ isIdempotent: true }, "person_id", "person_first_name", "person_middle_name", "person_last_name")];
     },
     populateQS: (t, c) => {
       t.description =
@@ -482,7 +482,7 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
         const tif = SQLa.tableIndexesFactory(tableName, props);
         return [tif.index({ isIdempotent: true }, "value")];
       },
-      populateQS: (t, c) => {
+      populateQS: (t, _c) => {
         t.description =
           `Entity to store different types of organization roles. Each role is identified by a unique code and has an associated value/description.`
       }
@@ -509,7 +509,7 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       const tif = SQLa.tableIndexesFactory(tableName, props);
       return [tif.index({ isIdempotent: true }, "person_id", "organization_id", "organization_role_type_id")];
     },
-    populateQS: (t, c) => {
+    populateQS: (t, _c) => {
       t.description =
         `Entity to associate individuals with roles in organizations. Each organization role has a unique ID associated with it.`
     }
@@ -570,7 +570,7 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       const tif = SQLa.tableIndexesFactory(tableName, props);
       return [tif.index({ isIdempotent: true }, "device_id", "party_id")];
     },
-    populateQS: (t, c) => {
+    populateQS: (t, _c) => {
       t.description = `Entity to define relationships between multiple tenants to multiple devices`;
     }
   });

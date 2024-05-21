@@ -219,7 +219,7 @@ CREATE TABLE IF NOT EXISTS "party_relation" (
     FOREIGN KEY("party_id") REFERENCES "party"("party_id"),
     FOREIGN KEY("related_party_id") REFERENCES "party"("party_id"),
     FOREIGN KEY("relation_type_id") REFERENCES "party_relation_type"("party_relation_type_id"),
-    UNIQUE("party_id", "related_party_id", "relation_type_id", "party_role_id")
+    UNIQUE("party_id", "related_party_id", "relation_type_id")
 );
 CREATE TABLE IF NOT EXISTS "gender_type" (
     "gender_type_id" VARCHAR PRIMARY KEY NOT NULL,
@@ -253,7 +253,7 @@ CREATE TABLE IF NOT EXISTS "person" (
     "activity_log" TEXT,
     FOREIGN KEY("person_id") REFERENCES "party"("party_id"),
     FOREIGN KEY("gender_id") REFERENCES "gender_type"("gender_type_id"),
-    UNIQUE("person_id", "person_type_id")
+    UNIQUE("person_id")
 );
 CREATE TABLE IF NOT EXISTS "organization" (
     "organization_id" VARCHAR NOT NULL,
@@ -830,9 +830,9 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_attachment" (
 CREATE INDEX IF NOT EXISTS "idx_party_type__value" ON "party_type"("value");
 CREATE INDEX IF NOT EXISTS "idx_party__party_type_id__party_name" ON "party"("party_type_id", "party_name");
 CREATE INDEX IF NOT EXISTS "idx_party_relation_type__value" ON "party_relation_type"("value");
-CREATE INDEX IF NOT EXISTS "idx_party_relation__party_id__related_party_id__relation_type_id__party_role_id" ON "party_relation"("party_id", "related_party_id", "relation_type_id", "party_role_id");
+CREATE INDEX IF NOT EXISTS "idx_party_relation__party_id__related_party_id__relation_type_id" ON "party_relation"("party_id", "related_party_id", "relation_type_id");
 CREATE INDEX IF NOT EXISTS "idx_gender_type__value" ON "gender_type"("value");
-CREATE INDEX IF NOT EXISTS "idx_person__person_id__person_type_id__person_first_name__person_middle_name__person_last_name" ON "person"("person_id", "person_type_id", "person_first_name", "person_middle_name", "person_last_name");
+CREATE INDEX IF NOT EXISTS "idx_person__person_id__person_first_name__person_middle_name__person_last_name" ON "person"("person_id", "person_first_name", "person_middle_name", "person_last_name");
 CREATE INDEX IF NOT EXISTS "idx_organization__organization_id__name" ON "organization"("organization_id", "name");
 CREATE INDEX IF NOT EXISTS "idx_organization_role_type__value" ON "organization_role_type"("value");
 CREATE INDEX IF NOT EXISTS "idx_organization_role__person_id__organization_id__organization_role_type_id" ON "organization_role"("person_id", "organization_id", "organization_role_type_id");
@@ -858,7 +858,7 @@ CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_reaction__ur_ingest_sessio
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_issue_reaction__ur_ingest_session_plm_issue_reaction_id" ON "ur_ingest_session_plm_issue_reaction"("ur_ingest_session_plm_issue_reaction_id");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_issue_type__id" ON "ur_ingest_session_plm_issue_type"("id");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_attachment__uniform_resource_id__content" ON "ur_ingest_session_attachment"("uniform_resource_id", "content");
-', '730f3919fa04946534978375a47e125a26317606', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+', '20a51239c9134327c1540976bd94af5ea07bfd0d', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
             interpretable_code = EXCLUDED.interpretable_code,
             notebook_kernel_id = EXCLUDED.notebook_kernel_id,
             updated_at = CURRENT_TIMESTAMP,
@@ -871,7 +871,10 @@ INSERT INTO "ur_ingest_resource_path_match_rule" ("ur_ingest_resource_path_match
 INSERT INTO "ur_ingest_resource_path_rewrite_rule" ("ur_ingest_resource_path_rewrite_rule_id", "namespace", "regex", "replace", "priority", "description", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ((ulid()), ''default'', ''(\.plantuml)$'', ''.puml'', NULL, ''Treat .plantuml as .puml files'', NULL, (CURRENT_TIMESTAMP), NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO NOTHING;
 INSERT INTO "ur_ingest_resource_path_rewrite_rule" ("ur_ingest_resource_path_rewrite_rule_id", "namespace", "regex", "replace", "priority", "description", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ((ulid()), ''default'', ''(\.text)$'', ''.txt'', NULL, ''Treat .text as .txt files'', NULL, (CURRENT_TIMESTAMP), NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO NOTHING;
 INSERT INTO "ur_ingest_resource_path_rewrite_rule" ("ur_ingest_resource_path_rewrite_rule_id", "namespace", "regex", "replace", "priority", "description", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ((ulid()), ''default'', ''(\.yaml)$'', ''.yml'', NULL, ''Treat .yaml as .yml files'', NULL, (CURRENT_TIMESTAMP), NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO NOTHING;
-', '93e962b55b1500b353674c9c511b859d935b4093', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+
+INSERT INTO "party_type" ("party_type_id", "code", "value", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ((ulid()), ''ORGANIZATION'', ''Organization'', NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO NOTHING;
+INSERT INTO "party_type" ("party_type_id", "code", "value", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ((ulid()), ''PERSON'', ''Person'', NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO NOTHING;
+', '7b3c9bc6750c02318539a0f82e637745e9162a59', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
             interpretable_code = EXCLUDED.interpretable_code,
             notebook_kernel_id = EXCLUDED.notebook_kernel_id,
             updated_at = CURRENT_TIMESTAMP,
@@ -1391,7 +1394,7 @@ CREATE TABLE IF NOT EXISTS "party_relation" (
     FOREIGN KEY("party_id") REFERENCES "party"("party_id"),
     FOREIGN KEY("related_party_id") REFERENCES "party"("party_id"),
     FOREIGN KEY("relation_type_id") REFERENCES "party_relation_type"("party_relation_type_id"),
-    UNIQUE("party_id", "related_party_id", "relation_type_id", "party_role_id")
+    UNIQUE("party_id", "related_party_id", "relation_type_id")
 );
 CREATE TABLE IF NOT EXISTS "gender_type" (
     "gender_type_id" VARCHAR PRIMARY KEY NOT NULL,
@@ -1425,7 +1428,7 @@ CREATE TABLE IF NOT EXISTS "person" (
     "activity_log" TEXT,
     FOREIGN KEY("person_id") REFERENCES "party"("party_id"),
     FOREIGN KEY("gender_id") REFERENCES "gender_type"("gender_type_id"),
-    UNIQUE("person_id", "person_type_id")
+    UNIQUE("person_id")
 );
 CREATE TABLE IF NOT EXISTS "organization" (
     "organization_id" VARCHAR NOT NULL,
@@ -2002,9 +2005,9 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_attachment" (
 CREATE INDEX IF NOT EXISTS "idx_party_type__value" ON "party_type"("value");
 CREATE INDEX IF NOT EXISTS "idx_party__party_type_id__party_name" ON "party"("party_type_id", "party_name");
 CREATE INDEX IF NOT EXISTS "idx_party_relation_type__value" ON "party_relation_type"("value");
-CREATE INDEX IF NOT EXISTS "idx_party_relation__party_id__related_party_id__relation_type_id__party_role_id" ON "party_relation"("party_id", "related_party_id", "relation_type_id", "party_role_id");
+CREATE INDEX IF NOT EXISTS "idx_party_relation__party_id__related_party_id__relation_type_id" ON "party_relation"("party_id", "related_party_id", "relation_type_id");
 CREATE INDEX IF NOT EXISTS "idx_gender_type__value" ON "gender_type"("value");
-CREATE INDEX IF NOT EXISTS "idx_person__person_id__person_type_id__person_first_name__person_middle_name__person_last_name" ON "person"("person_id", "person_type_id", "person_first_name", "person_middle_name", "person_last_name");
+CREATE INDEX IF NOT EXISTS "idx_person__person_id__person_first_name__person_middle_name__person_last_name" ON "person"("person_id", "person_first_name", "person_middle_name", "person_last_name");
 CREATE INDEX IF NOT EXISTS "idx_organization__organization_id__name" ON "organization"("organization_id", "name");
 CREATE INDEX IF NOT EXISTS "idx_organization_role_type__value" ON "organization_role_type"("value");
 CREATE INDEX IF NOT EXISTS "idx_organization_role__person_id__organization_id__organization_role_type_id" ON "organization_role"("person_id", "organization_id", "organization_role_type_id");
@@ -2091,7 +2094,7 @@ CREATE VIEW IF NOT EXISTS "ur_ingest_session_files_stats" AS
         device_id,
         ingest_session_finished_at,
         file_extension;
-      ', '17566c21bbb50b9d2dc2d429b6e9e069e59d05e4', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+      ', '1149515d2e3aed98e29e2baf2a454ccb159eed02', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
                    interpretable_code = EXCLUDED.interpretable_code,
                    notebook_kernel_id = EXCLUDED.notebook_kernel_id,
                    updated_at = CURRENT_TIMESTAMP,

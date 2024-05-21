@@ -61,13 +61,13 @@ impl Ingest {
                             sql,
                             rusqlite::params![ingest_session_id],
                         )?;
-                        info!("{}", serde_json::to_string_pretty(&value)?);
+                        println!("{}", serde_json::to_string_pretty(&value)?);
                     } else {
                         let table = dbc.query_result_as_formatted_table(
                             sql,
                             rusqlite::params![ingest_session_id],
                         )?;
-                        info!(
+                        println!(
                             "\n==> `ur_ingest_session_files_stats` for session ID '{}':\n{}",
                             ingest_session_id, table
                         )
@@ -452,6 +452,8 @@ mod tests {
             stats: false,
             stats_json: false,
             save_behavior: None,
+            tenant_id: None,
+            tenant_name: None,
         };
 
         let cli = build_cli(
@@ -487,6 +489,8 @@ mod tests {
             stats: false,
             stats_json: false,
             save_behavior: None,
+            tenant_id: None,
+            tenant_name: None,
         };
 
         let cli = build_cli(

@@ -164,7 +164,7 @@ export class SqlNotebookHelpers<EmitContext extends SQLa.SqlEmitContext>
   extends SQLa.SqlNotebook<EmitContext> {
   readonly emitCtx: EmitContext;
   readonly models: ReturnType<typeof m.serviceModels<EmitContext>>;
-    readonly adminModels: ReturnType<typeof m.adminModels<EmitContext>>;
+  readonly adminModels: ReturnType<typeof m.adminModels<EmitContext>>;
   readonly loadExtnSQL: (
     extn: string,
   ) => SQLa.SqlTextBehaviorSupplier<EmitContext>;
@@ -428,7 +428,8 @@ export class ConstructionSqlNotebook<EmitContext extends SQLa.SqlEmitContext>
         urIngestPathMatchRule.insertDML({
           ur_ingest_resource_path_match_rule_id,
           namespace,
-          regex: "\\.(?P<nature>md|mdx|html|json|jsonc|puml|txt|toml|yml|xml|tap|csv|tsv|ssv|psv)$",
+          regex:
+            "\\.(?P<nature>md|mdx|html|json|jsonc|puml|txt|toml|yml|xml|tap|csv|tsv|ssv|psv)$",
           flags: "CONTENT_ACQUIRABLE",
           nature: "?P<nature>", // should be same as src/resource.rs::PFRE_READ_NATURE_FROM_REGEX
           description:
@@ -490,11 +491,32 @@ export class ConstructionSqlNotebook<EmitContext extends SQLa.SqlEmitContext>
       ];
     };
 
+    const partyTypeRules = () => {
+      const { nbh: { models: { partyType } } } = this;
+      const options = { onConflict: { SQL: () => `ON CONFLICT DO NOTHING` } };
+      const party_type_id = nbh.sqlEngineNewUlid;
+
+      return [
+        partyType.insertDML({
+          party_type_id,
+          code: "ORGANIZATION",
+          value: "Organization",
+        }, options),
+        partyType.insertDML({
+          party_type_id,
+          code: "PERSON",
+          value: "Person",
+        }, options),
+      ];
+    };
+
     // deno-fmt-ignore
     return nbh.SQL`
       ${urIngestPathMatchRules()}
 
       ${urIngestPathRewriteRules()}
+
+      ${partyTypeRules()}
       `;
   }
 
