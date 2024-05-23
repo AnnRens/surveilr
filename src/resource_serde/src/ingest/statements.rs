@@ -474,10 +474,8 @@ INSERT INTO organization (
 ) VALUES (
     ?, 
     ?
-) ON CONFLICT (organization_id, name)
-DO UPDATE SET 
-updated_at = CURRENT_TIMESTAMP
-RETURNING party_id
+)
+RETURNING organization_id
 "};
 
 pub const DEVICE_PARTY_INS_SQL: &str = indoc! {"
@@ -492,5 +490,5 @@ INSERT INTO device_party_relationship (
 ) ON CONFLICT (device_id, party_id)
 DO UPDATE SET 
 updated_at = CURRENT_TIMESTAMP
-RETURNING party_id
+RETURNING device_party_relationship_id
 "};
