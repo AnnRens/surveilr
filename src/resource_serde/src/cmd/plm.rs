@@ -51,7 +51,7 @@ pub struct GithubArgs {
 #[derive(Debug, Serialize, Args, Clone)]
 pub struct GitlabArgs {
     /// The Gitlab host. e.g., gitlab.com
-    #[arg(short, long)]
+    #[arg(long)]
     pub host: String,
 
     /// The organisation name in the host. e.g, gitlab-org
