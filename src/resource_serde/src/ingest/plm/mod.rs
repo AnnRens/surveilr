@@ -1,6 +1,6 @@
 use anyhow::Context;
 use resource::AttachmentExtraction;
-use resource_plm::{elaboration::PlmElaboration, GithubPLM, JiraPLM, PLM};
+use resource_plm::{elaboration::PlmElaboration, GithubPLM, GitlabPLM, JiraPLM, PLM};
 use rusqlite::params;
 
 mod resources_insert;
@@ -45,6 +45,16 @@ pub async fn ingest_plm(args: &IngestPlmArgs) -> anyhow::Result<()> {
                 jira_config.with_progress();
             }
             Box::new(jira_config)
+        }
+        PLMProviders::Gitlab(gla) => {
+            let mut gitlab_provider =
+                GitlabPLM::new(&gla.host, &gla.organization, &gla.project, &gla.token);
+                
+            gitlab_provider
+                .with_state(gla.state.clone().unwrap_or_default().to_string().as_str())
+                .with_batch_size(args.batch_size);
+
+            Box::new(gitlab_provider)
         }
     };
 

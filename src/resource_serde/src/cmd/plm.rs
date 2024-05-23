@@ -9,7 +9,7 @@ const DEFAULT_STATEDB_FS_PATH: &str = "resource-surveillance.sqlite.db";
 
 /// The status of a github issue
 #[derive(Debug, Serialize, ValueEnum, Clone, Default)]
-pub enum GithubIssueStatus {
+pub enum IssueStatus {
     /// All Issues
     #[default]
     All,
@@ -19,12 +19,12 @@ pub enum GithubIssueStatus {
     Closed,
 }
 
-impl Display for GithubIssueStatus {
+impl Display for IssueStatus {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            GithubIssueStatus::All => f.write_str("all"),
-            GithubIssueStatus::Closed => f.write_str("closed"),
-            GithubIssueStatus::Open => f.write_str("open"),
+            IssueStatus::All => f.write_str("all"),
+            IssueStatus::Closed => f.write_str("closed"),
+            IssueStatus::Open => f.write_str("open"),
         }
     }
 }
@@ -45,7 +45,30 @@ pub struct GithubArgs {
 
     /// Filter the github issues by state. Defaults to All
     #[arg(short, long)]
-    pub state: Option<GithubIssueStatus>,
+    pub state: Option<IssueStatus>,
+}
+
+#[derive(Debug, Serialize, Args, Clone)]
+pub struct GitlabArgs {
+    /// The Gitlab host. e.g., gitlab.com
+    #[arg(short, long)]
+    pub host: String,
+
+    /// The organisation name in the host. e.g, gitlab-org
+    #[arg(short, long)]
+    pub organization: String,
+
+    /// Gitlab PAT for accessing private repositiories
+    #[arg(short, long, env = "GITLAB_TOKEN")]
+    pub token: String,
+
+    /// Name of the project to fetch issues from
+    #[arg(short, long)]
+    pub project: String,
+
+    /// Filter the gitlab issues by state. Defaults to All
+    #[arg(short, long)]
+    pub state: Option<IssueStatus>,
 }
 
 #[derive(Debug, Serialize, Args, Clone)]
@@ -74,6 +97,8 @@ pub enum PLMProviders {
     Github(GithubArgs),
     /// Jira Instance
     Jira(JiraArgs),
+    /// A Gitlab instance
+    Gitlab(GitlabArgs)
 }
 
 /// Ingest content from issues
