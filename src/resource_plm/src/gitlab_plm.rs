@@ -71,7 +71,7 @@ impl TryFrom<Value> for PlmAuthor {
 
         let id = obj
             .get("id")
-            .and_then(|n| n.as_str())
+            .and_then(|n| n.as_u64())
             .ok_or_else(|| anyhow!("'id' field is missing or not a string"))?
             .to_string();
 
@@ -114,7 +114,7 @@ impl TryFrom<Value> for PlmIssue {
 
         let id = obj
             .get("id")
-            .and_then(|n| n.as_str())
+            .and_then(|n| n.as_u64())
             .ok_or_else(|| anyhow!("'issue_id' field is missing or not a string"))?
             .to_string();
 
@@ -150,10 +150,7 @@ impl TryFrom<Value> for PlmIssue {
 
         let assignee = obj
             .get("assignee")
-            .and_then(|user| PlmAuthor::try_from(user.clone()).ok())
-            .ok_or_else(|| {
-                anyhow!("'assignee' field is missing or was not able to convert to PlmAuthor")
-            })?;
+            .and_then(|user| PlmAuthor::try_from(user.clone()).ok());
 
         let created_at = obj
             .get("created_at")
@@ -177,7 +174,7 @@ impl TryFrom<Value> for PlmIssue {
             title,
             body: description,
             user: author,
-            assigned_to: Some(assignee),
+            assigned_to: assignee,
             closed_at: None,
             created_at,
             updated_at,
@@ -280,7 +277,7 @@ impl PLM for GitlabPLM {
         let project: Value = endpoint.query_async(&client).await?;
         let project = Project::try_from(project)?;
 
-        println!("{project:#?}");
+        // println!("{project:#?}");
         Ok(project)
     }
 
@@ -302,6 +299,9 @@ impl PLM for GitlabPLM {
         let issues = issues
             .as_array()
             .ok_or_else(|| anyhow!("Result of issues not an array"))?;
+
+            println!("{issues:#?}");
+
 
         project.issues = issues
             .iter()
