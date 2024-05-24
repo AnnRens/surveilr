@@ -491,8 +491,8 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
 
   const organizationRole = gm.textPkTable("organization_role", {
     organization_role_id: gm.keys.varCharPrimaryKey(),
-    person_id: person.references.person_id(),
-    organization_id: organization.references.organization_id(),
+    person_id: party.references.party_id(),
+    organization_id: party.references.party_id(),
     organization_role_type_id: organizationRoleType.references
       .organization_role_type_id(),
     elaboration: gd.jsonTextNullable(),

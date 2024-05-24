@@ -301,8 +301,8 @@ CREATE TABLE IF NOT EXISTS "organization_role" (
     "deleted_at" TIMESTAMPTZ,
     "deleted_by" TEXT,
     "activity_log" TEXT,
-    FOREIGN KEY("person_id") REFERENCES "person"("person_id"),
-    FOREIGN KEY("organization_id") REFERENCES "organization"("organization_id"),
+    FOREIGN KEY("person_id") REFERENCES "party"("party_id"),
+    FOREIGN KEY("organization_id") REFERENCES "party"("party_id"),
     FOREIGN KEY("organization_role_type_id") REFERENCES "organization_role_type"("organization_role_type_id"),
     UNIQUE("person_id", "organization_id", "organization_role_type_id")
 );
@@ -858,7 +858,7 @@ CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_reaction__ur_ingest_sessio
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_issue_reaction__ur_ingest_session_plm_issue_reaction_id" ON "ur_ingest_session_plm_issue_reaction"("ur_ingest_session_plm_issue_reaction_id");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_issue_type__id" ON "ur_ingest_session_plm_issue_type"("id");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_attachment__uniform_resource_id__content" ON "ur_ingest_session_attachment"("uniform_resource_id", "content");
-', '20a51239c9134327c1540976bd94af5ea07bfd0d', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+', 'b66a12c726487cf0c60d2806b389387c74a16b4b', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
             interpretable_code = EXCLUDED.interpretable_code,
             notebook_kernel_id = EXCLUDED.notebook_kernel_id,
             updated_at = CURRENT_TIMESTAMP,
@@ -1476,8 +1476,8 @@ CREATE TABLE IF NOT EXISTS "organization_role" (
     "deleted_at" TIMESTAMPTZ,
     "deleted_by" TEXT,
     "activity_log" TEXT,
-    FOREIGN KEY("person_id") REFERENCES "person"("person_id"),
-    FOREIGN KEY("organization_id") REFERENCES "organization"("organization_id"),
+    FOREIGN KEY("person_id") REFERENCES "party"("party_id"),
+    FOREIGN KEY("organization_id") REFERENCES "party"("party_id"),
     FOREIGN KEY("organization_role_type_id") REFERENCES "organization_role_type"("organization_role_type_id"),
     UNIQUE("person_id", "organization_id", "organization_role_type_id")
 );
@@ -2094,7 +2094,7 @@ CREATE VIEW IF NOT EXISTS "ur_ingest_session_files_stats" AS
         device_id,
         ingest_session_finished_at,
         file_extension;
-      ', '1149515d2e3aed98e29e2baf2a454ccb159eed02', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+      ', 'df53e8e018befbcccf3c1f12b8b3d6761c4a8e34', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
                    interpretable_code = EXCLUDED.interpretable_code,
                    notebook_kernel_id = EXCLUDED.notebook_kernel_id,
                    updated_at = CURRENT_TIMESTAMP,
@@ -2566,8 +2566,8 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
   party |o..o{ person
   gender_type |o..o{ person
   party |o..o{ organization
-  person |o..o{ organization_role
-  organization |o..o{ organization_role
+  party |o..o{ organization_role
+  party |o..o{ organization_role
   organization_role_type |o..o{ organization_role
   device |o..o{ device_party_relationship
   party |o..o{ device_party_relationship
@@ -2613,7 +2613,7 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
   ur_ingest_session_plm_reaction |o..o{ ur_ingest_session_plm_issue_reaction
   ur_ingest_session_plm_acct_project_issue |o..o{ ur_ingest_session_plm_issue_reaction
   uniform_resource |o..o{ ur_ingest_session_attachment
-@enduml', '6fec8e75c4088d30d9391e54b8117053d303558f', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+@enduml', 'ca6c0a3d91b62bad1be03e223b07373b98cd1dfb', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
              interpretable_code = EXCLUDED.interpretable_code,
              notebook_kernel_id = EXCLUDED.notebook_kernel_id,
              updated_at = CURRENT_TIMESTAMP,

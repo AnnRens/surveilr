@@ -49,9 +49,9 @@ pub struct IngestContext<'conn> {
     ur_ingest_session_plm_reaction_stmt: rusqlite::Statement<'conn>,
     ur_ingest_session_plm_issue_type_stmt: rusqlite::Statement<'conn>,
     ur_ingest_session_attachment_stmt: rusqlite::Statement<'conn>,
-    // device_party_ins_stmt: rusqlite::Statement<'conn>,
-    // organization_ins_stmt: rusqlite::Statement<'conn>,
-    // party_ins_stmt: rusqlite::Statement<'conn>,    
+    device_party_ins_stmt: rusqlite::Statement<'conn>,
+    organization_ins_stmt: rusqlite::Statement<'conn>,
+    party_ins_stmt: rusqlite::Statement<'conn>,    
 }
 
 impl<'conn> IngestContext<'conn> {
@@ -193,26 +193,26 @@ impl<'conn> IngestContext<'conn> {
             )
         })?;
 
-        // let device_party_ins_stmt = conn.prepare(DEVICE_PARTY_INS_SQL).with_context(|| {
-        //     format!(
-        //         "[IngestContext::from_conn] unable to create `device_party_stmt` SQL {} in {}",
-        //         DEVICE_PARTY_INS_SQL, db_fs_path
-        //     )
-        // })?;
+        let device_party_ins_stmt = conn.prepare(DEVICE_PARTY_INS_SQL).with_context(|| {
+            format!(
+                "[IngestContext::from_conn] unable to create `device_party_stmt` SQL {} in {}",
+                DEVICE_PARTY_INS_SQL, db_fs_path
+            )
+        })?;
 
-        // let party_ins_stmt = conn.prepare(PARTY_INS_SQL).with_context(|| {
-        //     format!(
-        //         "[IngestContext::from_conn] unable to create `party_ins_stmt` SQL {} in {}",
-        //         PARTY_INS_SQL, db_fs_path
-        //     )
-        // })?;
+        let party_ins_stmt = conn.prepare(PARTY_INS_SQL).with_context(|| {
+            format!(
+                "[IngestContext::from_conn] unable to create `party_ins_stmt` SQL {} in {}",
+                PARTY_INS_SQL, db_fs_path
+            )
+        })?;
 
-        // let organization_ins_stmt = conn.prepare(ORGANIZATION_INS_SQL).with_context(|| {
-        //     format!(
-        //         "[IngestContext::from_conn] unable to create `organization_ins_stmt` SQL {} in {}",
-        //         ORGANIZATION_INS_SQL, db_fs_path
-        //     )
-        // })?;
+        let organization_ins_stmt = conn.prepare(ORGANIZATION_INS_SQL).with_context(|| {
+            format!(
+                "[IngestContext::from_conn] unable to create `organization_ins_stmt` SQL {} in {}",
+                ORGANIZATION_INS_SQL, db_fs_path
+            )
+        })?;
 
         Ok(IngestContext {
             ins_ur_isfsp_stmt,
@@ -235,9 +235,9 @@ impl<'conn> IngestContext<'conn> {
             ur_ingest_session_plm_issue_reaction_stmt,
             ur_ingest_session_plm_issue_type_stmt,
             ur_ingest_session_attachment_stmt,
-            // device_party_ins_stmt,
-            // party_ins_stmt,
-            // organization_ins_stmt
+            device_party_ins_stmt,
+            party_ins_stmt,
+            organization_ins_stmt
         })
     }
 }

@@ -464,8 +464,8 @@
   party |o..o{ person
   gender_type |o..o{ person
   party |o..o{ organization
-  person |o..o{ organization_role
-  organization |o..o{ organization_role
+  party |o..o{ organization_role
+  party |o..o{ organization_role
   organization_role_type |o..o{ organization_role
   device |o..o{ device_party_relationship
   party |o..o{ device_party_relationship
