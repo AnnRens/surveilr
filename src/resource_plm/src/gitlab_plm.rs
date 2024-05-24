@@ -300,8 +300,7 @@ impl PLM for GitlabPLM {
             .as_array()
             .ok_or_else(|| anyhow!("Result of issues not an array"))?;
 
-            println!("{issues:#?}");
-
+            // println!("{issues:#?}");
 
         project.issues = issues
             .iter()
