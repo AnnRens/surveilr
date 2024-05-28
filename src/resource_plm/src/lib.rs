@@ -6,7 +6,6 @@ use serde_json::Value;
 mod github_plm;
 mod jira_plm;
 mod gitlab_plm;
-mod octocrab_extension;
 
 pub use github_plm::GithubPLM;
 pub use jira_plm::JiraPLM;
