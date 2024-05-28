@@ -55,7 +55,7 @@ pub fn ingest_files(debug: u8, ingest_args: &IngestFilesArgs) -> Result<String> 
 
         if check_for_tenant_id(&tx, tenant_id).is_err() {
             let new_party_id: String = tx
-                .query_row(PARTY_INS_SQL, params![&party_type_id, tenant_name], |row| {
+                .query_row(PARTY_INS_SQL, params![tenant_id, &party_type_id, tenant_name], |row| {
                     row.get(0)
                 })
                 .with_context(|| {

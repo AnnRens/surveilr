@@ -81,7 +81,7 @@ impl Display for ExpressionType {
 /// Enum representing types of query UDI-PGP will receive
 #[derive(Debug, Clone, PartialEq)]
 pub enum StmtType {
-    /// Driver queries like `SEELCT 1`
+    /// Driver queries like `SELECT 1`
     Driver,
     /// A config query sets or updates the configuration. e.g `SET udi_pgp_serve_ncl_core` or `SET udi_pgp_serve_ncl_supplier`
     Config,

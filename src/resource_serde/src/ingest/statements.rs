@@ -458,7 +458,7 @@ INSERT INTO party (
     party_type_id,
     party_name
 ) VALUES (
-    ulid(),
+    ?,
     ?, 
     ?
 ) ON CONFLICT (party_type_id, party_name)
