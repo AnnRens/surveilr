@@ -16,7 +16,7 @@ use tracing::{debug, error};
 
 query_sql_single!(
     select_organization_party_id,
-    "SELECT party_type_id FROM party_type WHERE value = ?1 LIMIT 1",
+    "SELECT code FROM party_type WHERE value = ?1 LIMIT 1",
     value: &str;
     party_type_id: String
 );
