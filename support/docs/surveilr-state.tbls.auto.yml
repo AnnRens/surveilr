@@ -45,66 +45,28 @@ include:
 name: Resource Surveillance State Schema
 comments:
   - table: party_type
-    columnComments:
-      party_type_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
-      code: >-
-        A unique code that represents the type of party. It must be unique
-        across all records in the table.
-      value: >-
-        A descriptive name or value for the party type (e.g.
-        organization,person).
-      activity_log: '{"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}'
-    tableComment: >-
-      Entity defines the different types of parties that can be involved in
-      business transactions. Each record represents a distinct category or
-      classification of party, identified by a unique code and value
+    columnComments: {}
   - table: party
     columnComments:
       party_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
-      party_type_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
       party_name: The name of the party
       elaboration: Any elaboration needed for the party.
       activity_log: '{"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}'
     tableComment: Entity representing parties involved in business transactions.
   - table: party_relation_type
-    columnComments:
-      party_relation_type_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
-      code: >-
-        A unique code assigned to each relationship type for quick reference and
-        identification.
-      value: >-
-        A descriptive name or label for the relationship type, providing a clear
-        understanding of what the relationship type represents.(Ex: Person To
-        Organization, Person to Person, Organization To Organization)
-      activity_log: '{"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}'
-    tableComment: >-
-      Defines the types of relationships that can exist between parties involved
-      in business transactions. Each record represents a distinct category of
-      relationship
+    columnComments: {}
   - table: party_relation
     columnComments:
       party_relation_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
       party_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
       related_party_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
-      relation_type_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
       elaboration: '{"isSqlDomainZodDescrMeta":true,"isJsonText":true}'
       activity_log: '{"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}'
     tableComment: >-
       Entity to define relationships between parties. Each party relation has a
       unique ID associated with it.
   - table: gender_type
-    columnComments:
-      gender_type_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
-      code: >-
-        A unique identifier for each gender type, ensuring that each gender type
-        can be uniquely identified
-      value: >-
-        A descriptive name or label for the gender type, providing a clear
-        understanding of what the gender type represents (Ex: Male, Female)
-      activity_log: '{"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}'
-    tableComment: >-
-      Defines the different types of gender that can be assigned to
-      individuals.Each record represents a distinct gender type
+    columnComments: {}
   - table: person
     columnComments:
       person_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
@@ -113,7 +75,6 @@ comments:
       person_last_name: The last name of the person.
       honorific_prefix: 'An honorific prefix for the person, such as "Mr.", "Ms.", or "Dr."'
       honorific_suffix: 'An honorific suffix for the person, such as "Jr." or "Sr."'
-      gender_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
       elaboration: Any elaboration needed for the person.
       activity_log: '{"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}'
     tableComment: >-
@@ -134,18 +95,12 @@ comments:
       Entity to store information about organizations. Each organization has a
       unique ID associated with it.
   - table: organization_role_type
-    columnComments:
-      organization_role_type_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
-      activity_log: '{"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}'
-    tableComment: >-
-      Entity to store different types of organization roles. Each role is
-      identified by a unique code and has an associated value/description.
+    columnComments: {}
   - table: organization_role
     columnComments:
       organization_role_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
       person_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
       organization_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
-      organization_role_type_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
       elaboration: '{"isSqlDomainZodDescrMeta":true,"isJsonText":true}'
       activity_log: '{"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}'
     tableComment: >-

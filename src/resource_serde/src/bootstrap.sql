@@ -161,22 +161,13 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
             updated_at = CURRENT_TIMESTAMP,
             activity_log = json_insert(COALESCE(activity_log, '[]'), '$[' || json_array_length(COALESCE(activity_log, '[]')) || ']', json_object('code_notebook_cell_id', code_notebook_cell_id, 'notebook_kernel_id', notebook_kernel_id, 'notebook_name', notebook_name, 'cell_name', cell_name, 'cell_governance', cell_governance, 'interpretable_code', interpretable_code, 'interpretable_code_hash', interpretable_code_hash, 'description', description, 'arguments', arguments, 'created_at', created_at, 'created_by', created_by, 'updated_at', updated_at, 'updated_by', updated_by, 'deleted_at', deleted_at, 'deleted_by', deleted_by, 'activity_log', activity_log));
 INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ((ulid()), 'SQL', 'ConstructionSqlNotebook', 'v001_once_initialDDL', NULL, 'CREATE TABLE IF NOT EXISTS "party_type" (
-    "party_type_id" VARCHAR PRIMARY KEY NOT NULL,
-    "code" TEXT /* UNIQUE COLUMN */ NOT NULL,
+    "code" TEXT PRIMARY KEY NOT NULL,
     "value" TEXT NOT NULL,
-    "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
-    "created_by" TEXT DEFAULT ''UNKNOWN'',
-    "updated_at" TIMESTAMPTZ,
-    "updated_by" TEXT,
-    "deleted_at" TIMESTAMPTZ,
-    "deleted_by" TEXT,
-    "activity_log" TEXT,
-    UNIQUE("code"),
-    UNIQUE("code", "value")
+    "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE IF NOT EXISTS "party" (
     "party_id" VARCHAR PRIMARY KEY NOT NULL,
-    "party_type_id" VARCHAR NOT NULL,
+    "party_type_id" TEXT NOT NULL,
     "party_name" TEXT NOT NULL,
     "elaboration" TEXT CHECK(json_valid(elaboration) OR elaboration IS NULL),
     "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
@@ -186,28 +177,19 @@ CREATE TABLE IF NOT EXISTS "party" (
     "deleted_at" TIMESTAMPTZ,
     "deleted_by" TEXT,
     "activity_log" TEXT,
-    FOREIGN KEY("party_type_id") REFERENCES "party_type"("party_type_id"),
+    FOREIGN KEY("party_type_id") REFERENCES "party_type"("code"),
     UNIQUE("party_type_id", "party_name")
 );
 CREATE TABLE IF NOT EXISTS "party_relation_type" (
-    "party_relation_type_id" VARCHAR PRIMARY KEY NOT NULL,
-    "code" TEXT /* UNIQUE COLUMN */ NOT NULL,
+    "code" TEXT PRIMARY KEY NOT NULL,
     "value" TEXT NOT NULL,
-    "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
-    "created_by" TEXT DEFAULT ''UNKNOWN'',
-    "updated_at" TIMESTAMPTZ,
-    "updated_by" TEXT,
-    "deleted_at" TIMESTAMPTZ,
-    "deleted_by" TEXT,
-    "activity_log" TEXT,
-    UNIQUE("code"),
-    UNIQUE("code", "value")
+    "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE IF NOT EXISTS "party_relation" (
     "party_relation_id" VARCHAR PRIMARY KEY NOT NULL,
     "party_id" VARCHAR NOT NULL,
     "related_party_id" VARCHAR NOT NULL,
-    "relation_type_id" VARCHAR NOT NULL,
+    "relation_type_id" TEXT NOT NULL,
     "elaboration" TEXT CHECK(json_valid(elaboration) OR elaboration IS NULL),
     "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     "created_by" TEXT DEFAULT ''UNKNOWN'',
@@ -218,22 +200,13 @@ CREATE TABLE IF NOT EXISTS "party_relation" (
     "activity_log" TEXT,
     FOREIGN KEY("party_id") REFERENCES "party"("party_id"),
     FOREIGN KEY("related_party_id") REFERENCES "party"("party_id"),
-    FOREIGN KEY("relation_type_id") REFERENCES "party_relation_type"("party_relation_type_id"),
+    FOREIGN KEY("relation_type_id") REFERENCES "party_relation_type"("code"),
     UNIQUE("party_id", "related_party_id", "relation_type_id")
 );
 CREATE TABLE IF NOT EXISTS "gender_type" (
-    "gender_type_id" VARCHAR PRIMARY KEY NOT NULL,
-    "code" TEXT /* UNIQUE COLUMN */ NOT NULL,
+    "code" TEXT PRIMARY KEY NOT NULL,
     "value" TEXT NOT NULL,
-    "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
-    "created_by" TEXT DEFAULT ''UNKNOWN'',
-    "updated_at" TIMESTAMPTZ,
-    "updated_by" TEXT,
-    "deleted_at" TIMESTAMPTZ,
-    "deleted_by" TEXT,
-    "activity_log" TEXT,
-    UNIQUE("code"),
-    UNIQUE("code", "value")
+    "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE IF NOT EXISTS "person" (
     "person_id" VARCHAR NOT NULL,
@@ -242,7 +215,7 @@ CREATE TABLE IF NOT EXISTS "person" (
     "person_last_name" TEXT NOT NULL,
     "honorific_prefix" TEXT,
     "honorific_suffix" TEXT,
-    "gender_id" VARCHAR NOT NULL,
+    "gender_id" TEXT NOT NULL,
     "elaboration" TEXT CHECK(json_valid(elaboration) OR elaboration IS NULL),
     "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     "created_by" TEXT DEFAULT ''UNKNOWN'',
@@ -252,7 +225,7 @@ CREATE TABLE IF NOT EXISTS "person" (
     "deleted_by" TEXT,
     "activity_log" TEXT,
     FOREIGN KEY("person_id") REFERENCES "party"("party_id"),
-    FOREIGN KEY("gender_id") REFERENCES "gender_type"("gender_type_id"),
+    FOREIGN KEY("gender_id") REFERENCES "gender_type"("code"),
     UNIQUE("person_id")
 );
 CREATE TABLE IF NOT EXISTS "organization" (
@@ -275,24 +248,15 @@ CREATE TABLE IF NOT EXISTS "organization" (
     UNIQUE("organization_id", "name")
 );
 CREATE TABLE IF NOT EXISTS "organization_role_type" (
-    "organization_role_type_id" VARCHAR PRIMARY KEY NOT NULL,
-    "code" TEXT /* UNIQUE COLUMN */ NOT NULL,
+    "code" TEXT PRIMARY KEY NOT NULL,
     "value" TEXT NOT NULL,
-    "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
-    "created_by" TEXT DEFAULT ''UNKNOWN'',
-    "updated_at" TIMESTAMPTZ,
-    "updated_by" TEXT,
-    "deleted_at" TIMESTAMPTZ,
-    "deleted_by" TEXT,
-    "activity_log" TEXT,
-    UNIQUE("code"),
-    UNIQUE("code", "value")
+    "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE IF NOT EXISTS "organization_role" (
     "organization_role_id" VARCHAR PRIMARY KEY NOT NULL,
     "person_id" VARCHAR NOT NULL,
     "organization_id" VARCHAR NOT NULL,
-    "organization_role_type_id" VARCHAR NOT NULL,
+    "organization_role_type_id" TEXT NOT NULL,
     "elaboration" TEXT CHECK(json_valid(elaboration) OR elaboration IS NULL),
     "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     "created_by" TEXT DEFAULT ''UNKNOWN'',
@@ -303,7 +267,7 @@ CREATE TABLE IF NOT EXISTS "organization_role" (
     "activity_log" TEXT,
     FOREIGN KEY("person_id") REFERENCES "party"("party_id"),
     FOREIGN KEY("organization_id") REFERENCES "party"("party_id"),
-    FOREIGN KEY("organization_role_type_id") REFERENCES "organization_role_type"("organization_role_type_id"),
+    FOREIGN KEY("organization_role_type_id") REFERENCES "organization_role_type"("code"),
     UNIQUE("person_id", "organization_id", "organization_role_type_id")
 );
 CREATE TABLE IF NOT EXISTS "device" (
@@ -827,14 +791,10 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_attachment" (
     UNIQUE("uniform_resource_id", "checksum", "nature", "size")
 );
 
-CREATE INDEX IF NOT EXISTS "idx_party_type__value" ON "party_type"("value");
 CREATE INDEX IF NOT EXISTS "idx_party__party_type_id__party_name" ON "party"("party_type_id", "party_name");
-CREATE INDEX IF NOT EXISTS "idx_party_relation_type__value" ON "party_relation_type"("value");
 CREATE INDEX IF NOT EXISTS "idx_party_relation__party_id__related_party_id__relation_type_id" ON "party_relation"("party_id", "related_party_id", "relation_type_id");
-CREATE INDEX IF NOT EXISTS "idx_gender_type__value" ON "gender_type"("value");
 CREATE INDEX IF NOT EXISTS "idx_person__person_id__person_first_name__person_middle_name__person_last_name" ON "person"("person_id", "person_first_name", "person_middle_name", "person_last_name");
 CREATE INDEX IF NOT EXISTS "idx_organization__organization_id__name" ON "organization"("organization_id", "name");
-CREATE INDEX IF NOT EXISTS "idx_organization_role_type__value" ON "organization_role_type"("value");
 CREATE INDEX IF NOT EXISTS "idx_organization_role__person_id__organization_id__organization_role_type_id" ON "organization_role"("person_id", "organization_id", "organization_role_type_id");
 CREATE INDEX IF NOT EXISTS "idx_device__name__state" ON "device"("name", "state");
 CREATE INDEX IF NOT EXISTS "idx_device_party_relationship__device_id__party_id" ON "device_party_relationship"("device_id", "party_id");
@@ -858,7 +818,7 @@ CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_reaction__ur_ingest_sessio
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_issue_reaction__ur_ingest_session_plm_issue_reaction_id" ON "ur_ingest_session_plm_issue_reaction"("ur_ingest_session_plm_issue_reaction_id");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_issue_type__id" ON "ur_ingest_session_plm_issue_type"("id");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_attachment__uniform_resource_id__content" ON "ur_ingest_session_attachment"("uniform_resource_id", "content");
-', 'b66a12c726487cf0c60d2806b389387c74a16b4b', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+', '604a6aa204680111f69c3f03593758a920c9774f', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
             interpretable_code = EXCLUDED.interpretable_code,
             notebook_kernel_id = EXCLUDED.notebook_kernel_id,
             updated_at = CURRENT_TIMESTAMP,
@@ -872,9 +832,9 @@ INSERT INTO "ur_ingest_resource_path_rewrite_rule" ("ur_ingest_resource_path_rew
 INSERT INTO "ur_ingest_resource_path_rewrite_rule" ("ur_ingest_resource_path_rewrite_rule_id", "namespace", "regex", "replace", "priority", "description", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ((ulid()), ''default'', ''(\.text)$'', ''.txt'', NULL, ''Treat .text as .txt files'', NULL, (CURRENT_TIMESTAMP), NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO NOTHING;
 INSERT INTO "ur_ingest_resource_path_rewrite_rule" ("ur_ingest_resource_path_rewrite_rule_id", "namespace", "regex", "replace", "priority", "description", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ((ulid()), ''default'', ''(\.yaml)$'', ''.yml'', NULL, ''Treat .yaml as .yml files'', NULL, (CURRENT_TIMESTAMP), NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO NOTHING;
 
-INSERT INTO "party_type" ("party_type_id", "code", "value", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ((ulid()), ''ORGANIZATION'', ''Organization'', NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO NOTHING;
-INSERT INTO "party_type" ("party_type_id", "code", "value", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ((ulid()), ''PERSON'', ''Person'', NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO NOTHING;
-', '7b3c9bc6750c02318539a0f82e637745e9162a59', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+INSERT INTO "party_type" ("code", "value", "created_at") VALUES (''ORGANIZATION'', ''Organization'', NULL) ON CONFLICT DO NOTHING;
+INSERT INTO "party_type" ("code", "value", "created_at") VALUES (''PERSON'', ''Person'', NULL) ON CONFLICT DO NOTHING;
+', '0eb55b58400ad92f6d0deabd2df68d480cbda2f6', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
             interpretable_code = EXCLUDED.interpretable_code,
             notebook_kernel_id = EXCLUDED.notebook_kernel_id,
             updated_at = CURRENT_TIMESTAMP,
@@ -1336,22 +1296,13 @@ and historical tracking of file changes.
 Use the following SQLite Schema to generate SQL queries that interact with these tables and once you understand them let me know so I can ask you for help:
 
 CREATE TABLE IF NOT EXISTS "party_type" (
-    "party_type_id" VARCHAR PRIMARY KEY NOT NULL,
-    "code" TEXT /* UNIQUE COLUMN */ NOT NULL,
+    "code" TEXT PRIMARY KEY NOT NULL,
     "value" TEXT NOT NULL,
-    "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
-    "created_by" TEXT DEFAULT ''UNKNOWN'',
-    "updated_at" TIMESTAMPTZ,
-    "updated_by" TEXT,
-    "deleted_at" TIMESTAMPTZ,
-    "deleted_by" TEXT,
-    "activity_log" TEXT,
-    UNIQUE("code"),
-    UNIQUE("code", "value")
+    "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE IF NOT EXISTS "party" (
     "party_id" VARCHAR PRIMARY KEY NOT NULL,
-    "party_type_id" VARCHAR NOT NULL,
+    "party_type_id" TEXT NOT NULL,
     "party_name" TEXT NOT NULL,
     "elaboration" TEXT CHECK(json_valid(elaboration) OR elaboration IS NULL),
     "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
@@ -1361,28 +1312,19 @@ CREATE TABLE IF NOT EXISTS "party" (
     "deleted_at" TIMESTAMPTZ,
     "deleted_by" TEXT,
     "activity_log" TEXT,
-    FOREIGN KEY("party_type_id") REFERENCES "party_type"("party_type_id"),
+    FOREIGN KEY("party_type_id") REFERENCES "party_type"("code"),
     UNIQUE("party_type_id", "party_name")
 );
 CREATE TABLE IF NOT EXISTS "party_relation_type" (
-    "party_relation_type_id" VARCHAR PRIMARY KEY NOT NULL,
-    "code" TEXT /* UNIQUE COLUMN */ NOT NULL,
+    "code" TEXT PRIMARY KEY NOT NULL,
     "value" TEXT NOT NULL,
-    "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
-    "created_by" TEXT DEFAULT ''UNKNOWN'',
-    "updated_at" TIMESTAMPTZ,
-    "updated_by" TEXT,
-    "deleted_at" TIMESTAMPTZ,
-    "deleted_by" TEXT,
-    "activity_log" TEXT,
-    UNIQUE("code"),
-    UNIQUE("code", "value")
+    "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE IF NOT EXISTS "party_relation" (
     "party_relation_id" VARCHAR PRIMARY KEY NOT NULL,
     "party_id" VARCHAR NOT NULL,
     "related_party_id" VARCHAR NOT NULL,
-    "relation_type_id" VARCHAR NOT NULL,
+    "relation_type_id" TEXT NOT NULL,
     "elaboration" TEXT CHECK(json_valid(elaboration) OR elaboration IS NULL),
     "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     "created_by" TEXT DEFAULT ''UNKNOWN'',
@@ -1393,22 +1335,13 @@ CREATE TABLE IF NOT EXISTS "party_relation" (
     "activity_log" TEXT,
     FOREIGN KEY("party_id") REFERENCES "party"("party_id"),
     FOREIGN KEY("related_party_id") REFERENCES "party"("party_id"),
-    FOREIGN KEY("relation_type_id") REFERENCES "party_relation_type"("party_relation_type_id"),
+    FOREIGN KEY("relation_type_id") REFERENCES "party_relation_type"("code"),
     UNIQUE("party_id", "related_party_id", "relation_type_id")
 );
 CREATE TABLE IF NOT EXISTS "gender_type" (
-    "gender_type_id" VARCHAR PRIMARY KEY NOT NULL,
-    "code" TEXT /* UNIQUE COLUMN */ NOT NULL,
+    "code" TEXT PRIMARY KEY NOT NULL,
     "value" TEXT NOT NULL,
-    "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
-    "created_by" TEXT DEFAULT ''UNKNOWN'',
-    "updated_at" TIMESTAMPTZ,
-    "updated_by" TEXT,
-    "deleted_at" TIMESTAMPTZ,
-    "deleted_by" TEXT,
-    "activity_log" TEXT,
-    UNIQUE("code"),
-    UNIQUE("code", "value")
+    "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE IF NOT EXISTS "person" (
     "person_id" VARCHAR NOT NULL,
@@ -1417,7 +1350,7 @@ CREATE TABLE IF NOT EXISTS "person" (
     "person_last_name" TEXT NOT NULL,
     "honorific_prefix" TEXT,
     "honorific_suffix" TEXT,
-    "gender_id" VARCHAR NOT NULL,
+    "gender_id" TEXT NOT NULL,
     "elaboration" TEXT CHECK(json_valid(elaboration) OR elaboration IS NULL),
     "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     "created_by" TEXT DEFAULT ''UNKNOWN'',
@@ -1427,7 +1360,7 @@ CREATE TABLE IF NOT EXISTS "person" (
     "deleted_by" TEXT,
     "activity_log" TEXT,
     FOREIGN KEY("person_id") REFERENCES "party"("party_id"),
-    FOREIGN KEY("gender_id") REFERENCES "gender_type"("gender_type_id"),
+    FOREIGN KEY("gender_id") REFERENCES "gender_type"("code"),
     UNIQUE("person_id")
 );
 CREATE TABLE IF NOT EXISTS "organization" (
@@ -1450,24 +1383,15 @@ CREATE TABLE IF NOT EXISTS "organization" (
     UNIQUE("organization_id", "name")
 );
 CREATE TABLE IF NOT EXISTS "organization_role_type" (
-    "organization_role_type_id" VARCHAR PRIMARY KEY NOT NULL,
-    "code" TEXT /* UNIQUE COLUMN */ NOT NULL,
+    "code" TEXT PRIMARY KEY NOT NULL,
     "value" TEXT NOT NULL,
-    "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
-    "created_by" TEXT DEFAULT ''UNKNOWN'',
-    "updated_at" TIMESTAMPTZ,
-    "updated_by" TEXT,
-    "deleted_at" TIMESTAMPTZ,
-    "deleted_by" TEXT,
-    "activity_log" TEXT,
-    UNIQUE("code"),
-    UNIQUE("code", "value")
+    "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE IF NOT EXISTS "organization_role" (
     "organization_role_id" VARCHAR PRIMARY KEY NOT NULL,
     "person_id" VARCHAR NOT NULL,
     "organization_id" VARCHAR NOT NULL,
-    "organization_role_type_id" VARCHAR NOT NULL,
+    "organization_role_type_id" TEXT NOT NULL,
     "elaboration" TEXT CHECK(json_valid(elaboration) OR elaboration IS NULL),
     "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     "created_by" TEXT DEFAULT ''UNKNOWN'',
@@ -1478,7 +1402,7 @@ CREATE TABLE IF NOT EXISTS "organization_role" (
     "activity_log" TEXT,
     FOREIGN KEY("person_id") REFERENCES "party"("party_id"),
     FOREIGN KEY("organization_id") REFERENCES "party"("party_id"),
-    FOREIGN KEY("organization_role_type_id") REFERENCES "organization_role_type"("organization_role_type_id"),
+    FOREIGN KEY("organization_role_type_id") REFERENCES "organization_role_type"("code"),
     UNIQUE("person_id", "organization_id", "organization_role_type_id")
 );
 CREATE TABLE IF NOT EXISTS "device" (
@@ -2002,14 +1926,10 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_attachment" (
     UNIQUE("uniform_resource_id", "checksum", "nature", "size")
 );
 
-CREATE INDEX IF NOT EXISTS "idx_party_type__value" ON "party_type"("value");
 CREATE INDEX IF NOT EXISTS "idx_party__party_type_id__party_name" ON "party"("party_type_id", "party_name");
-CREATE INDEX IF NOT EXISTS "idx_party_relation_type__value" ON "party_relation_type"("value");
 CREATE INDEX IF NOT EXISTS "idx_party_relation__party_id__related_party_id__relation_type_id" ON "party_relation"("party_id", "related_party_id", "relation_type_id");
-CREATE INDEX IF NOT EXISTS "idx_gender_type__value" ON "gender_type"("value");
 CREATE INDEX IF NOT EXISTS "idx_person__person_id__person_first_name__person_middle_name__person_last_name" ON "person"("person_id", "person_first_name", "person_middle_name", "person_last_name");
 CREATE INDEX IF NOT EXISTS "idx_organization__organization_id__name" ON "organization"("organization_id", "name");
-CREATE INDEX IF NOT EXISTS "idx_organization_role_type__value" ON "organization_role_type"("value");
 CREATE INDEX IF NOT EXISTS "idx_organization_role__person_id__organization_id__organization_role_type_id" ON "organization_role"("person_id", "organization_id", "organization_role_type_id");
 CREATE INDEX IF NOT EXISTS "idx_device__name__state" ON "device"("name", "state");
 CREATE INDEX IF NOT EXISTS "idx_device_party_relationship__device_id__party_id" ON "device_party_relationship"("device_id", "party_id");
@@ -2094,7 +2014,7 @@ CREATE VIEW IF NOT EXISTS "ur_ingest_session_files_stats" AS
         device_id,
         ingest_session_finished_at,
         file_extension;
-      ', 'df53e8e018befbcccf3c1f12b8b3d6761c4a8e34', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+      ', '708f37ab8a937da5757dcccf67482916ee88842f', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
                    interpretable_code = EXCLUDED.interpretable_code,
                    notebook_kernel_id = EXCLUDED.notebook_kernel_id,
                    updated_at = CURRENT_TIMESTAMP,
@@ -2113,24 +2033,22 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
   }
 
   entity "party_type" as party_type {
-    * **party_type_id**: VARCHAR
+    * **code**: TEXT
     --
-    * code: TEXT
     * value: TEXT
   }
 
   entity "party" as party {
     * **party_id**: VARCHAR
     --
-    * party_type_id: VARCHAR
+    * party_type_id: TEXT
     * party_name: TEXT
       elaboration: TEXT
   }
 
   entity "party_relation_type" as party_relation_type {
-    * **party_relation_type_id**: VARCHAR
+    * **code**: TEXT
     --
-    * code: TEXT
     * value: TEXT
   }
 
@@ -2139,14 +2057,13 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
     --
     * party_id: VARCHAR
     * related_party_id: VARCHAR
-    * relation_type_id: VARCHAR
+    * relation_type_id: TEXT
       elaboration: TEXT
   }
 
   entity "gender_type" as gender_type {
-    * **gender_type_id**: VARCHAR
+    * **code**: TEXT
     --
-    * code: TEXT
     * value: TEXT
   }
 
@@ -2157,7 +2074,7 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
     * person_last_name: TEXT
       honorific_prefix: TEXT
       honorific_suffix: TEXT
-    * gender_id: VARCHAR
+    * gender_id: TEXT
       elaboration: TEXT
   }
 
@@ -2173,9 +2090,8 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
   }
 
   entity "organization_role_type" as organization_role_type {
-    * **organization_role_type_id**: VARCHAR
+    * **code**: TEXT
     --
-    * code: TEXT
     * value: TEXT
   }
 
@@ -2184,7 +2100,7 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
     --
     * person_id: VARCHAR
     * organization_id: VARCHAR
-    * organization_role_type_id: VARCHAR
+    * organization_role_type_id: TEXT
       elaboration: TEXT
   }
 
@@ -2613,7 +2529,7 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
   ur_ingest_session_plm_reaction |o..o{ ur_ingest_session_plm_issue_reaction
   ur_ingest_session_plm_acct_project_issue |o..o{ ur_ingest_session_plm_issue_reaction
   uniform_resource |o..o{ ur_ingest_session_attachment
-@enduml', 'ca6c0a3d91b62bad1be03e223b07373b98cd1dfb', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+@enduml', 'c97260bcbf7f55db4841e36166f9b6c46b69660e', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
              interpretable_code = EXCLUDED.interpretable_code,
              notebook_kernel_id = EXCLUDED.notebook_kernel_id,
              updated_at = CURRENT_TIMESTAMP,

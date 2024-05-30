@@ -43,8 +43,7 @@ const CODE_NOTEBOOK_STATE: &str = "code_notebook_state";
 // `party_type` table
 #[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct PartyType {
-    party_type_id: String, // PRIMARY KEY ('string' maps directly to Rust type)
-    code: String, // 'string' maps directly to Rust type
+    code: String, // PRIMARY KEY ('string' maps directly to Rust type)
     value: String, // 'string' maps directly to Rust type
 }
 
@@ -60,8 +59,7 @@ pub struct Party {
 // `party_relation_type` table
 #[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct PartyRelationType {
-    party_relation_type_id: String, // PRIMARY KEY ('string' maps directly to Rust type)
-    code: String, // 'string' maps directly to Rust type
+    code: String, // PRIMARY KEY ('string' maps directly to Rust type)
     value: String, // 'string' maps directly to Rust type
 }
 
@@ -78,8 +76,7 @@ pub struct PartyRelation {
 // `gender_type` table
 #[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct GenderType {
-    gender_type_id: String, // PRIMARY KEY ('string' maps directly to Rust type)
-    code: String, // 'string' maps directly to Rust type
+    code: String, // PRIMARY KEY ('string' maps directly to Rust type)
     value: String, // 'string' maps directly to Rust type
 }
 
@@ -112,8 +109,7 @@ pub struct Organization {
 // `organization_role_type` table
 #[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct OrganizationRoleType {
-    organization_role_type_id: String, // PRIMARY KEY ('string' maps directly to Rust type)
-    code: String, // 'string' maps directly to Rust type
+    code: String, // PRIMARY KEY ('string' maps directly to Rust type)
     value: String, // 'string' maps directly to Rust type
 }
 
@@ -388,6 +384,7 @@ pub struct UrIngestSessionPlmAcctProjectIssue {
     resolution_date: Option<String>, // 'string' maps directly to Rust type
     ur_ingest_session_plm_acct_labels: Vec<UrIngestSessionPlmAcctLabel>, // `ur_ingest_session_plm_acct_label` belongsTo collection
     ur_ingest_session_plm_acct_relationships: Vec<UrIngestSessionPlmAcctRelationship>, // `ur_ingest_session_plm_acct_relationship` belongsTo collection
+    ur_ingest_session_plm_acct_relationships: Vec<UrIngestSessionPlmAcctRelationship>, // `ur_ingest_session_plm_acct_relationship` belongsTo collection
     ur_ingest_session_plm_comments: Vec<UrIngestSessionPlmComment>, // `ur_ingest_session_plm_comment` belongsTo collection
     ur_ingest_session_plm_issue_reactions: Vec<UrIngestSessionPlmIssueReaction>, // `ur_ingest_session_plm_issue_reaction` belongsTo collection
 }
@@ -440,6 +437,7 @@ pub struct UrIngestSessionPlmUser {
     name: Option<String>, // 'string' maps directly to Rust type
     url: String, // 'string' maps directly to Rust type
     elaboration: Option<String>, // uknown type 'string::json', mapping to String by default
+    ur_ingest_session_plm_acct_project_issues: Vec<UrIngestSessionPlmAcctProjectIssue>, // `ur_ingest_session_plm_acct_project_issue` belongsTo collection
     ur_ingest_session_plm_acct_project_issues: Vec<UrIngestSessionPlmAcctProjectIssue>, // `ur_ingest_session_plm_acct_project_issue` belongsTo collection
     ur_ingest_session_plm_comments: Vec<UrIngestSessionPlmComment>, // `ur_ingest_session_plm_comment` belongsTo collection
 }

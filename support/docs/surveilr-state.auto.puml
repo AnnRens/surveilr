@@ -11,24 +11,22 @@
   }
 
   entity "party_type" as party_type {
-    * **party_type_id**: VARCHAR
+    * **code**: TEXT
     --
-    * code: TEXT
     * value: TEXT
   }
 
   entity "party" as party {
     * **party_id**: VARCHAR
     --
-    * party_type_id: VARCHAR
+    * party_type_id: TEXT
     * party_name: TEXT
       elaboration: TEXT
   }
 
   entity "party_relation_type" as party_relation_type {
-    * **party_relation_type_id**: VARCHAR
+    * **code**: TEXT
     --
-    * code: TEXT
     * value: TEXT
   }
 
@@ -37,14 +35,13 @@
     --
     * party_id: VARCHAR
     * related_party_id: VARCHAR
-    * relation_type_id: VARCHAR
+    * relation_type_id: TEXT
       elaboration: TEXT
   }
 
   entity "gender_type" as gender_type {
-    * **gender_type_id**: VARCHAR
+    * **code**: TEXT
     --
-    * code: TEXT
     * value: TEXT
   }
 
@@ -55,7 +52,7 @@
     * person_last_name: TEXT
       honorific_prefix: TEXT
       honorific_suffix: TEXT
-    * gender_id: VARCHAR
+    * gender_id: TEXT
       elaboration: TEXT
   }
 
@@ -71,9 +68,8 @@
   }
 
   entity "organization_role_type" as organization_role_type {
-    * **organization_role_type_id**: VARCHAR
+    * **code**: TEXT
     --
-    * code: TEXT
     * value: TEXT
   }
 
@@ -82,7 +78,7 @@
     --
     * person_id: VARCHAR
     * organization_id: VARCHAR
-    * organization_role_type_id: VARCHAR
+    * organization_role_type_id: TEXT
       elaboration: TEXT
   }
 
