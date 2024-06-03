@@ -1,7 +1,7 @@
 use super::Transformer;
 use anyhow::Context;
 use rusqlite::Transaction;
-use std::{fs::File, io::Write};
+use std::{io::Write, path::Path};
 use tempfile::NamedTempFile;
 
 #[derive(Debug, Clone)]
@@ -15,6 +15,16 @@ impl CsvTransformer {
         CsvTransformer {
             db_path: db_path.to_string(),
         }
+    }
+
+    fn get_file_name_without_extension(&self, path: &str) -> Option<String> {
+        let path = Path::new(path);
+        if let Some(stem) = path.file_stem() {
+            if let Some(stem_str) = stem.to_str() {
+                return Some(stem_str.to_string());
+            }
+        }
+        None
     }
 }
 
@@ -31,18 +41,24 @@ impl Transformer for CsvTransformer {
         let resources = self.resources()?;
 
         for resource in resources {
-            let mut temp_file = NamedTempFile::new()?;
-            let temp_file_path = temp_file.path().with_extension("csv");
-            temp_file.write_all(resource.content.as_bytes())?;
+            let name = match self.get_file_name_without_extension(&resource.uri) {
+                Some(name) => name,
+                None => format!("uniform_resource_{}", resource.ur_id),
+            };
 
-            let _path = temp_file.persist(&temp_file_path)?;
+            let temp_file = NamedTempFile::new()?;
+            let temp_file_path = temp_file.path().with_extension("csv");
+
+            let mut file = temp_file.persist(&temp_file_path)?;
+            file.write_all(resource.content.as_bytes())?;
 
             // Step 3: Create a virtual table using the CSV extension for each temporary file
             let sql = format!(
-                "CREATE VIRTUAL TABLE uniform_resource_{} USING csv(filename='{}', header=yes)",
-                resource.ur_id,
+                "CREATE VIRTUAL TABLE 'uniform_resource_{}' USING csv(filename='{}', header=yes)",
+                name,
                 temp_file_path.to_str().unwrap()
             );
+
             tx.execute_batch(&sql).with_context(|| {
                 format!(
                     "Failed to create virtual table for resource {}",
