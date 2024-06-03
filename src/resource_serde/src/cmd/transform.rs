@@ -2,7 +2,7 @@ use anyhow::anyhow;
 use clap::{Args, Subcommand, ValueEnum};
 use serde::Serialize;
 
-use crate::transformers::{HtmlTransformer, Transformer};
+use crate::transformers::{CsvTransformer, HtmlTransformer, Transformer};
 
 const DEFAULT_STATEDB_FS_PATH: &str = "resource-surveillance.sqlite.db";
 
@@ -42,6 +42,8 @@ pub enum TransformCommands {
         #[arg(short, long, default_value = "json")]
         format: Format,
     },
+    /// Tranform CSV Content into tables using the sqlite csv function
+    Csv {},
     /// Transform markdown content
     Markdown {},
 }
@@ -53,7 +55,7 @@ impl TransformArgs {
                 css_select.to_vec(),
                 self.state_db_fs_path.clone(),
             )),
-
+            TransformCommands::Csv {} => Box::new(CsvTransformer::new(&self.state_db_fs_path)),
             _ => return Err(anyhow!("Unsupported")),
         };
         transformer.insert(self.reset_transforms)?;

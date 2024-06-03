@@ -12,6 +12,7 @@ use opentelemetry::KeyValue;
 use resource::resource_type::capexec::CapturableExecutable;
 // adds path.is_executable
 use rusqlite::functions::FunctionFlags;
+use rusqlite::vtab::csvtab;
 use rusqlite::{types::ValueRef, Connection, Result as RusqliteResult, ToSql};
 use serde_json::{json, Value as JsonValue};
 use tracing::{debug, error, info};
@@ -54,6 +55,11 @@ impl DbConn {
 
         let conn = Connection::open(&db_fs_path)
             .with_context(|| format!("[DbConn::new] SQLite database {}", db_path))?;
+
+        // Set busy timeout to 5 seconds
+        conn.busy_timeout(std::time::Duration::from_secs(5))
+            .with_context(|| format!("[DbConn::new] Failed to set busy timeout for {}", db_path))?;
+
         prepare_conn(&conn)
             .with_context(|| format!("[DbConn::new] prepare SQLite connection for {}", db_path))?;
 
@@ -206,6 +212,11 @@ impl DbConn {
 
         self.conn.execute(sql, [])?;
 
+        Ok(())
+    }
+
+    pub fn initialize_csv_extension(&self) -> Result<()> {
+        csvtab::load_module(&self.conn).with_context(|| "Failed to initialize csv")?;
         Ok(())
     }
 }

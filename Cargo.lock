@@ -1818,6 +1818,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "csv"
+version = "1.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ac574ff4d437a7b5ad237ef331c17ccca63c46479e5b5453eb8e10bb99a759fe"
+dependencies = [
+ "csv-core",
+ "itoa",
+ "ryu",
+ "serde",
+]
+
+[[package]]
 name = "csv-async"
 version = "1.2.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6011,6 +6023,7 @@ dependencies = [
  "sha1",
  "subprocess",
  "sysinfo",
+ "tempfile",
  "tokio",
  "toml 0.8.8",
  "tracing",
@@ -6104,6 +6117,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b838eba278d213a8beaf485bd313fd580ca4505a00d5871caeb1457c55322cae"
 dependencies = [
  "bitflags 2.4.2",
+ "csv",
  "fallible-iterator 0.3.0",
  "fallible-streaming-iterator",
  "hashlink 0.9.0",
