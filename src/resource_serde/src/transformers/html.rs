@@ -70,8 +70,8 @@ impl Transformer for HtmlTransformer {
         self.db_path.clone()
     }
 
-    fn transform(&self, _tx: &Transaction) -> anyhow::Result<std::vec::Vec<TransformedContent>> {
-        let resources = self.resources()?;
+    fn transform(&self, tx: &Transaction) -> anyhow::Result<std::vec::Vec<TransformedContent>> {
+        let resources = self.resources(tx)?;
         let mut tcs = Vec::new();
         for resource in resources {
             let ResourceContent {

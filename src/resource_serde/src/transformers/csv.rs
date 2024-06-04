@@ -38,7 +38,7 @@ impl Transformer for CsvTransformer {
     }
 
     fn transform(&self, tx: &Transaction) -> anyhow::Result<Vec<super::TransformedContent>> {
-        let resources = self.resources()?;
+        let resources = self.resources(tx)?;
 
         for resource in resources {
             let name = match self.get_file_name_without_extension(&resource.uri) {

@@ -243,6 +243,10 @@ pub struct IngestFilesArgs {
     /// Tenant name for multitenancy
     #[arg(long)]
     pub tenant_name: Option<String>,
+
+    /// Auto Transfrom CSV ingested from files
+    #[arg(long, default_value = "false")]
+    pub csv_transform_auto: bool,
 }
 
 /// Notebooks maintenance utilities

@@ -6,6 +6,7 @@ use crate::{
         DEVICE_PARTY_INS_SQL, INS_UR_INGEST_SESSION_FINISH_SQL, INS_UR_INGEST_SESSION_SQL,
         INS_UR_ISFSP_ENTRY_SQL, INS_UR_ISFSP_SQL, ORGANIZATION_INS_SQL, PARTY_INS_SQL,
     },
+    transformers::{CsvTransformer, Transformer},
 };
 use anyhow::{Context, Result};
 use common::query_sql_single;
@@ -37,6 +38,10 @@ pub fn ingest_files(debug: u8, ingest_args: &IngestFilesArgs) -> Result<String> 
     })?;
     let db_fs_path = dbc.db_fs_path.clone();
 
+    if ingest_args.csv_transform_auto {
+        dbc.initialize_csv_extension()?;
+    }
+
     // putting everything inside a transaction improves performance significantly
     let tx = dbc.init(Some(&ingest_args.state_db_init_sql))?;
     let (device_id, _device_name) = upserted_device(&tx, &common::DEVICE).with_context(|| {
@@ -55,9 +60,11 @@ pub fn ingest_files(debug: u8, ingest_args: &IngestFilesArgs) -> Result<String> 
 
         if check_for_tenant_id(&tx, tenant_id).is_err() {
             let new_party_id: String = tx
-                .query_row(PARTY_INS_SQL, params![tenant_id, &party_type_id, tenant_name], |row| {
-                    row.get(0)
-                })
+                .query_row(
+                    PARTY_INS_SQL,
+                    params![tenant_id, &party_type_id, tenant_name],
+                    |row| row.get(0),
+                )
                 .with_context(|| {
                     format!(
                         "[ingest_files] inserting party details using {} in {}",
@@ -336,7 +343,16 @@ pub fn ingest_files(debug: u8, ingest_args: &IngestFilesArgs) -> Result<String> 
                 }
             }
         }
+
+        // transform csv
+        if ingest_args.csv_transform_auto {
+            let csv_transformer = CsvTransformer::new(&ingest_args.state_db_fs_path);
+            csv_transformer
+                .transform(&tx)
+                .with_context(|| "[ingest_files failed to transform csv]")?;
+        }
     }
+
     match tx.execute(INS_UR_INGEST_SESSION_FINISH_SQL, params![ingest_session_id]) {
         Ok(_) => {}
         Err(err) => {

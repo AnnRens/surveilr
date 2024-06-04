@@ -51,25 +51,19 @@ pub trait Transformer {
     fn db_path(&self) -> String;
     /// Fetches all the resources matching the specified extension from the RSSD.
     /// Returns the `uniform_resource_id`, content and uri.
-    fn resources(&self) -> anyhow::Result<Vec<ResourceContent>> {
-        let conn = DbConn::new(self.db_path(), 0)?;
-
+    fn resources(&self, tx: &Transaction) -> anyhow::Result<Vec<ResourceContent>> {
         let mut results = Vec::new();
 
-        let nature = self.nature();
-
-        get_content_by_nature(
-            &conn.conn,
-            |_row_index, content, uniform_resource_id, uri| {
-                results.push(ResourceContent {
-                    ur_id: uniform_resource_id,
-                    content,
-                    uri,
-                });
-                Ok(())
-            },
-            nature,
-        )?;
+        let sql = "SELECT content, uniform_resource_id, uri FROM uniform_resource WHERE nature = ?";
+        let mut stmt = tx.prepare_cached(sql)?;
+        let mut rows = stmt.query(params![self.nature()])?;
+        while let Some(row) = rows.next()? {
+            results.push(ResourceContent {
+                ur_id: row.get(1)?,
+                uri: row.get(2)?,
+                content: row.get(0)?,
+            })
+        }
 
         Ok(results)
     }
