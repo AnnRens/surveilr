@@ -141,8 +141,13 @@ impl RSSDStorage {
         Ok(())
     }
 
-    fn handle_new_table(&self, columns: &[&str] , rows: &[Vec<Row>]) -> UdiPgpResult<()> {
-        if let Some(table_name) = &self.config.ingest_rssd_create_table {
+    fn handle_new_table(
+        &self,
+        table_name: &str,
+        columns: &[&str],
+        rows: &[Vec<Row>],
+    ) -> UdiPgpResult<()> {
+        if self.config.ingest_rssd_create_table.is_some() {
             let drop_table_sql = format!("DROP TABLE IF EXISTS {}", table_name);
             self.conn.execute(&drop_table_sql, []).map_err(|err| {
                 error!("{}", err);
@@ -151,44 +156,55 @@ impl RSSDStorage {
                     table_name, err
                 ))
             })?;
+        }
 
-            // CREATE stmt
-            let columns_definition = columns
+        // CREATE TABLE stmt
+        let columns_definition = columns
+            .iter()
+            .map(|&column| format!("{} TEXT", column))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let create_table_sql = format!(
+            "CREATE TABLE IF NOT EXISTS {} ({})",
+            table_name, columns_definition
+        );
+        self.conn.execute(&create_table_sql, []).map_err(|err| {
+            error!("{}", err);
+            UdiPgpError::RSSDStorageError(format!(
+                "Failed to create table '{}'. Err: {}",
+                table_name, err
+            ))
+        })?;
+
+        let placeholders = columns.iter().map(|_| "?").collect::<Vec<_>>().join(", ");
+        let mut insert_sql = format!(
+            "INSERT INTO {} ({}) VALUES ({})",
+            table_name,
+            columns.join(", "),
+            placeholders
+        );
+
+        println!("=============={:#?}", self.config.replace_sql);
+        if let Some(ref replace_sql) = self.config.replace_sql {
+            insert_sql.push(' ');
+            insert_sql.push_str(replace_sql);
+        }
+
+        // Execute the INSERT statements for each row
+        for row in rows {
+            let params: Vec<&dyn rusqlite::ToSql> = row
                 .iter()
-                .map(|&column| format!("{} TEXT", column))
-                .collect::<Vec<_>>()
-                .join(", ");
-            let create_table_sql = format!("CREATE TABLE {} ({})", table_name, columns_definition);
-            self.conn.execute(&create_table_sql, []).map_err(|err| {
+                .map(|r| &r.value as &dyn rusqlite::ToSql)
+                .collect();
+            self.conn.execute(&insert_sql, &*params).map_err(|err| {
                 error!("{}", err);
                 UdiPgpError::RSSDStorageError(format!(
-                    "Failed to create table '{}'. Err: {}",
+                    "Failed to insert data into '{}'. Err: {}",
                     table_name, err
                 ))
             })?;
-
-            let placeholders = columns.iter().map(|_| "?").collect::<Vec<_>>().join(", ");
-            let insert_sql = format!(
-                "INSERT INTO {} ({}) VALUES ({})",
-                table_name,
-                columns.join(", "),
-                placeholders
-            );
-
-            for row in rows {
-                let params: Vec<&dyn rusqlite::ToSql> = row
-                    .iter()
-                    .map(|r| &r.value as &dyn rusqlite::ToSql)
-                    .collect();
-                self.conn.execute(&insert_sql, &*params).map_err(|err| {
-                    error!("{}", err);
-                    UdiPgpError::RSSDStorageError(format!(
-                        "Failed to insert data into '{}'. Err: {}",
-                        table_name, err
-                    ))
-                })?;
-            }
         }
+
         Ok(())
     }
 
@@ -201,7 +217,13 @@ impl RSSDStorage {
         self.handle_ingest_rssd_id(&res)?;
 
         let columns = schema.iter().map(|s| s.name()).collect::<Vec<_>>();
-        self.handle_new_table(&columns, rows)?;
+        if let Some(table_name) = &self.config.ingest_rssd_create_table {
+            self.handle_new_table(table_name, &columns, rows)?;
+        }
+
+        if let Some(table_name) = &self.config.ingest_rssd_create_or_append_table {
+            self.handle_new_table(table_name, &columns, rows)?;
+        }
 
         Ok(())
     }
