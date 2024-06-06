@@ -4,7 +4,7 @@ use derive_new::new;
 use pgwire::api::Type;
 use sqlparser::ast::{ColumnDef, DataType, Statement};
 
-use crate::error::UdiPgpError;
+use crate::{error::UdiPgpError, rssd_storage::RSSDStorageConfig};
 
 /// Contains metadata about a specific column in a SQL query, including its name, type, and optional alias.
 #[derive(Debug, Clone, new, PartialEq)]
@@ -101,6 +101,8 @@ pub struct UdiPgpStatment {
     pub query: String,
     pub stmt: Statement,
     pub stmt_type: StmtType,
+    /// The RSSD Storage Configuration
+    pub rssd_storage_config: Option<RSSDStorageConfig>
 }
 
 impl TryFrom<ColumnDef> for ColumnMetadata {

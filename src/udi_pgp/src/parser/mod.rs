@@ -12,7 +12,11 @@ use sqlparser::{ast::Statement, dialect::PostgreSqlDialect, parser::Parser};
 
 use stmt::UdiPgpStatment;
 
-use crate::{error::UdiPgpResult, introspection::IntrospectionTable};
+use crate::{
+    error::{UdiPgpError, UdiPgpResult},
+    introspection::IntrospectionTable,
+    rssd_storage::RSSDStorageConfig,
+};
 
 use self::stmt::{ColumnMetadata, StmtType};
 
@@ -83,7 +87,8 @@ pub struct UdiPgpQueryParser;
 
 impl UdiPgpQueryParser {
     pub fn parse(query: &str, schema: bool) -> PgWireResult<UdiPgpStatment> {
-        println!("{query}");
+        let rssd_storage_config = Self::parse_comments_to_rssd_storage_config(query)?;
+
         let query = Self::remove_sql_comments(query)?;
         let ast = Self::parse_query_to_ast(&query)?;
         let config_query = Self::query_is_udi_configuration(&ast);
@@ -97,7 +102,30 @@ impl UdiPgpQueryParser {
             query: query.to_string(),
             stmt: ast,
             stmt_type: Self::determine_statement_type(&query, config_query, introspection_query),
+            rssd_storage_config,
         })
+    }
+
+    fn parse_comments_to_rssd_storage_config(
+        query: &str,
+    ) -> UdiPgpResult<Option<RSSDStorageConfig>> {
+        let re = Regex::new(r"/\*\s*surveilr:\s*(\{.*?\})\s*\*/").unwrap();
+
+        if let Some(captures) = re.captures(query) {
+            let rssd_text_config = captures[1].to_string();
+            let mut rssd_config: RSSDStorageConfig = serde_json::from_str(&rssd_text_config)
+                .map_err(|e| {
+                    UdiPgpError::RSSDStorageError(format!(
+                        "failed to extract surveilr RSSD storage config from query: {}",
+                        e
+                    ))
+                })?;
+            rssd_config.sql = Some(query.to_string());
+
+            return Ok(Some(rssd_config));
+        }
+
+        Ok(None)
     }
 
     fn remove_sql_comments(query: &str) -> UdiPgpResult<String> {

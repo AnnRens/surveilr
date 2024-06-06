@@ -34,6 +34,8 @@ pub enum UdiPgpError {
     ConfigBuilderError(#[from] config::ConfigError),
     #[error(transparent)]
     IntrospectionError(#[from] crate::introspection::IntrospectionError),
+    #[error("{0}")]
+    RSSDStorageError(String)
 }
 
 #[derive(Debug, Clone)]

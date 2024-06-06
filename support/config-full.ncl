@@ -118,11 +118,6 @@ let ConfigSchema =
     metrics = "127.0.0.1:6666",
     health = "127.0.0.1:5566",
     verbose = false,
-    open-observe = {
-      email = "root@example.com",
-      password = "Complexpass#123",
-      organization = "opsfolio",
-    },
     suppliers = {}
   } | ConfigSchema
 }
