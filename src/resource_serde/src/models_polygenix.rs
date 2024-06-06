@@ -516,7 +516,7 @@ pub struct UrIngestSessionUdiPgpSql {
     behaviour: Option<String>, // uknown type 'string::json', mapping to String by default
     query_error: Option<String>, // 'string' maps directly to Rust type
     uniform_resource_id: Option<String>, // 'string' maps directly to Rust type
-    ingest_session_id: String, // 'string' maps directly to Rust type
+    ingest_session_id: Option<String>, // 'string' maps directly to Rust type
 }
 
 // `assurance_schema` table

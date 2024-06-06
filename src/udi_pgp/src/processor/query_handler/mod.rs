@@ -10,7 +10,9 @@ use pgwire::{
 use tracing::info;
 use uuid::Uuid;
 
-use crate::{introspection::IntrospectionBackend, processor::UdiPgpProcessor};
+use crate::{
+    introspection::IntrospectionBackend, processor::UdiPgpProcessor, rssd_storage::RSSDStorage,
+};
 
 use crate::parser::stmt::UdiPgpStatment;
 
@@ -55,6 +57,12 @@ impl UdiPgpProcessor {
             supplier.schema(statement).await?,
             supplier.execute(statement).await?,
         );
+
+        if let Some(rssd_config) = &statement.rssd_storage_config {
+            let rssd_storage = RSSDStorage::new(rssd_config.clone())?;
+            let raw_response = supplier.raw_response();
+            rssd_storage.write_to_rssd(raw_response)?;
+        }
 
         let row_stream = self.encode_rows(schema.clone().into(), &rows);
         let response = Response::Query(QueryResponse::new(schema.into(), row_stream));

@@ -8138,6 +8138,7 @@ dependencies = [
  "derive-new",
  "futures",
  "include_dir",
+ "indoc",
  "nickel-lang-core",
  "openssh",
  "opentelemetry 0.22.0",

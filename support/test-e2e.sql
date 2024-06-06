@@ -47,7 +47,7 @@ select uuid, hostname from system_info;
 To store the responses of queries to the RSSD.
 */
 
-select uuid, hostname from system_info /* surveilr: { "ingest-rssd-ur-id": "RANDOM", "state-db-fs-path": "path/to/rssd", "ingest-rssd-create-or-append-table": "name_of_table" } */;
+select uuid, hostname from system_info /* surveilr: { "ingest-rssd-ur-id": "RANDOM", "ingest-rssd-create-or-append-table": "name_of_table" } */;
 
 /*markdown
 Add a new supplier called `hetzner` and introduce a known error by not supplying the `type`. You should see an error message stating that it failed to parse supplier due to a missing field.

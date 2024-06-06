@@ -21,6 +21,8 @@ pub trait SqlSupplier: ClonableSqlSupplier {
     fn update(&mut self, supplier: Supplier) -> UdiPgpResult<()>;
     fn add_session_id(&mut self, session_id: Uuid) -> UdiPgpResult<()>;
     fn generate_new(&self, supplier: Supplier) -> UdiPgpResult<SqlSupplierType>;
+    /// Returns the raw without any processing
+    fn raw_response(&self) -> serde_json::Value;
     async fn schema(&mut self, stmt: &mut UdiPgpStatment) -> UdiPgpResult<Vec<FieldInfo>>;
     async fn execute(&mut self, stmt: &UdiPgpStatment) -> UdiPgpResult<Vec<Vec<Row>>>;
 }

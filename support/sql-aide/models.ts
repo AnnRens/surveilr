@@ -1072,7 +1072,7 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       uniform_resource_id: uniformResource.references.uniform_resource_id()
         .optional(),
       ingest_session_id: urIngestSession.belongsTo
-        .ur_ingest_session_id(),
+        .ur_ingest_session_id().optional(),
       ...gm.housekeeping.columns,
     },
     {

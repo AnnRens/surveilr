@@ -28,6 +28,7 @@ fn generate_new(supplier: Supplier) -> UdiPgpResult<SqlSupplierType> {
         atc_file_path: supplier.atc_file_path,
         ssh_targets: supplier.ssh_targets,
         query_session_id: None,
+        raw_response: Value::Null,
     };
     Ok(Box::new(sql_suppler) as SqlSupplierType)
 }
@@ -38,6 +39,7 @@ pub struct OsquerySupplier {
     atc_file_path: Option<String>,
     ssh_targets: Option<Vec<UdiPgpSshTarget>>,
     query_session_id: Option<Uuid>,
+    raw_response: Value,
 }
 
 impl From<Supplier> for OsquerySupplier {
@@ -47,6 +49,7 @@ impl From<Supplier> for OsquerySupplier {
             atc_file_path: value.atc_file_path,
             ssh_targets: value.ssh_targets,
             query_session_id: None,
+            raw_response: Value::Null,
         }
     }
 }
@@ -58,6 +61,7 @@ impl From<&Supplier> for OsquerySupplier {
             atc_file_path: value.atc_file_path.clone(),
             ssh_targets: value.ssh_targets.clone(),
             query_session_id: None,
+            raw_response: Value::Null,
         }
     }
 }
@@ -69,6 +73,7 @@ impl OsquerySupplier {
             atc_file_path: None,
             ssh_targets: None,
             query_session_id: None,
+            raw_response: Value::Null,
         }
     }
 
@@ -197,7 +202,7 @@ impl OsquerySupplier {
         Ok(field_info)
     }
 
-    fn execute_local_query(&self, query: &str) -> UdiPgpResult<Vec<Value>> {
+    fn execute_local_query(&mut self, query: &str) -> UdiPgpResult<Vec<Value>> {
         let mut cmd = Command::new("osqueryi");
         if let Some(cfg_file) = &self.atc_file_path {
             cmd.arg("--config_path").arg(cfg_file);
@@ -218,6 +223,8 @@ impl OsquerySupplier {
         info!("Osquery query executed successfully.");
 
         let value: Value = serde_json::from_str(&output_str)?;
+        self.raw_response = value.clone();
+
         value
             .as_array()
             .ok_or(UdiPgpError::QueryExecutionError(
@@ -227,7 +234,7 @@ impl OsquerySupplier {
     }
 
     async fn execute_remote_query(
-        &self,
+        &mut self,
         query: &str,
     ) -> UdiPgpResult<(Vec<Value>, Vec<UdiPgpSshTarget>)> {
         let targets = self.ssh_targets.as_ref().unwrap_or(&vec![]).clone();
@@ -260,13 +267,17 @@ impl OsquerySupplier {
                     ))?
                     .clone();
 
-                Ok::<(Vec<Value>, UdiPgpSshTarget), UdiPgpError>((rows, target.clone()))
+                Ok::<(Vec<Value>, UdiPgpSshTarget, String), UdiPgpError>((
+                    rows,
+                    target.clone(),
+                    output,
+                ))
             }
         });
 
         let (successful_results, errors): (Vec<_>, Vec<_>) = stream::iter(futures)
             .buffer_unordered(concurrency_limit)
-            .collect::<Vec<UdiPgpResult<(Vec<Value>, UdiPgpSshTarget)>>>()
+            .collect::<Vec<UdiPgpResult<(Vec<Value>, UdiPgpSshTarget, String)>>>()
             .await
             .into_iter()
             .partition(Result::is_ok);
@@ -277,16 +288,32 @@ impl OsquerySupplier {
             .collect::<Vec<_>>();
 
         // Extract the SshConnectionParameters part
-        let connection_params: Vec<UdiPgpSshTarget> = successful_results
+        // let connection_params: Vec<UdiPgpSshTarget> = successful_results
+        //     .into_iter()
+        //     .map(|result| result.unwrap().1) // Extract the SshConnectionParameters
+        //     .collect();
+
+        //            // Extract the SshConnectionParameters part
+        // let outputs: Vec<String> = successful_results
+        // .into_iter()
+        // .map(|result| result.unwrap().2) // Extract the SshConnectionParameters
+        // .collect();
+
+        // Extract the UdiPgpSshTarget part and the outputs
+        let (connection_params, outputs): (Vec<_>, Vec<_>) = successful_results
             .into_iter()
-            .map(|result| result.unwrap().1) // Extract the SshConnectionParameters
-            .collect();
+            .map(|result| result.unwrap())
+            .map(|(_, ssh_target, output)| (ssh_target, output))
+            .unzip();
+
         let errors = errors.into_iter().map(Result::unwrap_err);
 
         // Log all errors
         for error in errors {
             error!("{}", error);
         }
+
+        self.raw_response = serde_json::from_str(&outputs.join(" "))?;
 
         Ok((rows, connection_params))
     }
@@ -396,6 +423,10 @@ impl SqlSupplier for OsquerySupplier {
         generate_new(supplier)
     }
 
+    fn raw_response(&self) -> Value {
+        self.raw_response.clone()
+    }
+
     async fn schema(&mut self, stmt: &mut UdiPgpStatment) -> UdiPgpResult<Vec<FieldInfo>> {
         let mut schema = schema::get_schema(&stmt.tables, &self.atc_file_path)?;
         debug!("{:#?}", stmt.columns);
@@ -416,104 +447,6 @@ impl SqlSupplier for OsquerySupplier {
             .iter()
             .map(|col| self.column_to_field_info(col, &schema))
             .collect()
-
-        // let mut schema = schema::get_schema(&stmt.tables, &self.atc_file_path)?;
-        // debug!("{:#?}", stmt.columns);
-
-        // stmt.columns = if stmt.columns.len() == 1 && stmt.columns.first().unwrap().name == "*" {
-        //     schema
-        //         .values()
-        //         .map(|schema| {
-        //             ColumnMetadata::new(
-        //                 schema.name.clone(),
-        //                 ExpressionType::Standard,
-        //                 None,
-        //                 Type::VARCHAR,
-        //             )
-        //         })
-        //         .collect::<Vec<_>>()
-        // } else {
-        //     stmt.columns
-        //         .iter()
-        //         .map(|col| {
-        //             let mut col = col.clone();
-        //             col.name = col.name.to_lowercase();
-        //             col
-        //         })
-        //         .collect::<Vec<_>>()
-        // };
-
-        // // Add query session
-        // stmt.columns.push(ColumnMetadata::new(
-        //     "udi_pgp_session_query_id".to_string(),
-        //     ExpressionType::Standard,
-        //     None,
-        //     Type::VARCHAR,
-        // ));
-
-        // if let UdiPgpModes::Remote = self.mode {
-        //     schema.insert(
-        //         "udi_pgp_ssh_target".to_string(),
-        //         OsquerySchema::new(
-        //             schema.len().to_string(),
-        //             "".into(),
-        //             "udi_pgp_ssh_target".to_string(),
-        //             "TEXT".to_string(),
-        //         ),
-        //     );
-        //     schema.insert(
-        //         "udi_pgp_ssh_host_id".to_string(),
-        //         OsquerySchema::new(
-        //             schema.len().to_string(),
-        //             "".into(),
-        //             "udi_pgp_ssh_host_id".to_string(),
-        //             "TEXT".to_string(),
-        //         ),
-        //     );
-
-        //     stmt.columns.push(ColumnMetadata::new(
-        //         "udi_pgp_ssh_target".to_string(),
-        //         ExpressionType::Standard,
-        //         None,
-        //         Type::VARCHAR,
-        //     ));
-        //     stmt.columns.push(ColumnMetadata::new(
-        //         "udi_pgp_ssh_host_id".to_string(),
-        //         ExpressionType::Standard,
-        //         None,
-        //         Type::VARCHAR,
-        //     ));
-        // };
-
-        // stmt.columns
-        //     .iter()
-        //     .map(|col| {
-        //         let col_schema = match schema.get(&col.name) {
-        //             Some(sch) => {
-        //                 let mut sch = sch.clone();
-        //                 if let Some(alias) = &col.alias {
-        //                     sch.name = alias.clone();
-        //                 }
-        //                 sch
-        //             }
-        //             None => self.non_standard_column(col)?,
-        //         };
-
-        //         let col_type = col.r#type.clone();
-        //         let field_format = FieldFormat::Text;
-        //         let cid = col_schema.cid.parse::<i16>().map_err(|e| {
-        //             UdiPgpError::QueryExecutionError(format!("Failed to parse cid: {}", e))
-        //         })?;
-
-        //         Ok(FieldInfo::new(
-        //             col_schema.name,
-        //             None,
-        //             Some(cid),
-        //             col_type,
-        //             field_format,
-        //         ))
-        //     })
-        //     .collect()
     }
 
     async fn execute(&mut self, stmt: &UdiPgpStatment) -> UdiPgpResult<Vec<Vec<Row>>> {

@@ -798,7 +798,7 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_udi_pgp_sql" (
     "behaviour" TEXT CHECK(json_valid(behaviour) OR behaviour IS NULL),
     "query_error" TEXT,
     "uniform_resource_id" VARCHAR,
-    "ingest_session_id" VARCHAR NOT NULL,
+    "ingest_session_id" VARCHAR,
     "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     "created_by" TEXT DEFAULT ''UNKNOWN'',
     "updated_at" TIMESTAMPTZ,
@@ -839,7 +839,7 @@ CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_issue_reaction__ur_ingest_
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_issue_type__id" ON "ur_ingest_session_plm_issue_type"("id");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_attachment__uniform_resource_id__content" ON "ur_ingest_session_attachment"("uniform_resource_id", "content");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_udi_pgp_sql__ingest_session_id" ON "ur_ingest_session_udi_pgp_sql"("ingest_session_id");
-', '780da33aca08eb29a80e68acfbe341b8643440f2', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+', '51d1b148530dac4723e2c81e140b0bf71368d069', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
             interpretable_code = EXCLUDED.interpretable_code,
             notebook_kernel_id = EXCLUDED.notebook_kernel_id,
             updated_at = CURRENT_TIMESTAMP,
@@ -1954,7 +1954,7 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_udi_pgp_sql" (
     "behaviour" TEXT CHECK(json_valid(behaviour) OR behaviour IS NULL),
     "query_error" TEXT,
     "uniform_resource_id" VARCHAR,
-    "ingest_session_id" VARCHAR NOT NULL,
+    "ingest_session_id" VARCHAR,
     "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     "created_by" TEXT DEFAULT ''UNKNOWN'',
     "updated_at" TIMESTAMPTZ,
@@ -2056,7 +2056,7 @@ CREATE VIEW IF NOT EXISTS "ur_ingest_session_files_stats" AS
         device_id,
         ingest_session_finished_at,
         file_extension;
-      ', 'f157799f0b6e94d0922af5bcbd6fe13fc4ed9540', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+      ', '9a354b5b05812550943ecc040d13a2a2c88595e1', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
                    interpretable_code = EXCLUDED.interpretable_code,
                    notebook_kernel_id = EXCLUDED.notebook_kernel_id,
                    updated_at = CURRENT_TIMESTAMP,
@@ -2527,7 +2527,7 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
       behaviour: TEXT
       query_error: TEXT
       uniform_resource_id: VARCHAR
-    * ingest_session_id: VARCHAR
+      ingest_session_id: VARCHAR
   }
 
   party_type |o..o{ party
@@ -2586,7 +2586,7 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
   uniform_resource |o..o{ ur_ingest_session_attachment
   uniform_resource |o..o{ ur_ingest_session_udi_pgp_sql
   ur_ingest_session |o..o{ ur_ingest_session_udi_pgp_sql
-@enduml', 'f079244d65e1fe85bd58cd44494a45c7b1890916', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+@enduml', 'ede0c802e98304401713b13f2aa5ff8d8fa86c04', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
              interpretable_code = EXCLUDED.interpretable_code,
              notebook_kernel_id = EXCLUDED.notebook_kernel_id,
              updated_at = CURRENT_TIMESTAMP,

@@ -40,6 +40,7 @@ opentelemetry-otlp.workspace = true
 opentelemetry-stdout = { version = "0.3.0" , features = ["logs", "metrics", "trace"]}
 base64.workspace = true
 tonic = "0.11.0"
+indoc = "2.0.4"
 
 # SSH tunnels
 [target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]

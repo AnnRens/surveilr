@@ -463,7 +463,7 @@
       behaviour: TEXT
       query_error: TEXT
       uniform_resource_id: VARCHAR
-    * ingest_session_id: VARCHAR
+      ingest_session_id: VARCHAR
   }
 
   party_type |o..o{ party
