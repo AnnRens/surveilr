@@ -42,6 +42,7 @@ include:
   - ur_ingest_session_plm_issue_reaction
   - ur_ingest_session_plm_issue_type
   - ur_ingest_session_attachment
+  - ur_ingest_session_udi_pgp_sql
 name: Resource Surveillance State Schema
 comments:
   - table: party_type
@@ -496,3 +497,14 @@ comments:
       elaboration: anything that doesn't fit in other columns (JSON)
       activity_log: '{"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}'
     tableComment: uniform_resource transformed content
+  - table: ur_ingest_session_udi_pgp_sql
+    columnComments:
+      ur_ingest_session_udi_pgp_sql_id: ur_ingest_session_udi_pgp_sql ULID primary key
+      sql: full query for the response
+      nature: 'type of sql. DDL, DQL or DML'
+      content: raw response
+      behaviour: the query configuration passed in the comment
+      uniform_resource_id: uniform_resource row ID of original content
+      ingest_session_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
+      activity_log: '{"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}'
+    tableComment: UDI PGP stored response

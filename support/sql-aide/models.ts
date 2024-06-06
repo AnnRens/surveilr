@@ -25,14 +25,14 @@ export const markdown = (
   return interpolated;
 };
 
-export const tcf = SQLa.tableColumnFactory()
+export const tcf = SQLa.tableColumnFactory();
 
 /**
-* Encapsulate the keys, domains, templateState, and other model "governance"
-* needed by the models and notebooks. Instead of saying "types" we use the
-* term "governance".
-* @returns governed keys, domains, template, and context generator for SQLa models
-*/
+ * Encapsulate the keys, domains, templateState, and other model "governance"
+ * needed by the models and notebooks. Instead of saying "types" we use the
+ * term "governance".
+ * @returns governed keys, domains, template, and context generator for SQLa models
+ */
 export function modelsGovernance<EmitContext extends SQLa.SqlEmitContext>() {
   type DomainQS = tp.TypicalDomainQS;
   type DomainsQS = tp.TypicalDomainsQS;
@@ -57,10 +57,10 @@ export function modelsGovernance<EmitContext extends SQLa.SqlEmitContext>() {
 }
 
 /**
-* Encapsulate all models that are universally applicable and not specific to
-* this particular service. TODO: consider extracting this into its own pattern.
-* @returns
-*/
+ * Encapsulate all models that are universally applicable and not specific to
+ * this particular service. TODO: consider extracting this into its own pattern.
+ * @returns
+ */
 export function codeNotebooksModels<
   EmitContext extends SQLa.SqlEmitContext,
 >() {
@@ -272,9 +272,10 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       populateQS: (t, c) => {
         t.description =
           `Entity defines the different types of parties that can be involved in business transactions. Each record represents a distinct category or classification of party, identified by a unique code and value`;
-        c.code.description = "A unique code that represents the type of party. It must be unique across all records in the table.";
+        c.code.description =
+          "A unique code that represents the type of party. It must be unique across all records in the table.";
         c.value.description = "A descriptive name or value for the party type";
-      }
+      },
     },
   );
 
@@ -301,7 +302,7 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
         `Entity representing parties involved in business transactions.`;
       c.party_name.description = "The name of the party";
       c.elaboration.description = "Any elaboration needed for the party.";
-    }
+    },
   });
 
   const partyRelationType = gm.textEnumTable(
@@ -321,10 +322,12 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       populateQS: (t, c) => {
         t.description =
           `Defines the types of relationships that can exist between parties involved in business transactions. Each record represents a distinct category of relationship`;
-        c.code.description = "A unique code assigned to each relationship type for quick reference and identification.";
-        c.value.description = "A descriptive name or label for the relationship type, providing a clear understanding of what the relationship type represents.";
-      }
-    }
+        c.code.description =
+          "A unique code assigned to each relationship type for quick reference and identification.";
+        c.value.description =
+          "A descriptive name or label for the relationship type, providing a clear understanding of what the relationship type represents.";
+      },
+    },
   );
 
   const partyRelation = gm.textPkTable("party_relation", {
@@ -344,12 +347,19 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
     },
     indexes: (props, tableName) => {
       const tif = SQLa.tableIndexesFactory(tableName, props);
-      return [tif.index({ isIdempotent: true }, "party_id", "related_party_id", "relation_type_id")];
+      return [
+        tif.index(
+          { isIdempotent: true },
+          "party_id",
+          "related_party_id",
+          "relation_type_id",
+        ),
+      ];
     },
     populateQS: (t, _c) => {
       t.description =
-        `Entity to define relationships between parties. Each party relation has a unique ID associated with it.`
-    }
+        `Entity to define relationships between parties. Each party relation has a unique ID associated with it.`;
+    },
   });
 
   const genderType = gm.textEnumTable(
@@ -369,10 +379,12 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       populateQS: (t, c) => {
         t.description =
           `Defines the different types of gender that can be assigned to individuals.Each record represents a distinct gender type`;
-        c.code.description = "A unique identifier for each gender type, ensuring that each gender type can be uniquely identified";
-        c.value.description = "A descriptive name or label for the gender type, providing a clear understanding of what the gender type represents.";
-      }
-    }
+        c.code.description =
+          "A unique identifier for each gender type, ensuring that each gender type can be uniquely identified";
+        c.value.description =
+          "A descriptive name or label for the gender type, providing a clear understanding of what the gender type represents.";
+      },
+    },
   );
 
   const person = gm.textPkTable("person", {
@@ -395,18 +407,29 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
     },
     indexes: (props, tableName) => {
       const tif = SQLa.tableIndexesFactory(tableName, props);
-      return [tif.index({ isIdempotent: true }, "person_id", "person_first_name", "person_middle_name", "person_last_name")];
+      return [
+        tif.index(
+          { isIdempotent: true },
+          "person_id",
+          "person_first_name",
+          "person_middle_name",
+          "person_last_name",
+        ),
+      ];
     },
     populateQS: (t, c) => {
       t.description =
         `Entity to store information about individuals as persons. Each person has a unique ID associated with them.`;
       c.person_first_name.description = `The first name of the person.`;
-      c.person_middle_name.description = `The middle name of the person, if applicable.`;
+      c.person_middle_name.description =
+        `The middle name of the person, if applicable.`;
       c.person_last_name.description = `The last name of the person.`;
-      c.honorific_prefix.description = `An honorific prefix for the person, such as "Mr.", "Ms.", or "Dr."`;
-      c.honorific_suffix.description = `An honorific suffix for the person, such as "Jr." or "Sr."`;
+      c.honorific_prefix.description =
+        `An honorific prefix for the person, such as "Mr.", "Ms.", or "Dr."`;
+      c.honorific_suffix.description =
+        `An honorific suffix for the person, such as "Jr." or "Sr."`;
       c.elaboration.description = "Any elaboration needed for the person.";
-    }
+    },
   });
 
   const organization = gm.textPkTable("organization", {
@@ -419,31 +442,33 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
     registration_date: gd.dateTimeNullable(),
     elaboration: gd.jsonTextNullable(),
     ...gm.housekeeping.columns,
-  },
-    {
-      isIdempotent: true,
-      constraints: (props, tableName) => {
-        const c = SQLa.tableConstraints(tableName, props);
-        return [
-          c.unique("organization_id", "name"),
-        ];
-      },
-      indexes: (props, tableName) => {
-        const tif = SQLa.tableIndexesFactory(tableName, props);
-        return [tif.index({ isIdempotent: true }, "organization_id", "name")];
-      },
-      populateQS: (t, c) => {
-        t.description =
-          `Entity to store information about organizations. Each organization has a unique ID associated with it.`;
-        c.name.description = `The name of the organization.`;
-        c.alias.description = `An alias or alternative name for the organization, if applicable.`;
-        c.description.description = `A description of the organization.`;
-        c.license.description = `The license number or identifier for the organization.`;
-        c.federal_tax_id_num.description = `The federal tax identification number of the organization.`;
-        c.registration_date.description = `The date on which the organization was registered.`;
-      }
-    }
-  );
+  }, {
+    isIdempotent: true,
+    constraints: (props, tableName) => {
+      const c = SQLa.tableConstraints(tableName, props);
+      return [
+        c.unique("organization_id", "name"),
+      ];
+    },
+    indexes: (props, tableName) => {
+      const tif = SQLa.tableIndexesFactory(tableName, props);
+      return [tif.index({ isIdempotent: true }, "organization_id", "name")];
+    },
+    populateQS: (t, c) => {
+      t.description =
+        `Entity to store information about organizations. Each organization has a unique ID associated with it.`;
+      c.name.description = `The name of the organization.`;
+      c.alias.description =
+        `An alias or alternative name for the organization, if applicable.`;
+      c.description.description = `A description of the organization.`;
+      c.license.description =
+        `The license number or identifier for the organization.`;
+      c.federal_tax_id_num.description =
+        `The federal tax identification number of the organization.`;
+      c.registration_date.description =
+        `The date on which the organization was registered.`;
+    },
+  });
 
   const organizationRoleType = gm.textEnumTable(
     "organization_role_type",
@@ -461,9 +486,9 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       },
       populateQS: (t, _c) => {
         t.description =
-          `Entity to store different types of organization roles. Each role is identified by a unique code and has an associated value/description.`
-      }
-    }
+          `Entity to store different types of organization roles. Each role is identified by a unique code and has an associated value/description.`;
+      },
+    },
   );
 
   const organizationRole = gm.textPkTable("organization_role", {
@@ -484,12 +509,19 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
     },
     indexes: (props, tableName) => {
       const tif = SQLa.tableIndexesFactory(tableName, props);
-      return [tif.index({ isIdempotent: true }, "person_id", "organization_id", "organization_role_type_id")];
+      return [
+        tif.index(
+          { isIdempotent: true },
+          "person_id",
+          "organization_id",
+          "organization_role_type_id",
+        ),
+      ];
     },
     populateQS: (t, _c) => {
       t.description =
-        `Entity to associate individuals with roles in organizations. Each organization role has a unique ID associated with it.`
-    }
+        `Entity to associate individuals with roles in organizations. Each organization role has a unique ID associated with it.`;
+    },
   });
 
   const device = gm.textPkTable("device", {
@@ -548,8 +580,9 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       return [tif.index({ isIdempotent: true }, "device_id", "party_id")];
     },
     populateQS: (t, _c) => {
-      t.description = `Entity to define relationships between multiple tenants to multiple devices`;
-    }
+      t.description =
+        `Entity to define relationships between multiple tenants to multiple devices`;
+    },
   });
 
   const behavior = gm.textPkTable("behavior", {
@@ -1027,6 +1060,54 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
     },
   );
 
+  const urIngestSessionUdiPgpSql = gm.textPkTable(
+    "ur_ingest_session_udi_pgp_sql",
+    {
+      ur_ingest_session_udi_pgp_sql_id: gm.keys.varCharPrimaryKey(),
+      sql: gd.text(),
+      nature: gd.text(),
+      content: gd.blobTextNullable(),
+      behaviour: gd.jsonTextNullable(),
+      query_error: gd.textNullable(),
+      uniform_resource_id: uniformResource.references.uniform_resource_id()
+        .optional(),
+      ingest_session_id: urIngestSession.belongsTo
+        .ur_ingest_session_id(),
+      ...gm.housekeeping.columns,
+    },
+    {
+      isIdempotent: true,
+      indexes: (props, tableName) => {
+        const tif = SQLa.tableIndexesFactory(tableName, props);
+        return [
+          tif.index(
+            { isIdempotent: true },
+            "ingest_session_id",
+          ),
+        ];
+      },
+      constraints: (props, tableName) => {
+        const c = SQLa.tableConstraints(tableName, props);
+        return [
+          c.unique("sql", "ingest_session_id"),
+        ];
+      },
+      populateQS: (t, c, _cols, tableName) => {
+        t.description = markdown`
+          UDI PGP stored response`;
+        c.ur_ingest_session_udi_pgp_sql_id.description =
+          `${tableName} ULID primary key`;
+        c.uniform_resource_id.description =
+          `${uniformResource.tableName} row ID of original content`;
+        c.sql.description = `full query for the response`;
+        c.content.description = `raw response`;
+        c.nature.description = `type of sql. DDL, DQL or DML`;
+        c.behaviour.description =
+          `the query configuration passed in the comment`;
+      },
+    },
+  );
+
   const urIngestSessionTaskEntry = gm.textPkTable(
     "ur_ingest_session_task",
     {
@@ -1469,7 +1550,8 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
     `ur_ingest_session_attachment`,
     {
       ur_ingest_session_attachment_id: gm.keys.varCharPrimaryKey(),
-      uniform_resource_id: uniformResource.belongsTo.uniform_resource_id().optional(),
+      uniform_resource_id: uniformResource.belongsTo.uniform_resource_id()
+        .optional(),
       name: gd.textNullable(),
       uri: gd.text(),
       content: gd.blobTextNullable(),
@@ -1555,6 +1637,7 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       urIngestSessionPlmIssueReaction,
       urIngestSessionPlmIssueType,
       urIngestSessionAttachment,
+      urIngestSessionUdiPgpSql
     ],
     tableIndexes: [
       ...partyType.indexes,
@@ -1592,6 +1675,7 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       ...urIngestSessionPlmIssueReaction.indexes,
       ...urIngestSessionPlmIssueType.indexes,
       ...urIngestSessionAttachment.indexes,
+      ...urIngestSessionUdiPgpSql.indexes
     ],
   };
 

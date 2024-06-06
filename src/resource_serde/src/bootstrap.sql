@@ -790,6 +790,26 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_attachment" (
     FOREIGN KEY("uniform_resource_id") REFERENCES "uniform_resource"("uniform_resource_id"),
     UNIQUE("uniform_resource_id", "checksum", "nature", "size")
 );
+CREATE TABLE IF NOT EXISTS "ur_ingest_session_udi_pgp_sql" (
+    "ur_ingest_session_udi_pgp_sql_id" VARCHAR PRIMARY KEY NOT NULL,
+    "sql" TEXT NOT NULL,
+    "nature" TEXT NOT NULL,
+    "content" BLOB,
+    "behaviour" TEXT CHECK(json_valid(behaviour) OR behaviour IS NULL),
+    "query_error" TEXT,
+    "uniform_resource_id" VARCHAR,
+    "ingest_session_id" VARCHAR NOT NULL,
+    "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+    "created_by" TEXT DEFAULT ''UNKNOWN'',
+    "updated_at" TIMESTAMPTZ,
+    "updated_by" TEXT,
+    "deleted_at" TIMESTAMPTZ,
+    "deleted_by" TEXT,
+    "activity_log" TEXT,
+    FOREIGN KEY("uniform_resource_id") REFERENCES "uniform_resource"("uniform_resource_id"),
+    FOREIGN KEY("ingest_session_id") REFERENCES "ur_ingest_session"("ur_ingest_session_id"),
+    UNIQUE("sql", "ingest_session_id")
+);
 
 CREATE INDEX IF NOT EXISTS "idx_party__party_type_id__party_name" ON "party"("party_type_id", "party_name");
 CREATE INDEX IF NOT EXISTS "idx_party_relation__party_id__related_party_id__relation_type_id" ON "party_relation"("party_id", "related_party_id", "relation_type_id");
@@ -818,7 +838,8 @@ CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_reaction__ur_ingest_sessio
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_issue_reaction__ur_ingest_session_plm_issue_reaction_id" ON "ur_ingest_session_plm_issue_reaction"("ur_ingest_session_plm_issue_reaction_id");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_issue_type__id" ON "ur_ingest_session_plm_issue_type"("id");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_attachment__uniform_resource_id__content" ON "ur_ingest_session_attachment"("uniform_resource_id", "content");
-', '604a6aa204680111f69c3f03593758a920c9774f', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_udi_pgp_sql__ingest_session_id" ON "ur_ingest_session_udi_pgp_sql"("ingest_session_id");
+', '780da33aca08eb29a80e68acfbe341b8643440f2', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
             interpretable_code = EXCLUDED.interpretable_code,
             notebook_kernel_id = EXCLUDED.notebook_kernel_id,
             updated_at = CURRENT_TIMESTAMP,
@@ -1925,6 +1946,26 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_attachment" (
     FOREIGN KEY("uniform_resource_id") REFERENCES "uniform_resource"("uniform_resource_id"),
     UNIQUE("uniform_resource_id", "checksum", "nature", "size")
 );
+CREATE TABLE IF NOT EXISTS "ur_ingest_session_udi_pgp_sql" (
+    "ur_ingest_session_udi_pgp_sql_id" VARCHAR PRIMARY KEY NOT NULL,
+    "sql" TEXT NOT NULL,
+    "nature" TEXT NOT NULL,
+    "content" BLOB,
+    "behaviour" TEXT CHECK(json_valid(behaviour) OR behaviour IS NULL),
+    "query_error" TEXT,
+    "uniform_resource_id" VARCHAR,
+    "ingest_session_id" VARCHAR NOT NULL,
+    "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+    "created_by" TEXT DEFAULT ''UNKNOWN'',
+    "updated_at" TIMESTAMPTZ,
+    "updated_by" TEXT,
+    "deleted_at" TIMESTAMPTZ,
+    "deleted_by" TEXT,
+    "activity_log" TEXT,
+    FOREIGN KEY("uniform_resource_id") REFERENCES "uniform_resource"("uniform_resource_id"),
+    FOREIGN KEY("ingest_session_id") REFERENCES "ur_ingest_session"("ur_ingest_session_id"),
+    UNIQUE("sql", "ingest_session_id")
+);
 
 CREATE INDEX IF NOT EXISTS "idx_party__party_type_id__party_name" ON "party"("party_type_id", "party_name");
 CREATE INDEX IF NOT EXISTS "idx_party_relation__party_id__related_party_id__relation_type_id" ON "party_relation"("party_id", "related_party_id", "relation_type_id");
@@ -1953,6 +1994,7 @@ CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_reaction__ur_ingest_sessio
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_issue_reaction__ur_ingest_session_plm_issue_reaction_id" ON "ur_ingest_session_plm_issue_reaction"("ur_ingest_session_plm_issue_reaction_id");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_issue_type__id" ON "ur_ingest_session_plm_issue_type"("id");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_attachment__uniform_resource_id__content" ON "ur_ingest_session_attachment"("uniform_resource_id", "content");
+CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_udi_pgp_sql__ingest_session_id" ON "ur_ingest_session_udi_pgp_sql"("ingest_session_id");
 
 
 DROP VIEW IF EXISTS "ur_ingest_session_files_stats";
@@ -2014,7 +2056,7 @@ CREATE VIEW IF NOT EXISTS "ur_ingest_session_files_stats" AS
         device_id,
         ingest_session_finished_at,
         file_extension;
-      ', '708f37ab8a937da5757dcccf67482916ee88842f', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+      ', 'f157799f0b6e94d0922af5bcbd6fe13fc4ed9540', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
                    interpretable_code = EXCLUDED.interpretable_code,
                    notebook_kernel_id = EXCLUDED.notebook_kernel_id,
                    updated_at = CURRENT_TIMESTAMP,
@@ -2182,6 +2224,7 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
     urIngestSessionPlmAccounts: UrIngestSessionPlmAccount[]
     urIngestSessionPlmAcctProjects: UrIngestSessionPlmAcctProject[]
     urIngestSessionPlmAcctProjectIssues: UrIngestSessionPlmAcctProjectIssue[]
+    urIngestSessionUdiPgpSqls: UrIngestSessionUdiPgpSql[]
   }
 
   entity "ur_ingest_session_fs_path" as ur_ingest_session_fs_path {
@@ -2475,6 +2518,18 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
       elaboration: TEXT
   }
 
+  entity "ur_ingest_session_udi_pgp_sql" as ur_ingest_session_udi_pgp_sql {
+    * **ur_ingest_session_udi_pgp_sql_id**: VARCHAR
+    --
+    * sql: TEXT
+    * nature: TEXT
+      content: BLOB
+      behaviour: TEXT
+      query_error: TEXT
+      uniform_resource_id: VARCHAR
+    * ingest_session_id: VARCHAR
+  }
+
   party_type |o..o{ party
   party |o..o{ party_relation
   party |o..o{ party_relation
@@ -2529,7 +2584,9 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
   ur_ingest_session_plm_reaction |o..o{ ur_ingest_session_plm_issue_reaction
   ur_ingest_session_plm_acct_project_issue |o..o{ ur_ingest_session_plm_issue_reaction
   uniform_resource |o..o{ ur_ingest_session_attachment
-@enduml', 'c97260bcbf7f55db4841e36166f9b6c46b69660e', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+  uniform_resource |o..o{ ur_ingest_session_udi_pgp_sql
+  ur_ingest_session |o..o{ ur_ingest_session_udi_pgp_sql
+@enduml', 'f079244d65e1fe85bd58cd44494a45c7b1890916', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
              interpretable_code = EXCLUDED.interpretable_code,
              notebook_kernel_id = EXCLUDED.notebook_kernel_id,
              updated_at = CURRENT_TIMESTAMP,

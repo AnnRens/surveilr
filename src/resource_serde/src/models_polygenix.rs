@@ -34,6 +34,7 @@ const UR_INGEST_SESSION_PLM_REACTION: &str = "ur_ingest_session_plm_reaction";
 const UR_INGEST_SESSION_PLM_ISSUE_REACTION: &str = "ur_ingest_session_plm_issue_reaction";
 const UR_INGEST_SESSION_PLM_ISSUE_TYPE: &str = "ur_ingest_session_plm_issue_type";
 const UR_INGEST_SESSION_ATTACHMENT: &str = "ur_ingest_session_attachment";
+const UR_INGEST_SESSION_UDI_PGP_SQL: &str = "ur_ingest_session_udi_pgp_sql";
 const ASSURANCE_SCHEMA: &str = "assurance_schema";
 const CODE_NOTEBOOK_KERNEL: &str = "code_notebook_kernel";
 const CODE_NOTEBOOK_CELL: &str = "code_notebook_cell";
@@ -204,6 +205,7 @@ pub struct UrIngestSession {
     ur_ingest_session_plm_accounts: Vec<UrIngestSessionPlmAccount>, // `ur_ingest_session_plm_account` belongsTo collection
     ur_ingest_session_plm_acct_projects: Vec<UrIngestSessionPlmAcctProject>, // `ur_ingest_session_plm_acct_project` belongsTo collection
     ur_ingest_session_plm_acct_project_issues: Vec<UrIngestSessionPlmAcctProjectIssue>, // `ur_ingest_session_plm_acct_project_issue` belongsTo collection
+    ur_ingest_session_udi_pgp_sqls: Vec<UrIngestSessionUdiPgpSql>, // `ur_ingest_session_udi_pgp_sql` belongsTo collection
 }
 
 // `ur_ingest_session_fs_path` table
@@ -502,6 +504,19 @@ pub struct UrIngestSessionAttachment {
     size: Option<i64>, // 'integer' maps directly to Rust type
     checksum: Option<String>, // 'string' maps directly to Rust type
     elaboration: Option<String>, // uknown type 'string::json', mapping to String by default
+}
+
+// `ur_ingest_session_udi_pgp_sql` table
+#[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct UrIngestSessionUdiPgpSql {
+    ur_ingest_session_udi_pgp_sql_id: String, // PRIMARY KEY ('string' maps directly to Rust type)
+    sql: String, // 'string' maps directly to Rust type
+    nature: String, // 'string' maps directly to Rust type
+    content: Option<Vec<u8>>, // 'blob' maps directly to Rust type
+    behaviour: Option<String>, // uknown type 'string::json', mapping to String by default
+    query_error: Option<String>, // 'string' maps directly to Rust type
+    uniform_resource_id: Option<String>, // 'string' maps directly to Rust type
+    ingest_session_id: String, // 'string' maps directly to Rust type
 }
 
 // `assurance_schema` table
