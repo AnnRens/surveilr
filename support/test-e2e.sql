@@ -44,10 +44,16 @@ Initiate a new connection to UDI-PGP through the SQL Notebook editor, set the da
 select uuid, hostname from system_info;
 
 /*markdown
-To store the responses of queries to the RSSD.
+Save the raw response in the `ingest_session_udi_pgp_sql` table, assigning the query a `uuid` generated randomly by `surveilr` as its `id`.
 */
 
-select uuid, hostname from system_info /* surveilr: { "ingest-rssd-ur-id": "RANDOM", "ingest-rssd-create-or-append-table": "name_of_table" } */;
+select uuid, hostname from system_info /* surveilr: { "ingest-rssd-ur-id": "RANDOM" } */;
+
+/*markdown
+Save the response by creating a new table(drops it if it already exists) and then mirroring the query's columns instead of storing the output as JSON.
+*/
+
+select uuid, hostname, cpu_type, cpu_subtype, cpu_brand, cpu_physical_cores, cpu_logical_cores, cpu_sockets, cpu_microcode, physical_memory, hardware_vendor, hardware_model,  hardware_version, hardware_serial, board_vendor, board_version, board_serial, computer_name, local_hostname from system_info /* surveilr: { "ingest-rssd-create-table": "system_info" } */;
 
 /*markdown
 Add a new supplier called `hetzner` and introduce a known error by not supplying the `type`. You should see an error message stating that it failed to parse supplier due to a missing field.

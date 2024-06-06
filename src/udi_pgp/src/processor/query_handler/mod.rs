@@ -61,7 +61,7 @@ impl UdiPgpProcessor {
         if let Some(rssd_config) = &statement.rssd_storage_config {
             let rssd_storage = RSSDStorage::new(rssd_config.clone())?;
             let raw_response = supplier.raw_response();
-            rssd_storage.write_to_rssd(raw_response)?;
+            rssd_storage.write_to_rssd(raw_response, schema.clone(), &rows)?;
         }
 
         let row_stream = self.encode_rows(schema.clone().into(), &rows);

@@ -4,12 +4,16 @@ use std::{
 };
 
 use common::execute_sql_batch;
+use pgwire::api::results::FieldInfo;
 use rusqlite::{params, Connection, Result as RusqliteResult};
 use serde::{Deserialize, Serialize};
 use tracing::error;
 use uuid::Uuid;
 
-use crate::error::{UdiPgpError, UdiPgpResult};
+use crate::{
+    error::{UdiPgpError, UdiPgpResult},
+    Row,
+};
 
 const INGEST_UDI_PGP_SQL_DDL: &str = r#"
 CREATE TABLE IF NOT EXISTS "ur_ingest_session_udi_pgp_sql" (
@@ -102,39 +106,102 @@ impl RSSDStorage {
         })
     }
 
-    pub fn write_to_rssd(&self, res: serde_json::Value) -> UdiPgpResult<()> {
-        let id = match &self.config.ingest_rssd_ur_id {
-            None => Uuid::new_v4().to_string(),
-            Some(id) => {
-                if id.as_str() == "RANDOM" {
-                    Uuid::new_v4().to_string()
-                } else {
-                    id.to_string()
-                }
+    pub fn handle_ingest_rssd_id(&self, res: &serde_json::Value) -> UdiPgpResult<()> {
+        //TODO: insert in uniform_resource first with this ID, then insert into the table with ulid()
+        if let Some(id) = &self.config.ingest_rssd_ur_id {
+            let id = if id == "RANDOM" {
+                Uuid::new_v4().to_string()
+            } else {
+                id.to_string()
+            };
+
+            let sql = "INSERT INTO ur_ingest_session_udi_pgp_sql (ur_ingest_session_udi_pgp_sql_id, sql, nature, content, behaviour, query_error, uniform_resource_id, ingest_session_id) VALUES (?1, ?2, ?3, ?4, ?5, ?6, NULL, NULL)";
+
+            let conn = &self.conn;
+            conn.execute(
+                sql,
+                params![
+                    id,
+                    &self.config.sql,
+                    "DQL",
+                    res.to_string(),
+                    serde_json::to_string(&self.config)?,
+                    None::<String>
+                ],
+            )
+            .map_err(|err| {
+                error!("{}", err);
+                UdiPgpError::RSSDStorageError(format!(
+                    "[udi rssd storage]: failed to write response to db. Err: {}",
+                    err
+                ))
+            })?;
+        }
+
+        Ok(())
+    }
+
+    fn handle_new_table(&self, columns: &[&str] , rows: &[Vec<Row>]) -> UdiPgpResult<()> {
+        if let Some(table_name) = &self.config.ingest_rssd_create_table {
+            let drop_table_sql = format!("DROP TABLE IF EXISTS {}", table_name);
+            self.conn.execute(&drop_table_sql, []).map_err(|err| {
+                error!("{}", err);
+                UdiPgpError::RSSDStorageError(format!(
+                    "Failed to drop existing table '{}'. Err: {}",
+                    table_name, err
+                ))
+            })?;
+
+            // CREATE stmt
+            let columns_definition = columns
+                .iter()
+                .map(|&column| format!("{} TEXT", column))
+                .collect::<Vec<_>>()
+                .join(", ");
+            let create_table_sql = format!("CREATE TABLE {} ({})", table_name, columns_definition);
+            self.conn.execute(&create_table_sql, []).map_err(|err| {
+                error!("{}", err);
+                UdiPgpError::RSSDStorageError(format!(
+                    "Failed to create table '{}'. Err: {}",
+                    table_name, err
+                ))
+            })?;
+
+            let placeholders = columns.iter().map(|_| "?").collect::<Vec<_>>().join(", ");
+            let insert_sql = format!(
+                "INSERT INTO {} ({}) VALUES ({})",
+                table_name,
+                columns.join(", "),
+                placeholders
+            );
+
+            for row in rows {
+                let params: Vec<&dyn rusqlite::ToSql> = row
+                    .iter()
+                    .map(|r| &r.value as &dyn rusqlite::ToSql)
+                    .collect();
+                self.conn.execute(&insert_sql, &*params).map_err(|err| {
+                    error!("{}", err);
+                    UdiPgpError::RSSDStorageError(format!(
+                        "Failed to insert data into '{}'. Err: {}",
+                        table_name, err
+                    ))
+                })?;
             }
-        };
+        }
+        Ok(())
+    }
 
-        let sql = "INSERT INTO ur_ingest_session_udi_pgp_sql (ur_ingest_session_udi_pgp_sql_id, sql, nature, content, behaviour, query_error, uniform_resource_id, ingest_session_id) VALUES (?1, ?2, ?3, ?4, ?5, ?6, NULL, NULL)";
+    pub fn write_to_rssd(
+        &self,
+        res: serde_json::Value,
+        schema: Vec<FieldInfo>,
+        rows: &[Vec<Row>],
+    ) -> UdiPgpResult<()> {
+        self.handle_ingest_rssd_id(&res)?;
 
-        let conn = &self.conn;
-        conn.execute(
-            sql,
-            params![
-                id,
-                &self.config.sql,
-                "DQL",
-                res.to_string(),
-                serde_json::to_string(&self.config)?,
-                None::<String>
-            ],
-        )
-        .map_err(|err| {
-            error!("{}", err);
-            UdiPgpError::RSSDStorageError(format!(
-                "[udi rssd storage]: failed to write response to db. Err: {}",
-                err
-            ))
-        })?;
+        let columns = schema.iter().map(|s| s.name()).collect::<Vec<_>>();
+        self.handle_new_table(&columns, rows)?;
 
         Ok(())
     }
