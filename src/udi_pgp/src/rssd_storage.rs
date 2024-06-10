@@ -27,6 +27,8 @@ pub struct RSSDStorageConfig {
     pub ingest_rssd_create_or_append_table: Option<String>,
     #[serde(rename = "replace-sql")]
     pub replace_sql: Option<String>,
+    #[serde(rename = "alter-table")]
+    pub alter_table: Option<String>,
     // this one is used by the parser
     #[serde(skip_deserializing)]
     pub sql: Option<String>,
@@ -168,6 +170,16 @@ impl RSSDStorage {
                     table_name, err
                 ))
             })?;
+
+            if let Some(ref alter_sql) = self.config.alter_table {
+                tx.execute(alter_sql, []).map_err(|err| {
+                    error!("{}", err);
+                    UdiPgpError::RSSDStorageError(format!(
+                        "Failed to execute alter statement {}. Err: {}",
+                        alter_sql, err
+                    ))
+                })?;
+            }
 
             let placeholders = columns.iter().map(|_| "?").collect::<Vec<_>>().join(", ");
             let mut insert_sql = format!(

@@ -59,7 +59,7 @@ select uuid, hostname, cpu_type, cpu_subtype, cpu_brand, cpu_physical_cores, cpu
 Save the response by creating a new table(append to it if it already exists) and then mirroring the query's columns instead of storing the output as JSON. Pass in `replace-sql` to handle conflicts or updates.
 */
 
-select uuid, hostname, cpu_type, cpu_subtype, cpu_brand, cpu_physical_cores, cpu_logical_cores, cpu_sockets, cpu_microcode, physical_memory, hardware_vendor, hardware_model,  hardware_version, hardware_serial, board_vendor, board_version, board_serial, computer_name, local_hostname from system_info /* surveilr: { "ingest-rssd-create-or-append-table": "system_info", "replace-sql": "ON CONFLICT(hostname, cpu_type, uuid) DO UPDATE SET udi_pgp_session_query_id = EXCLUDED.udi_pgp_session_query_id" } */;
+select uuid, hostname, cpu_type, cpu_subtype, cpu_brand, cpu_physical_cores, cpu_logical_cores, cpu_sockets, cpu_microcode, physical_memory, hardware_vendor, hardware_model,  hardware_version, hardware_serial, board_vendor, board_version, board_serial, computer_name, local_hostname from system_info /* surveilr: { "ingest-rssd-create-or-append-table": "system_info", "alter-table": "CREATE UNIQUE INDEX idx_sytem_info ON system_info(hostname, cpu_type)", "replace-sql": "ON CONFLICT(hostname, cpu_type) DO UPDATE SET udi_pgp_session_query_id = EXCLUDED.udi_pgp_session_query_id" } */;
 
 /*markdown
 Add a new supplier called `hetzner` and introduce a known error by not supplying the `type`. You should see an error message stating that it failed to parse supplier due to a missing field.
