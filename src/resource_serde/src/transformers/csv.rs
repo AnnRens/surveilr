@@ -52,10 +52,8 @@ impl Transformer for CsvTransformer {
             let mut file = temp_file.persist(&temp_file_path)?;
             file.write_all(resource.content.as_bytes())?;
 
-            // Step 3: Create a virtual table using the CSV extension for each temporary file
             let sql = format!(
-                "CREATE VIRTUAL TABLE 'uniform_resource_{}' USING csv(filename='{}', header=yes)",
-                name,
+                "CREATE VIRTUAL TABLE ur_csv_temp_table USING csv(filename='{}', header=yes)",
                 temp_file_path.to_str().unwrap()
             );
 
@@ -65,6 +63,36 @@ impl Transformer for CsvTransformer {
                     resource.ur_id
                 )
             })?;
+
+            let permanent_table_sql = format!(
+                "CREATE TABLE IF NOT EXISTS 'uniform_resource_{}' AS SELECT * FROM ur_csv_temp_table WHERE 1=0",
+                name
+            );
+            tx.execute_batch(&permanent_table_sql).with_context(|| {
+                format!(
+                    "Failed to create permanent table for resource {}",
+                    resource.ur_id
+                )
+            })?;
+
+            let insert_sql = format!(
+                "INSERT INTO 'uniform_resource_{}' SELECT * FROM ur_csv_temp_table",
+                name
+            );
+            tx.execute_batch(&insert_sql).with_context(|| {
+                format!(
+                    "Failed to copy data to permanent table for resource {}",
+                    resource.ur_id
+                )
+            })?;
+
+            tx.execute_batch("DROP TABLE ur_csv_temp_table")
+                .with_context(|| {
+                    format!(
+                        "Failed to delete temp table for resource {}",
+                        resource.ur_id
+                    )
+                })?;
         }
 
         Ok(vec![])
