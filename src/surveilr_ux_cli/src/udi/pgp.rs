@@ -9,7 +9,7 @@ use udi_pgp::{
     config::{Supplier, SupplierType, UdiPgpConfig},
     error::UdiPgpResult,
     sql_supplier::{SqlSupplierMap, SqlSupplierType},
-    ssh::UdiPgpSshTarget,
+    remote_access::UdiPgpSshTarget,
     UdiPgpModes,
 };
 use udi_pgp_osquery::OsquerySupplier;

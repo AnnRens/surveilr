@@ -11,7 +11,7 @@ use std::net::{SocketAddr, ToSocketAddrs};
 use std::path::{Path, PathBuf};
 use tracing::error;
 
-use crate::ssh::UdiPgpSshTarget;
+use crate::remote_access::UdiPgpSshTarget;
 use crate::{auth::Auth, error::UdiPgpResult, UdiPgpError, UdiPgpModes};
 
 mod nickel;

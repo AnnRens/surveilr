@@ -10,7 +10,7 @@ use udi_pgp::{
     error::{UdiPgpError, UdiPgpResult},
     parser::stmt::{ColumnMetadata, ExpressionType, UdiPgpStatment},
     sql_supplier::{SqlSupplier, SqlSupplierType},
-    ssh::{key::SshKey, session::SshTunnelAccess, SshConnection, UdiPgpSshTarget},
+    remote_access::{key::SshKey, session::SshTunnelAccess, SshConnection, UdiPgpSshTarget},
     FieldFormat, FieldInfo, Row, Type, UdiPgpModes, FACTORY,
 };
 use uuid::Uuid;

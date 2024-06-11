@@ -25,9 +25,9 @@ pub enum UdiPgpError {
     #[error("Invalid SSH connection string: {0}")]
     SshConnectionParseError(String),
     #[error(transparent)]
-    SshTunnelError(#[from] crate::ssh::session::SshTunnelError),
+    SshTunnelError(#[from] crate::remote_access::session::SshTunnelError),
     #[error(transparent)]
-    SshKeyError(#[from] crate::ssh::key::SshKeyError),
+    SshKeyError(#[from] crate::remote_access::key::SshKeyError),
     #[error("{0}")]
     ConfigError(String),
     #[error(transparent)]
