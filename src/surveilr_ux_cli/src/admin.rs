@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use anyhow::Context;
 use autometrics::autometrics;
 use resource_serde::models_polygenix;
@@ -200,42 +202,58 @@ impl Admin {
         }
         sql_script.push('\n');
 
-        // TODO: read merge tables from CLI args or from SQLite directly, just be
-        //       careful to order them properly for foreign-key contraints
-        let merge_tables = &[
-            "device",
-            "behavior",
-            "ur_ingest_session",
-            "ur_ingest_session_fs_path",
-            "uniform_resource",
-            "uniform_resource_transform",
-            "ur_ingest_session_fs_path_entry",
-            "device_party_relationship",
-            "organization",
-            "organization_role",
-            "organization_role_type",
-            "party",
-            "party_relation_type",
-            "party_type",
-            "person",
-            "ur_ingest_session_imap_account",
-            "ur_ingest_session_imap_acct_folder",
-            "ur_ingest_session_plm_account",
-            "ur_ingest_session_plm_acct_project",
-            "ur_ingest_session_imap_acct_folder_message",
-            "ur_ingest_session_plm_user",
-            "ur_ingest_session_plm_issue_type",
-            "ur_ingest_session_plm_acct_project_issue",
-            "ur_ingest_session_plm_acct_label",
-            "ur_ingest_session_plm_milestone",
-            "ur_ingest_session_plm_comment",
-            "ur_ingest_session_plm_reaction",
-            "ur_ingest_session_plm_issue_reaction",
-            "ur_ingest_session_plm_acct_relationship",
-            "ur_ingest_session_attachment"
+        // get csv permanent tables
+        let mut dynamic_merge_tables: HashSet<String> = HashSet::new();
+        {
+            for db_path in &db_paths {
+                let conn = rusqlite::Connection::open(db_path)?;
+                let mut stmt = conn.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'uniform_resource_%' AND name != 'uniform_resource_transform'")?;
+                let table_names_iter = stmt.query_map([], |row| row.get(0))?;
+
+                for table_name in table_names_iter {
+                    dynamic_merge_tables.insert(table_name?);
+                }
+            }
+        }
+
+
+        let mut merge_tables: Vec<String> = vec![
+            "device".into(),
+            "behavior".into(),
+            "ur_ingest_session".into(),
+            "ur_ingest_session_fs_path".into(),
+            "uniform_resource".into(),
+            "uniform_resource_transform".into(),
+            "ur_ingest_session_fs_path_entry".into(),
+            "device_party_relationship".into(),
+            "organization".into(),
+            "organization_role".into(),
+            "organization_role_type".into(),
+            "party".into(),
+            "party_relation_type".into(),
+            "party_type".into(),
+            "person".into(),
+            "ur_ingest_session_imap_account".into(),
+            "ur_ingest_session_imap_acct_folder".into(),
+            "ur_ingest_session_plm_account".into(),
+            "ur_ingest_session_plm_acct_project".into(),
+            "ur_ingest_session_imap_acct_folder_message".into(),
+            "ur_ingest_session_plm_user".into(),
+            "ur_ingest_session_plm_issue_type".into(),
+            "ur_ingest_session_plm_acct_project_issue".into(),
+            "ur_ingest_session_plm_acct_label".into(),
+            "ur_ingest_session_plm_milestone".into(),
+            "ur_ingest_session_plm_comment".into(),
+            "ur_ingest_session_plm_reaction".into(),
+            "ur_ingest_session_plm_issue_reaction".into(),
+            "ur_ingest_session_plm_acct_relationship".into(),
+            "ur_ingest_session_attachment".into(),
         ];
+        merge_tables.extend(dynamic_merge_tables);
+
+
         for db_path in &db_paths {
-            for merge_table in merge_tables {
+            for merge_table in &merge_tables {
                 let db_path_sql_identifier = common::format::to_sql_friendly_identifier(db_path);
                 sql_script.push_str(
                     format!(
@@ -256,8 +274,7 @@ impl Admin {
             }
         }
 
-        // Put it back on
-        // sql_script.push_str("PRAGMA foreign_keys = ON;\n");
+        // println!("{sql_script:#?}");
 
         if sql_only {
             Ok(())

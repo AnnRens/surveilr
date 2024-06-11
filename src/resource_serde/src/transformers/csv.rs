@@ -46,6 +46,8 @@ impl Transformer for CsvTransformer {
                 None => format!("uniform_resource_{}", resource.ur_id),
             };
 
+            let name = common::format::to_sql_friendly_identifier(&name);
+
             let temp_file = NamedTempFile::new()?;
             let temp_file_path = temp_file.path().with_extension("csv");
 
