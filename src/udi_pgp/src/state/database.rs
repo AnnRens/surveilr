@@ -3,7 +3,7 @@ use super::StateManager;
 use crate::{config::UdiPgpConfig, observability::log_entry::QueryLogEntry};
 use common::{execute_sql, execute_sql_no_args};
 use rusqlite::{Connection, Result as RusqliteResult, ToSql};
-use tracing::info;
+use tracing::{debug, info};
 use uuid::Uuid;
 
 execute_sql_no_args!(clear_suppliers, "DELETE FROM udi_pgp_supplier");
@@ -78,10 +78,10 @@ impl StateManager {
     pub fn update_suppliers(&self, config: &UdiPgpConfig) {
         let conn = &self.conn;
 
-        info!("Clearing suppliers from DB");
+        debug!("Clearing suppliers from DB");
         clear_suppliers(conn).expect("Failed to delete all suppliers from DB");
 
-        info!("Inserting suppliers into DB");
+        debug!("Inserting suppliers into DB");
         for (id, supplier) in &config.suppliers {
             let ssh_targets_json =
                 serde_json::to_string(&supplier.ssh_targets).unwrap_or("null".to_string());
@@ -101,13 +101,13 @@ impl StateManager {
             .expect("Failed to insert suppliers");
         }
 
-        info!("Inserting suppliers into DB was succesful");
+        debug!("Inserting suppliers into DB was succesful");
     }
 
     pub fn update_core(&self, config: &UdiPgpConfig) {
         let conn = &self.conn;
 
-        info!("Clearing core config from DB");
+        debug!("Clearing core config from DB");
         clear_udi_pgp_config(conn).expect("Failed to clear core config from DB");
 
         info!("Inserting new core config");
@@ -126,12 +126,12 @@ impl StateManager {
         )
         .expect("Failed to insert into core db");
 
-        info!("Successfully inserted new core config into DB");
+        debug!("Successfully inserted new core config into DB");
     }
 
     pub fn insert_query_log(&self, entry: &QueryLogEntry) {
         let conn = &self.conn;
-        info! {"Preparing to insert log"};
+        debug! {"Preparing to insert log"};
 
         let elaboration =
             serde_json::to_string_pretty(&entry.elaboration).unwrap_or("null".to_string());
@@ -151,7 +151,7 @@ impl StateManager {
         )
         .expect("Failed to insert log");
 
-        info! {"Inserted log successfully"};
+        debug! {"Inserted log successfully"};
     }
 
     pub fn create_udi_pgp_set_record(
@@ -162,21 +162,21 @@ impl StateManager {
         diagnostics_file: String,
         content: String,
     ) {
-        info!("Preparring to create SET query record");
+        debug!("Preparring to create SET query record");
         let conn = &self.conn;
         insert_into_udi_pgp_set(conn, id, query, ncl, diagnostics_file, content)
             .expect("Failed to create SET query record");
-        info!("Created SET record successfully");
+        debug!("Created SET record successfully");
     }
 
     pub fn update_udi_pgp_set_record(&self, entry: &QueryLogEntry) {
-        info!("Preparring to create SET query record");
+        debug!("Preparing to create SET query record");
         let conn = &self.conn;
         let exec_status: u8 = if entry.exec_msg.is_empty() { 0 } else { 1 };
         let exec_msg = serde_json::to_string_pretty(&entry.exec_msg).unwrap_or("null".to_string());
 
         update_udi_pgp_set(conn, entry.query_id.to_string(), exec_status, exec_msg)
             .expect("Failed to updated SET query record");
-        info!("Updated SET record successfully");
+        debug!("Updated SET record successfully");
     }
 }

@@ -9,7 +9,7 @@ use tokio::fs::File;
 use tokio::net::TcpListener;
 use tracing::{debug, trace};
 
-use crate::remote_access::key::{SshKey, SshKeyError};
+use crate::remote_access::ssh::key::{SshKey, SshKeyError};
 
 #[derive(Debug, thiserror::Error)]
 pub enum SshTunnelError {

@@ -9,8 +9,10 @@ use udi_pgp::{
     config::{Supplier, SupplierType},
     error::{UdiPgpError, UdiPgpResult},
     parser::stmt::{ColumnMetadata, ExpressionType, UdiPgpStatment},
+    remote_access::{
+        session::SshTunnelAccess, ssh::key::SshKey, xxh::XxhSession, SshConnection, UdiPgpSshTarget,
+    },
     sql_supplier::{SqlSupplier, SqlSupplierType},
-    remote_access::{key::SshKey, session::SshTunnelAccess, SshConnection, UdiPgpSshTarget},
     FieldFormat, FieldInfo, Row, Type, UdiPgpModes, FACTORY,
 };
 use uuid::Uuid;
@@ -244,20 +246,50 @@ impl OsquerySupplier {
         let futures = targets.into_iter().map(|target| {
             let query = query.to_owned();
             async move {
+                async fn execute_ssh_command(
+                    user: &str,
+                    host: &str,
+                    addr: String,
+                    query: &str,
+                ) -> UdiPgpResult<String> {
+                    let keypair = SshKey::generate_random().map_err(UdiPgpError::from)?;
+                    let access = SshTunnelAccess {
+                        connection_string: format!("{}@{}", user, host),
+                        keypair,
+                    };
+                    let (session, _) = access.create_tunnel(&addr).await?;
+
+                    let args = vec!["--json", query];
+                    let output = session.execute_command("osqueryi", args).await?;
+                    Ok(output)
+                }
+
                 let addr = match target.port {
                     Some(port) => format!("{}:{}", target.host, port),
                     None => format!("{}:{}", target.host, 22),
                 };
 
-                let keypair = SshKey::generate_random().map_err(UdiPgpError::from)?;
-                let access = SshTunnelAccess {
-                    connection_string: format!("{}@{}", target.user, target.host),
-                    keypair,
+                #[cfg(unix)]
+                let xxh_session = match XxhSession::new(&target.host, &target.user).await {
+                    Ok(session) => Some(session),
+                    Err(e) => {
+                        eprintln!("Error initializing XXH session: {}", e);
+                        None
+                    }
                 };
-                let (session, _) = access.create_tunnel(&addr).await?;
 
-                let args = vec!["--json", &query];
-                let output = session.execute_command("osqueryi", args).await?;
+                #[cfg(unix)]
+                let output = if let Some(session) = &xxh_session {
+                    session.execute_command(&query).await.map_err(|e| {
+                        eprintln!("Error executing command via XXH: {}", e);
+                        e
+                    })?
+                } else {
+                    execute_ssh_command(&target.user, &target.host, addr, &query).await?
+                };
+
+                #[cfg(not(unix))]
+                let output = execute_ssh_command(&target.user, &target.host, addr, &query).await?;
 
                 let value: Value = serde_json::from_str(&output)?;
                 let rows = value

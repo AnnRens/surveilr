@@ -8136,6 +8136,7 @@ dependencies = [
  "common",
  "config",
  "derive-new",
+ "dirs",
  "futures",
  "include_dir",
  "indoc",

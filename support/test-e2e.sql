@@ -117,12 +117,6 @@ SET udi_pgp_serve_ncl_supplier = '
     mode = "remote",
     ssh-targets = [
       {
-        id = "one",
-        host = "157.",
-        port = 22,
-        user = "oshuporu"
-      },
-      {
         id = "me",
         host = "localhost",
         port = 222,
