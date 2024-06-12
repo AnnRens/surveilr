@@ -278,17 +278,17 @@ impl OsquerySupplier {
                     }
                 };
 
-                #[cfg(unix)]
-                let output = if let Some(session) = &xxh_session {
-                    session.execute_command(&query).await.map_err(|e| {
-                        eprintln!("Error executing command via XXH: {}", e);
-                        e
-                    })?
-                } else {
-                    execute_ssh_command(&target.user, &target.host, addr, &query).await?
-                };
+                // #[cfg(unix)]
+                // let output = if let Some(session) = &xxh_session {
+                //     session.execute_command(&query).await.map_err(|e| {
+                //         eprintln!("Error executing command via XXH: {}", e);
+                //         e
+                //     })?
+                // } else {
+                //     execute_ssh_command(&target.user, &target.host, addr, &query).await?
+                // };
 
-                #[cfg(not(unix))]
+                // #[cfg(not(unix))]
                 let output = execute_ssh_command(&target.user, &target.host, addr, &query).await?;
 
                 let value: Value = serde_json::from_str(&output)?;

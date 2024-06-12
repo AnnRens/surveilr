@@ -42,6 +42,7 @@ base64.workspace = true
 tonic = "0.11.0"
 indoc = "2.0.4"
 dirs = "5.0"
+sha1.workspace = true
 
 # SSH tunnels
 [target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]

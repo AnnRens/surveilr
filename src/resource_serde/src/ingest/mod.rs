@@ -16,10 +16,10 @@ use resource::*;
 mod files;
 mod imap;
 mod plm;
-mod shared;
 mod tasks;
 mod statements;
 
+pub mod shared;
 pub use statements::*;
 pub use files::ingest_files;
 pub use imap::ingest_imap;

@@ -117,12 +117,6 @@ SET udi_pgp_serve_ncl_supplier = '
     mode = "remote",
     ssh-targets = [
       {
-        id = "me",
-        host = "localhost",
-        port = 222,
-        user = "lilit"
-      },
-      {
         id = "do_test",
         host = "128.199.1.17",
         port = 22,
@@ -144,6 +138,8 @@ Before executing the query, initiate another session with UDI-PGP through the SQ
 */
 
 select uuid, hostname from system_info;
+
+select uuid, hostname, cpu_type from system_info /* surveilr: { "ingest-rssd-ur-id": "unique_id" } */;
 
 /*markdown
 Show log entries, the `exec_msg` field should be populated because the two of the specified SSH targets are invalid

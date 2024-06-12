@@ -50,8 +50,6 @@ impl XxhSession {
         let xxh_path = dirs::home_dir().map(|home| home.join("xxh")).unwrap();
         let xxh_path = xxh_path.as_os_str();
 
-        println!("==========={xxh_path:#?}");
-
         let status = Command::new(xxh_path)
             .arg(format!("{}@{}", self.username, self.server))
             .arg("+s")
@@ -74,7 +72,6 @@ impl XxhSession {
         let xxh_path = dirs::home_dir().map(|home| home.join("xxh")).unwrap();
         let xxh_path = xxh_path.as_os_str();
 
-        println!("==========={xxh_path:#?}");
         let output = Command::new(xxh_path)
             .arg(format!("{}@{}", self.username, self.server))
             .arg("+s")

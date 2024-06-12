@@ -1,12 +1,12 @@
+use pgwire::api::results::FieldInfo;
+use resource_serde::{ingest::shared, persist::DbConn};
+use rusqlite::params;
+use serde::{Deserialize, Serialize};
+use sha1::{Digest, Sha1};
 use std::{
     fs::{self, File},
     path::{Path, PathBuf},
 };
-
-use pgwire::api::results::FieldInfo;
-use resource_serde::persist::DbConn;
-use rusqlite::params;
-use serde::{Deserialize, Serialize};
 use tracing::error;
 use uuid::Uuid;
 
@@ -94,17 +94,73 @@ impl RSSDStorage {
                     id.to_string()
                 };
 
-                let sql = "INSERT INTO ur_ingest_session_udi_pgp_sql (ur_ingest_session_udi_pgp_sql_id, sql, nature, content, behaviour, query_error, uniform_resource_id, ingest_session_id) VALUES (?1, ?2, ?3, ?4, ?5, ?6, NULL, NULL)";
+                let (device_id, _device_name) = shared::upsert_device(&tx, "udi rssd storage")
+                    .map_err(|_e| {
+                        let err = format!(
+                            "[udi rssd storage] upserted_device {} in {}",
+                            common::DEVICE.name,
+                            self.config.state_db_fs_path.display()
+                        );
+                        error!(err);
+                        UdiPgpError::RSSDStorageError(err)
+                    })?;
+
+                let ingest_session_id =
+                    shared::create_ingest_session(&tx, &device_id, "udi rssd storage").map_err(
+                        |err| {
+                            error!("{}", err);
+                            UdiPgpError::RSSDStorageError(err.to_string())
+                        },
+                    )?;
+
+                let ur_sql = "INSERT INTO uniform_resource (uniform_resource_id, device_id, ingest_session_id, ingest_fs_path_id, uri, nature, content, content_digest, size_bytes, last_modified_at, content_fm_body_attrs, frontmatter, ingest_imap_acct_folder_id, ingest_issue_acct_project_id)
+                              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) 
+                         ON CONFLICT (device_id, content_digest, uri, size_bytes, last_modified_at) 
+                           DO UPDATE SET size_bytes = EXCLUDED.size_bytes
+                           RETURNING uniform_resource_id";
+
+                let uniform_resource_id: String = tx
+                    .query_row(
+                        ur_sql,
+                        params![
+                            &id,
+                            &device_id,
+                            &ingest_session_id,
+                            &None::<String>,
+                            format!("udi_pgp://{}/", id),
+                            "DQL",
+                            res.to_string(),
+                            {
+                                let mut hasher = Sha1::new();
+                                hasher.update(res.to_string().as_bytes());
+                                format!("{:x}", hasher.finalize())
+                            },
+                            res.to_string().as_bytes().len(),
+                            &None::<String>,
+                            &None::<String>, // content_fm_body_attrs
+                            &None::<String>, // frontmatter
+                            &None::<String>, // frontmatter
+                            &None::<String>, // ur_ingest_session_issue_acct_project_id
+                        ],
+                        |row| row.get(0),
+                    )
+                    .map_err(|err| {
+                        error!("{}", err);
+                        UdiPgpError::RSSDStorageError(err.to_string())
+                    })?;
+
+                let sql = "INSERT INTO ur_ingest_session_udi_pgp_sql (ur_ingest_session_udi_pgp_sql_id, sql, nature, content, behaviour, query_error, uniform_resource_id, ingest_session_id) VALUES (ulid(), ?1, ?2, ?3, ?4, ?5, ?6, ?7)";
 
                 tx.execute(
                     sql,
                     params![
-                        id,
                         &self.config.sql,
                         "DQL",
                         res.to_string(),
                         serde_json::to_string(&self.config)?,
-                        None::<String>
+                        None::<String>,
+                        uniform_resource_id,
+                        &ingest_session_id
                     ],
                 )
                 .map_err(|err| {
