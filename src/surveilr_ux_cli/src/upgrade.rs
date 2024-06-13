@@ -13,11 +13,15 @@ pub struct UpgradeArgs {
     /// Skip confirmation
     #[arg(short, long, default_value = "false")]
     pub yes: bool,
+    /// An optional Github autehntication token to authenticate requests or to prevent rate limiting
+    #[arg(short, long, env = "GITHUB_TOKEN")]
+    pub token: Option<String>,
 }
 
 impl UpgradeArgs {
     pub async fn upgrade(&self) -> Result<()> {
         let version = self.version.clone();
+        let token = self.token.clone();
         let no_confirm = self.yes;
 
         let target = match env::consts::OS {
@@ -40,6 +44,10 @@ impl UpgradeArgs {
 
             if let Some(ref ver) = version {
                 update.target_version_tag(ver);
+            }
+
+            if let Some(ref auth_token) = token {
+                update.auth_token(auth_token);
             }
 
             let status = update.build()?.update();
