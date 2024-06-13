@@ -9,9 +9,7 @@ use udi_pgp::{
     config::{Supplier, SupplierType},
     error::{UdiPgpError, UdiPgpResult},
     parser::stmt::{ColumnMetadata, ExpressionType, UdiPgpStatment},
-    remote_access::{
-        session::SshTunnelAccess, ssh::key::SshKey, xxh::XxhSession, SshConnection, UdiPgpSshTarget,
-    },
+    remote_access::{session::SshTunnelAccess, ssh::key::SshKey, SshConnection, UdiPgpSshTarget},
     sql_supplier::{SqlSupplier, SqlSupplierType},
     FieldFormat, FieldInfo, Row, Type, UdiPgpModes, FACTORY,
 };
@@ -269,14 +267,14 @@ impl OsquerySupplier {
                     None => format!("{}:{}", target.host, 22),
                 };
 
-                #[cfg(unix)]
-                let xxh_session = match XxhSession::new(&target.host, &target.user).await {
-                    Ok(session) => Some(session),
-                    Err(e) => {
-                        eprintln!("Error initializing XXH session: {}", e);
-                        None
-                    }
-                };
+                // #[cfg(unix)]
+                // let xxh_session = match XxhSession::new(&target.host, &target.user).await {
+                //     Ok(session) => Some(session),
+                //     Err(e) => {
+                //         eprintln!("Error initializing XXH session: {}", e);
+                //         None
+                //     }
+                // };
 
                 // #[cfg(unix)]
                 // let output = if let Some(session) = &xxh_session {

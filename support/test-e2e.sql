@@ -121,7 +121,7 @@ SET udi_pgp_serve_ncl_supplier = '
         host = "128.199.1.17",
         port = 22,
         user = "root"
-      },
+      }, 
     ],
     auth = [
       {
