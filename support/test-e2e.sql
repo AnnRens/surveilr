@@ -139,7 +139,7 @@ Before executing the query, initiate another session with UDI-PGP through the SQ
 
 select uuid, hostname from system_info;
 
-select uuid, hostname, cpu_type from system_info /* surveilr: { "ingest-rssd-ur-id": "unique_id" } */;
+select uuid, hostname, cpu_type from system_info /* surveilr: { "ingest-rssd-ur-id": "RANDOM" } */;
 
 /*markdown
 Show log entries, the `exec_msg` field should be populated because the two of the specified SSH targets are invalid
