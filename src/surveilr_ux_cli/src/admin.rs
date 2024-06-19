@@ -134,7 +134,6 @@ impl Admin {
     }
 
     #[allow(clippy::too_many_arguments)]
-    // #[autometrics]
     fn merge(
         &self,
         cli: &super::Cli,
@@ -187,8 +186,6 @@ impl Admin {
         }
 
         let mut sql_script = String::from("");
-        // Turn off foreign key constraints
-        // sql_script.push_str("PRAGMA foreign_keys = OFF;\n");
 
         for db_path in &db_paths {
             let db_path_sql_identifier = common::format::to_sql_friendly_identifier(db_path);
@@ -202,7 +199,6 @@ impl Admin {
         }
         sql_script.push('\n');
 
-        // get csv permanent tables
         let mut dynamic_merge_tables: HashSet<String> = HashSet::new();
         {
             for db_path in &db_paths {
@@ -215,7 +211,6 @@ impl Admin {
                 }
             }
         }
-
 
         let mut merge_tables: Vec<String> = vec![
             "device".into(),
@@ -251,17 +246,27 @@ impl Admin {
         ];
         merge_tables.extend(dynamic_merge_tables);
 
-
         for db_path in &db_paths {
+            let conn = rusqlite::Connection::open(db_path)?;
+
             for merge_table in &merge_tables {
-                let db_path_sql_identifier = common::format::to_sql_friendly_identifier(db_path);
-                sql_script.push_str(
-                    format!(
-                        "INSERT OR IGNORE INTO {} SELECT * FROM {}.{};\n",
-                        merge_table, db_path_sql_identifier, merge_table
-                    )
-                    .as_str(),
-                );
+                let mut stmt = conn.prepare(&format!(
+                    "SELECT name FROM sqlite_master WHERE type='table' AND name='{}'",
+                    merge_table
+                ))?;
+                let table_exists: Result<String, _> = stmt.query_row([], |row| row.get(0));
+
+                if table_exists.is_ok() {
+                    let db_path_sql_identifier =
+                        common::format::to_sql_friendly_identifier(db_path);
+                    sql_script.push_str(
+                        format!(
+                            "INSERT OR IGNORE INTO {} SELECT * FROM {}.{};\n",
+                            merge_table, db_path_sql_identifier, merge_table
+                        )
+                        .as_str(),
+                    );
+                }
             }
             sql_script.push('\n');
         }
@@ -274,9 +279,8 @@ impl Admin {
             }
         }
 
-        // println!("{sql_script:#?}");
-
         if sql_only {
+            println!("{sql_script}");
             Ok(())
         } else {
             self.init(
