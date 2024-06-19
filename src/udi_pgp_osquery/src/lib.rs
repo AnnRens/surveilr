@@ -317,17 +317,6 @@ impl OsquerySupplier {
             .flat_map(|result| result.as_ref().unwrap().0.clone())
             .collect::<Vec<_>>();
 
-        // Extract the SshConnectionParameters part
-        // let connection_params: Vec<UdiPgpSshTarget> = successful_results
-        //     .into_iter()
-        //     .map(|result| result.unwrap().1) // Extract the SshConnectionParameters
-        //     .collect();
-
-        //            // Extract the SshConnectionParameters part
-        // let outputs: Vec<String> = successful_results
-        // .into_iter()
-        // .map(|result| result.unwrap().2) // Extract the SshConnectionParameters
-        // .collect();
 
         // Extract the UdiPgpSshTarget part and the outputs
         let (connection_params, outputs): (Vec<_>, Vec<_>) = successful_results
@@ -343,7 +332,7 @@ impl OsquerySupplier {
             error!("{}", error);
         }
 
-        self.raw_response = serde_json::from_str(&outputs.join(" "))?;
+        self.raw_response = serde_json::to_value(outputs)?;
 
         Ok((rows, connection_params))
     }
