@@ -1,9 +1,9 @@
-use std::collections::HashSet;
-
 use anyhow::Context;
 use autometrics::autometrics;
 use resource_serde::models_polygenix;
+use rusqlite::Connection;
 use serde_rusqlite::from_rows;
+use std::collections::HashMap;
 use tracing::error;
 use tracing::info;
 
@@ -199,18 +199,26 @@ impl Admin {
         }
         sql_script.push('\n');
 
-        let mut dynamic_merge_tables: HashSet<String> = HashSet::new();
+        let mut dynamic_merge_tables: HashMap<String, String> = HashMap::new();
         {
             for db_path in &db_paths {
-                let conn = rusqlite::Connection::open(db_path)?;
-                let mut stmt = conn.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'uniform_resource_%' AND name != 'uniform_resource_transform'")?;
-                let table_names_iter = stmt.query_map([], |row| row.get(0))?;
+                let conn = Connection::open(db_path)?;
+                let mut stmt = conn.prepare("SELECT name, sql FROM sqlite_master WHERE type='table' AND name LIKE 'uniform_resource_%' AND name != 'uniform_resource_transform'")?;
+                let table_info_iter = stmt.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
 
-                for table_name in table_names_iter {
-                    dynamic_merge_tables.insert(table_name?);
+                for table_info in table_info_iter {
+                    let (table_name, create_table_sql): (String, String) = table_info?;
+                    dynamic_merge_tables.insert(table_name, create_table_sql);
                 }
             }
         }
+
+        dynamic_merge_tables.values().for_each(|sql| {
+            sql_script.push_str(&format!(
+                "{};\n",
+                sql.replace("CREATE TABLE", "CREATE TABLE IF NOT EXISTS")
+            ))
+        });
 
         let mut merge_tables: Vec<String> = vec![
             "device".into(),
@@ -244,7 +252,7 @@ impl Admin {
             "ur_ingest_session_plm_acct_relationship".into(),
             "ur_ingest_session_attachment".into(),
         ];
-        merge_tables.extend(dynamic_merge_tables);
+        merge_tables.extend(dynamic_merge_tables.keys().cloned());
 
         for db_path in &db_paths {
             let conn = rusqlite::Connection::open(db_path)?;
@@ -280,7 +288,6 @@ impl Admin {
         }
 
         if sql_only {
-            println!("{sql_script}");
             Ok(())
         } else {
             self.init(
