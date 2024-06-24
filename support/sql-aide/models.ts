@@ -1165,6 +1165,7 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       cc: gd.jsonText(),
       bcc: gd.jsonText(),
       status: gd.textArray,
+      date: gd.dateNullable(),
       email_references: gd.jsonText(),
       ...gm.housekeeping.columns,
     },

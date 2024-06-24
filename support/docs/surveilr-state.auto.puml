@@ -273,6 +273,7 @@
     * cc: TEXT
     * bcc: TEXT
     * status: TEXT[]
+      date: DATE
     * email_references: TEXT
   }
 

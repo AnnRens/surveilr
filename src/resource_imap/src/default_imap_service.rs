@@ -346,13 +346,38 @@ impl DefaultImapService {
         }
 
         if let Some(filter) = &self.filter {
+            let quote = '"';
+
             if let Some(subject) = &filter.subject {
-                let quote = '"';
                 query.push_str(&format!(" SUBJECT {quote}{subject}{quote}"));
+            }
+
+            if let Some(cc) = &filter.cc {
+                query.push_str(&format!(" CC {quote}{cc}{quote}"));
+            }
+
+            if let Some(bcc) = &filter.bcc {
+                query.push_str(&format!(" BCC {quote}{bcc}{quote}"));
+            }
+
+            if let Some(to) = &filter.to {
+                query.push_str(&format!(" TO {quote}{to}{quote}"));
+            }
+
+            if let Some(from) = &filter.from {
+                query.push_str(&format!(" FROM {quote}{from}{quote}"));
+            }
+
+            if let Some(text) = &filter.filter_text {
+                query.push_str(&format!(" TEXT {quote}{text}{quote}"));
+            }
+
+            if let Some(on) = &filter.sent_on {
+                query.push_str(&format!(" SENTON {on}"));
             }
         };
 
-        println!("{query}");
+        debug!("{query}");
         query
     }
 }

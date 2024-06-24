@@ -56,6 +56,7 @@ pub struct ImapFilter {
     pub bcc: Option<String>,
     pub filter_text: Option<String>,
     pub sent_on: Option<String>,
+    pub from: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]

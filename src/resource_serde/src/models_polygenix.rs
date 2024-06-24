@@ -322,6 +322,7 @@ pub struct UrIngestSessionImapAcctFolderMessage {
     cc: String, // uknown type 'string::json', mapping to String by default
     bcc: String, // uknown type 'string::json', mapping to String by default
     status: String, // uknown type 'array::string', mapping to String by default
+    date: Option<chrono::NaiveDate>, // Using chrono crate for 'date'
     email_references: String, // uknown type 'string::json', mapping to String by default
 }
 
