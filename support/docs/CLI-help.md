@@ -23,9 +23,10 @@ This document contains the help content for the `surveilr` command-line program.
 * [`surveilr ingest tasks`↴](#surveilr-ingest-tasks)
 * [`surveilr ingest imap`↴](#surveilr-ingest-imap)
 * [`surveilr ingest imap microsoft-365`↴](#surveilr-ingest-imap-microsoft-365)
-* [`surveilr ingest issues`↴](#surveilr-ingest-issues)
-* [`surveilr ingest issues github`↴](#surveilr-ingest-issues-github)
-* [`surveilr ingest issues jira`↴](#surveilr-ingest-issues-jira)
+* [`surveilr ingest plm`↴](#surveilr-ingest-plm)
+* [`surveilr ingest plm github`↴](#surveilr-ingest-plm-github)
+* [`surveilr ingest plm jira`↴](#surveilr-ingest-plm-jira)
+* [`surveilr ingest plm gitlab`↴](#surveilr-ingest-plm-gitlab)
 * [`surveilr notebooks`↴](#surveilr-notebooks)
 * [`surveilr notebooks cat`↴](#surveilr-notebooks-cat)
 * [`surveilr notebooks ls`↴](#surveilr-notebooks-ls)
@@ -38,6 +39,7 @@ This document contains the help content for the `surveilr` command-line program.
 * [`surveilr udi admin`↴](#surveilr-udi-admin)
 * [`surveilr transform`↴](#surveilr-transform)
 * [`surveilr transform html`↴](#surveilr-transform-html)
+* [`surveilr transform csv`↴](#surveilr-transform-csv)
 * [`surveilr transform markdown`↴](#surveilr-transform-markdown)
 * [`surveilr upgrade`↴](#surveilr-upgrade)
 
@@ -298,8 +300,8 @@ Ingest content from device file system and other sources
 
 * `files` — Ingest content from device file system and other sources
 * `tasks` — Notebooks maintenance utilities
-* `imap` — Ingest content from email boxes
-* `issues` — Ingest content from issues
+* `imap` — Ingest content from email boxes When multiple filters (to, cc, bcc, subject, sent_on and status flags) are specified, the result is the intersection of all the messages that match those filters. Or, in other words, only messages that match all the filters
+* `plm` — Ingest content from issues
 
 
 
@@ -336,6 +338,14 @@ Ingest content from device file system and other sources
   Possible values: `true`, `false`
 
 * `--save-behavior <SAVE_BEHAVIOR>` — save the options as a new behavior
+* `--tenant-id <TENANT_ID>` — Tenant Identifier for multitenancy
+* `--tenant-name <TENANT_NAME>` — Tenant name for multitenancy
+* `--csv-transform-auto` — Auto Transfrom CSV ingested from files
+
+  Default value: `false`
+
+  Possible values: `true`, `false`
+
 
 
 
@@ -368,7 +378,7 @@ Notebooks maintenance utilities
 
 ## `surveilr ingest imap`
 
-Ingest content from email boxes
+Ingest content from email boxes When multiple filters (to, cc, bcc, subject, sent_on and status flags) are specified, the result is the intersection of all the messages that match those filters. Or, in other words, only messages that match all the filters
 
 **Usage:** `surveilr ingest imap [OPTIONS] [COMMAND]`
 
@@ -393,18 +403,20 @@ Ingest content from email boxes
   Default value: `*`
 * `-s`, `--status <STATUS>` — Status of the messages to be ingested
 
-  Default value: `unread`
-
-  Possible values: `all`, `unread`, `read`, `starred`
+  Possible values: `all`, `unread`, `read`, `starred`, `deleted`, `draft`
 
 * `-b`, `--batch-size <BATCH_SIZE>` — Maximum number of messages to be ingested
 
   Default value: `1000`
-* `-e`, `--extract-attachments` — Extract Attachments
+* `-e`, `--extract-attachments <EXTRACT_ATTACHMENTS>` — Extract Attachments
 
-  Default value: `true`
-
-  Possible values: `true`, `false`
+  Possible values:
+  - `no`:
+    Pass "no" or omit to skip extracting attachments
+  - `yes`:
+    Pass "yes" to extract to put into `ur_ingest_session_attachment table` only
+  - `uniform-resource`:
+    Pass "uniform-resource" to put into both `ur_ingest_session_attachment`` table and `uniform_resource`` table
 
 * `--progress` — Display progress animation for emails downloading and processing
 
@@ -412,6 +424,13 @@ Ingest content from email boxes
 
   Possible values: `true`, `false`
 
+* `--subject <SUBJECT>` — Filter messages that contain the specified string in the SUBJECT field
+* `--cc <CC>` — Filter messages that contain the specified string in the CC field
+* `--bcc <BCC>` — Filter messages that contain the specified string in the BCC field
+* `--filter-text <FILTER_TEXT>` — Messages that contain the specified string in the header or body of the message
+* `--from <FROM>` — Filter messages that contain the specified string in the FROM field
+* `--to <TO>` — Filter messages that contain the specified string in the TO field
+* `--sent-on <SENT_ON>` — Messages whose [RFC-2822] Date: header (disregarding time and timezone) is within the specified date. Note: the format must be like: 1-Feb-1994. Check this RFC (https://datatracker.ietf.org/doc/html/rfc2822) for more details
 
 
 
@@ -441,16 +460,17 @@ Microsoft 365 Credentials
 
 
 
-## `surveilr ingest issues`
+## `surveilr ingest plm`
 
 Ingest content from issues
 
-**Usage:** `surveilr ingest issues [OPTIONS] <COMMAND>`
+**Usage:** `surveilr ingest plm [OPTIONS] <COMMAND>`
 
 ###### **Subcommands:**
 
 * `github` — Github credentials
 * `jira` — Jira Instance
+* `gitlab` — A Gitlab instance
 
 ###### **Options:**
 
@@ -461,34 +481,86 @@ Ingest content from issues
 * `-b`, `--batch-size <BATCH_SIZE>` — Maximum number of issues to be ingested
 
   Default value: `1000`
+* `-e`, `--extract-attachments <EXTRACT_ATTACHMENTS>` — Extract Attachments
+
+  Possible values:
+  - `no`:
+    Pass "no" or omit to skip extracting attachments
+  - `yes`:
+    Pass "yes" to extract to put into `ur_ingest_session_attachment table` only
+  - `uniform-resource`:
+    Pass "uniform-resource" to put into both `ur_ingest_session_attachment`` table and `uniform_resource`` table
+
+* `--progress` — Display progress animation for PLM resources downloading and processing
+
+  Default value: `false`
+
+  Possible values: `true`, `false`
 
 
 
-## `surveilr ingest issues github`
+
+## `surveilr ingest plm github`
 
 Github credentials
 
-**Usage:** `surveilr ingest issues github [OPTIONS] --org <ORG> --repo <REPO>`
+**Usage:** `surveilr ingest plm github [OPTIONS] --org <ORG> --repo <REPO>`
 
 ###### **Options:**
 
 * `-o`, `--org <ORG>` — Organisation Name
 * `-t`, `--token <TOKEN>` — Github PAT for accessing private repositiories
 * `-r`, `--repo <REPO>` — Name of the repository to fetch issues from
+* `-s`, `--state <STATE>` — Filter the github issues by state. Defaults to All
+
+  Possible values:
+  - `all`:
+    All Issues
+  - `open`:
+    Open issues only
+  - `closed`:
+    Closed Issues only
 
 
 
-## `surveilr ingest issues jira`
+
+## `surveilr ingest plm jira`
 
 Jira Instance
 
-**Usage:** `surveilr ingest issues jira [OPTIONS] --org <ORG> --project <PROJECT>`
+**Usage:** `surveilr ingest plm jira [OPTIONS] --org <ORG> --project <PROJECT>`
 
 ###### **Options:**
 
 * `-o`, `--org <ORG>` — The host to fetch projects from. e.g https://issues.redhat.com
 * `-k`, `--key <KEY>` — API Key for accessing private instances
+* `-u`, `--user <USER>` — Username for accessing private instances using the Basic Authentication mechanism
 * `-p`, `--project <PROJECT>` — Name of the project for fetch issues from
+
+
+
+## `surveilr ingest plm gitlab`
+
+A Gitlab instance
+
+**Usage:** `surveilr ingest plm gitlab [OPTIONS] --host <HOST> --organization <ORGANIZATION> --token <TOKEN> --project <PROJECT>`
+
+###### **Options:**
+
+* `--host <HOST>` — The Gitlab host. e.g., gitlab.com
+* `-o`, `--organization <ORGANIZATION>` — The organisation name in the host. e.g, gitlab-org
+* `-t`, `--token <TOKEN>` — Gitlab PAT for accessing private repositiories
+* `-p`, `--project <PROJECT>` — Name of the project to fetch issues from
+* `-s`, `--state <STATE>` — Filter the gitlab issues by state. Defaults to All
+
+  Possible values:
+  - `all`:
+    All Issues
+  - `open`:
+    Open issues only
+  - `closed`:
+    Closed Issues only
+
 
 
 
@@ -654,6 +726,7 @@ Resource transformation utilities for data stored in the RSSD
 ###### **Subcommands:**
 
 * `html` — Transform HTML content
+* `csv` — Tranform CSV Content into tables using the sqlite csv function
 * `markdown` — Transform markdown content
 
 ###### **Options:**
@@ -688,6 +761,14 @@ Transform HTML content
 
 
 
+## `surveilr transform csv`
+
+Tranform CSV Content into tables using the sqlite csv function
+
+**Usage:** `surveilr transform csv`
+
+
+
 ## `surveilr transform markdown`
 
 Transform markdown content
@@ -700,11 +781,18 @@ Transform markdown content
 
 Update `surveilr` to latest or specific version
 
-**Usage:** `surveilr upgrade`
+**Usage:** `surveilr upgrade [OPTIONS]`
 
 ###### **Options:**
 
 * `-v`, `--version <VERSION>` — The version to update to. If not present, it defaults to the latest
+* `-y`, `--yes` — Skip confirmation
+
+  Default value: `false`
+
+  Possible values: `true`, `false`
+
+* `-t`, `--token <TOKEN>` — An optional Github autehntication token to authenticate requests or to prevent rate limiting
 
 
 
