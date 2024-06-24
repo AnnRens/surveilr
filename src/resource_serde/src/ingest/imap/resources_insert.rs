@@ -136,6 +136,7 @@ impl InsertableResource<ImapElaboration> for EmailResource {
                         serde_json::to_string_pretty(&self.cc).unwrap_or("[]".to_string()),
                         serde_json::to_string_pretty(&self.bcc).unwrap_or("[]".to_string()),
                         serde_json::to_string_pretty(&self.references).unwrap_or("[".to_string()),
+                        serde_json::to_string_pretty(&self.status).unwrap_or("[]".to_string())
                     ],
                     |row| row.get(0),
                 )?;

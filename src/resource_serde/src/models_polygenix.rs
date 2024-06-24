@@ -321,6 +321,7 @@ pub struct UrIngestSessionImapAcctFolderMessage {
     from: String, // 'string' maps directly to Rust type
     cc: String, // uknown type 'string::json', mapping to String by default
     bcc: String, // uknown type 'string::json', mapping to String by default
+    status: String, // uknown type 'array::string', mapping to String by default
     email_references: String, // uknown type 'string::json', mapping to String by default
 }
 

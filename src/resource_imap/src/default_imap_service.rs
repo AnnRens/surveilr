@@ -1,6 +1,6 @@
 use anyhow::{anyhow, Context};
 use async_imap::{
-    types::{Fetch, Mailbox},
+    types::{Fetch, Flag, Mailbox},
     Session,
 };
 use async_trait::async_trait;
@@ -82,7 +82,10 @@ impl SessionAbstraction for SessionHolder {
         let uids = self.session.search(query).await?;
         let uids: Vec<_> = uids.into_iter().map(|v: u32| format!("{}", v)).collect();
 
-        let messsages_stream = self.session.uid_fetch(&uids.join(","), "RFC822").await?;
+        let messsages_stream = self
+            .session
+            .uid_fetch(&uids.join(","), "(FLAGS RFC822)")
+            .await?;
         Ok(messsages_stream.try_collect().await?)
     }
 }
@@ -103,13 +106,54 @@ pub enum MailStatus {
     Draft,
 }
 
+impl MailStatus {
+    fn to_flag(&self) -> String {
+        let flag = match self {
+            MailStatus::All => "ALL",
+            MailStatus::Read => "SEEN",
+            MailStatus::Starred => "FLAGGED",
+            MailStatus::Unread => "RECENT",
+            MailStatus::Deleted => "DELETED",
+            MailStatus::Draft => "DRAFT",
+        };
+        flag.to_string()
+    }
+}
+
+impl From<String> for MailStatus {
+    fn from(value: String) -> Self {
+        match value.to_lowercase().as_str() {
+            "seen" => MailStatus::Read,
+            "flagged" => MailStatus::Starred,
+            "recent" => MailStatus::Unread,
+            "deleted" => MailStatus::Deleted,
+            "draft" => MailStatus::Draft,
+            _ => MailStatus::All,
+        }
+    }
+}
+
+impl From<Flag<'_>> for MailStatus {
+    fn from(value: Flag) -> Self {
+        match value {
+            Flag::Answered => MailStatus::Read,
+            Flag::Deleted => MailStatus::Deleted,
+            Flag::Draft => MailStatus::Draft,
+            Flag::Flagged => MailStatus::Starred,
+            Flag::Seen => MailStatus::Read,
+            Flag::Recent => MailStatus::Unread,
+            _ => MailStatus::All,
+        }
+    }
+}
+
 impl Display for MailStatus {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             MailStatus::All => f.write_str("ALL"),
-            MailStatus::Read => f.write_str("SEEN"),
-            MailStatus::Starred => f.write_str("FLAGGED"),
-            MailStatus::Unread => f.write_str("RECENT"),
+            MailStatus::Read => f.write_str("READ"),
+            MailStatus::Starred => f.write_str("STARRED"),
+            MailStatus::Unread => f.write_str("UNREAD"),
             MailStatus::Deleted => f.write_str("DELETED"),
             MailStatus::Draft => f.write_str("DRAFT"),
         }
@@ -225,6 +269,8 @@ impl DefaultImapService {
         message: &Fetch,
         extract_attachments: bool,
     ) -> anyhow::Result<EmailResource> {
+        let flags = message.flags().collect::<Vec<_>>();
+
         let body = message
             .body()
             .ok_or_else(|| anyhow!("Message did not have a body"))?;
@@ -276,6 +322,10 @@ impl DefaultImapService {
             },
             raw_text: String::from_utf8_lossy(message.raw_message()).into_owned(),
             raw_json: serde_json::to_string(&message)?,
+            status: flags
+                .into_iter()
+                .map(|f| MailStatus::from(f).to_string())
+                .collect(),
             attachments: if extract_attachments {
                 Some(Self::extract_attachments(&message))
             } else {
@@ -287,7 +337,7 @@ impl DefaultImapService {
     }
 
     fn imap_search_query(&self, sequence_set: &str) -> String {
-        format!("{sequence_set} {}", self.status)
+        format!("{sequence_set} {}", self.status.to_flag())
     }
 }
 

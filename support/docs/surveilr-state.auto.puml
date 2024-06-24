@@ -272,6 +272,7 @@
     * from: TEXT
     * cc: TEXT
     * bcc: TEXT
+    * status: TEXT[]
     * email_references: TEXT
   }
 

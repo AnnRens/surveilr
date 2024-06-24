@@ -64,11 +64,12 @@ INSERT INTO ur_ingest_session_imap_acct_folder_message (
     cc,
     bcc,
     email_references,
+    status,
     created_at, 
     created_by
 )
 VALUES (
-    ulid(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, 'system'
+    ulid(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, 'system'
 ) 
 ON CONFLICT (message, message_id)
 DO UPDATE SET 

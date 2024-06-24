@@ -114,6 +114,7 @@ impl TryFrom<Message> for EmailResource {
             text_html: vec![message.body.content],
             raw_text: message.body_preview,
             attachments: None,
+            status: vec![]
         };
         Ok(email)
     }
