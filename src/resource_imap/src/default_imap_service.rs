@@ -22,7 +22,7 @@ use tokio_rustls::{
 
 use tracing::debug;
 
-use crate::{Attachment, EmailResource, Folder, ImapConfig, ImapResource};
+use crate::{Attachment, EmailResource, Folder, ImapConfig, ImapFilter, ImapResource};
 
 #[async_trait]
 trait SessionAbstraction: Debug + Send + Sync {
@@ -172,7 +172,8 @@ pub struct DefaultImapService {
     session: Option<Box<dyn SessionAbstraction>>,
     // session: Option<Session<TlsStream<TcpStream>>>,
     progress: Option<ProgressBar>,
-    status: MailStatus,
+    status: Option<MailStatus>,
+    filter: Option<ImapFilter>,
 }
 
 impl DefaultImapService {
@@ -186,6 +187,7 @@ impl DefaultImapService {
             extract_attachments: value.extract_attachments,
             session: None,
             status: value.status,
+            filter: value.filters,
             progress: if value.progress {
                 Some(ProgressBar::new_spinner())
             } else {
@@ -337,7 +339,21 @@ impl DefaultImapService {
     }
 
     fn imap_search_query(&self, sequence_set: &str) -> String {
-        format!("{sequence_set} {}", self.status.to_flag())
+        let mut query = sequence_set.to_string();
+
+        if let Some(status) = &self.status {
+            query.push_str(&format!(" {}", status.to_flag()))
+        }
+
+        if let Some(filter) = &self.filter {
+            if let Some(subject) = &filter.subject {
+                let quote = '"';
+                query.push_str(&format!(" SUBJECT {quote}{subject}{quote}"));
+            }
+        };
+
+        println!("{query}");
+        query
     }
 }
 

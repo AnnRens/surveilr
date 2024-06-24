@@ -45,7 +45,17 @@ pub struct EmailResource {
     pub raw_json: String,
     #[serde(skip)]
     pub attachments: Option<Vec<Attachment>>,
-    pub status: Vec<String>
+    pub status: Vec<String>,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone)]
+pub struct ImapFilter {
+    pub subject: Option<String>,
+    pub to: Option<String>,
+    pub cc: Option<String>,
+    pub bcc: Option<String>,
+    pub filter_text: Option<String>,
+    pub sent_on: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -60,7 +70,8 @@ pub struct ImapConfig {
     pub extract_attachments: bool,
     pub microsoft365: Option<Microsoft365Config>,
     pub progress: bool,
-    pub status: MailStatus,
+    pub status: Option<MailStatus>,
+    pub filters: Option<ImapFilter>,
 }
 
 #[derive(Serialize, Deserialize, Debug)]

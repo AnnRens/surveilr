@@ -1,5 +1,5 @@
 use clap::{Args, Subcommand, ValueEnum};
-use resource_imap::{ImapConfig, Microsoft365AuthServerConfig, Microsoft365Config};
+use resource_imap::{ImapConfig, ImapFilter, Microsoft365AuthServerConfig, Microsoft365Config};
 use serde::Serialize;
 const DEFAULT_STATEDB_FS_PATH: &str = "resource-surveillance.sqlite.db";
 
@@ -49,13 +49,13 @@ pub enum ServiceCommands {
 
 #[derive(Debug, Serialize, Clone, ValueEnum, Default)]
 pub enum ImapMessageStatus {
-    #[default]
     All,
     Unread,
+    #[default]
     Read,
     Starred,
     Deleted,
-    Draft
+    Draft,
 }
 
 #[derive(Debug, Serialize, Clone, ValueEnum, Default)]
@@ -70,6 +70,8 @@ pub enum ExtractAttachment {
 }
 
 /// Ingest content from email boxes
+/// When multiple filters (to, cc, bcc, subject, sent_on and status flags) are specified,
+/// the result is the intersection of all the messages that match those filters. Or, in other words, only messages that match all the filters.
 #[derive(Debug, Serialize, Args, Clone)]
 pub struct IngestImapArgs {
     /// target SQLite database
@@ -103,8 +105,8 @@ pub struct IngestImapArgs {
     pub folder: String,
 
     /// Status of the messages to be ingested.
-    #[arg(short, long, default_value = "unread")]
-    pub status: ImapMessageStatus,
+    #[arg(short, long)]
+    pub status: Option<ImapMessageStatus>,
 
     /// Maximum number of messages to be ingested.
     #[arg(short, long, default_value = "1000")]
@@ -117,6 +119,31 @@ pub struct IngestImapArgs {
     /// Display progress animation for emails downloading and processing
     #[arg(long, default_value = "false")]
     pub progress: bool,
+
+    /// Filter messages that contain the specified string in the SUBJECT field.
+    #[arg(long)]
+    pub subject: Option<String>,
+
+    /// Filter messages that contain the specified string in the CC field.
+    #[arg(long)]
+    pub cc: Option<String>,
+
+    /// Filter messages that contain the specified string in the BCC field.
+    #[arg(long)]
+    pub bcc: Option<String>,
+
+    /// Messages that contain the specified string in the header or body of the message.
+    #[arg(long)]
+    pub filter_text: Option<String>,
+
+    /// Filter messages that contain the specified string in the TO field.
+    #[arg(long)]
+    pub to: Option<String>,
+
+    /// Messages whose [RFC-2822] Date: header (disregarding time and timezone) is within the specified date.
+    /// Note: the format must be like: 1-Feb-1994. Check this RFC (https://datatracker.ietf.org/doc/html/rfc2822) for more details.
+    #[arg(long)]
+    pub sent_on: Option<String>,
 
     /// Command line configuration for services that need extra authenctication to access emails.
     #[command(subcommand)]
@@ -143,13 +170,27 @@ impl From<IngestImapArgs> for ImapConfig {
             progress: value.progress,
             status: {
                 match value.status {
-                    ImapMessageStatus::All => resource_imap::MailStatus::All,
-                    ImapMessageStatus::Read => resource_imap::MailStatus::Read,
-                    ImapMessageStatus::Unread => resource_imap::MailStatus::Unread,
-                    ImapMessageStatus::Starred => resource_imap::MailStatus::Starred,
-                    ImapMessageStatus::Deleted => resource_imap::MailStatus::Deleted,
-                    ImapMessageStatus::Draft => resource_imap::MailStatus::Draft
+                    Some(status) => Some(match status {
+                        ImapMessageStatus::All => resource_imap::MailStatus::All,
+                        ImapMessageStatus::Read => resource_imap::MailStatus::Read,
+                        ImapMessageStatus::Unread => resource_imap::MailStatus::Unread,
+                        ImapMessageStatus::Starred => resource_imap::MailStatus::Starred,
+                        ImapMessageStatus::Deleted => resource_imap::MailStatus::Deleted,
+                        ImapMessageStatus::Draft => resource_imap::MailStatus::Draft,
+                    }),
+                    None => None,
                 }
+            },
+            filters: {
+                let filter = ImapFilter {
+                    subject: value.subject,
+                    to: value.to,
+                    cc: value.cc,
+                    bcc: value.bcc,
+                    filter_text: value.filter_text,
+                    sent_on: value.sent_on,
+                };
+                Some(filter)
             },
             microsoft365: {
                 if let Some(service_cmds) = value.command {
