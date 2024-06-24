@@ -54,6 +54,8 @@ pub enum ImapMessageStatus {
     Unread,
     Read,
     Starred,
+    Deleted,
+    Draft
 }
 
 #[derive(Debug, Serialize, Clone, ValueEnum, Default)]
@@ -102,7 +104,7 @@ pub struct IngestImapArgs {
 
     /// Status of the messages to be ingested.
     #[arg(short, long, default_value = "unread")]
-    pub status: Vec<ImapMessageStatus>,
+    pub status: ImapMessageStatus,
 
     /// Maximum number of messages to be ingested.
     #[arg(short, long, default_value = "1000")]
@@ -139,6 +141,16 @@ impl From<IngestImapArgs> for ImapConfig {
                 }
             },
             progress: value.progress,
+            status: {
+                match value.status {
+                    ImapMessageStatus::All => resource_imap::MailStatus::All,
+                    ImapMessageStatus::Read => resource_imap::MailStatus::Read,
+                    ImapMessageStatus::Unread => resource_imap::MailStatus::Unread,
+                    ImapMessageStatus::Starred => resource_imap::MailStatus::Starred,
+                    ImapMessageStatus::Deleted => resource_imap::MailStatus::Deleted,
+                    ImapMessageStatus::Draft => resource_imap::MailStatus::Draft
+                }
+            },
             microsoft365: {
                 if let Some(service_cmds) = value.command {
                     match service_cmds {

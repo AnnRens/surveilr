@@ -1,13 +1,14 @@
 use async_trait::async_trait;
 use resource::Attachment;
 use serde::{Deserialize, Serialize};
+use tracing::debug;
 
 mod default_imap_service;
 pub mod elaboration;
 mod msft;
 
-pub use msft::{Microsoft365AuthServerConfig, TokenGenerationMethod, Microsoft365Config};
-use tracing::debug;
+pub use default_imap_service::MailStatus;
+pub use msft::{Microsoft365AuthServerConfig, Microsoft365Config, TokenGenerationMethod};
 
 use crate::{default_imap_service::DefaultImapService, msft::MicrosoftImapResource};
 
@@ -58,6 +59,7 @@ pub struct ImapConfig {
     pub extract_attachments: bool,
     pub microsoft365: Option<Microsoft365Config>,
     pub progress: bool,
+    pub status: MailStatus,
 }
 
 #[derive(Serialize, Deserialize, Debug)]

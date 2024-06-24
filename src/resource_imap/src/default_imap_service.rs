@@ -7,8 +7,12 @@ use async_trait::async_trait;
 use futures_util::TryStreamExt;
 use indicatif::{ProgressBar, ProgressStyle};
 use mail_parser::{Message, MessageParser, MimeHeaders, PartType};
+use serde::{Deserialize, Serialize};
 use sha1::{Digest, Sha1};
-use std::{fmt::Debug, sync::Arc};
+use std::{
+    fmt::{Debug, Display},
+    sync::Arc,
+};
 use tokio::net::TcpStream;
 use tokio_rustls::TlsConnector;
 use tokio_rustls::{
@@ -28,10 +32,7 @@ trait SessionAbstraction: Debug + Send + Sync {
         folder_pattern: Option<&str>,
     ) -> anyhow::Result<Vec<String>>;
     async fn select_folder(&mut self, folder_name: &str) -> anyhow::Result<Mailbox>;
-    async fn fetch_messages_from_folder(
-        &mut self,
-        sequence_set: &str,
-    ) -> anyhow::Result<Vec<Fetch>>;
+    async fn fetch_messages_from_folder(&mut self, query: &str) -> anyhow::Result<Vec<Fetch>>;
     async fn specified_folders(
         &mut self,
         ref_name: Option<&str>,
@@ -74,12 +75,44 @@ impl SessionAbstraction for SessionHolder {
     }
 
     // TODO: add error message on how to select the errors
-    async fn fetch_messages_from_folder(
-        &mut self,
-        sequence_set: &str,
-    ) -> anyhow::Result<Vec<Fetch>> {
-        let messsages_stream = self.session.fetch(sequence_set, "RFC822").await?;
+    async fn fetch_messages_from_folder(&mut self, query: &str) -> anyhow::Result<Vec<Fetch>> {
+        // let query = r"RFC822";
+        // let messsages_stream = self.session.fetch(sequence_set, query).await?;
+        // Ok(messsages_stream.try_collect().await?)
+        let uids = self.session.search(query).await?;
+        let uids: Vec<_> = uids.into_iter().map(|v: u32| format!("{}", v)).collect();
+
+        let messsages_stream = self.session.uid_fetch(&uids.join(","), "RFC822").await?;
         Ok(messsages_stream.try_collect().await?)
+    }
+}
+
+impl Default for MailStatus {
+    fn default() -> Self {
+        Self::Unread
+    }
+}
+
+#[derive(Debug, Serialize, Clone, Deserialize)]
+pub enum MailStatus {
+    All,
+    Unread,
+    Read,
+    Starred,
+    Deleted,
+    Draft,
+}
+
+impl Display for MailStatus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            MailStatus::All => f.write_str("ALL"),
+            MailStatus::Read => f.write_str("SEEN"),
+            MailStatus::Starred => f.write_str("FLAGGED"),
+            MailStatus::Unread => f.write_str("RECENT"),
+            MailStatus::Deleted => f.write_str("DELETED"),
+            MailStatus::Draft => f.write_str("DRAFT"),
+        }
     }
 }
 
@@ -95,6 +128,7 @@ pub struct DefaultImapService {
     session: Option<Box<dyn SessionAbstraction>>,
     // session: Option<Session<TlsStream<TcpStream>>>,
     progress: Option<ProgressBar>,
+    status: MailStatus,
 }
 
 impl DefaultImapService {
@@ -107,6 +141,7 @@ impl DefaultImapService {
             batch_size: value.batch_size,
             extract_attachments: value.extract_attachments,
             session: None,
+            status: value.status,
             progress: if value.progress {
                 Some(ProgressBar::new_spinner())
             } else {
@@ -250,6 +285,10 @@ impl DefaultImapService {
 
         Ok(email)
     }
+
+    fn imap_search_query(&self, sequence_set: &str) -> String {
+        format!("{sequence_set} {}", self.status)
+    }
 }
 
 #[async_trait]
@@ -355,9 +394,10 @@ impl ImapResource for DefaultImapService {
                 false,
             )?;
 
+            let query = self.imap_search_query(&fetch_range);
             {
                 let sess = self.session_mut();
-                let fetched_messages = sess.fetch_messages_from_folder(&fetch_range).await?;
+                let fetched_messages = sess.fetch_messages_from_folder(&query).await?;
                 for message in fetched_messages.iter() {
                     let email = Self::convert_to_email_resource(message, extract_attachments)?;
                     // println!("{:#?}", message.);
