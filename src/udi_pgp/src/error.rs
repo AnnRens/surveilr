@@ -27,6 +27,7 @@ pub enum UdiPgpError {
     #[error(transparent)]
     SshTunnelError(#[from] crate::remote_access::session::SshTunnelError),
     #[error(transparent)]
+    #[cfg(unix)]
     XxhError(#[from] crate::remote_access::xxh::XxhError),
     #[error(transparent)]
     SshKeyError(#[from] crate::remote_access::ssh::key::SshKeyError),
