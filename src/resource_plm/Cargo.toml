@@ -12,8 +12,8 @@ anyhow.workspace = true
 octocrab = "0.38.0"
 async-trait.workspace = true
 indicatif.workspace = true
-# jira_query = "1.4.0"
-jira_query = { git = "https://github.com/opsfolio/jira_query" }
+jira_query = "1.5.0"
+# jira_query = { git = "https://github.com/opsfolio/jira_query" }
 regex.workspace = true
 sha1.workspace = true
 reqwest = { version = "0.11.16", default-features=false, features = ["json", "gzip", "blocking", "stream"] }
