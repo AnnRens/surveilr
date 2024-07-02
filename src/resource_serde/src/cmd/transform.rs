@@ -17,6 +17,10 @@ pub struct TransformArgs {
     #[arg(short, long, default_value = "false")]
     reset_transforms: bool,
 
+    /// Nulls out the `content` table in `uniform_resource` for those content which were transformed to tables.
+    #[arg(short = 'm', long, default_value = "false")]
+    reduce_data_duplication: bool,
+
     #[command(subcommand)]
     pub command: TransformCommands,
 }
@@ -58,7 +62,7 @@ impl TransformArgs {
             TransformCommands::Csv {} => Box::new(CsvTransformer::new(&self.state_db_fs_path)),
             _ => return Err(anyhow!("Unsupported")),
         };
-        transformer.insert(self.reset_transforms)?;
+        transformer.insert(self.reset_transforms, self.reduce_data_duplication)?;
         Ok(())
     }
 }

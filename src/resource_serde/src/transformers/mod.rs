@@ -69,8 +69,19 @@ pub trait Transformer {
     }
     /// Implement specific resource transformation
     fn transform(&self, tx: &Transaction) -> anyhow::Result<Vec<TransformedContent>>;
+
+    fn null_ur_content(&self, tx: &Transaction) -> anyhow::Result<()> {
+        let resources = self.resources(tx)?;
+        for resource in resources {
+            tx.execute(
+                "UPDATE \"uniform_resource\" SET \"content\" = NULL WHERE \"uniform_resource_id\" = ?;",
+                params![resource.ur_id]
+            )?;
+        }
+        Ok(())
+    }
     /// Inserts the transformed resource into `uniform_resource_transform`
-    fn insert(&self, reset: bool) -> anyhow::Result<()> {
+    fn insert(&self, reset: bool, reduce_data_suplication: bool) -> anyhow::Result<()> {
         let db_path = self.db_path();
         let mut dbc = DbConn::new(&db_path, 0)
             .with_context(|| format!("[ingest_imap] SQLite transaction in {}", db_path))?;
@@ -132,8 +143,20 @@ pub trait Transformer {
             }
         }
 
+        if reduce_data_suplication {
+            self.null_ur_content(&tx)
+                .with_context(|| "[transform] Failed deduplicate data")?;
+        }
+
         tx.commit()
             .with_context(|| "[transfrom resources] Failed to commit the transaction")?;
+
+        if reduce_data_suplication {
+            dbc.conn
+                .execute("VACUUM;", [])
+                .with_context(|| "[transfrom resources] Failed to VACUUM database")?;
+        }
+
         Ok(())
     }
 }
