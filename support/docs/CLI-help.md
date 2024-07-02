@@ -740,6 +740,12 @@ Resource transformation utilities for data stored in the RSSD
 
   Possible values: `true`, `false`
 
+* `-m`, `--reduce-data-duplication` — Nulls out the `content` table in `uniform_resource` for those content which were transformed to tables
+
+  Default value: `false`
+
+  Possible values: `true`, `false`
+
 
 
 
