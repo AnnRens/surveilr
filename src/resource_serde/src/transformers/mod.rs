@@ -3,6 +3,7 @@ use std::collections::HashSet;
 use anyhow::Context;
 use common::query_sql_rows;
 use rusqlite::{params, Connection, Result as RusqliteResult, ToSql, Transaction};
+use serde::{Deserialize, Serialize};
 use sha1::{Digest, Sha1};
 
 mod csv;
@@ -26,6 +27,7 @@ pub struct TransformedContent {
     pub ur_id: String,
     pub uri: String,
     pub content: Vec<serde_json::Value>,
+    pub elaboration: UniformResourceTransformerElaboration,
 }
 
 #[derive(Debug)]
@@ -43,12 +45,29 @@ pub enum TransformExt {
     Json,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+/// This stands for elaboration on what was transformed
+pub struct UniformResourceTransformerElaboration {
+    /// The Uniform Resource ID of the row
+    pub uniform_resource_id: String,
+    /// Sometimes, transformation entails converting the row into a new table. The new table name
+    pub new_table: Option<String>,
+    /// The nature of the uniform resource content to be transformed
+    pub from_nature: String,
+    /// The target nature to be transformed into
+    pub to_nature: String,
+    /// The full CLI command that was executed for this transformation to occur
+    pub cmd: String,
+}
+
 /// A transformer trait that should be implemented by all transformers
 pub trait Transformer {
     /// The file extension for the group of resources to be transformed
     fn nature(&self) -> &'static str;
     /// Returns a handle to the underlying DbConn
     fn db_path(&self) -> String;
+    /// The full CLI command that was executed for this transformation to occur
+    fn cli_command(&self) -> String;
     /// Fetches all the resources matching the specified extension from the RSSD.
     /// Returns the `uniform_resource_id`, content and uri.
     fn resources(&self, tx: &Transaction) -> anyhow::Result<Vec<ResourceContent>> {
@@ -70,6 +89,7 @@ pub trait Transformer {
     /// Implement specific resource transformation
     fn transform(&self, tx: &Transaction) -> anyhow::Result<Vec<TransformedContent>>;
 
+    /// Set the `content` field of the corresponding Uniform Resource to NULL
     fn null_ur_content(&self, tx: &Transaction) -> anyhow::Result<()> {
         let resources = self.resources(tx)?;
         for resource in resources {
@@ -81,7 +101,7 @@ pub trait Transformer {
         Ok(())
     }
     /// Inserts the transformed resource into `uniform_resource_transform`
-    fn insert(&self, reset: bool, reduce_data_suplication: bool) -> anyhow::Result<()> {
+    fn insert(&self, reset: bool, reduce_data_duplication: bool) -> anyhow::Result<()> {
         let db_path = self.db_path();
         let mut dbc = DbConn::new(&db_path, 0)
             .with_context(|| format!("[ingest_imap] SQLite transaction in {}", db_path))?;
@@ -136,22 +156,22 @@ pub trait Transformer {
                         hash,
                         content,
                         size,
-                        None::<&String>,
+                        serde_json::to_string(&tc.elaboration)?,
                     ],
                     |row| row.get(0),
                 )?;
             }
         }
 
-        if reduce_data_suplication {
+        if reduce_data_duplication {
             self.null_ur_content(&tx)
-                .with_context(|| "[transform] Failed deduplicate data")?;
+                .with_context(|| "[transform] Failed to deduplicate data")?;
         }
 
         tx.commit()
             .with_context(|| "[transfrom resources] Failed to commit the transaction")?;
 
-        if reduce_data_suplication {
+        if reduce_data_duplication {
             dbc.conn
                 .execute("VACUUM;", [])
                 .with_context(|| "[transfrom resources] Failed to VACUUM database")?;

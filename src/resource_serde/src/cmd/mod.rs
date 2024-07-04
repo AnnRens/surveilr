@@ -1,6 +1,6 @@
 use clap::{Args, Subcommand};
 use serde::Serialize;
-
+use anyhow::anyhow;
 use self::{imap::IngestImapArgs, plm::IngestPlmArgs};
 
 const DEFAULT_STATEDB_FS_PATH: &str = "resource-surveillance.sqlite.db";
@@ -247,6 +247,13 @@ pub struct IngestFilesArgs {
     /// Auto Transfrom CSV ingested from files
     #[arg(long, default_value = "false")]
     pub csv_transform_auto: bool,
+}
+
+impl IngestFilesArgs {
+    pub fn to_pretty_json(&self) -> anyhow::Result<String> {
+        serde_json::to_string_pretty(self)
+            .map_err(|e| anyhow!("Failed to serialize to pretty JSON: {}", e))
+    }
 }
 
 /// Notebooks maintenance utilities

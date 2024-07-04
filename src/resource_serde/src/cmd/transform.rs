@@ -1,13 +1,13 @@
 use anyhow::anyhow;
 use clap::{Args, Subcommand, ValueEnum};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::transformers::{CsvTransformer, HtmlTransformer, Transformer};
 
 const DEFAULT_STATEDB_FS_PATH: &str = "resource-surveillance.sqlite.db";
 
 /// Resource transformation utilities for data stored in the RSSD.
-#[derive(Debug, Serialize, Args, Clone)]
+#[derive(Debug, Serialize, Args, Clone, Deserialize)]
 pub struct TransformArgs {
     /// target SQLite database
     #[arg(short='d', long, default_value = DEFAULT_STATEDB_FS_PATH, default_missing_value = "always", env="SURVEILR_STATEDB_FS_PATH")]
@@ -25,14 +25,14 @@ pub struct TransformArgs {
     pub command: TransformCommands,
 }
 
-#[derive(Debug, Serialize, Clone, ValueEnum, Default)]
+#[derive(Debug, Serialize, Clone, ValueEnum, Default, Deserialize)]
 /// Format the content should be transformed into
 pub enum Format {
     #[default]
     Json,
 }
 
-#[derive(Debug, Serialize, Subcommand, Clone)]
+#[derive(Debug, Serialize, Subcommand, Clone, Deserialize)]
 pub enum TransformCommands {
     /// Transform HTML content
     Html {
@@ -53,13 +53,22 @@ pub enum TransformCommands {
 }
 
 impl TransformArgs {
+    fn to_pretty_json(&self) -> anyhow::Result<String> {
+        serde_json::to_string_pretty(self)
+            .map_err(|e| anyhow!("Failed to serialize to pretty JSON: {}", e))
+    }
+
     pub fn transform(&self) -> anyhow::Result<()> {
         let transformer: Box<dyn Transformer> = match &self.command {
             TransformCommands::Html { css_select, .. } => Box::new(HtmlTransformer::new(
                 css_select.to_vec(),
                 self.state_db_fs_path.clone(),
+                self.to_pretty_json()?,
             )),
-            TransformCommands::Csv {} => Box::new(CsvTransformer::new(&self.state_db_fs_path)),
+            TransformCommands::Csv {} => Box::new(CsvTransformer::new(
+                &self.state_db_fs_path,
+                &self.to_pretty_json()?,
+            )),
             _ => return Err(anyhow!("Unsupported")),
         };
         transformer.insert(self.reset_transforms, self.reduce_data_duplication)?;

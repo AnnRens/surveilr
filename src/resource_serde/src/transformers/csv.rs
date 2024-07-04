@@ -8,12 +8,15 @@ use tempfile::NamedTempFile;
 pub struct CsvTransformer {
     /// The RSSD path.
     pub db_path: String,
+    /// The full CLI command that was executed for this transformation to occur
+    pub cmd: String,
 }
 
 impl CsvTransformer {
-    pub fn new(db_path: &str) -> Self {
+    pub fn new(db_path: &str, cmd: &str) -> Self {
         CsvTransformer {
             db_path: db_path.to_string(),
+            cmd: cmd.to_string(),
         }
     }
 
@@ -37,6 +40,10 @@ impl Transformer for CsvTransformer {
         self.db_path.clone()
     }
 
+    fn cli_command(&self) -> String {
+        self.cmd.clone()
+    }
+
     fn transform(&self, tx: &Transaction) -> anyhow::Result<Vec<super::TransformedContent>> {
         let resources = self.resources(tx)?;
 
@@ -47,6 +54,7 @@ impl Transformer for CsvTransformer {
             };
 
             let name = common::format::to_sql_friendly_identifier(&name);
+            let name = format!("uniform_resource_{}", name);
 
             let temp_file = NamedTempFile::new()?;
             let temp_file_path = temp_file.path().with_extension("csv");
@@ -67,7 +75,7 @@ impl Transformer for CsvTransformer {
             })?;
 
             let permanent_table_sql = format!(
-                "CREATE TABLE IF NOT EXISTS 'uniform_resource_{}' AS SELECT * FROM ur_csv_temp_table WHERE 1=0",
+                "CREATE TABLE IF NOT EXISTS '{}' AS SELECT * FROM ur_csv_temp_table WHERE 1=0",
                 name
             );
             tx.execute_batch(&permanent_table_sql).with_context(|| {
@@ -77,10 +85,7 @@ impl Transformer for CsvTransformer {
                 )
             })?;
 
-            let insert_sql = format!(
-                "INSERT INTO 'uniform_resource_{}' SELECT * FROM ur_csv_temp_table",
-                name
-            );
+            let insert_sql = format!("INSERT INTO '{}' SELECT * FROM ur_csv_temp_table", name);
             tx.execute_batch(&insert_sql).with_context(|| {
                 format!(
                     "Failed to copy data to permanent table for resource {}",

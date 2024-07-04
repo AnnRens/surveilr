@@ -3,7 +3,9 @@ use html_parser::Dom;
 use rusqlite::Transaction;
 use scraper::{Html, Selector};
 
-use super::{ResourceContent, TransformedContent, Transformer};
+use super::{
+    ResourceContent, TransformedContent, Transformer, UniformResourceTransformerElaboration,
+};
 
 #[derive(Debug, Clone)]
 pub struct HtmlTransformer {
@@ -11,10 +13,12 @@ pub struct HtmlTransformer {
     pub css_selectors: Vec<(String, String)>,
     /// The RSSD path.
     pub db_path: String,
+    /// The full CLI command that was executed for this transformation to occur
+    pub cmd: String,
 }
 
 impl HtmlTransformer {
-    pub fn new(css_select: Vec<String>, db_path: String) -> Self {
+    pub fn new(css_select: Vec<String>, db_path: String, cmd: String) -> Self {
         let css_selectors = css_select
             .iter()
             .filter_map(|s| {
@@ -33,6 +37,7 @@ impl HtmlTransformer {
         HtmlTransformer {
             css_selectors,
             db_path,
+            cmd,
         }
     }
 
@@ -70,6 +75,10 @@ impl Transformer for HtmlTransformer {
         self.db_path.clone()
     }
 
+    fn cli_command(&self) -> String {
+        self.cmd.clone()
+    }
+
     fn transform(&self, tx: &Transaction) -> anyhow::Result<std::vec::Vec<TransformedContent>> {
         let resources = self.resources(tx)?;
         let mut tcs = Vec::new();
@@ -79,12 +88,22 @@ impl Transformer for HtmlTransformer {
                 content: html,
                 uri,
             } = resource;
+
+            let ur_transform_elaboration = UniformResourceTransformerElaboration {
+                uniform_resource_id: ur_id.clone(),
+                new_table: None,
+                from_nature: String::from("html"),
+                to_nature: String::from("json"),
+                cmd: self.cli_command().clone(),
+            };
+
             if self.css_selectors.is_empty() {
                 let content = self.convert_html_to_value(&html)?;
                 tcs.push(TransformedContent {
                     ur_id: ur_id.clone(),
                     uri: format!("{uri}/json"),
                     content: vec![content],
+                    elaboration: ur_transform_elaboration,
                 });
             } else {
                 for (select_query_name, css_selector) in &self.css_selectors {
@@ -105,6 +124,7 @@ impl Transformer for HtmlTransformer {
                         ur_id: ur_id.clone(),
                         uri,
                         content: elements_json_values,
+                        elaboration: ur_transform_elaboration.clone(),
                     });
                 }
             }

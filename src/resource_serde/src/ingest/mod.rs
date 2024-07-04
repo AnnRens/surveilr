@@ -1,4 +1,4 @@
-use crate::cmd::IngestFilesArgs;
+use crate::{cmd::IngestFilesArgs, transformers::UniformResourceTransformerElaboration};
 use anyhow::{Context, Result};
 use autometrics::autometrics;
 use resource::{
@@ -16,14 +16,14 @@ use resource::*;
 mod files;
 mod imap;
 mod plm;
-mod tasks;
 mod statements;
+mod tasks;
 
 pub mod shared;
-pub use statements::*;
 pub use files::ingest_files;
 pub use imap::ingest_imap;
 pub use plm::ingest_plm;
+pub use statements::*;
 pub use tasks::ingest_tasks;
 
 #[allow(dead_code)]
@@ -51,7 +51,7 @@ pub struct IngestContext<'conn> {
     ur_ingest_session_attachment_stmt: rusqlite::Statement<'conn>,
     device_party_ins_stmt: rusqlite::Statement<'conn>,
     organization_ins_stmt: rusqlite::Statement<'conn>,
-    party_ins_stmt: rusqlite::Statement<'conn>,    
+    party_ins_stmt: rusqlite::Statement<'conn>,
 }
 
 impl<'conn> IngestContext<'conn> {
@@ -237,7 +237,7 @@ impl<'conn> IngestContext<'conn> {
             ur_ingest_session_attachment_stmt,
             device_party_ins_stmt,
             party_ins_stmt,
-            organization_ins_stmt
+            organization_ins_stmt,
         })
     }
 }
@@ -799,6 +799,13 @@ impl UniformResourceWriter<ContentResource> for XmlResource<ContentResource> {
                 }
             };
 
+            let elaboration = UniformResourceTransformerElaboration {
+                uniform_resource_id: ur_id.clone(),
+                new_table: None,
+                from_nature: String::from("xml"),
+                to_nature: String::from("json"),
+                cmd: String::from(""),
+            };
             match urw_state.ingest_stmts.ins_ur_transform_stmt.query_row(
                 params![
                     ur_id,
@@ -807,7 +814,7 @@ impl UniformResourceWriter<ContentResource> for XmlResource<ContentResource> {
                     hash,
                     json,
                     json.as_bytes().len(),
-                    None::<&String>,
+                    serde_json::to_string(&elaboration).unwrap(),
                 ],
                 |row| row.get::<_, String>(0),
             ) {
