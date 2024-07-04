@@ -1,4 +1,4 @@
-use super::Transformer;
+use super::{Transformer, UniformResourceTransformerElaboration};
 use anyhow::Context;
 use rusqlite::Transaction;
 use std::{io::Write, path::Path};
@@ -75,7 +75,7 @@ impl Transformer for CsvTransformer {
             })?;
 
             let permanent_table_sql = format!(
-                "CREATE TABLE IF NOT EXISTS '{}' AS SELECT * FROM ur_csv_temp_table WHERE 1=0",
+                "CREATE TABLE IF NOT EXISTS '{}' AS SELECT *, '' AS elaboration FROM ur_csv_temp_table WHERE 1=0",
                 name
             );
             tx.execute_batch(&permanent_table_sql).with_context(|| {
@@ -85,7 +85,19 @@ impl Transformer for CsvTransformer {
                 )
             })?;
 
-            let insert_sql = format!("INSERT INTO '{}' SELECT * FROM ur_csv_temp_table", name);
+            let elaboration = UniformResourceTransformerElaboration {
+                uniform_resource_id: resource.ur_id.clone(),
+                new_table: Some(name.clone()),
+                from_nature: String::from("csv"),
+                to_nature: String::from("table"),
+                cmd: self.cli_command().to_string(),
+            };
+            let elaboration = serde_json::to_string_pretty(&elaboration)?;
+
+            let insert_sql = format!(
+                "INSERT INTO '{}' SELECT *, '{}' AS elaboration FROM ur_csv_temp_table",
+                name, elaboration
+            );
             tx.execute_batch(&insert_sql).with_context(|| {
                 format!(
                     "Failed to copy data to permanent table for resource {}",
