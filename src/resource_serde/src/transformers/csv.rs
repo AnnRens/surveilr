@@ -85,6 +85,17 @@ impl Transformer for CsvTransformer {
                 )
             })?;
 
+            let insert_sql = format!(
+                "INSERT INTO '{}' SELECT *, NULL AS elaboration FROM ur_csv_temp_table",
+                name
+            );
+            tx.execute_batch(&insert_sql).with_context(|| {
+                format!(
+                    "Failed to copy data to permanent table for resource {}",
+                    resource.ur_id
+                )
+            })?;
+
             let elaboration = UniformResourceTransformerElaboration {
                 uniform_resource_id: resource.ur_id.clone(),
                 new_table: Some(name.clone()),
@@ -94,13 +105,17 @@ impl Transformer for CsvTransformer {
             };
             let elaboration = serde_json::to_string_pretty(&elaboration)?;
 
-            let insert_sql = format!(
-                "INSERT INTO '{}' SELECT *, '{}' AS elaboration FROM ur_csv_temp_table",
-                name, elaboration
+            let add_elaboration_sql = format!(
+                "
+                UPDATE {}
+                SET elaboration = '{}'
+                WHERE rowid = (SELECT rowid FROM {} LIMIT 1);
+                ",
+                name, elaboration, name
             );
-            tx.execute_batch(&insert_sql).with_context(|| {
+            tx.execute_batch(&add_elaboration_sql).with_context(|| {
                 format!(
-                    "Failed to copy data to permanent table for resource {}",
+                    "Failed to update elaboration data to permanent table for resource {}",
                     resource.ur_id
                 )
             })?;
