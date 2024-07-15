@@ -14,7 +14,7 @@ pub struct DeidentifyArgs {
     #[arg(short='d', long, default_value = DEFAULT_STATEDB_FS_PATH, default_missing_value = "always", env="SURVEILR_STATEDB_FS_PATH")]
     state_db_fs_path: String,
 
-    /// SQL Script to deidentify data
+    /// Path to SQL Script to deidentify data
     #[arg(short = 's', long)]
     sql: String,
 }
@@ -23,10 +23,10 @@ impl DeidentifyArgs {
     pub fn deidentify(&self) -> anyhow::Result<()> {
         let deidentifier = Deidentifier {
             db: PathBuf::from(&self.state_db_fs_path),
-            sql: String::from(&self.sql),
+            sql: PathBuf::from(&self.sql),
         };
         deidentifier.deidentify()?;
-        
+
         Ok(())
     }
 }
