@@ -5998,6 +5998,7 @@ dependencies = [
  "lazy_static",
  "opentelemetry 0.22.0",
  "pretty_assertions",
+ "rand",
  "regex",
  "resource",
  "resource_imap",
