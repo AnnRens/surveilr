@@ -114,7 +114,7 @@ impl TryFrom<Message> for EmailResource {
             text_html: vec![message.body.content],
             raw_text: message.body_preview,
             attachments: None,
-            status: vec![]
+            status: vec![],
         };
         Ok(email)
     }
@@ -280,8 +280,13 @@ impl MsftGraphApiEmail {
             let message_id = message.id.clone();
             let mut email_resource = EmailResource::try_from(message)?;
             if has_attachments && self.extract_attachments {
-                println!("Extracting attachments");
-                let attachments = self.message_attachments(&message_id).await?;
+                let attachments = match self.message_attachments(&message_id).await {
+                    Ok(att) => att,
+                    Err(_err) => {
+                        eprintln!("Error: Failed to extract attachment for message: {message_id}. Skipping");
+                        continue;
+                    }
+                };
                 email_resource.attachments = Some(attachments);
             }
             emails.push(email_resource);

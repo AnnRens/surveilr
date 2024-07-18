@@ -27,6 +27,7 @@ This document contains the help content for the `surveilr` command-line program.
 * [`surveilr ingest plm github`↴](#surveilr-ingest-plm-github)
 * [`surveilr ingest plm jira`↴](#surveilr-ingest-plm-jira)
 * [`surveilr ingest plm gitlab`↴](#surveilr-ingest-plm-gitlab)
+* [`surveilr ingest plm open-project`↴](#surveilr-ingest-plm-open-project)
 * [`surveilr notebooks`↴](#surveilr-notebooks)
 * [`surveilr notebooks cat`↴](#surveilr-notebooks-cat)
 * [`surveilr notebooks ls`↴](#surveilr-notebooks-ls)
@@ -41,6 +42,7 @@ This document contains the help content for the `surveilr` command-line program.
 * [`surveilr transform html`↴](#surveilr-transform-html)
 * [`surveilr transform csv`↴](#surveilr-transform-csv)
 * [`surveilr transform markdown`↴](#surveilr-transform-markdown)
+* [`surveilr anonymize`↴](#surveilr-anonymize)
 * [`surveilr upgrade`↴](#surveilr-upgrade)
 
 ## `surveilr`
@@ -56,6 +58,7 @@ This document contains the help content for the `surveilr` command-line program.
 * `sqlpage` — Configuration to start the SQLPage webserver
 * `udi` — Universal Data Infrastructure
 * `transform` — Resource transformation utilities for data stored in the RSSD
+* `anonymize` — PII and PHI Deidentification StrategSerialize
 * `upgrade` — Update `surveilr` to latest or specific version
 
 ###### **Options:**
@@ -471,6 +474,7 @@ Ingest content from issues
 * `github` — Github credentials
 * `jira` — Jira Instance
 * `gitlab` — A Gitlab instance
+* `open-project` — An Open Project Instance
 
 ###### **Options:**
 
@@ -561,6 +565,20 @@ A Gitlab instance
   - `closed`:
     Closed Issues only
 
+
+
+
+## `surveilr ingest plm open-project`
+
+An Open Project Instance
+
+**Usage:** `surveilr ingest plm open-project --host <HOST> --token <TOKEN> --project <PROJECT>`
+
+###### **Options:**
+
+* `--host <HOST>` — The Open Project host. e.g., community.open-project.com
+* `-t`, `--token <TOKEN>` — Open Project Token for accessing private instances
+* `-p`, `--project <PROJECT>` — Name of the project to fetch issues from
 
 
 
@@ -742,7 +760,7 @@ Resource transformation utilities for data stored in the RSSD
 
 * `-m`, `--reduce-data-duplication` — Nulls out the `content` table in `uniform_resource` for those content which were transformed to tables
 
-  Default value: `false`
+  Default value: `true`
 
   Possible values: `true`, `false`
 
@@ -780,6 +798,21 @@ Tranform CSV Content into tables using the sqlite csv function
 Transform markdown content
 
 **Usage:** `surveilr transform markdown`
+
+
+
+## `surveilr anonymize`
+
+PII and PHI Deidentification StrategSerialize
+
+**Usage:** `surveilr anonymize [OPTIONS] --sql <SQL>`
+
+###### **Options:**
+
+* `-d`, `--state-db-fs-path <STATE_DB_FS_PATH>` — target SQLite database
+
+  Default value: `resource-surveillance.sqlite.db`
+* `-s`, `--sql <SQL>` — Path to SQL Script to deidentify data
 
 
 

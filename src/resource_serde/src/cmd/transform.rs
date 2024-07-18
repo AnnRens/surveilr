@@ -18,7 +18,7 @@ pub struct TransformArgs {
     reset_transforms: bool,
 
     /// Nulls out the `content` table in `uniform_resource` for those content which were transformed to tables.
-    #[arg(short = 'm', long, default_value = "false")]
+    #[arg(short = 'm', long, default_value = "true")]
     reduce_data_duplication: bool,
 
     #[command(subcommand)]
