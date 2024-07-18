@@ -6,6 +6,7 @@ use serde_json::Value;
 mod github_plm;
 mod jira_plm;
 mod gitlab_plm;
+mod open_project;
 
 pub use github_plm::GithubPLM;
 pub use jira_plm::JiraPLM;
