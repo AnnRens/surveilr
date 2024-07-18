@@ -1,6 +1,10 @@
+use anyhow::Context;
 use auth::Auth;
 use reqwest::{Client, Url};
 mod auth;
+mod plm;
+
+pub use plm::OpenProjectPLM;
 
 #[derive(Debug, Clone)]
 pub struct OpenProjectBuilder {
@@ -8,7 +12,6 @@ pub struct OpenProjectBuilder {
     token: Auth,
     protocol: &'static str,
 }
-
 
 impl OpenProjectBuilder {
     /// Create a new Open Project API client builder.
@@ -22,6 +25,10 @@ impl OpenProjectBuilder {
             host: host.into(),
             token: Auth::Token(token.into()),
         }
+    }
+
+    pub async fn build(&self) -> anyhow::Result<OpenProjectClient> {
+        OpenProjectClient::new(self.protocol, &self.host, self.token.clone()).await
     }
 }
 
@@ -59,6 +66,12 @@ impl OpenProjectClient {
             rest_url,
             auth,
         };
+
+        api.auth
+            .check_connection(&api)
+            .await
+            .with_context(|| "[open project]: initializing OpenProjectClient")?;
+
         Ok(api)
     }
 }

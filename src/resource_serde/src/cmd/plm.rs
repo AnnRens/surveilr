@@ -90,6 +90,21 @@ pub struct JiraArgs {
     pub project: String,
 }
 
+#[derive(Debug, Serialize, Args, Clone)]
+pub struct OpenProjectArgs {
+    /// The Open Project host. e.g., community.open-project.com
+    #[arg(long)]
+    pub host: String,
+
+    /// Open Project Token for accessing private instances
+    #[arg(short, long, env = "OPEN_PROJECT_TOKEN")]
+    pub token: String,
+
+    /// Name of the project to fetch issues from
+    #[arg(short, long)]
+    pub project: String,
+}
+
 /// Issue providers. e.g github, jira, bugzilla
 #[derive(Debug, Serialize, Subcommand, Clone)]
 pub enum PLMProviders {
@@ -98,7 +113,9 @@ pub enum PLMProviders {
     /// Jira Instance
     Jira(JiraArgs),
     /// A Gitlab instance
-    Gitlab(GitlabArgs)
+    Gitlab(GitlabArgs),
+    /// An Open Project Instance
+    OpenProject(OpenProjectArgs)
 }
 
 /// Ingest content from issues

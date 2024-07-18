@@ -4,7 +4,6 @@ use resource_plm::{elaboration::PlmElaboration, GithubPLM, GitlabPLM, JiraPLM, P
 use rusqlite::params;
 
 mod resources_insert;
-
 use crate::{
     cmd::{
         imap::ExtractAttachment,
@@ -12,6 +11,7 @@ use crate::{
     },
     ingest::{shared, IngestContext},
 };
+use resource_plm::OpenProjectPLM;
 
 use super::shared::{InsertableResource, ResourceElaboration, ResourceElaborationType};
 
@@ -49,12 +49,23 @@ pub async fn ingest_plm(args: &IngestPlmArgs) -> anyhow::Result<()> {
         PLMProviders::Gitlab(gla) => {
             let mut gitlab_provider =
                 GitlabPLM::new(&gla.host, &gla.organization, &gla.project, &gla.token);
-                
+
             gitlab_provider
                 .with_state(gla.state.clone().unwrap_or_default().to_string().as_str())
                 .with_batch_size(args.batch_size);
 
             Box::new(gitlab_provider)
+        }
+        PLMProviders::OpenProject(opa) => {
+            let provider = OpenProjectPLM {
+                client: None,
+                host: opa.host.to_string(),
+                token: opa.token.to_string(),
+                project: opa.project.to_string(),
+                batch_size: args.batch_size,
+                progress: None,
+            };
+            Box::new(provider)
         }
     };
 

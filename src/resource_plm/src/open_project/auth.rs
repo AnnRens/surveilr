@@ -1,9 +1,6 @@
-use anyhow::Context;
+use anyhow::{anyhow, Context};
 use base64::Engine;
-use reqwest::{
-    header::{self, HeaderMap, HeaderValue},
-    Method, Request, RequestBuilder, Url,
-};
+use reqwest::header::{self, HeaderMap, HeaderValue};
 
 use super::OpenProjectClient;
 
@@ -48,12 +45,19 @@ impl Auth {
         let mut headers = HeaderMap::new();
         self.set_header(&mut headers)?;
         let client = client.client.clone();
+
         let res = client
             .get(url)
             .headers(headers)
             .send()
             .await
             .with_context(|| "[open project]: check_connection")?;
+
+        let user_data: serde_json::Value = res.json().await?;
+        match user_data["user"].as_str() {
+            Some(_) => {}
+            None => return Err(anyhow!("Failed to authenticate user. Invalid credential")),
+        };
 
         Ok(())
     }

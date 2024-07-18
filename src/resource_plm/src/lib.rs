@@ -11,6 +11,7 @@ mod open_project;
 pub use github_plm::GithubPLM;
 pub use jira_plm::JiraPLM;
 pub use gitlab_plm::GitlabPLM;
+pub use open_project::OpenProjectPLM;
 
 pub mod elaboration;
 
