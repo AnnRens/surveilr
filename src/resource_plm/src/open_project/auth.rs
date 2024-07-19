@@ -10,8 +10,8 @@ use super::OpenProjectClient;
 pub enum Auth {
     /// A personal access token, obtained through Open Project user settings
     Token(String),
-    /// An OAuth2 token, obtained through the OAuth2 flow
-    OAuth2(String),
+    // An OAuth2 token, obtained through the OAuth2 flow
+    // OAuth2(String),
 }
 
 impl Auth {
@@ -21,19 +21,22 @@ impl Auth {
     ) -> anyhow::Result<&'a mut HeaderMap<HeaderValue>> {
         match self {
             Auth::Token(token) => {
-                let encoded_token = base64::engine::general_purpose::STANDARD_NO_PAD.encode(token);
-                let mut token_header_value =
-                    HeaderValue::from_str(&format!("Basic {encoded_token}"))?;
-                token_header_value.set_sensitive(true);
-                headers.insert(header::AUTHORIZATION, token_header_value);
-            }
+                let token = format!("apikey:{token}");
+                let encoded_token = format!(
+                    "Basic {}",
+                    base64::engine::general_purpose::STANDARD_NO_PAD.encode(token)
+                );
+                println!("{encoded_token}");
 
-            Auth::OAuth2(token) => {
-                let value = format!("Bearer {}", token);
-                let mut token_header_value = HeaderValue::from_str(&value)?;
+                let mut token_header_value = HeaderValue::from_str(&encoded_token)?;
                 token_header_value.set_sensitive(true);
                 headers.insert(header::AUTHORIZATION, token_header_value);
-            }
+            } // Auth::OAuth2(token) => {
+              //     let value = format!("Bearer {}", token);
+              //     let mut token_header_value = HeaderValue::from_str(&value)?;
+              //     token_header_value.set_sensitive(true);
+              //     headers.insert(header::AUTHORIZATION, token_header_value);
+              // }
         }
 
         Ok(headers)
@@ -54,8 +57,15 @@ impl Auth {
             .with_context(|| "[open project]: check_connection")?;
 
         let user_data: serde_json::Value = res.json().await?;
-        match user_data["user"].as_str() {
-            Some(_) => {}
+        // the API returns {name: "Anonymous"} for unauthenticated requests to /me
+        match user_data["name"].as_str() {
+            Some(name) => {
+                if name == "Anonymous" {
+                    return Err(anyhow!("Failed to authenticate user. Invalid credential"));
+                } else {
+                    {}
+                }
+            }
             None => return Err(anyhow!("Failed to authenticate user. Invalid credential")),
         };
 
