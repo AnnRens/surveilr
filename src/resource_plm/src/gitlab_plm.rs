@@ -24,43 +24,6 @@ pub struct GitlabPLM {
     pub progress: Option<ProgressBar>,
 }
 
-impl TryFrom<Value> for Project {
-    type Error = anyhow::Error;
-
-    fn try_from(value: Value) -> Result<Self, Self::Error> {
-        let obj = value
-            .as_object()
-            .ok_or_else(|| anyhow!("Failed to convert value to project structure"))?;
-
-        let name = obj
-            .get("name")
-            .and_then(|n| n.as_str())
-            .ok_or_else(|| anyhow!("'name' field is missing or not a string"))?
-            .to_string();
-
-        let description = obj
-            .get("description")
-            .and_then(|desc| desc.as_str())
-            .map(|desc| desc.to_string());
-
-        let id = obj
-            .get("id")
-            .and_then(|id| id.as_str())
-            .map(|id| id.to_string());
-
-        let project = Project {
-            name,
-            description,
-            id,
-            key: None,
-            issues: vec![],
-            metadata: value,
-        };
-
-        Ok(project)
-    }
-}
-
 impl TryFrom<Value> for PlmAuthor {
     type Error = anyhow::Error;
 
@@ -275,7 +238,7 @@ impl PLM for GitlabPLM {
             .build()?;
 
         let project: Value = endpoint.query_async(&client).await?;
-        let project = Project::try_from(project)?;
+        let project = Project::try_from_jira(project)?;
 
         // println!("{project:#?}");
         Ok(project)

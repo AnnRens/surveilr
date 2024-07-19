@@ -1,16 +1,17 @@
+use anyhow::anyhow;
 use async_trait::async_trait;
 use resource::Attachment;
 use serde::Serialize;
 use serde_json::Value;
 
 mod github_plm;
-mod jira_plm;
 mod gitlab_plm;
+mod jira_plm;
 mod open_project;
 
 pub use github_plm::GithubPLM;
-pub use jira_plm::JiraPLM;
 pub use gitlab_plm::GitlabPLM;
+pub use jira_plm::JiraPLM;
 pub use open_project::OpenProjectPLM;
 
 pub mod elaboration;
@@ -130,7 +131,7 @@ pub struct PlmIssue {
     pub resolution_name: Option<String>,
     pub resolution_date: Option<String>,
     pub parent_issue_id: Option<String>,
-    pub attachments: Vec<Attachment>
+    pub attachments: Vec<Attachment>,
 }
 
 /// This a project. It represents a repo in Github, a project in Jira and the likes
@@ -147,6 +148,72 @@ pub struct Project {
 impl Project {
     pub fn issues(&mut self, issues: Vec<PlmIssue>) {
         self.issues = issues
+    }
+
+    pub fn try_from_jira(value: serde_json::Value) -> anyhow::Result<Project> {
+        let obj = value
+            .as_object()
+            .ok_or_else(|| anyhow!("Failed to convert value to project structure"))?;
+
+        let name = obj
+            .get("name")
+            .and_then(|n| n.as_str())
+            .ok_or_else(|| anyhow!("'name' field is missing or not a string"))?
+            .to_string();
+
+        let description = obj
+            .get("description")
+            .and_then(|desc| desc.as_str())
+            .map(|desc| desc.to_string());
+
+        let id = obj
+            .get("id")
+            .and_then(|id| id.as_str())
+            .map(|id| id.to_string());
+
+        let project = Project {
+            name,
+            description,
+            id,
+            key: None,
+            issues: vec![],
+            metadata: value,
+        };
+
+        Ok(project)
+    }
+
+    pub fn try_from_open_project(value: serde_json::Value) -> anyhow::Result<Project> {
+        let obj = value.as_object().ok_or_else(|| {
+            anyhow!("Failed to convert open project response to project structure")
+        })?;
+
+        let name = obj
+            .get("name")
+            .and_then(|n| n.as_str())
+            .ok_or_else(|| anyhow!("'name' field is missing or not a string"))?
+            .to_string();
+
+        let description = obj
+            .get("description")
+            .and_then(|desc| desc["raw"].as_str())
+            .map(|desc| desc.to_string());
+
+        let id = obj
+            .get("id")
+            .and_then(|id| id.as_str())
+            .map(|id| id.to_string());
+
+        let project = Project {
+            name,
+            description,
+            id,
+            key: None,
+            issues: vec![],
+            metadata: value,
+        };
+
+        Ok(project)
     }
 }
 

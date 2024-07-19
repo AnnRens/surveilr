@@ -1,6 +1,6 @@
-use anyhow::Context;
+use anyhow::{anyhow, Context};
 use auth::Auth;
-use reqwest::{Client, Url};
+use reqwest::{header::HeaderMap, Client, Url};
 mod auth;
 mod plm;
 
@@ -73,5 +73,37 @@ impl OpenProjectClient {
             .with_context(|| "[open project]: initializing OpenProjectClient")?;
 
         Ok(api)
+    }
+
+    async fn project_details(&self, project: &str) -> anyhow::Result<serde_json::Value> {
+        let base_url = self.rest_url.clone();
+        let url = format!("{base_url}projects?name_and_identifier={project}");
+        let mut headers = HeaderMap::new();
+        self.auth.set_header(&mut headers)?;
+        let client = self.client.clone();
+
+        let res = client
+            .get(url)
+            .headers(headers)
+            .send()
+            .await
+            .with_context(|| "[OpenProjectClient]: project_details")?;
+
+        let raw_res: serde_json::Value = res.json().await?;
+        if let Some(elements) = raw_res["_embedded"]["elements"].as_array() {
+            if elements.len() > 1 {
+                return Err(anyhow!("Found more than one project with name: {project}"));
+            }
+
+            let project = elements
+                .first()
+                .ok_or_else(|| anyhow!("Failed to get project from elements"))?;
+            // println!("{project}");
+            Ok(project.clone())
+        } else {
+            Err(anyhow!(
+                "Failed to fetch project details. Please check the query"
+            ))
+        }
     }
 }

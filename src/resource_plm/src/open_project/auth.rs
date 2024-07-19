@@ -26,8 +26,7 @@ impl Auth {
                     "Basic {}",
                     base64::engine::general_purpose::STANDARD_NO_PAD.encode(token)
                 );
-                println!("{encoded_token}");
-
+                
                 let mut token_header_value = HeaderValue::from_str(&encoded_token)?;
                 token_header_value.set_sensitive(true);
                 headers.insert(header::AUTHORIZATION, token_header_value);

@@ -41,7 +41,27 @@ impl PLM for OpenProjectPLM {
     }
 
     async fn project_details(&mut self) -> anyhow::Result<Project> {
-        todo!()
+        let client = self
+            .client
+            .clone()
+            .expect("OpenProject client is not initialized");
+
+        let response = client
+            .project_details(&self.project)
+            .await
+            .with_context(|| {
+                format!(
+                    "[open_project_plm]: Failed to get project details for {}",
+                    self.project
+                )
+            })?;
+
+        let project = Project::try_from_open_project(response).with_context(|| {
+            "[open_project_plm]: failed to convert raw response to intended Project structure"
+        })?;
+        
+        println!("{project:#?}");
+        Ok(project)
     }
 
     async fn process_issues_in_project(&mut self, _project: &mut Project) -> anyhow::Result<()> {
