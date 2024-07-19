@@ -67,105 +67,6 @@ impl TryFrom<Value> for PlmAuthor {
     }
 }
 
-impl TryFrom<Value> for PlmIssue {
-    type Error = anyhow::Error;
-
-    fn try_from(value: Value) -> Result<Self, Self::Error> {
-        let obj = value
-            .as_object()
-            .ok_or_else(|| anyhow!("Failed to convert value to plm author structure"))?;
-
-        let id = obj
-            .get("id")
-            .and_then(|n| n.as_u64())
-            .ok_or_else(|| anyhow!("'issue_id' field is missing or not a string"))?
-            .to_string();
-
-        let state = obj
-            .get("state")
-            .and_then(|n| n.as_str())
-            .ok_or_else(|| anyhow!("'state' field is missing or not a string"))?
-            .to_string();
-
-        let url = obj
-            .get("web_url")
-            .and_then(|n| n.as_str())
-            .ok_or_else(|| anyhow!("'web_url' field is missing or not a string"))?
-            .to_string();
-
-        let title = obj
-            .get("title")
-            .and_then(|n| n.as_str())
-            .ok_or_else(|| anyhow!("'web_url' field is missing or not a string"))?
-            .to_string();
-
-        let description = obj
-            .get("description")
-            .and_then(|name| name.as_str())
-            .map(|name| name.to_string());
-
-        let author = obj
-            .get("author")
-            .and_then(|user| PlmAuthor::try_from(user.clone()).ok())
-            .ok_or_else(|| {
-                anyhow!("'author' field is missing or was not able to convert to PlmAuthor")
-            })?;
-
-        let assignee = obj
-            .get("assignee")
-            .and_then(|user| PlmAuthor::try_from(user.clone()).ok());
-
-        let created_at = obj
-            .get("created_at")
-            .and_then(|n| n.as_str())
-            .ok_or_else(|| anyhow!("'created_at' field is missing or not a string"))?
-            .to_string();
-
-        let updated_at = obj
-            .get("updated_at")
-            .and_then(|n| n.as_str())
-            .ok_or_else(|| anyhow!("'updated_at' field is missing or not a string"))?
-            .to_string();
-
-        let issue = PlmIssue {
-            issue_id: id,
-            state,
-            comments_url: None,
-            issue_number: None,
-            url,
-            raw_issue: value.to_string(),
-            title,
-            body: description,
-            user: author,
-            assigned_to: assignee,
-            closed_at: None,
-            created_at,
-            updated_at,
-            body_html: None,
-            body_text: None,
-            labels: vec![],
-            milestone: None,
-            comments: vec![],
-            reactions: vec![],
-            issue_type: None,
-            time_estimate: None,
-            aggregate_time_estimate: None,
-            time_original_estimate: None,
-            time_spent: None,
-            aggregate_time_spent: None,
-            aggregate_time_original_estimate: None,
-            workratio: None,
-            current_progress: None,
-            total_progress: None,
-            resolution_name: None,
-            resolution_date: None,
-            parent_issue_id: None,
-            attachments: vec![],
-        };
-        Ok(issue)
-    }
-}
-
 impl GitlabPLM {
     pub fn new(host: &str, org: &str, project: &str, token: &str) -> Self {
         GitlabPLM {
@@ -267,10 +168,10 @@ impl PLM for GitlabPLM {
 
         project.issues = issues
             .iter()
-            .map(|issue| PlmIssue::try_from(issue.clone()))
+            .map(|issue| PlmIssue::try_from_jira(issue.clone()))
             .collect::<anyhow::Result<Vec<_>>>()?;
 
-        println!("{issues:#?}");
+        // println!("{issues:#?}");
 
         Ok(())
     }

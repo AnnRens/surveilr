@@ -5,6 +5,7 @@ mod auth;
 mod plm;
 
 pub use plm::OpenProjectPLM;
+use serde_json::Value;
 
 #[derive(Debug, Clone)]
 pub struct OpenProjectBuilder {
@@ -103,6 +104,32 @@ impl OpenProjectClient {
         } else {
             Err(anyhow!(
                 "Failed to fetch project details. Please check the query"
+            ))
+        }
+    }
+
+    async fn work_packages(&self, project_id: &str, batch_size: u64) -> anyhow::Result<Vec<Value>> {
+        let base_url = self.rest_url.clone();
+        let url = format!("{base_url}projects/{project_id}/work_packages?pageSize={batch_size}");
+        let mut headers = HeaderMap::new();
+        self.auth.set_header(&mut headers)?;
+        let client = self.client.clone();
+
+        let res = client
+            .get(url)
+            .headers(headers)
+            .send()
+            .await
+            .with_context(|| "[OpenProjectClient]: work_packages request")?;
+
+        let raw_res: serde_json::Value = res.json().await?;
+        let _total = &raw_res["total"];
+
+        if let Some(elements) = raw_res["_embedded"]["elements"].as_array() {
+            Ok(elements.clone())
+        } else {
+            Err(anyhow!(
+                "Failed to fetch  work packages. Please check the query"
             ))
         }
     }

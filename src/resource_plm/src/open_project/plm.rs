@@ -2,7 +2,7 @@ use anyhow::Context;
 use async_trait::async_trait;
 use indicatif::ProgressBar;
 
-use crate::{open_project::OpenProjectBuilder, Project, PLM};
+use crate::{open_project::OpenProjectBuilder, PlmIssue, Project, PLM};
 
 use super::OpenProjectClient;
 
@@ -59,12 +59,32 @@ impl PLM for OpenProjectPLM {
         let project = Project::try_from_open_project(response).with_context(|| {
             "[open_project_plm]: failed to convert raw response to intended Project structure"
         })?;
-        
-        println!("{project:#?}");
+
         Ok(project)
     }
 
-    async fn process_issues_in_project(&mut self, _project: &mut Project) -> anyhow::Result<()> {
-        todo!()
+    async fn process_issues_in_project(&mut self, project: &mut Project) -> anyhow::Result<()> {
+        let client = self
+            .client
+            .clone()
+            .expect("OpenProject client is not initialized");
+
+        let project_id = project.id.clone().unwrap();
+        let work_packages = client
+            .work_packages(&project_id, self.batch_size)
+            .await
+            .with_context(|| {
+                format!(
+                    "[open_project_plm]: Failed to get work packages for project: {}",
+                    self.project
+                )
+            })?;
+
+        project.issues = work_packages
+            .iter()
+            .map(|issue| PlmIssue::try_from_open_project(issue.clone()))
+            .collect::<anyhow::Result<Vec<_>>>()?;
+
+        Ok(())
     }
 }
