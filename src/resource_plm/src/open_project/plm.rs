@@ -42,6 +42,31 @@ impl OpenProjectPLM {
 
         PlmAuthor::try_from_open_project(user)
     }
+
+    async fn get_status(&self, href: &str) -> anyhow::Result<String> {
+        let id = {
+            let parts: Vec<&str> = href.split('/').collect();
+            if parts.len() > 3 {
+                parts[4]
+            } else {
+                return Err(anyhow!("Status link is incorrect: {href}"));
+            }
+        };
+
+        let client = self
+            .client
+            .clone()
+            .expect("OpenProject client is not initialized");
+
+        let status = client.get_status(id).await.with_context(|| {
+            format!(
+                "[open_project_plm]: Failed to get status: {} for project: {}",
+                href, self.project
+            )
+        })?;
+
+        Ok(status["name"].as_str().unwrap_or("").to_string())
+    }
 }
 
 #[async_trait]
@@ -115,8 +140,17 @@ impl PLM for OpenProjectPLM {
             let author_href = &links["author"]["href"]
                 .as_str()
                 .ok_or_else(|| anyhow!("Author's href field is missing or not a string"))?;
+            let status_href = &links["status"]["href"]
+                .as_str()
+                .ok_or_else(|| anyhow!("status href field is missing or not a string"))?;
 
             let mut issue = PlmIssue::try_from_open_project(work_package.clone())?;
+            issue.state = self.get_status(status_href).await.with_context(|| {
+                format!(
+                    "[open_project_plm]: Failed to get status for work package: {}",
+                    issue.issue_id
+                )
+            })?;
 
             if let Some(assignee_href) = &links["assignee"]["href"].as_str() {
                 issue.assigned_to =
