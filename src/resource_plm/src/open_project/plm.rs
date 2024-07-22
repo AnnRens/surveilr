@@ -1,8 +1,8 @@
-use anyhow::Context;
+use anyhow::{anyhow, Context};
 use async_trait::async_trait;
 use indicatif::ProgressBar;
 
-use crate::{open_project::OpenProjectBuilder, PlmIssue, Project, PLM};
+use crate::{open_project::OpenProjectBuilder, PlmAuthor, PlmIssue, Project, PLM};
 
 use super::OpenProjectClient;
 
@@ -14,6 +14,34 @@ pub struct OpenProjectPLM {
     pub project: String,
     pub batch_size: u64,
     pub progress: Option<ProgressBar>,
+}
+
+impl OpenProjectPLM {
+    async fn get_user(&self, href: &str) -> anyhow::Result<PlmAuthor> {
+        let user_id = {
+            let parts: Vec<&str> = href.split('/').collect();
+            if parts.len() > 3 {
+                parts[4]
+            } else {
+                return Err(anyhow!("User link is incorrect: {href}"));
+            }
+        };
+        let client = self
+            .client
+            .clone()
+            .expect("OpenProject client is not initialized");
+
+        let user = client.get_user(user_id).await.with_context(|| {
+            format!(
+                "[open_project_plm]: Failed to get user: {} for project: {}",
+                href, self.project
+            )
+        })?;
+
+        // println!("{user:#?}");
+
+        PlmAuthor::try_from_open_project(user)
+    }
 }
 
 #[async_trait]
@@ -80,10 +108,37 @@ impl PLM for OpenProjectPLM {
                 )
             })?;
 
-        project.issues = work_packages
-            .iter()
-            .map(|issue| PlmIssue::try_from_open_project(issue.clone()))
-            .collect::<anyhow::Result<Vec<_>>>()?;
+        let mut issues = Vec::new();
+        for work_package in work_packages {
+            let links = &work_package["_links"];
+
+            let author_href = &links["author"]["href"]
+                .as_str()
+                .ok_or_else(|| anyhow!("Author's href field is missing or not a string"))?;
+
+            let mut issue = PlmIssue::try_from_open_project(work_package.clone())?;
+
+            if let Some(assignee_href) = &links["assignee"]["href"].as_str() {
+                issue.assigned_to =
+                    Some(self.get_user(assignee_href).await.with_context(|| {
+                        format!(
+                            "[open_project_plm]: Failed to get assignee for work package: {}",
+                            issue.issue_id
+                        )
+                    })?);
+            }
+
+            issue.user = self.get_user(author_href).await.with_context(|| {
+                format!(
+                    "[open_project_plm]: Failed to get author for work package: {}",
+                    issue.issue_id
+                )
+            })?;
+
+            issues.push(issue)
+        }
+
+        project.issues = issues;
 
         Ok(())
     }

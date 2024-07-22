@@ -49,6 +49,99 @@ pub struct PlmAuthor {
     pub url: String,
 }
 
+impl PlmAuthor {
+    pub fn try_from_jira(value: serde_json::Value) -> anyhow::Result<Self> {
+        let obj = value
+            .as_object()
+            .ok_or_else(|| anyhow!("Failed to convert value to plm author structure"))?;
+
+        let id = obj
+            .get("id")
+            .and_then(|n| n.as_u64())
+            .ok_or_else(|| anyhow!("'id' field is missing or not a string"))?
+            .to_string();
+
+        let login = obj
+            .get("username")
+            .and_then(|n| n.as_str())
+            .ok_or_else(|| anyhow!("'username' field is missing or not a string"))?
+            .to_string();
+
+        let name = obj
+            .get("name")
+            .and_then(|name| name.as_str())
+            .map(|name| name.to_string());
+
+        let url = obj
+            .get("web_url")
+            .and_then(|n| n.as_str())
+            .ok_or_else(|| anyhow!("'web_url' field is missing or not a string"))?
+            .to_string();
+
+        let user = PlmAuthor {
+            id,
+            login,
+            email: None,
+            name,
+            url,
+        };
+
+        Ok(user)
+    }
+
+    pub fn try_from_open_project(value: serde_json::Value) -> anyhow::Result<Self> {
+        let obj = value
+            .as_object()
+            .ok_or_else(|| anyhow!("Failed to convert value to plm author structure"))?;
+
+        let id = obj
+            .get("id")
+            .and_then(|n| n.as_u64())
+            .ok_or_else(|| anyhow!("'id' field is missing or not a string"))?
+            .to_string();
+
+        let login = obj
+            .get("login")
+            .and_then(|n| n.as_str())
+            .ok_or_else(|| anyhow!("'login' field is missing or not a string"))?
+            .to_string();
+
+        let email = obj
+            .get("email")
+            .and_then(|n| n.as_str())
+            .ok_or_else(|| anyhow!("'email' field is missing or not a string"))?
+            .to_string();
+
+        let first_name = obj
+            .get("firstName")
+            .and_then(|name| name.as_str())
+            .map(|name| name.to_string())
+            .ok_or_else(|| anyhow!("'firstName' field is missing or not a string"))?;
+
+        let last_name = obj
+            .get("lastName")
+            .and_then(|name| name.as_str())
+            .map(|name| name.to_string())
+            .ok_or_else(|| anyhow!("'lastName' field is missing or not a string"))?;
+
+        let url = obj
+            .get("avatar")
+            .and_then(|n| n.as_str())
+            .ok_or_else(|| anyhow!("'avatar' field is missing or not a string"))?
+            .to_string();
+
+        let user = PlmAuthor {
+            id,
+            login,
+            email: Some(email),
+            name: Some(format!("{first_name} {last_name}")),
+            url,
+        };
+
+        Ok(user)
+    }
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct PlmIssueLabel {
     pub id: Option<String>,
@@ -171,14 +264,14 @@ impl PlmIssue {
 
         let author = obj
             .get("author")
-            .and_then(|user| PlmAuthor::try_from(user.clone()).ok())
+            .and_then(|user| PlmAuthor::try_from_jira(user.clone()).ok())
             .ok_or_else(|| {
                 anyhow!("'author' field is missing or was not able to convert to PlmAuthor")
             })?;
 
         let assignee = obj
             .get("assignee")
-            .and_then(|user| PlmAuthor::try_from(user.clone()).ok());
+            .and_then(|user| PlmAuthor::try_from_jira(user.clone()).ok());
 
         let created_at = obj
             .get("created_at")

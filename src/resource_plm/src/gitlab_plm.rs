@@ -1,4 +1,4 @@
-use crate::{PlmAuthor, PlmIssue, Project, PLM};
+use crate::{PlmIssue, Project, PLM};
 use anyhow::{anyhow, Context};
 use async_trait::async_trait;
 use gitlab::{
@@ -22,49 +22,6 @@ pub struct GitlabPLM {
     pub batch_size: u64,
     pub state: IssueState,
     pub progress: Option<ProgressBar>,
-}
-
-impl TryFrom<Value> for PlmAuthor {
-    type Error = anyhow::Error;
-
-    fn try_from(value: Value) -> Result<Self, Self::Error> {
-        let obj = value
-            .as_object()
-            .ok_or_else(|| anyhow!("Failed to convert value to plm author structure"))?;
-
-        let id = obj
-            .get("id")
-            .and_then(|n| n.as_u64())
-            .ok_or_else(|| anyhow!("'id' field is missing or not a string"))?
-            .to_string();
-
-        let login = obj
-            .get("username")
-            .and_then(|n| n.as_str())
-            .ok_or_else(|| anyhow!("'username' field is missing or not a string"))?
-            .to_string();
-
-        let name = obj
-            .get("name")
-            .and_then(|name| name.as_str())
-            .map(|name| name.to_string());
-
-        let url = obj
-            .get("web_url")
-            .and_then(|n| n.as_str())
-            .ok_or_else(|| anyhow!("'web_url' field is missing or not a string"))?
-            .to_string();
-
-        let user = PlmAuthor {
-            id,
-            login,
-            email: None,
-            name,
-            url,
-        };
-
-        Ok(user)
-    }
 }
 
 impl GitlabPLM {

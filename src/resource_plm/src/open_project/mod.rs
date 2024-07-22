@@ -119,6 +119,24 @@ impl OpenProjectClient {
         }
     }
 
+    async fn get_user(&self, user_id: &str) -> anyhow::Result<Value> {
+        let base_url = self.rest_url.clone();
+        let url = format!("{base_url}users/{user_id}");
+
+        let mut headers = HeaderMap::new();
+        self.auth.set_header(&mut headers)?;
+        let client = self.client.clone();
+
+        let res = client
+            .get(url)
+            .headers(headers)
+            .send()
+            .await
+            .with_context(|| "[OpenProjectClient]: getting single user request")?;
+        
+        Ok(res.json().await?)
+    }
+
     async fn work_packages(&self, project_id: &str, batch_size: u64) -> anyhow::Result<Vec<Value>> {
         let base_url = self.rest_url.clone();
         let url = format!("{base_url}projects/{project_id}/work_packages?pageSize={batch_size}");
