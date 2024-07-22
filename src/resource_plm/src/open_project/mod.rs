@@ -5,7 +5,7 @@ mod auth;
 mod plm;
 
 pub use plm::OpenProjectPLM;
-use serde_json::Value;
+use serde_json::{json, Value};
 
 #[derive(Debug, Clone)]
 pub struct OpenProjectBuilder {
@@ -76,9 +76,19 @@ impl OpenProjectClient {
         Ok(api)
     }
 
+    fn construct_filter(&self, project: &str) -> String {
+        let filter = json!([
+            {"name_and_identifier": { "operator": "=", "values": [project] }}
+        ]);
+        filter.to_string()
+    }
+
     async fn project_details(&self, project: &str) -> anyhow::Result<serde_json::Value> {
         let base_url = self.rest_url.clone();
-        let url = format!("{base_url}projects?name_and_identifier={project}");
+        let url = format!(
+            "{base_url}projects?filters={}",
+            self.construct_filter(project)
+        );
         let mut headers = HeaderMap::new();
         self.auth.set_header(&mut headers)?;
         let client = self.client.clone();
@@ -92,6 +102,7 @@ impl OpenProjectClient {
 
         let raw_res: serde_json::Value = res.json().await?;
         if let Some(elements) = raw_res["_embedded"]["elements"].as_array() {
+            // println!("{elements:#?}");
             if elements.len() > 1 {
                 return Err(anyhow!("Found more than one project with name: {project}"));
             }
