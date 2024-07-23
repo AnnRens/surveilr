@@ -151,7 +151,25 @@ impl OpenProjectClient {
             .send()
             .await
             .with_context(|| "[OpenProjectClient]: getting status request")?;
-        
+
+        Ok(res.json().await?)
+    }
+
+    async fn get_work_package(&self, work_package_id: &str) -> anyhow::Result<Value> {
+        let base_url = self.rest_url.clone();
+        let url = format!("{base_url}work_packages/{work_package_id}");
+
+        let mut headers = HeaderMap::new();
+        self.auth.set_header(&mut headers)?;
+        let client = self.client.clone();
+
+        let res = client
+            .get(url)
+            .headers(headers)
+            .send()
+            .await
+            .with_context(|| "[OpenProjectClient]: single work_package request")?;
+
         Ok(res.json().await?)
     }
 

@@ -19,3 +19,4 @@ sha1.workspace = true
 reqwest = { version = "0.11.16", default-features=false, features = ["json", "gzip", "blocking", "stream"] }
 gitlab = "0.1700.1"
 base64.workspace = true
+async-recursion = "1.1.1"

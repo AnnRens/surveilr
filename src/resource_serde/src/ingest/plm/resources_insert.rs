@@ -18,8 +18,7 @@ impl InsertableResource<PlmElaboration> for Project {
         args: Option<(String, String, String)>,
         elaboration: &mut ResourceElaboration<PlmElaboration>,
     ) -> Result<String> {
-        let (acct_id, _, _) =
-            args.expect("acct_id must be passed to insert a project");
+        let (acct_id, _, _) = args.expect("acct_id must be passed to insert a project");
 
         ingest_stmt
             .ur_ingest_session_plm_acct_project_stmt
@@ -232,7 +231,7 @@ impl InsertableResource<PlmElaboration> for PlmIssue {
                     project_id,
                     uniform_resource_id,
                     &self.issue_id,
-                    None::<String>,
+                    &self.parent_issue_id,
                     &self.title,
                     &self.body,
                     &self.state,
