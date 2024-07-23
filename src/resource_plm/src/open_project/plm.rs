@@ -1,6 +1,7 @@
 use anyhow::{anyhow, Context};
 use async_trait::async_trait;
 use indicatif::ProgressBar;
+use serde_json::Value;
 
 use crate::{open_project::OpenProjectBuilder, PlmAuthor, PlmIssue, Project, PLM};
 
@@ -66,6 +67,39 @@ impl OpenProjectPLM {
         })?;
 
         Ok(status["name"].as_str().unwrap_or("").to_string())
+    }
+
+    async fn get_work_packages(&self, links: &Value, issue: &mut PlmIssue) -> anyhow::Result<()> {
+        let author_href = &links["author"]["href"]
+            .as_str()
+            .ok_or_else(|| anyhow!("Author's href field is missing or not a string"))?;
+        let status_href = &links["status"]["href"]
+            .as_str()
+            .ok_or_else(|| anyhow!("status href field is missing or not a string"))?;
+
+        issue.state = self.get_status(status_href).await.with_context(|| {
+            format!(
+                "[open_project_plm]: Failed to get status for work package: {}",
+                issue.issue_id
+            )
+        })?;
+
+        if let Some(assignee_href) = &links["assignee"]["href"].as_str() {
+            issue.assigned_to = Some(self.get_user(assignee_href).await.with_context(|| {
+                format!(
+                    "[open_project_plm]: Failed to get assignee for work package: {}",
+                    issue.issue_id
+                )
+            })?);
+        }
+
+        issue.user = self.get_user(author_href).await.with_context(|| {
+            format!(
+                "[open_project_plm]: Failed to get author for work package: {}",
+                issue.issue_id
+            )
+        })?;
+        Ok(())
     }
 }
 
@@ -136,38 +170,8 @@ impl PLM for OpenProjectPLM {
         let mut issues = Vec::new();
         for work_package in work_packages {
             let links = &work_package["_links"];
-
-            let author_href = &links["author"]["href"]
-                .as_str()
-                .ok_or_else(|| anyhow!("Author's href field is missing or not a string"))?;
-            let status_href = &links["status"]["href"]
-                .as_str()
-                .ok_or_else(|| anyhow!("status href field is missing or not a string"))?;
-
             let mut issue = PlmIssue::try_from_open_project(work_package.clone())?;
-            issue.state = self.get_status(status_href).await.with_context(|| {
-                format!(
-                    "[open_project_plm]: Failed to get status for work package: {}",
-                    issue.issue_id
-                )
-            })?;
-
-            if let Some(assignee_href) = &links["assignee"]["href"].as_str() {
-                issue.assigned_to =
-                    Some(self.get_user(assignee_href).await.with_context(|| {
-                        format!(
-                            "[open_project_plm]: Failed to get assignee for work package: {}",
-                            issue.issue_id
-                        )
-                    })?);
-            }
-
-            issue.user = self.get_user(author_href).await.with_context(|| {
-                format!(
-                    "[open_project_plm]: Failed to get author for work package: {}",
-                    issue.issue_id
-                )
-            })?;
+            self.get_work_packages(links, &mut issue).await?;
 
             issues.push(issue)
         }
