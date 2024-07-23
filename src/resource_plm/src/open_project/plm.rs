@@ -32,6 +32,7 @@ impl OpenProjectPLM {
     }
 
     async fn get_status(&self, href: &str) -> anyhow::Result<String> {
+        println!("Fetching the status of the work package...");
         let status_id = self.extract_id_from_href(href, "Status link")?;
         let client = self.get_client()?;
         let status = client.get_status(&status_id).await.with_context(|| {
@@ -44,6 +45,7 @@ impl OpenProjectPLM {
     }
 
     async fn get_work_package_type(&self, href: &str) -> anyhow::Result<PlmIssueType> {
+        println!("Fetching the type of the work package...");
         let type_id = self.extract_id_from_href(href, "Type link")?;
         let client = self.get_client()?;
         let work_package_type =
@@ -63,6 +65,7 @@ impl OpenProjectPLM {
         &self,
         href: &str,
     ) -> anyhow::Result<Vec<PlmComment>> {
+        println!("Fetching the activities of the work package...");
         let activity_id = self.extract_id_from_href(href, "Activities link")?;
         let client = self.get_client()?;
 
@@ -245,6 +248,7 @@ impl PLM for OpenProjectPLM {
     }
 
     async fn process_issues_in_project(&mut self, project: &mut Project) -> anyhow::Result<()> {
+        println!("Processing work packacges for project: {}...", project.name);
         let client = self.get_client()?;
         let project_id = project.id.clone().unwrap();
         let work_packages = client
