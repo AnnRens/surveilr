@@ -190,6 +190,42 @@ pub struct PlmIssueType {
     pub url: String,
 }
 
+impl PlmIssueType {
+    pub fn try_from_open_project(value: serde_json::Value) -> anyhow::Result<Self> {
+        let obj = value
+            .as_object()
+            .ok_or_else(|| anyhow!("Failed to convert value to plm issue type structure"))?;
+
+        let id = obj
+            .get("id")
+            .and_then(|n| n.as_u64())
+            .ok_or_else(|| anyhow!("'id' field is missing or not a string"))?
+            .to_string();
+
+        let name = obj
+            .get("name")
+            .and_then(|n| n.as_str())
+            .ok_or_else(|| anyhow!("'name' field is missing or not a string"))?
+            .to_string();
+
+        let url = obj
+            .get("_links")
+            .and_then(|links| links["self"]["href"].as_str())
+            .map(|name| name.to_string())
+            .unwrap();
+
+        Ok(PlmIssueType {
+            avatar_id: None,
+            description: String::from("-"),
+            icon_url: String::from("-"),
+            id,
+            name,
+            subtask: false,
+            url,
+        })
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct PlmIssue {
     pub issue_id: String,

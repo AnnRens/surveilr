@@ -1,5 +1,5 @@
 use super::OpenProjectClient;
-use crate::{open_project::OpenProjectBuilder, PlmAuthor, PlmIssue, Project, PLM};
+use crate::{open_project::OpenProjectBuilder, PlmAuthor, PlmIssue, PlmIssueType, Project, PLM};
 use anyhow::{anyhow, Context};
 use async_recursion::async_recursion;
 use async_trait::async_trait;
@@ -41,6 +41,22 @@ impl OpenProjectPLM {
         Ok(status["name"].as_str().unwrap_or_default().to_string())
     }
 
+    async fn get_work_package_type(&self, href: &str) -> anyhow::Result<PlmIssueType> {
+        let type_id = self.extract_id_from_href(href, "Type link")?;
+        let client = self.get_client()?;
+        let work_package_type =
+            client
+                .get_work_package_type(&type_id)
+                .await
+                .with_context(|| {
+                    format!(
+                        "[open_project_plm]: Failed to get work package type: {} for project: {}",
+                        href, self.project
+                    )
+                })?;
+        PlmIssueType::try_from_open_project(work_package_type)
+    }
+
     async fn get_single_work_package(
         &self,
         href: &str,
@@ -79,10 +95,18 @@ impl OpenProjectPLM {
         if let Some(assignee_href) = links["assignee"]["href"].as_str() {
             issue.assigned_to = Some(self.get_user(assignee_href).await?);
         }
+
         issue.user = self
             .get_user(links["author"]["href"].as_str().unwrap_or_default())
             .await?;
-        issues.push(issue.clone()); 
+        
+        issue.issue_type = Some(
+            self.get_work_package_type(links["type"]["href"].as_str().unwrap_or_default())
+                .await?,
+        );
+
+        issues.push(issue.clone());
+
         self.process_child_work_packages(links["children"].as_array(), &issue.issue_id, issues)
             .await?;
         Ok(())
