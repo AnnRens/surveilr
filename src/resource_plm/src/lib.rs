@@ -40,6 +40,51 @@ pub struct PlmComment {
     pub reactions: Vec<PlmReaction>,
 }
 
+impl PlmComment {
+    pub fn try_from_open_project(value: serde_json::Value) -> anyhow::Result<Self> {
+        let obj = value
+            .as_object()
+            .ok_or_else(|| anyhow!("Failed to convert value to plm comment structure"))?;
+
+        let id = obj
+            .get("id")
+            .and_then(|n| n.as_u64())
+            .ok_or_else(|| anyhow!("'id' field is missing or not a string"))?
+            .to_string();
+
+        let url = obj
+            .get("_links")
+            .and_then(|links| links["self"]["href"].as_str())
+            .map(|name| name.to_string())
+            .unwrap();
+
+        let (raw_comment, html_comment) = obj
+            .get("comment")
+            .map(|comment| (comment["raw"].as_str(), comment["html"].as_str()))
+            .ok_or_else(|| anyhow!("'comment' field is missing or not a string"))?;
+
+        let created_at = obj
+            .get("createdAt")
+            .and_then(|n| n.as_str())
+            .ok_or_else(|| anyhow!("'createdAt' field is missing or not a string"))?
+            .to_string();
+
+        Ok(PlmComment {
+            id,
+            node_id: String::from("-"),
+            url: url.clone(),
+            html_url: url,
+            body: raw_comment.map(|c| c.to_string()),
+            body_text: raw_comment.map(|c| c.to_string()),
+            body_html: html_comment.map(|c| c.to_string()),
+            user: PlmAuthor::default(),
+            created_at,
+            updated_at: None,
+            reactions: vec![],
+        })
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Default)]
 pub struct PlmAuthor {
     pub id: String,
@@ -109,8 +154,8 @@ impl PlmAuthor {
         let email = obj
             .get("email")
             .and_then(|n| n.as_str())
-            .ok_or_else(|| anyhow!("'email' field is missing or not a string"))?
-            .to_string();
+            .map(|e| e.to_string())
+            .unwrap_or_default();
 
         let first_name = obj
             .get("firstName")

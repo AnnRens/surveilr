@@ -1,11 +1,11 @@
 use anyhow::{anyhow, Context};
 use auth::Auth;
 use reqwest::{header::HeaderMap, Client, Url};
+use serde_json::{json, Value};
 mod auth;
 mod plm;
 
 pub use plm::OpenProjectPLM;
-use serde_json::{json, Value};
 
 #[derive(Debug, Clone)]
 pub struct OpenProjectBuilder {
@@ -35,14 +35,10 @@ impl OpenProjectBuilder {
 
 #[derive(Clone)]
 pub struct OpenProjectClient {
-    /// The client to use for API calls.
     client: reqwest::Client,
-    /// The base URL to use for API calls.
     instance_url: Url,
-    /// The authentication information to use when communicating with Gitlab.
-    auth: Auth,
-    /// The base URL to use for REST API calls.
     rest_url: Url,
+    auth: Auth,
 }
 
 impl std::fmt::Debug for OpenProjectClient {
@@ -77,32 +73,20 @@ impl OpenProjectClient {
     }
 
     fn construct_filter(&self, project: &str) -> String {
-        let filter = json!([
-            {"name_and_identifier": { "operator": "=", "values": [project] }}
-        ]);
-        filter.to_string()
+        json!([{"name_and_identifier": { "operator": "=", "values": [project] }}]).to_string()
     }
 
-    async fn project_details(&self, project: &str) -> anyhow::Result<serde_json::Value> {
-        let base_url = self.rest_url.clone();
+    async fn project_details(&self, project: &str) -> anyhow::Result<Value> {
         let url = format!(
-            "{base_url}projects?filters={}",
+            "{}/projects?filters={}",
+            self.rest_url,
             self.construct_filter(project)
         );
-        let mut headers = HeaderMap::new();
-        self.auth.set_header(&mut headers)?;
-        let client = self.client.clone();
+        let res = self
+            .get_request(url, "[OpenProjectClient]: project_details")
+            .await?;
 
-        let res = client
-            .get(url)
-            .headers(headers)
-            .send()
-            .await
-            .with_context(|| "[OpenProjectClient]: project_details")?;
-
-        let raw_res: serde_json::Value = res.json().await?;
-        if let Some(elements) = raw_res["_embedded"]["elements"].as_array() {
-            // println!("{elements:#?}");
+        if let Some(elements) = res["_embedded"]["elements"].as_array() {
             if elements.len() > 1 {
                 return Err(anyhow!("Found more than one project with name: {project}"));
             }
@@ -110,7 +94,6 @@ impl OpenProjectClient {
             let project = elements
                 .first()
                 .ok_or_else(|| anyhow!("Failed to get project from elements"))?;
-            // println!("{project}");
             Ok(project.clone())
         } else {
             Err(anyhow!(
@@ -120,100 +103,75 @@ impl OpenProjectClient {
     }
 
     async fn get_user(&self, user_id: &str) -> anyhow::Result<Value> {
-        let base_url = self.rest_url.clone();
-        let url = format!("{base_url}users/{user_id}");
-
-        let mut headers = HeaderMap::new();
-        self.auth.set_header(&mut headers)?;
-        let client = self.client.clone();
-
-        let res = client
-            .get(url)
-            .headers(headers)
-            .send()
+        let url = format!("{}/users/{}", self.rest_url, user_id);
+        self.get_request(url, "[OpenProjectClient]: getting single user request")
             .await
-            .with_context(|| "[OpenProjectClient]: getting single user request")?;
-
-        Ok(res.json().await?)
     }
 
     async fn get_status(&self, status_id: &str) -> anyhow::Result<Value> {
-        let base_url = self.rest_url.clone();
-        let url = format!("{base_url}statuses/{status_id}");
-
-        let mut headers = HeaderMap::new();
-        self.auth.set_header(&mut headers)?;
-        let client = self.client.clone();
-
-        let res = client
-            .get(url)
-            .headers(headers)
-            .send()
+        let url = format!("{}/statuses/{}", self.rest_url, status_id);
+        self.get_request(url, "[OpenProjectClient]: getting status request")
             .await
-            .with_context(|| "[OpenProjectClient]: getting status request")?;
-
-        Ok(res.json().await?)
     }
 
     async fn get_work_package(&self, work_package_id: &str) -> anyhow::Result<Value> {
-        let base_url = self.rest_url.clone();
-        let url = format!("{base_url}work_packages/{work_package_id}");
-
-        let mut headers = HeaderMap::new();
-        self.auth.set_header(&mut headers)?;
-        let client = self.client.clone();
-
-        let res = client
-            .get(url)
-            .headers(headers)
-            .send()
+        let url = format!("{}/work_packages/{}", self.rest_url, work_package_id);
+        self.get_request(url, "[OpenProjectClient]: single work_package request")
             .await
-            .with_context(|| "[OpenProjectClient]: single work_package request")?;
-
-        Ok(res.json().await?)
     }
 
     async fn get_work_package_type(&self, type_id: &str) -> anyhow::Result<Value> {
-        let base_url = self.rest_url.clone();
-        let url = format!("{base_url}types/{type_id}");
-
-        let mut headers = HeaderMap::new();
-        self.auth.set_header(&mut headers)?;
-        let client = self.client.clone();
-
-        let res = client
-            .get(url)
-            .headers(headers)
-            .send()
+        let url = format!("{}/types/{}", self.rest_url, type_id);
+        self.get_request(url, "[OpenProjectClient]: single work_package request")
             .await
-            .with_context(|| "[OpenProjectClient]: single work_package request")?;
-
-        Ok(res.json().await?)
     }
 
     async fn work_packages(&self, project_id: &str, batch_size: u64) -> anyhow::Result<Vec<Value>> {
-        let base_url = self.rest_url.clone();
-        let url = format!("{base_url}projects/{project_id}/work_packages?pageSize={batch_size}");
+        let url = format!(
+            "{}/projects/{}/work_packages?pageSize={}",
+            self.rest_url, project_id, batch_size
+        );
+        let response = self
+            .get_request(url, "[OpenProjectClient]: work_packages request")
+            .await?;
+
+        response["_embedded"]["elements"]
+            .as_array()
+            .cloned()
+            .ok_or_else(|| anyhow!("Failed to fetch work packages. Please check the query"))
+    }
+
+    /// For open project, a comment is also an activity and it is the same API for both.
+    /// The only difference is that a comment has _type: Activity::Comment and comment field is not null.
+    async fn work_package_activities(&self, work_package_id: &str) -> anyhow::Result<Vec<Value>> {
+        let url = format!(
+            "{}/work_packages/{}/activities",
+            self.rest_url, work_package_id
+        );
+        let response = self
+            .get_request(url, "[OpenProjectClient]: work_package activities request")
+            .await?;
+
+        response["_embedded"]["elements"]
+            .as_array()
+            .cloned()
+            .ok_or_else(|| {
+                anyhow!("Failed to fetch work package activities. Please check the query")
+            })
+    }
+
+    async fn get_request(&self, url: String, context: &'static str) -> anyhow::Result<Value> {
         let mut headers = HeaderMap::new();
         self.auth.set_header(&mut headers)?;
-        let client = self.client.clone();
 
-        let res = client
-            .get(url)
+        let response = self
+            .client
+            .get(&url)
             .headers(headers)
             .send()
             .await
-            .with_context(|| "[OpenProjectClient]: work_packages request")?;
+            .with_context(|| context)?;
 
-        let raw_res: serde_json::Value = res.json().await?;
-        let _total = &raw_res["total"];
-
-        if let Some(elements) = raw_res["_embedded"]["elements"].as_array() {
-            Ok(elements.clone())
-        } else {
-            Err(anyhow!(
-                "Failed to fetch  work packages. Please check the query"
-            ))
-        }
+        response.json().await.map_err(anyhow::Error::from)
     }
 }
