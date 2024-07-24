@@ -812,6 +812,89 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_udi_pgp_sql" (
     FOREIGN KEY("ingest_session_id") REFERENCES "ur_ingest_session"("ur_ingest_session_id"),
     UNIQUE("sql", "ingest_session_id")
 );
+CREATE TABLE IF NOT EXISTS "orchestration_nature" (
+    "orchestration_nature_id" TEXT PRIMARY KEY NOT NULL,
+    "nature" TEXT NOT NULL,
+    "elaboration" TEXT CHECK(json_valid(elaboration) OR elaboration IS NULL),
+    "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+    "created_by" TEXT DEFAULT ''UNKNOWN'',
+    "updated_at" TIMESTAMPTZ,
+    "updated_by" TEXT,
+    "deleted_at" TIMESTAMPTZ,
+    "deleted_by" TEXT,
+    "activity_log" TEXT,
+    UNIQUE("orchestration_nature_id", "nature")
+);
+CREATE TABLE IF NOT EXISTS "orchestration_session" (
+    "orchestration_session_id" VARCHAR PRIMARY KEY NOT NULL,
+    "device_id" VARCHAR NOT NULL,
+    "orchestration_nature_id" TEXT NOT NULL,
+    "version" TEXT NOT NULL,
+    "orch_started_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+    "orch_finished_at" TIMESTAMPTZ,
+    "elaboration" TEXT CHECK(json_valid(elaboration) OR elaboration IS NULL),
+    "args_json" TEXT CHECK(json_valid(args_json) OR args_json IS NULL),
+    "diagnostics_json" TEXT CHECK(json_valid(diagnostics_json) OR diagnostics_json IS NULL),
+    "diagnostics_md" TEXT,
+    FOREIGN KEY("device_id") REFERENCES "device"("device_id"),
+    FOREIGN KEY("orchestration_nature_id") REFERENCES "orchestration_nature"("orchestration_nature_id")
+);
+CREATE TABLE IF NOT EXISTS "orchestration_session_entry" (
+    "orchestration_session_entry_id" VARCHAR PRIMARY KEY NOT NULL,
+    "session_id" VARCHAR NOT NULL,
+    "ingest_src" TEXT NOT NULL,
+    "ingest_table_name" TEXT,
+    "elaboration" TEXT CHECK(json_valid(elaboration) OR elaboration IS NULL),
+    FOREIGN KEY("session_id") REFERENCES "orchestration_session"("orchestration_session_id")
+);
+CREATE TABLE IF NOT EXISTS "orchestration_session_state" (
+    "orchestration_session_state_id" VARCHAR PRIMARY KEY NOT NULL,
+    "session_id" VARCHAR NOT NULL,
+    "session_entry_id" VARCHAR,
+    "from_state" TEXT NOT NULL,
+    "to_state" TEXT NOT NULL,
+    "transition_result" TEXT CHECK(json_valid(transition_result) OR transition_result IS NULL),
+    "transition_reason" TEXT,
+    "transitioned_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+    "elaboration" TEXT CHECK(json_valid(elaboration) OR elaboration IS NULL),
+    FOREIGN KEY("session_id") REFERENCES "orchestration_session"("orchestration_session_id"),
+    FOREIGN KEY("session_entry_id") REFERENCES "orchestration_session_entry"("orchestration_session_entry_id"),
+    UNIQUE("orchestration_session_state_id", "from_state", "to_state")
+);
+CREATE TABLE IF NOT EXISTS "orchestration_session_exec" (
+    "orchestration_session_exec_id" VARCHAR PRIMARY KEY NOT NULL,
+    "exec_nature" TEXT NOT NULL,
+    "session_id" VARCHAR NOT NULL,
+    "session_entry_id" VARCHAR,
+    "parent_exec_id" VARCHAR,
+    "namespace" TEXT,
+    "exec_identity" TEXT,
+    "exec_code" TEXT NOT NULL,
+    "exec_status" INTEGER NOT NULL,
+    "input_text" TEXT,
+    "exec_error_text" TEXT,
+    "output_text" TEXT,
+    "output_nature" TEXT CHECK(json_valid(output_nature) OR output_nature IS NULL),
+    "narrative_md" TEXT,
+    "elaboration" TEXT CHECK(json_valid(elaboration) OR elaboration IS NULL),
+    FOREIGN KEY("session_id") REFERENCES "orchestration_session"("orchestration_session_id"),
+    FOREIGN KEY("session_entry_id") REFERENCES "orchestration_session_entry"("orchestration_session_entry_id"),
+    FOREIGN KEY("parent_exec_id") REFERENCES "orchestration_session_exec"("orchestration_session_exec_id")
+);
+CREATE TABLE IF NOT EXISTS "orchestration_session_issue" (
+    "orchestration_session_issue_id" UUID PRIMARY KEY NOT NULL,
+    "session_id" VARCHAR NOT NULL,
+    "session_entry_id" VARCHAR,
+    "issue_type" TEXT NOT NULL,
+    "issue_message" TEXT NOT NULL,
+    "issue_row" INTEGER,
+    "issue_column" TEXT,
+    "invalid_value" TEXT,
+    "remediation" TEXT,
+    "elaboration" TEXT CHECK(json_valid(elaboration) OR elaboration IS NULL),
+    FOREIGN KEY("session_id") REFERENCES "orchestration_session"("orchestration_session_id"),
+    FOREIGN KEY("session_entry_id") REFERENCES "orchestration_session_entry"("orchestration_session_entry_id")
+);
 
 CREATE INDEX IF NOT EXISTS "idx_party__party_type_id__party_name" ON "party"("party_type_id", "party_name");
 CREATE INDEX IF NOT EXISTS "idx_party_relation__party_id__related_party_id__relation_type_id" ON "party_relation"("party_id", "related_party_id", "relation_type_id");
@@ -841,7 +924,8 @@ CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_issue_reaction__ur_ingest_
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_issue_type__id" ON "ur_ingest_session_plm_issue_type"("id");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_attachment__uniform_resource_id__content" ON "ur_ingest_session_attachment"("uniform_resource_id", "content");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_udi_pgp_sql__ingest_session_id" ON "ur_ingest_session_udi_pgp_sql"("ingest_session_id");
-', '964e6680f6b06b00264a97cd4de42c85e9a96d73', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+CREATE INDEX IF NOT EXISTS "idx_orchestration_nature__orchestration_nature_id__nature" ON "orchestration_nature"("orchestration_nature_id", "nature");
+', '370cb21347aaa1dee0f13d0e29e85f1c6867c0ee', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
             interpretable_code = EXCLUDED.interpretable_code,
             notebook_kernel_id = EXCLUDED.notebook_kernel_id,
             updated_at = CURRENT_TIMESTAMP,
@@ -857,7 +941,9 @@ INSERT INTO "ur_ingest_resource_path_rewrite_rule" ("ur_ingest_resource_path_rew
 
 INSERT INTO "party_type" ("code", "value", "created_at") VALUES (''ORGANIZATION'', ''Organization'', NULL) ON CONFLICT DO NOTHING;
 INSERT INTO "party_type" ("code", "value", "created_at") VALUES (''PERSON'', ''Person'', NULL) ON CONFLICT DO NOTHING;
-', '11fd7e024f2ac554a4d61f0a92747f00dcc7ed7e', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+
+INSERT INTO "orchestration_nature" ("orchestration_nature_id", "nature", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES (''V&V'', ''Verification and Validation'', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO NOTHING;
+', 'db2908bbf0fb8f661a32989f907cdba43fb78642', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
             interpretable_code = EXCLUDED.interpretable_code,
             notebook_kernel_id = EXCLUDED.notebook_kernel_id,
             updated_at = CURRENT_TIMESTAMP,
@@ -1970,6 +2056,89 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_udi_pgp_sql" (
     FOREIGN KEY("ingest_session_id") REFERENCES "ur_ingest_session"("ur_ingest_session_id"),
     UNIQUE("sql", "ingest_session_id")
 );
+CREATE TABLE IF NOT EXISTS "orchestration_nature" (
+    "orchestration_nature_id" TEXT PRIMARY KEY NOT NULL,
+    "nature" TEXT NOT NULL,
+    "elaboration" TEXT CHECK(json_valid(elaboration) OR elaboration IS NULL),
+    "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+    "created_by" TEXT DEFAULT ''UNKNOWN'',
+    "updated_at" TIMESTAMPTZ,
+    "updated_by" TEXT,
+    "deleted_at" TIMESTAMPTZ,
+    "deleted_by" TEXT,
+    "activity_log" TEXT,
+    UNIQUE("orchestration_nature_id", "nature")
+);
+CREATE TABLE IF NOT EXISTS "orchestration_session" (
+    "orchestration_session_id" VARCHAR PRIMARY KEY NOT NULL,
+    "device_id" VARCHAR NOT NULL,
+    "orchestration_nature_id" TEXT NOT NULL,
+    "version" TEXT NOT NULL,
+    "orch_started_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+    "orch_finished_at" TIMESTAMPTZ,
+    "elaboration" TEXT CHECK(json_valid(elaboration) OR elaboration IS NULL),
+    "args_json" TEXT CHECK(json_valid(args_json) OR args_json IS NULL),
+    "diagnostics_json" TEXT CHECK(json_valid(diagnostics_json) OR diagnostics_json IS NULL),
+    "diagnostics_md" TEXT,
+    FOREIGN KEY("device_id") REFERENCES "device"("device_id"),
+    FOREIGN KEY("orchestration_nature_id") REFERENCES "orchestration_nature"("orchestration_nature_id")
+);
+CREATE TABLE IF NOT EXISTS "orchestration_session_entry" (
+    "orchestration_session_entry_id" VARCHAR PRIMARY KEY NOT NULL,
+    "session_id" VARCHAR NOT NULL,
+    "ingest_src" TEXT NOT NULL,
+    "ingest_table_name" TEXT,
+    "elaboration" TEXT CHECK(json_valid(elaboration) OR elaboration IS NULL),
+    FOREIGN KEY("session_id") REFERENCES "orchestration_session"("orchestration_session_id")
+);
+CREATE TABLE IF NOT EXISTS "orchestration_session_state" (
+    "orchestration_session_state_id" VARCHAR PRIMARY KEY NOT NULL,
+    "session_id" VARCHAR NOT NULL,
+    "session_entry_id" VARCHAR,
+    "from_state" TEXT NOT NULL,
+    "to_state" TEXT NOT NULL,
+    "transition_result" TEXT CHECK(json_valid(transition_result) OR transition_result IS NULL),
+    "transition_reason" TEXT,
+    "transitioned_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+    "elaboration" TEXT CHECK(json_valid(elaboration) OR elaboration IS NULL),
+    FOREIGN KEY("session_id") REFERENCES "orchestration_session"("orchestration_session_id"),
+    FOREIGN KEY("session_entry_id") REFERENCES "orchestration_session_entry"("orchestration_session_entry_id"),
+    UNIQUE("orchestration_session_state_id", "from_state", "to_state")
+);
+CREATE TABLE IF NOT EXISTS "orchestration_session_exec" (
+    "orchestration_session_exec_id" VARCHAR PRIMARY KEY NOT NULL,
+    "exec_nature" TEXT NOT NULL,
+    "session_id" VARCHAR NOT NULL,
+    "session_entry_id" VARCHAR,
+    "parent_exec_id" VARCHAR,
+    "namespace" TEXT,
+    "exec_identity" TEXT,
+    "exec_code" TEXT NOT NULL,
+    "exec_status" INTEGER NOT NULL,
+    "input_text" TEXT,
+    "exec_error_text" TEXT,
+    "output_text" TEXT,
+    "output_nature" TEXT CHECK(json_valid(output_nature) OR output_nature IS NULL),
+    "narrative_md" TEXT,
+    "elaboration" TEXT CHECK(json_valid(elaboration) OR elaboration IS NULL),
+    FOREIGN KEY("session_id") REFERENCES "orchestration_session"("orchestration_session_id"),
+    FOREIGN KEY("session_entry_id") REFERENCES "orchestration_session_entry"("orchestration_session_entry_id"),
+    FOREIGN KEY("parent_exec_id") REFERENCES "orchestration_session_exec"("orchestration_session_exec_id")
+);
+CREATE TABLE IF NOT EXISTS "orchestration_session_issue" (
+    "orchestration_session_issue_id" UUID PRIMARY KEY NOT NULL,
+    "session_id" VARCHAR NOT NULL,
+    "session_entry_id" VARCHAR,
+    "issue_type" TEXT NOT NULL,
+    "issue_message" TEXT NOT NULL,
+    "issue_row" INTEGER,
+    "issue_column" TEXT,
+    "invalid_value" TEXT,
+    "remediation" TEXT,
+    "elaboration" TEXT CHECK(json_valid(elaboration) OR elaboration IS NULL),
+    FOREIGN KEY("session_id") REFERENCES "orchestration_session"("orchestration_session_id"),
+    FOREIGN KEY("session_entry_id") REFERENCES "orchestration_session_entry"("orchestration_session_entry_id")
+);
 
 CREATE INDEX IF NOT EXISTS "idx_party__party_type_id__party_name" ON "party"("party_type_id", "party_name");
 CREATE INDEX IF NOT EXISTS "idx_party_relation__party_id__related_party_id__relation_type_id" ON "party_relation"("party_id", "related_party_id", "relation_type_id");
@@ -1999,6 +2168,7 @@ CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_issue_reaction__ur_ingest_
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_issue_type__id" ON "ur_ingest_session_plm_issue_type"("id");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_attachment__uniform_resource_id__content" ON "ur_ingest_session_attachment"("uniform_resource_id", "content");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_udi_pgp_sql__ingest_session_id" ON "ur_ingest_session_udi_pgp_sql"("ingest_session_id");
+CREATE INDEX IF NOT EXISTS "idx_orchestration_nature__orchestration_nature_id__nature" ON "orchestration_nature"("orchestration_nature_id", "nature");
 
 
 DROP VIEW IF EXISTS "ur_ingest_session_files_stats";
@@ -2060,7 +2230,7 @@ CREATE VIEW IF NOT EXISTS "ur_ingest_session_files_stats" AS
         device_id,
         ingest_session_finished_at,
         file_extension;
-      ', '9db41145432df5c08c3ade5f27c5eb77d86bab44', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+      ', 'b7b7664ff1c98699398b211eccb34a7883b49397', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
                    interpretable_code = EXCLUDED.interpretable_code,
                    notebook_kernel_id = EXCLUDED.notebook_kernel_id,
                    updated_at = CURRENT_TIMESTAMP,
@@ -2163,6 +2333,7 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
     behaviors: Behavior[]
     urIngestSessions: UrIngestSession[]
     uniformResources: UniformResource[]
+    orchestrationSessions: OrchestrationSession[]
   }
 
   entity "device_party_relationship" as device_party_relationship {
@@ -2536,6 +2707,93 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
       ingest_session_id: VARCHAR
   }
 
+  entity "orchestration_nature" as orchestration_nature {
+    * **orchestration_nature_id**: TEXT
+    --
+    * nature: TEXT
+      elaboration: TEXT
+    --
+    orchestrationSessions: OrchestrationSession[]
+  }
+
+  entity "orchestration_session" as orchestration_session {
+    * **orchestration_session_id**: VARCHAR
+    --
+    * device_id: VARCHAR
+    * orchestration_nature_id: TEXT
+    * version: TEXT
+      orch_started_at: TIMESTAMPTZ
+      orch_finished_at: TIMESTAMPTZ
+      elaboration: TEXT
+      args_json: TEXT
+      diagnostics_json: TEXT
+      diagnostics_md: TEXT
+    --
+    orchestrationSessionEntrys: OrchestrationSessionEntry[]
+    orchestrationSessionStates: OrchestrationSessionState[]
+    orchestrationSessionExecs: OrchestrationSessionExec[]
+    orchestrationSessionIssues: OrchestrationSessionIssue[]
+  }
+
+  entity "orchestration_session_entry" as orchestration_session_entry {
+    * **orchestration_session_entry_id**: VARCHAR
+    --
+    * session_id: VARCHAR
+    * ingest_src: TEXT
+      ingest_table_name: TEXT
+      elaboration: TEXT
+    --
+    orchestrationSessionStates: OrchestrationSessionState[]
+    orchestrationSessionExecs: OrchestrationSessionExec[]
+    orchestrationSessionIssues: OrchestrationSessionIssue[]
+  }
+
+  entity "orchestration_session_state" as orchestration_session_state {
+    * **orchestration_session_state_id**: VARCHAR
+    --
+    * session_id: VARCHAR
+      session_entry_id: VARCHAR
+    * from_state: TEXT
+    * to_state: TEXT
+      transition_result: TEXT
+      transition_reason: TEXT
+      transitioned_at: TIMESTAMPTZ
+      elaboration: TEXT
+  }
+
+  entity "orchestration_session_exec" as orchestration_session_exec {
+    * **orchestration_session_exec_id**: VARCHAR
+    --
+    * exec_nature: TEXT
+    * session_id: VARCHAR
+      session_entry_id: VARCHAR
+      parent_exec_id: VARCHAR
+      namespace: TEXT
+      exec_identity: TEXT
+    * exec_code: TEXT
+    * exec_status: INTEGER
+      input_text: TEXT
+      exec_error_text: TEXT
+      output_text: TEXT
+      output_nature: TEXT
+      narrative_md: TEXT
+      elaboration: TEXT
+  }
+
+  entity "orchestration_session_issue" as orchestration_session_issue {
+    * **orchestration_session_issue_id**: UUID
+    --
+    * session_id: VARCHAR
+      session_entry_id: VARCHAR
+    * issue_type: TEXT
+    * issue_message: TEXT
+      issue_row: INTEGER
+      issue_column: TEXT
+      invalid_value: TEXT
+      remediation: TEXT
+      elaboration: TEXT
+  }
+
   party_type |o..o{ party
   party |o..o{ party_relation
   party |o..o{ party_relation
@@ -2592,7 +2850,17 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
   uniform_resource |o..o{ ur_ingest_session_attachment
   uniform_resource |o..o{ ur_ingest_session_udi_pgp_sql
   ur_ingest_session |o..o{ ur_ingest_session_udi_pgp_sql
-@enduml', 'f1020a660d4c5c5378263ea2f413931cbc15d486', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+  device |o..o{ orchestration_session
+  orchestration_nature |o..o{ orchestration_session
+  orchestration_session |o..o{ orchestration_session_entry
+  orchestration_session |o..o{ orchestration_session_state
+  orchestration_session_entry |o..o{ orchestration_session_state
+  orchestration_session |o..o{ orchestration_session_exec
+  orchestration_session_entry |o..o{ orchestration_session_exec
+  orchestration_session_exec |o..o{ orchestration_session_exec
+  orchestration_session |o..o{ orchestration_session_issue
+  orchestration_session_entry |o..o{ orchestration_session_issue
+@enduml', 'c1294311e5a5a576bd248587d1a6051cc70c9876', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
              interpretable_code = EXCLUDED.interpretable_code,
              notebook_kernel_id = EXCLUDED.notebook_kernel_id,
              updated_at = CURRENT_TIMESTAMP,

@@ -43,6 +43,12 @@ include:
   - ur_ingest_session_plm_issue_type
   - ur_ingest_session_attachment
   - ur_ingest_session_udi_pgp_sql
+  - orchestration_nature
+  - orchestration_session
+  - orchestration_session_entry
+  - orchestration_session_state
+  - orchestration_session_exec
+  - orchestration_session_issue
 name: Resource Surveillance State Schema
 comments:
   - table: party_type
@@ -508,3 +514,94 @@ comments:
       ingest_session_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
       activity_log: '{"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}'
     tableComment: UDI PGP stored response
+  - table: orchestration_nature
+    columnComments:
+      elaboration: '{"isSqlDomainZodDescrMeta":true,"isJsonText":true}'
+      activity_log: '{"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}'
+    tableComment: >-
+      Entity to define relationships between multiple tenants to multiple
+      devices
+  - table: orchestration_session
+    columnComments:
+      orchestration_session_id: orchestration_session primary key and internal label (UUID)
+      device_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
+      orch_finished_at: >-
+        {"isSqlDomainZodDescrMeta":true,"isDateSqlDomain":true,"isDateTime":true}
+      elaboration: 'JSON governance data (description, documentation, usage, etc. in JSON)'
+      args_json: Sesison arguments in a machine-friendly (engine-dependent) JSON format
+      diagnostics_json: Diagnostics in a machine-friendly (engine-dependent) JSON format
+      diagnostics_md: Diagnostics in a human-friendly readable markdown format
+    tableComment: >-
+      An orchestration session groups multiple orchestration events for
+      reporting or other purposes
+  - table: orchestration_session_entry
+    columnComments:
+      orchestration_session_entry_id: orchestration_session_entry primary key and internal label (UUID)
+      session_id: orchestration_session row this entry describes
+      ingest_src: The name of the file or URI of the source of the ingestion
+      ingest_table_name: >-
+        If the ingestion was done into a temp or actual table, this is the table
+        name
+      elaboration: 'JSON governance data (description, documentation, usage, etc. in JSON)'
+    tableComment: >-
+      An orchestration session entry records a specific file that that is
+      ingested or otherwise orchestrated
+  - table: orchestration_session_state
+    columnComments:
+      orchestration_session_state_id: orchestration_session_state primary key
+      session_id: orchestration_session row this state describes
+      session_entry_id: orchestration_session_entry row this state describes (optional)
+      from_state: the previous state (set to "INITIAL" when it's the first transition)
+      to_state: >-
+        the current state; if no rows exist it means no state transition
+        occurred
+      transition_result: if the result of state change is necessary for future use
+      transition_reason: short text or code explaining why the transition occurred
+      transitioned_at: when the transition occurred
+      elaboration: any elaboration needed for the state transition
+    tableComment: >-
+      Records the state of an orchestration session, computations, and results
+      for Kernels that are stateful.
+
+      For example, a SQL Notebook Cell that creates tables should only be run
+      once (meaning it's stateful).
+
+      Other Kernels might store results for functions and output defined in one
+      cell can be used in later cells.
+  - table: orchestration_session_exec
+    columnComments:
+      orchestration_session_exec_id: orchestration_session_exec primary key
+      exec_nature: 'the nature of orchestration_session_exec row (e.g. shell, SQL, etc.)'
+      session_id: orchestration_session row this state describes
+      session_entry_id: orchestration_session_entry row this state describes (optional)
+      parent_exec_id: if this row is a child of a parent execution
+      namespace: an arbitrary grouping strategy
+      exec_identity: an arbitrary identity of this execution
+      exec_code: 'the shell command, SQL or other code executed'
+      exec_status: numerical description of result
+      input_text: if STDIN or other technique to send in content was used
+      exec_error_text: text representation of error from exec
+      output_text: STDOUT or other result in text format
+      output_nature: hints about the nature of the output
+      narrative_md: a block of Markdown text with human-friendly narrative of execution
+      elaboration: any elaboration needed for the execution
+    tableComment: Records the state of an orchestration session command or other execution.
+  - table: orchestration_session_issue
+    columnComments:
+      orchestration_session_issue_id: orchestration_session_issue primary key and internal label (UUID)
+      session_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
+      session_entry_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
+      issue_type: The category of an issue
+      issue_message: The human-friendly message for an issue
+      issue_row: >-
+        The row number in which the issue occurred (may be NULL if not
+        applicable)
+      issue_column: >-
+        The name of the column in which the issue occurred (may be NULL if not
+        applicable)
+      invalid_value: The invalid value which caused the issue (may be NULL if not applicable)
+      remediation: 'If the issue is correctable, explain how to correct it.'
+      elaboration: isse-specific attributes/properties in JSON ("custom data")
+    tableComment: |-
+      An orchestration issue is generated when an error or warning needs to
+      be created during the orchestration of an entry in a session.

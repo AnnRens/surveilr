@@ -95,6 +95,7 @@
     behaviors: Behavior[]
     urIngestSessions: UrIngestSession[]
     uniformResources: UniformResource[]
+    orchestrationSessions: OrchestrationSession[]
   }
 
   entity "device_party_relationship" as device_party_relationship {
@@ -468,6 +469,93 @@
       ingest_session_id: VARCHAR
   }
 
+  entity "orchestration_nature" as orchestration_nature {
+    * **orchestration_nature_id**: TEXT
+    --
+    * nature: TEXT
+      elaboration: TEXT
+    --
+    orchestrationSessions: OrchestrationSession[]
+  }
+
+  entity "orchestration_session" as orchestration_session {
+    * **orchestration_session_id**: VARCHAR
+    --
+    * device_id: VARCHAR
+    * orchestration_nature_id: TEXT
+    * version: TEXT
+      orch_started_at: TIMESTAMPTZ
+      orch_finished_at: TIMESTAMPTZ
+      elaboration: TEXT
+      args_json: TEXT
+      diagnostics_json: TEXT
+      diagnostics_md: TEXT
+    --
+    orchestrationSessionEntrys: OrchestrationSessionEntry[]
+    orchestrationSessionStates: OrchestrationSessionState[]
+    orchestrationSessionExecs: OrchestrationSessionExec[]
+    orchestrationSessionIssues: OrchestrationSessionIssue[]
+  }
+
+  entity "orchestration_session_entry" as orchestration_session_entry {
+    * **orchestration_session_entry_id**: VARCHAR
+    --
+    * session_id: VARCHAR
+    * ingest_src: TEXT
+      ingest_table_name: TEXT
+      elaboration: TEXT
+    --
+    orchestrationSessionStates: OrchestrationSessionState[]
+    orchestrationSessionExecs: OrchestrationSessionExec[]
+    orchestrationSessionIssues: OrchestrationSessionIssue[]
+  }
+
+  entity "orchestration_session_state" as orchestration_session_state {
+    * **orchestration_session_state_id**: VARCHAR
+    --
+    * session_id: VARCHAR
+      session_entry_id: VARCHAR
+    * from_state: TEXT
+    * to_state: TEXT
+      transition_result: TEXT
+      transition_reason: TEXT
+      transitioned_at: TIMESTAMPTZ
+      elaboration: TEXT
+  }
+
+  entity "orchestration_session_exec" as orchestration_session_exec {
+    * **orchestration_session_exec_id**: VARCHAR
+    --
+    * exec_nature: TEXT
+    * session_id: VARCHAR
+      session_entry_id: VARCHAR
+      parent_exec_id: VARCHAR
+      namespace: TEXT
+      exec_identity: TEXT
+    * exec_code: TEXT
+    * exec_status: INTEGER
+      input_text: TEXT
+      exec_error_text: TEXT
+      output_text: TEXT
+      output_nature: TEXT
+      narrative_md: TEXT
+      elaboration: TEXT
+  }
+
+  entity "orchestration_session_issue" as orchestration_session_issue {
+    * **orchestration_session_issue_id**: UUID
+    --
+    * session_id: VARCHAR
+      session_entry_id: VARCHAR
+    * issue_type: TEXT
+    * issue_message: TEXT
+      issue_row: INTEGER
+      issue_column: TEXT
+      invalid_value: TEXT
+      remediation: TEXT
+      elaboration: TEXT
+  }
+
   party_type |o..o{ party
   party |o..o{ party_relation
   party |o..o{ party_relation
@@ -524,4 +612,14 @@
   uniform_resource |o..o{ ur_ingest_session_attachment
   uniform_resource |o..o{ ur_ingest_session_udi_pgp_sql
   ur_ingest_session |o..o{ ur_ingest_session_udi_pgp_sql
+  device |o..o{ orchestration_session
+  orchestration_nature |o..o{ orchestration_session
+  orchestration_session |o..o{ orchestration_session_entry
+  orchestration_session |o..o{ orchestration_session_state
+  orchestration_session_entry |o..o{ orchestration_session_state
+  orchestration_session |o..o{ orchestration_session_exec
+  orchestration_session_entry |o..o{ orchestration_session_exec
+  orchestration_session_exec |o..o{ orchestration_session_exec
+  orchestration_session |o..o{ orchestration_session_issue
+  orchestration_session_entry |o..o{ orchestration_session_issue
 @enduml

@@ -510,6 +510,18 @@ export class ConstructionSqlNotebook<EmitContext extends SQLa.SqlEmitContext>
       ];
     };
 
+    const orchestrationNatureRules = () => {
+      const { nbh: { models: { orchestrationNature } } } = this;
+      const options = { onConflict: { SQL: () => `ON CONFLICT DO NOTHING` } };
+
+      return [
+        orchestrationNature.insertDML({ 
+          orchestration_nature_id: "V&V",
+          nature: "Verification and Validation"
+         }, options)
+      ]
+    }
+
     // deno-fmt-ignore
     return nbh.SQL`
       ${urIngestPathMatchRules()}
@@ -517,6 +529,8 @@ export class ConstructionSqlNotebook<EmitContext extends SQLa.SqlEmitContext>
       ${urIngestPathRewriteRules()}
 
       ${partyTypeRules()}
+
+      ${orchestrationNatureRules()}
       `;
   }
 

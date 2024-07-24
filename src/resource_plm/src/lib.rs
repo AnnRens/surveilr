@@ -335,7 +335,7 @@ impl PlmIssue {
         let title = obj
             .get("title")
             .and_then(|n| n.as_str())
-            .ok_or_else(|| anyhow!("'web_url' field is missing or not a string"))?
+            .ok_or_else(|| anyhow!("'title' field is missing or not a string"))?
             .to_string();
 
         let description = obj

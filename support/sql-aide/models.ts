@@ -585,6 +585,223 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
     },
   });
 
+  /**
+   * ORCHESTRATION INFRASTRUCTURE TABLES START HERE
+   */
+  const orchestrationNature = gm.textPkTable("orchestration_nature", {
+    orchestration_nature_id: gm.keys.textPrimaryKey(),
+    nature: gd.text(),
+    elaboration: gd.jsonTextNullable(),
+    ...gm.housekeeping.columns,
+  }, {
+    isIdempotent: true,
+    constraints: (props, tableName) => {
+      const c = SQLa.tableConstraints(tableName, props);
+      return [
+        c.unique("orchestration_nature_id", "nature"),
+      ];
+    },
+    indexes: (props, tableName) => {
+      const tif = SQLa.tableIndexesFactory(tableName, props);
+      return [
+        tif.index({ isIdempotent: true }, "orchestration_nature_id", "nature"),
+      ];
+    },
+    populateQS: (t, _c) => {
+      t.description =
+        `Entity to define relationships between multiple tenants to multiple devices`;
+    },
+  });
+
+  const orchestrationSession = SQLa.tableDefinition("orchestration_session", {
+    orchestration_session_id: gm.keys.varCharPrimaryKey(),
+    device_id: device.belongsTo.device_id(),
+    orchestration_nature_id: orchestrationNature.belongsTo
+      .orchestration_nature_id(),
+    version: gd.text(),
+    orch_started_at: gd.createdAt(),
+    orch_finished_at: gd.dateTimeNullable(),
+    elaboration: gd.jsonTextNullable(),
+    args_json: gd.jsonTextNullable(),
+    diagnostics_json: gd.jsonTextNullable(),
+    diagnostics_md: gd.textNullable(),
+  }, {
+    isIdempotent: true,
+    populateQS: (t, c, _, tableName) => {
+      t.description = markdown`
+        An orchestration session groups multiple orchestration events for reporting or other purposes`;
+      c.orchestration_session_id.description =
+        `${tableName} primary key and internal label (UUID)`;
+      c.elaboration.description =
+        `JSON governance data (description, documentation, usage, etc. in JSON)`;
+      c.args_json.description =
+        `Sesison arguments in a machine-friendly (engine-dependent) JSON format`;
+      c.diagnostics_json.description =
+        `Diagnostics in a machine-friendly (engine-dependent) JSON format`;
+      c.diagnostics_md.description =
+        `Diagnostics in a human-friendly readable markdown format`;
+    },
+  });
+
+
+  const orchestrationSessionEntry = SQLa.tableDefinition("orchestration_session_entry", {
+    orchestration_session_entry_id: gm.keys.varCharPrimaryKey(),
+    session_id: orchestrationSession.belongsTo.orchestration_session_id(),
+    ingest_src: gd.text(),
+    ingest_table_name: gd.text().optional(),
+    elaboration: gd.jsonTextNullable(),
+  }, {
+    isIdempotent: true,
+    populateQS: (t, c, _, tableName) => {
+      t.description = markdown`
+        An orchestration session entry records a specific file that that is ingested or otherwise orchestrated`;
+      c.orchestration_session_entry_id.description =
+        `${tableName} primary key and internal label (UUID)`;
+      c.session_id.description =
+        `${orchestrationSession.tableName} row this entry describes`;
+      c.ingest_src.description =
+        `The name of the file or URI of the source of the ingestion`;
+      c.ingest_table_name.description =
+        `If the ingestion was done into a temp or actual table, this is the table name`;
+      c.elaboration.description =
+        `JSON governance data (description, documentation, usage, etc. in JSON)`;
+    },
+  });
+
+
+  const orchestrationSessionState = SQLa.tableDefinition("orchestration_session_state", {
+    orchestration_session_state_id: gm.keys.varCharPrimaryKey(),
+    session_id: orchestrationSession.belongsTo.orchestration_session_id(),
+    session_entry_id: orchestrationSessionEntry.belongsTo
+      .orchestration_session_entry_id().optional(),
+    from_state: gd.text(),
+    to_state: gd.text(),
+    transition_result: gd.jsonTextNullable(),
+    transition_reason: gd.textNullable(),
+    transitioned_at: gd.createdAt(),
+    elaboration: gd.jsonTextNullable(),
+  }, {
+    isIdempotent: true,
+    constraints: (props, tableName) => {
+      const c = SQLa.tableConstraints(tableName, props);
+      return [
+        c.unique("orchestration_session_state_id", "from_state", "to_state"),
+      ];
+    },
+    populateQS: (t, c, _, tableName) => {
+      t.description = markdown`
+        Records the state of an orchestration session, computations, and results for Kernels that are stateful.
+        For example, a SQL Notebook Cell that creates tables should only be run once (meaning it's stateful).
+        Other Kernels might store results for functions and output defined in one cell can be used in later cells.`;
+      c.orchestration_session_state_id.description = `${tableName} primary key`;
+      c.session_id.description =
+        `${orchestrationSession.tableName} row this state describes`;
+      c.session_entry_id.description =
+        `${orchestrationSessionEntry.tableName} row this state describes (optional)`;
+      c.from_state.description =
+        `the previous state (set to "INITIAL" when it's the first transition)`;
+      c.to_state.description =
+        `the current state; if no rows exist it means no state transition occurred`;
+      c.transition_result.description =
+        `if the result of state change is necessary for future use`;
+      c.transition_reason.description =
+        `short text or code explaining why the transition occurred`;
+      c.transitioned_at.description = `when the transition occurred`;
+      c.elaboration.description =
+        `any elaboration needed for the state transition`;
+    },
+  });
+
+  const orchestration_session_exec_id = gm.keys.varCharPrimaryKey();
+  const orchestrationSessionExec = SQLa.tableDefinition("orchestration_session_exec", {
+    orchestration_session_exec_id,
+    exec_nature: gd.text(),
+    session_id: orchestrationSession.belongsTo.orchestration_session_id(),
+    session_entry_id: orchestrationSessionEntry.belongsTo
+      .orchestration_session_entry_id().optional(),
+    parent_exec_id: gd.selfRef(orchestration_session_exec_id).optional(),
+    namespace: gd.textNullable(),
+    exec_identity: gd.textNullable(),
+    exec_code: gd.text(),
+    exec_status: gd.integer(),
+    input_text: gd.textNullable(),
+    exec_error_text: gd.textNullable(),
+    output_text: gd.textNullable(),
+    output_nature: gd.jsonTextNullable(),
+    narrative_md: gd.textNullable(),
+    elaboration: gd.jsonTextNullable(),
+  }, {
+    isIdempotent: true,
+    populateQS: (t, c, _, tableName) => {
+      t.description = markdown`
+        Records the state of an orchestration session command or other execution.`;
+      c.exec_nature.description =
+        `the nature of ${tableName} row (e.g. shell, SQL, etc.)`;
+      c.orchestration_session_exec_id.description = `${tableName} primary key`;
+      c.session_id.description =
+        `${orchestrationSession.tableName} row this state describes`;
+      c.session_entry_id.description =
+        `${orchestrationSessionEntry.tableName} row this state describes (optional)`;
+      c.parent_exec_id.description =
+        `if this row is a child of a parent execution`;
+      c.namespace.description = `an arbitrary grouping strategy`;
+      c.exec_identity.description = `an arbitrary identity of this execution`;
+      c.exec_code.description = `the shell command, SQL or other code executed`;
+      c.input_text.description =
+        `if STDIN or other technique to send in content was used`;
+      c.exec_status.description = `numerical description of result`;
+      c.exec_error_text.description = `text representation of error from exec`;
+      c.output_text.description = `STDOUT or other result in text format`;
+      c.output_nature.description = `hints about the nature of the output`;
+      c.narrative_md.description =
+        `a block of Markdown text with human-friendly narrative of execution`;
+      c.elaboration.description = `any elaboration needed for the execution`;
+    },
+  });
+
+  const orchestrationSessionIssue = SQLa.tableDefinition(
+    "orchestration_session_issue",
+    {
+      orchestration_session_issue_id: gm.keys.uuidPrimaryKey(),
+      session_id: orchestrationSession.belongsTo.orchestration_session_id(),
+      session_entry_id: orchestrationSessionEntry.belongsTo
+        .orchestration_session_entry_id().optional(),
+      issue_type: gd.text(),
+      issue_message: gd.text(),
+      issue_row: gd.integerNullable(),
+      issue_column: gd.textNullable(),
+      invalid_value: gd.textNullable(),
+      remediation: gd.textNullable(),
+      elaboration: gd.jsonTextNullable(),
+    },
+    {
+      isIdempotent: true,
+      populateQS: (t, c, _, tableName) => {
+        t.description = markdown`
+          An orchestration issue is generated when an error or warning needs to
+          be created during the orchestration of an entry in a session.`;
+        c.orchestration_session_issue_id.description =
+          `${tableName} primary key and internal label (UUID)`;
+        c.issue_type.description = `The category of an issue`;
+        c.issue_message.description = `The human-friendly message for an issue`;
+        c.issue_row.description =
+          `The row number in which the issue occurred (may be NULL if not applicable)`;
+        c.issue_column.description =
+          `The name of the column in which the issue occurred (may be NULL if not applicable)`;
+        c.invalid_value.description =
+          `The invalid value which caused the issue (may be NULL if not applicable)`;
+        c.remediation.description =
+          `If the issue is correctable, explain how to correct it.`;
+        c.elaboration.description =
+          `isse-specific attributes/properties in JSON ("custom data")`;
+      },
+    },
+  );
+
+  /*
+   *  ORCHESTRATION INFRASTRUCTURE TABLES ENDS HERE
+   */
+
   const behavior = gm.textPkTable("behavior", {
     behavior_id: gm.keys.varCharPrimaryKey(),
     device_id: device.belongsTo.device_id(),
@@ -1639,7 +1856,13 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       urIngestSessionPlmIssueReaction,
       urIngestSessionPlmIssueType,
       urIngestSessionAttachment,
-      urIngestSessionUdiPgpSql
+      urIngestSessionUdiPgpSql,
+      orchestrationNature,
+      orchestrationSession,
+      orchestrationSessionEntry,
+      orchestrationSessionState,
+      orchestrationSessionExec,
+      orchestrationSessionIssue,
     ],
     tableIndexes: [
       ...partyType.indexes,
@@ -1677,7 +1900,13 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       ...urIngestSessionPlmIssueReaction.indexes,
       ...urIngestSessionPlmIssueType.indexes,
       ...urIngestSessionAttachment.indexes,
-      ...urIngestSessionUdiPgpSql.indexes
+      ...urIngestSessionUdiPgpSql.indexes,
+      ...orchestrationNature.indexes,
+      ...orchestrationSession.indexes,
+      ...orchestrationSessionEntry.indexes,
+      ...orchestrationSessionState.indexes,
+      ...orchestrationSessionExec.indexes,
+      ...orchestrationSessionIssue.indexes,
     ],
   };
 
@@ -1719,6 +1948,12 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
     urIngestSessionPlmIssueReaction,
     urIngestSessionPlmIssueType,
     urIngestSessionAttachment,
+    orchestrationNature,
+    orchestrationSession,
+    orchestrationSessionEntry,
+    orchestrationSessionState,
+    orchestrationSessionExec,
+    orchestrationSessionIssue
   };
 }
 

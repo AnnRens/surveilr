@@ -35,6 +35,12 @@ const UR_INGEST_SESSION_PLM_ISSUE_REACTION: &str = "ur_ingest_session_plm_issue_
 const UR_INGEST_SESSION_PLM_ISSUE_TYPE: &str = "ur_ingest_session_plm_issue_type";
 const UR_INGEST_SESSION_ATTACHMENT: &str = "ur_ingest_session_attachment";
 const UR_INGEST_SESSION_UDI_PGP_SQL: &str = "ur_ingest_session_udi_pgp_sql";
+const ORCHESTRATION_NATURE: &str = "orchestration_nature";
+const ORCHESTRATION_SESSION: &str = "orchestration_session";
+const ORCHESTRATION_SESSION_ENTRY: &str = "orchestration_session_entry";
+const ORCHESTRATION_SESSION_STATE: &str = "orchestration_session_state";
+const ORCHESTRATION_SESSION_EXEC: &str = "orchestration_session_exec";
+const ORCHESTRATION_SESSION_ISSUE: &str = "orchestration_session_issue";
 const ASSURANCE_SCHEMA: &str = "assurance_schema";
 const CODE_NOTEBOOK_KERNEL: &str = "code_notebook_kernel";
 const CODE_NOTEBOOK_CELL: &str = "code_notebook_cell";
@@ -137,6 +143,7 @@ pub struct Device {
     behaviors: Vec<Behavior>, // `behavior` belongsTo collection
     ur_ingest_sessions: Vec<UrIngestSession>, // `ur_ingest_session` belongsTo collection
     uniform_resources: Vec<UniformResource>, // `uniform_resource` belongsTo collection
+    orchestration_sessions: Vec<OrchestrationSession>, // `orchestration_session` belongsTo collection
 }
 
 // `device_party_relationship` table
@@ -519,6 +526,96 @@ pub struct UrIngestSessionUdiPgpSql {
     query_error: Option<String>, // 'string' maps directly to Rust type
     uniform_resource_id: Option<String>, // 'string' maps directly to Rust type
     ingest_session_id: Option<String>, // 'string' maps directly to Rust type
+}
+
+// `orchestration_nature` table
+#[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct OrchestrationNature {
+    orchestration_nature_id: String, // PRIMARY KEY ('string' maps directly to Rust type)
+    nature: String, // 'string' maps directly to Rust type
+    elaboration: Option<String>, // uknown type 'string::json', mapping to String by default
+    orchestration_sessions: Vec<OrchestrationSession>, // `orchestration_session` belongsTo collection
+}
+
+// `orchestration_session` table
+#[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct OrchestrationSession {
+    orchestration_session_id: String, // PRIMARY KEY ('string' maps directly to Rust type)
+    device_id: String, // 'string' maps directly to Rust type
+    orchestration_nature_id: String, // 'string' maps directly to Rust type
+    version: String, // 'string' maps directly to Rust type
+    orch_started_at: Option<String>, // uknown type 'TIMESTAMPTZ', mapping to String by default
+    orch_finished_at: Option<String>, // uknown type 'TIMESTAMPTZ', mapping to String by default
+    elaboration: Option<String>, // uknown type 'string::json', mapping to String by default
+    args_json: Option<String>, // uknown type 'string::json', mapping to String by default
+    diagnostics_json: Option<String>, // uknown type 'string::json', mapping to String by default
+    diagnostics_md: Option<String>, // 'string' maps directly to Rust type
+    orchestration_session_entrys: Vec<OrchestrationSessionEntry>, // `orchestration_session_entry` belongsTo collection
+    orchestration_session_states: Vec<OrchestrationSessionState>, // `orchestration_session_state` belongsTo collection
+    orchestration_session_execs: Vec<OrchestrationSessionExec>, // `orchestration_session_exec` belongsTo collection
+    orchestration_session_issues: Vec<OrchestrationSessionIssue>, // `orchestration_session_issue` belongsTo collection
+}
+
+// `orchestration_session_entry` table
+#[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct OrchestrationSessionEntry {
+    orchestration_session_entry_id: String, // PRIMARY KEY ('string' maps directly to Rust type)
+    session_id: String, // 'string' maps directly to Rust type
+    ingest_src: String, // 'string' maps directly to Rust type
+    ingest_table_name: Option<String>, // 'string' maps directly to Rust type
+    elaboration: Option<String>, // uknown type 'string::json', mapping to String by default
+    orchestration_session_states: Vec<OrchestrationSessionState>, // `orchestration_session_state` belongsTo collection
+    orchestration_session_execs: Vec<OrchestrationSessionExec>, // `orchestration_session_exec` belongsTo collection
+    orchestration_session_issues: Vec<OrchestrationSessionIssue>, // `orchestration_session_issue` belongsTo collection
+}
+
+// `orchestration_session_state` table
+#[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct OrchestrationSessionState {
+    orchestration_session_state_id: String, // PRIMARY KEY ('string' maps directly to Rust type)
+    session_id: String, // 'string' maps directly to Rust type
+    session_entry_id: Option<String>, // 'string' maps directly to Rust type
+    from_state: String, // 'string' maps directly to Rust type
+    to_state: String, // 'string' maps directly to Rust type
+    transition_result: Option<String>, // uknown type 'string::json', mapping to String by default
+    transition_reason: Option<String>, // 'string' maps directly to Rust type
+    transitioned_at: Option<String>, // uknown type 'TIMESTAMPTZ', mapping to String by default
+    elaboration: Option<String>, // uknown type 'string::json', mapping to String by default
+}
+
+// `orchestration_session_exec` table
+#[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct OrchestrationSessionExec {
+    orchestration_session_exec_id: String, // PRIMARY KEY ('string' maps directly to Rust type)
+    exec_nature: String, // 'string' maps directly to Rust type
+    session_id: String, // 'string' maps directly to Rust type
+    session_entry_id: Option<String>, // 'string' maps directly to Rust type
+    parent_exec_id: Option<String>, // 'string' maps directly to Rust type
+    namespace: Option<String>, // 'string' maps directly to Rust type
+    exec_identity: Option<String>, // 'string' maps directly to Rust type
+    exec_code: String, // 'string' maps directly to Rust type
+    exec_status: i64, // 'integer' maps directly to Rust type
+    input_text: Option<String>, // 'string' maps directly to Rust type
+    exec_error_text: Option<String>, // 'string' maps directly to Rust type
+    output_text: Option<String>, // 'string' maps directly to Rust type
+    output_nature: Option<String>, // uknown type 'string::json', mapping to String by default
+    narrative_md: Option<String>, // 'string' maps directly to Rust type
+    elaboration: Option<String>, // uknown type 'string::json', mapping to String by default
+}
+
+// `orchestration_session_issue` table
+#[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct OrchestrationSessionIssue {
+    orchestration_session_issue_id: String, // PRIMARY KEY (uknown type 'string::uuid', mapping to String by default)
+    session_id: String, // 'string' maps directly to Rust type
+    session_entry_id: Option<String>, // 'string' maps directly to Rust type
+    issue_type: String, // 'string' maps directly to Rust type
+    issue_message: String, // 'string' maps directly to Rust type
+    issue_row: Option<i64>, // 'integer' maps directly to Rust type
+    issue_column: Option<String>, // 'string' maps directly to Rust type
+    invalid_value: Option<String>, // 'string' maps directly to Rust type
+    remediation: Option<String>, // 'string' maps directly to Rust type
+    elaboration: Option<String>, // uknown type 'string::json', mapping to String by default
 }
 
 // `assurance_schema` table
