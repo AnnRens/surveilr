@@ -2757,9 +2757,9 @@ checksum = "4271d37baee1b8c7e4b708028c57d816cf9d2434acb33a549475f78c181f6253"
 
 [[package]]
 name = "gitlab"
-version = "0.1700.1"
+version = "0.1701.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "65f36adc608cffeec1cc08ecf1977c038cbb1af9184b2174ca006ebeb817991c"
+checksum = "69a46a83bac008ec6f759d73c320f70db16c08d07299bace2521be92744a3374"
 dependencies = [
  "async-trait",
  "base64 0.22.1",

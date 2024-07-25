@@ -1,8 +1,9 @@
 use crate::{PlmIssue, Project, PLM};
-use anyhow::{anyhow, Context};
+use anyhow::Context;
 use async_trait::async_trait;
 use gitlab::{
     api::{
+        self,
         issues::{IssueState, ProjectIssues},
         projects::{self},
         AsyncQuery,
@@ -110,25 +111,23 @@ impl PLM for GitlabPLM {
 
         let endpoint = ProjectIssues::builder()
             .project(format!("{}/{}", self.org, self.project))
+            .state(self.state)
             .build()?;
 
-        let issues: Value = endpoint
-            .query_async(&client)
-            .await
-            .with_context(|| format!("Failed to get issues for project: {}", project.name))?;
+        let issues: Vec<Value> = api::paged(
+            endpoint,
+            api::Pagination::Limit(self.batch_size.try_into().unwrap()),
+        )
+        .query_async(&client)
+        .await
+        .with_context(|| format!("Failed to get issues for project: {}", project.name))?;
 
-        let issues = issues
-            .as_array()
-            .ok_or_else(|| anyhow!("Result of issues not an array"))?;
-
-            println!("{issues:#?}");
+        // println!("{issues:#?}");
 
         project.issues = issues
             .iter()
             .map(|issue| PlmIssue::try_from_jira(issue.clone()))
             .collect::<anyhow::Result<Vec<_>>>()?;
-
-        // println!("{issues:#?}");
 
         Ok(())
     }
