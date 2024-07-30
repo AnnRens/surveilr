@@ -763,6 +763,28 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
     },
   );
 
+  const orchestrationSessionIssueRelation = SQLa.tableDefinition(
+    "orchestration_session_issue_relation",
+    {
+      orchestration_session_issue_relation_id: gm.keys.uuidPrimaryKey(),
+      issue_id_prime: orchestrationSessionIssue.belongsTo
+        .orchestration_session_issue_id(),
+      issue_id_rel: gd.text(),
+      relationship_nature: gd.text(),
+      elaboration: gd.jsonTextNullable(),
+    },
+    {
+      isIdempotent: true,
+      populateQS: (t, c, _, _tableName) => {
+        t.description = markdown`
+          An orchestration issue is generated when an error or warning needs to
+          be created during the orchestration of an entry in a session.`;
+        c.elaboration.description =
+          `isse-specific attributes/properties in JSON ("custom data")`;
+      },
+    },
+  );
+
   /*
    *  ORCHESTRATION INFRASTRUCTURE TABLES ENDS HERE
    */
@@ -1823,6 +1845,7 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       orchestrationSessionState,
       orchestrationSessionExec,
       orchestrationSessionIssue,
+      orchestrationSessionIssueRelation
     ],
     tableIndexes: [
       ...partyType.indexes,
@@ -1867,6 +1890,7 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       ...orchestrationSessionState.indexes,
       ...orchestrationSessionExec.indexes,
       ...orchestrationSessionIssue.indexes,
+      ...orchestrationSessionIssueRelation.indexes,
     ],
   };
 
@@ -1914,6 +1938,7 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
     orchestrationSessionState,
     orchestrationSessionExec,
     orchestrationSessionIssue,
+    orchestrationSessionIssueRelation,
   };
 }
 
