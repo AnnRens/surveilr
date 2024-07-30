@@ -10,6 +10,7 @@ pub mod imap;
 pub mod plm;
 pub mod transform;
 pub mod deidentify;
+pub mod orchestration;
 
 /// Admin / maintenance utilities
 #[derive(Debug, Serialize, Args, Clone)]

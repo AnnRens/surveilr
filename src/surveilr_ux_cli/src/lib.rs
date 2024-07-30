@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use clap::{Parser, Subcommand, ValueEnum};
 use common::DEVICE;
 use resource_serde::cmd::{
-    deidentify::DeidentifyArgs, transform::TransformArgs, AdminArgs, CapturableExecArgs, IngestArgs, NotebooksArgs, SQLPageArgs
+    deidentify::DeidentifyArgs, orchestration::OrchestrationArgs, transform::TransformArgs, AdminArgs, CapturableExecArgs, IngestArgs, NotebooksArgs, SQLPageArgs
 };
 use serde::Serialize;
 use udi::UdiArgs;
@@ -62,7 +62,8 @@ pub enum CliCommands {
     Udi(UdiArgs),
     Transform(TransformArgs),
     Anonymize(DeidentifyArgs),
-    Upgrade(UpgradeArgs)
+    Upgrade(UpgradeArgs),
+    Orchestrate(OrchestrationArgs)
 }
 
 pub async fn execute(cli: &Cli) -> anyhow::Result<()> {
@@ -75,6 +76,7 @@ pub async fn execute(cli: &Cli) -> anyhow::Result<()> {
         CliCommands::Udi(args) => args.execute().await,
         CliCommands::Transform(args) => args.transform(),
         CliCommands::Upgrade(args) => args.upgrade().await,
-        CliCommands::Anonymize(args) => args.deidentify()
+        CliCommands::Anonymize(args) => args.deidentify(),
+        CliCommands::Orchestrate(args) => args.orchestrate()
     }
 }
