@@ -12,6 +12,8 @@
 9. Run `sudo rm -rf releases/*` to delete any previously created release, if present.
 10. Set your github token to the environment variable, by: `export GH_TOKEN="<TOKEN>"`
 11. Set a new tag by creating an anvironment variable using the bumped version number: `export GH_TAG="<NEW_VERSION_NUMBER>"`.
-12. Run `just release` to create the release for linux. This will trigger the release for other platforms.
-13. Head over to the releases page in releases.opfolio.com to edit and add content to the newly created release.
-14. Add any necessary documentation and examples to docs.opsfolio.com
+12. Install [`just`](https://github.com/casey/just?tab=readme-ov-file#installation) or `sudo apt install just`.
+13. Run `sudo just release` to create the release for linux. This will trigger the release for other platforms.
+    - In the case that the enviroment variables, `GH_TOKEN` and `GH_TAG` aren't picked up by `sudo`, run: `sudo --preserve-env=GH_TOKEN,GH_TAG just release`
+14. Head over to the releases page in releases.opfolio.com to edit and add content to the newly created release.
+15. Add any necessary documentation and examples to docs.opsfolio.com
