@@ -13,11 +13,11 @@ CREATE TABLE "ur_ingest_session_fs_path" (
     "ingest_session_id" VARCHAR NOT NULL,
     "root_path" TEXT NOT NULL,
     "elaboration" TEXT CHECK(json_valid(elaboration) OR elaboration IS NULL),
-    "created_at" TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     "created_by" TEXT DEFAULT 'UNKNOWN',
-    "updated_at" TIMESTAMP,
+    "updated_at" TIMESTAMPTZ,
     "updated_by" TEXT,
-    "deleted_at" TIMESTAMP,
+    "deleted_at" TIMESTAMPTZ,
     "deleted_by" TEXT,
     "activity_log" TEXT,
     FOREIGN KEY("ingest_session_id") REFERENCES "ur_ingest_session"("ur_ingest_session_id"),
@@ -29,19 +29,19 @@ CREATE TABLE "ur_ingest_session_fs_path" (
 
 ## Columns
 
-| Name                         | Type      | Default           | Nullable | Children                                                                                                      | Parents                                   | Comment                                                 |
-| ---------------------------- | --------- | ----------------- | -------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------- | ------------------------------------------------------- |
-| ur_ingest_session_fs_path_id | VARCHAR   |                   | false    | [uniform_resource](uniform_resource.md) [ur_ingest_session_fs_path_entry](ur_ingest_session_fs_path_entry.md) |                                           | {"isSqlDomainZodDescrMeta":true,"isVarChar":true}       |
-| ingest_session_id            | VARCHAR   |                   | false    |                                                                                                               | [ur_ingest_session](ur_ingest_session.md) | {"isSqlDomainZodDescrMeta":true,"isVarChar":true}       |
-| root_path                    | TEXT      |                   | false    |                                                                                                               |                                           |                                                         |
-| elaboration                  | TEXT      |                   | true     |                                                                                                               |                                           | {"isSqlDomainZodDescrMeta":true,"isJsonText":true}      |
-| created_at                   | TIMESTAMP | CURRENT_TIMESTAMP | true     |                                                                                                               |                                           |                                                         |
-| created_by                   | TEXT      | 'UNKNOWN'         | true     |                                                                                                               |                                           |                                                         |
-| updated_at                   | TIMESTAMP |                   | true     |                                                                                                               |                                           |                                                         |
-| updated_by                   | TEXT      |                   | true     |                                                                                                               |                                           |                                                         |
-| deleted_at                   | TIMESTAMP |                   | true     |                                                                                                               |                                           |                                                         |
-| deleted_by                   | TEXT      |                   | true     |                                                                                                               |                                           |                                                         |
-| activity_log                 | TEXT      |                   | true     |                                                                                                               |                                           | {"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true} |
+| Name                         | Type        | Default           | Nullable | Children                                                                                                      | Parents                                   | Comment                                                 |
+| ---------------------------- | ----------- | ----------------- | -------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------- | ------------------------------------------------------- |
+| ur_ingest_session_fs_path_id | VARCHAR     |                   | false    | [uniform_resource](uniform_resource.md) [ur_ingest_session_fs_path_entry](ur_ingest_session_fs_path_entry.md) |                                           | {"isSqlDomainZodDescrMeta":true,"isVarChar":true}       |
+| ingest_session_id            | VARCHAR     |                   | false    |                                                                                                               | [ur_ingest_session](ur_ingest_session.md) | {"isSqlDomainZodDescrMeta":true,"isVarChar":true}       |
+| root_path                    | TEXT        |                   | false    |                                                                                                               |                                           |                                                         |
+| elaboration                  | TEXT        |                   | true     |                                                                                                               |                                           | {"isSqlDomainZodDescrMeta":true,"isJsonText":true}      |
+| created_at                   | TIMESTAMPTZ | CURRENT_TIMESTAMP | true     |                                                                                                               |                                           |                                                         |
+| created_by                   | TEXT        | 'UNKNOWN'         | true     |                                                                                                               |                                           |                                                         |
+| updated_at                   | TIMESTAMPTZ |                   | true     |                                                                                                               |                                           |                                                         |
+| updated_by                   | TEXT        |                   | true     |                                                                                                               |                                           |                                                         |
+| deleted_at                   | TIMESTAMPTZ |                   | true     |                                                                                                               |                                           |                                                         |
+| deleted_by                   | TEXT        |                   | true     |                                                                                                               |                                           |                                                         |
+| activity_log                 | TEXT        |                   | true     |                                                                                                               |                                           | {"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true} |
 
 ## Constraints
 

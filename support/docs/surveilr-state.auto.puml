@@ -305,7 +305,6 @@
     urIngestSessionPlmAcctLabels: UrIngestSessionPlmAcctLabel[]
     urIngestSessionPlmMilestones: UrIngestSessionPlmMilestone[]
     urIngestSessionPlmAcctRelationships: UrIngestSessionPlmAcctRelationship[]
-    urIngestSessionPlmAcctRelationships: UrIngestSessionPlmAcctRelationship[]
   }
 
   entity "ur_ingest_session_plm_acct_project_issue" as ur_ingest_session_plm_acct_project_issue {
@@ -322,9 +321,9 @@
       body_text: TEXT
       body_html: TEXT
     * state: TEXT
-      assigned_to: VARCHAR
-    * url: TEXT
+    * assigned_to: TEXT
     * user: VARCHAR
+    * url: TEXT
       closed_at: TEXT
       issue_type_id: VARCHAR
       time_estimate: INTEGER
@@ -340,7 +339,6 @@
       resolution_date: TEXT
     --
     urIngestSessionPlmAcctLabels: UrIngestSessionPlmAcctLabel[]
-    urIngestSessionPlmAcctRelationships: UrIngestSessionPlmAcctRelationship[]
     urIngestSessionPlmAcctRelationships: UrIngestSessionPlmAcctRelationship[]
     urIngestSessionPlmComments: UrIngestSessionPlmComment[]
     urIngestSessionPlmIssueReactions: UrIngestSessionPlmIssueReaction[]
@@ -374,9 +372,9 @@
     * **ur_ingest_session_plm_acct_relationship_id**: VARCHAR
     --
     * ur_ingest_session_plm_acct_project_id_prime: VARCHAR
-    * ur_ingest_session_plm_acct_project_id_related: VARCHAR
+    * ur_ingest_session_plm_acct_project_id_related: TEXT
     * ur_ingest_session_plm_acct_project_issue_id_prime: VARCHAR
-    * ur_ingest_session_plm_acct_project_issue_id_related: VARCHAR
+    * ur_ingest_session_plm_acct_project_issue_id_related: TEXT
       relationship: TEXT
       elaboration: TEXT
   }
@@ -391,7 +389,6 @@
     * url: TEXT
       elaboration: TEXT
     --
-    urIngestSessionPlmAcctProjectIssues: UrIngestSessionPlmAcctProjectIssue[]
     urIngestSessionPlmAcctProjectIssues: UrIngestSessionPlmAcctProjectIssue[]
     urIngestSessionPlmComments: UrIngestSessionPlmComment[]
   }
@@ -596,14 +593,11 @@
   ur_ingest_session_plm_acct_project |o..o{ ur_ingest_session_plm_acct_project_issue
   uniform_resource |o..o{ ur_ingest_session_plm_acct_project_issue
   ur_ingest_session_plm_user |o..o{ ur_ingest_session_plm_acct_project_issue
-  ur_ingest_session_plm_user |o..o{ ur_ingest_session_plm_acct_project_issue
   ur_ingest_session_plm_issue_type |o..o{ ur_ingest_session_plm_acct_project_issue
   ur_ingest_session_plm_acct_project |o..o{ ur_ingest_session_plm_acct_label
   ur_ingest_session_plm_acct_project_issue |o..o{ ur_ingest_session_plm_acct_label
   ur_ingest_session_plm_acct_project |o..o{ ur_ingest_session_plm_milestone
   ur_ingest_session_plm_acct_project |o..o{ ur_ingest_session_plm_acct_relationship
-  ur_ingest_session_plm_acct_project |o..o{ ur_ingest_session_plm_acct_relationship
-  ur_ingest_session_plm_acct_project_issue |o..o{ ur_ingest_session_plm_acct_relationship
   ur_ingest_session_plm_acct_project_issue |o..o{ ur_ingest_session_plm_acct_relationship
   ur_ingest_session_plm_acct_project_issue |o..o{ ur_ingest_session_plm_comment
   ur_ingest_session_plm_user |o..o{ ur_ingest_session_plm_comment

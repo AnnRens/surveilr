@@ -14,11 +14,11 @@ CREATE TABLE "assurance_schema" (
     "code" TEXT NOT NULL,
     "code_json" TEXT CHECK(json_valid(code_json) OR code_json IS NULL),
     "governance" TEXT CHECK(json_valid(governance) OR governance IS NULL),
-    "created_at" TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     "created_by" TEXT DEFAULT 'UNKNOWN',
-    "updated_at" TIMESTAMP,
+    "updated_at" TIMESTAMPTZ,
     "updated_by" TEXT,
-    "deleted_at" TIMESTAMP,
+    "deleted_at" TIMESTAMPTZ,
     "deleted_by" TEXT,
     "activity_log" TEXT
 )
@@ -28,20 +28,20 @@ CREATE TABLE "assurance_schema" (
 
 ## Columns
 
-| Name                | Type      | Default           | Nullable | Comment                                                                                |
-| ------------------- | --------- | ----------------- | -------- | -------------------------------------------------------------------------------------- |
-| assurance_schema_id | VARCHAR   |                   | false    | assurance_schema primary key and internal label (not a ULID)                           |
-| assurance_type      | TEXT      |                   | false    | 'JSON Schema', 'XML Schema', etc.                                                      |
-| code                | TEXT      |                   | false    | If the schema is other than JSON Schema, use this for the validation code              |
-| code_json           | TEXT      |                   | true     | If the schema is a JSON Schema or the assurance code has a JSON representation         |
-| governance          | TEXT      |                   | true     | JSON schema-specific governance data (description, documentation, usage, etc. in JSON) |
-| created_at          | TIMESTAMP | CURRENT_TIMESTAMP | true     |                                                                                        |
-| created_by          | TEXT      | 'UNKNOWN'         | true     |                                                                                        |
-| updated_at          | TIMESTAMP |                   | true     |                                                                                        |
-| updated_by          | TEXT      |                   | true     |                                                                                        |
-| deleted_at          | TIMESTAMP |                   | true     |                                                                                        |
-| deleted_by          | TEXT      |                   | true     |                                                                                        |
-| activity_log        | TEXT      |                   | true     | {"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}                                |
+| Name                | Type        | Default           | Nullable | Comment                                                                                |
+| ------------------- | ----------- | ----------------- | -------- | -------------------------------------------------------------------------------------- |
+| assurance_schema_id | VARCHAR     |                   | false    | assurance_schema primary key and internal label (not a ULID)                           |
+| assurance_type      | TEXT        |                   | false    | 'JSON Schema', 'XML Schema', etc.                                                      |
+| code                | TEXT        |                   | false    | If the schema is other than JSON Schema, use this for the validation code              |
+| code_json           | TEXT        |                   | true     | If the schema is a JSON Schema or the assurance code has a JSON representation         |
+| governance          | TEXT        |                   | true     | JSON schema-specific governance data (description, documentation, usage, etc. in JSON) |
+| created_at          | TIMESTAMPTZ | CURRENT_TIMESTAMP | true     |                                                                                        |
+| created_by          | TEXT        | 'UNKNOWN'         | true     |                                                                                        |
+| updated_at          | TIMESTAMPTZ |                   | true     |                                                                                        |
+| updated_by          | TEXT        |                   | true     |                                                                                        |
+| deleted_at          | TIMESTAMPTZ |                   | true     |                                                                                        |
+| deleted_by          | TEXT        |                   | true     |                                                                                        |
+| activity_log        | TEXT        |                   | true     | {"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}                                |
 
 ## Constraints
 

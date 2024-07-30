@@ -18,11 +18,11 @@ CREATE TABLE "code_notebook_cell" (
     "interpretable_code_hash" TEXT NOT NULL,
     "description" TEXT,
     "arguments" TEXT CHECK(json_valid(arguments) OR arguments IS NULL),
-    "created_at" TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     "created_by" TEXT DEFAULT 'UNKNOWN',
-    "updated_at" TIMESTAMP,
+    "updated_at" TIMESTAMPTZ,
     "updated_by" TEXT,
-    "deleted_at" TIMESTAMP,
+    "deleted_at" TIMESTAMPTZ,
     "deleted_by" TEXT,
     "activity_log" TEXT,
     FOREIGN KEY("notebook_kernel_id") REFERENCES "code_notebook_kernel"("code_notebook_kernel_id"),
@@ -34,24 +34,24 @@ CREATE TABLE "code_notebook_cell" (
 
 ## Columns
 
-| Name                    | Type      | Default           | Nullable | Children                                      | Parents                                         | Comment                                                                                           |
-| ----------------------- | --------- | ----------------- | -------- | --------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| code_notebook_cell_id   | VARCHAR   |                   | false    | [code_notebook_state](code_notebook_state.md) |                                                 | code_notebook_cell primary key                                                                    |
-| notebook_kernel_id      | VARCHAR   |                   | false    |                                               | [code_notebook_kernel](code_notebook_kernel.md) | {"isSqlDomainZodDescrMeta":true,"isVarChar":true}                                                 |
-| notebook_name           | TEXT      |                   | false    |                                               |                                                 |                                                                                                   |
-| cell_name               | TEXT      |                   | false    |                                               |                                                 |                                                                                                   |
-| cell_governance         | TEXT      |                   | true     |                                               |                                                 | any idempotency, versioning, hash, branch, tag or other "governance" data (dependent on the cell) |
-| interpretable_code      | TEXT      |                   | false    |                                               |                                                 |                                                                                                   |
-| interpretable_code_hash | TEXT      |                   | false    |                                               |                                                 |                                                                                                   |
-| description             | TEXT      |                   | true     |                                               |                                                 |                                                                                                   |
-| arguments               | TEXT      |                   | true     |                                               |                                                 | {"isSqlDomainZodDescrMeta":true,"isJsonText":true}                                                |
-| created_at              | TIMESTAMP | CURRENT_TIMESTAMP | true     |                                               |                                                 |                                                                                                   |
-| created_by              | TEXT      | 'UNKNOWN'         | true     |                                               |                                                 |                                                                                                   |
-| updated_at              | TIMESTAMP |                   | true     |                                               |                                                 |                                                                                                   |
-| updated_by              | TEXT      |                   | true     |                                               |                                                 |                                                                                                   |
-| deleted_at              | TIMESTAMP |                   | true     |                                               |                                                 |                                                                                                   |
-| deleted_by              | TEXT      |                   | true     |                                               |                                                 |                                                                                                   |
-| activity_log            | TEXT      |                   | true     |                                               |                                                 | {"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}                                           |
+| Name                    | Type        | Default           | Nullable | Children                                      | Parents                                         | Comment                                                                                           |
+| ----------------------- | ----------- | ----------------- | -------- | --------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| code_notebook_cell_id   | VARCHAR     |                   | false    | [code_notebook_state](code_notebook_state.md) |                                                 | code_notebook_cell primary key                                                                    |
+| notebook_kernel_id      | VARCHAR     |                   | false    |                                               | [code_notebook_kernel](code_notebook_kernel.md) | {"isSqlDomainZodDescrMeta":true,"isVarChar":true}                                                 |
+| notebook_name           | TEXT        |                   | false    |                                               |                                                 |                                                                                                   |
+| cell_name               | TEXT        |                   | false    |                                               |                                                 |                                                                                                   |
+| cell_governance         | TEXT        |                   | true     |                                               |                                                 | any idempotency, versioning, hash, branch, tag or other "governance" data (dependent on the cell) |
+| interpretable_code      | TEXT        |                   | false    |                                               |                                                 |                                                                                                   |
+| interpretable_code_hash | TEXT        |                   | false    |                                               |                                                 |                                                                                                   |
+| description             | TEXT        |                   | true     |                                               |                                                 |                                                                                                   |
+| arguments               | TEXT        |                   | true     |                                               |                                                 | {"isSqlDomainZodDescrMeta":true,"isJsonText":true}                                                |
+| created_at              | TIMESTAMPTZ | CURRENT_TIMESTAMP | true     |                                               |                                                 |                                                                                                   |
+| created_by              | TEXT        | 'UNKNOWN'         | true     |                                               |                                                 |                                                                                                   |
+| updated_at              | TIMESTAMPTZ |                   | true     |                                               |                                                 |                                                                                                   |
+| updated_by              | TEXT        |                   | true     |                                               |                                                 |                                                                                                   |
+| deleted_at              | TIMESTAMPTZ |                   | true     |                                               |                                                 |                                                                                                   |
+| deleted_by              | TEXT        |                   | true     |                                               |                                                 |                                                                                                   |
+| activity_log            | TEXT        |                   | true     |                                               |                                                 | {"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}                                           |
 
 ## Constraints
 

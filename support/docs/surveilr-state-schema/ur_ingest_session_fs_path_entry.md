@@ -23,11 +23,11 @@ CREATE TABLE "ur_ingest_session_fs_path_entry" (
     "ur_diagnostics" TEXT CHECK(json_valid(ur_diagnostics) OR ur_diagnostics IS NULL),
     "ur_transformations" TEXT CHECK(json_valid(ur_transformations) OR ur_transformations IS NULL),
     "elaboration" TEXT CHECK(json_valid(elaboration) OR elaboration IS NULL),
-    "created_at" TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     "created_by" TEXT DEFAULT 'UNKNOWN',
-    "updated_at" TIMESTAMP,
+    "updated_at" TIMESTAMPTZ,
     "updated_by" TEXT,
-    "deleted_at" TIMESTAMP,
+    "deleted_at" TIMESTAMPTZ,
     "deleted_by" TEXT,
     "activity_log" TEXT,
     FOREIGN KEY("ingest_session_id") REFERENCES "ur_ingest_session"("ur_ingest_session_id"),
@@ -40,29 +40,29 @@ CREATE TABLE "ur_ingest_session_fs_path_entry" (
 
 ## Columns
 
-| Name                               | Type      | Default           | Nullable | Parents                                                   | Comment                                                 |
-| ---------------------------------- | --------- | ----------------- | -------- | --------------------------------------------------------- | ------------------------------------------------------- |
-| ur_ingest_session_fs_path_entry_id | VARCHAR   |                   | false    |                                                           | {"isSqlDomainZodDescrMeta":true,"isVarChar":true}       |
-| ingest_session_id                  | VARCHAR   |                   | false    | [ur_ingest_session](ur_ingest_session.md)                 | {"isSqlDomainZodDescrMeta":true,"isVarChar":true}       |
-| ingest_fs_path_id                  | VARCHAR   |                   | false    | [ur_ingest_session_fs_path](ur_ingest_session_fs_path.md) | {"isSqlDomainZodDescrMeta":true,"isVarChar":true}       |
-| uniform_resource_id                | VARCHAR   |                   | true     | [uniform_resource](uniform_resource.md)                   | {"isSqlDomainZodDescrMeta":true,"isVarChar":true}       |
-| file_path_abs                      | TEXT      |                   | false    |                                                           |                                                         |
-| file_path_rel_parent               | TEXT      |                   | false    |                                                           |                                                         |
-| file_path_rel                      | TEXT      |                   | false    |                                                           |                                                         |
-| file_basename                      | TEXT      |                   | false    |                                                           |                                                         |
-| file_extn                          | TEXT      |                   | true     |                                                           |                                                         |
-| captured_executable                | TEXT      |                   | true     |                                                           | {"isSqlDomainZodDescrMeta":true,"isJsonText":true}      |
-| ur_status                          | TEXT      |                   | true     |                                                           |                                                         |
-| ur_diagnostics                     | TEXT      |                   | true     |                                                           | {"isSqlDomainZodDescrMeta":true,"isJsonText":true}      |
-| ur_transformations                 | TEXT      |                   | true     |                                                           | {"isSqlDomainZodDescrMeta":true,"isJsonText":true}      |
-| elaboration                        | TEXT      |                   | true     |                                                           | {"isSqlDomainZodDescrMeta":true,"isJsonText":true}      |
-| created_at                         | TIMESTAMP | CURRENT_TIMESTAMP | true     |                                                           |                                                         |
-| created_by                         | TEXT      | 'UNKNOWN'         | true     |                                                           |                                                         |
-| updated_at                         | TIMESTAMP |                   | true     |                                                           |                                                         |
-| updated_by                         | TEXT      |                   | true     |                                                           |                                                         |
-| deleted_at                         | TIMESTAMP |                   | true     |                                                           |                                                         |
-| deleted_by                         | TEXT      |                   | true     |                                                           |                                                         |
-| activity_log                       | TEXT      |                   | true     |                                                           | {"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true} |
+| Name                               | Type        | Default           | Nullable | Parents                                                   | Comment                                                 |
+| ---------------------------------- | ----------- | ----------------- | -------- | --------------------------------------------------------- | ------------------------------------------------------- |
+| ur_ingest_session_fs_path_entry_id | VARCHAR     |                   | false    |                                                           | {"isSqlDomainZodDescrMeta":true,"isVarChar":true}       |
+| ingest_session_id                  | VARCHAR     |                   | false    | [ur_ingest_session](ur_ingest_session.md)                 | {"isSqlDomainZodDescrMeta":true,"isVarChar":true}       |
+| ingest_fs_path_id                  | VARCHAR     |                   | false    | [ur_ingest_session_fs_path](ur_ingest_session_fs_path.md) | {"isSqlDomainZodDescrMeta":true,"isVarChar":true}       |
+| uniform_resource_id                | VARCHAR     |                   | true     | [uniform_resource](uniform_resource.md)                   | {"isSqlDomainZodDescrMeta":true,"isVarChar":true}       |
+| file_path_abs                      | TEXT        |                   | false    |                                                           |                                                         |
+| file_path_rel_parent               | TEXT        |                   | false    |                                                           |                                                         |
+| file_path_rel                      | TEXT        |                   | false    |                                                           |                                                         |
+| file_basename                      | TEXT        |                   | false    |                                                           |                                                         |
+| file_extn                          | TEXT        |                   | true     |                                                           |                                                         |
+| captured_executable                | TEXT        |                   | true     |                                                           | {"isSqlDomainZodDescrMeta":true,"isJsonText":true}      |
+| ur_status                          | TEXT        |                   | true     |                                                           |                                                         |
+| ur_diagnostics                     | TEXT        |                   | true     |                                                           | {"isSqlDomainZodDescrMeta":true,"isJsonText":true}      |
+| ur_transformations                 | TEXT        |                   | true     |                                                           | {"isSqlDomainZodDescrMeta":true,"isJsonText":true}      |
+| elaboration                        | TEXT        |                   | true     |                                                           | {"isSqlDomainZodDescrMeta":true,"isJsonText":true}      |
+| created_at                         | TIMESTAMPTZ | CURRENT_TIMESTAMP | true     |                                                           |                                                         |
+| created_by                         | TEXT        | 'UNKNOWN'         | true     |                                                           |                                                         |
+| updated_at                         | TIMESTAMPTZ |                   | true     |                                                           |                                                         |
+| updated_by                         | TEXT        |                   | true     |                                                           |                                                         |
+| deleted_at                         | TIMESTAMPTZ |                   | true     |                                                           |                                                         |
+| deleted_by                         | TEXT        |                   | true     |                                                           |                                                         |
+| activity_log                       | TEXT        |                   | true     |                                                           | {"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true} |
 
 ## Constraints
 

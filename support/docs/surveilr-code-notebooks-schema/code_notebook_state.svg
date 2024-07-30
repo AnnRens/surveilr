@@ -37,25 +37,25 @@
 <text text-anchor="start" x="181.5205" y="-1540.9" font-family="Arial" font-size="14.00" fill="#666666">[TEXT]</text>
 <polygon fill="none" stroke="#000000" points="63.2709,-1499.5 63.2709,-1529.5 321.2709,-1529.5 321.2709,-1499.5 63.2709,-1499.5"/>
 <text text-anchor="start" x="70.2709" y="-1510.9" font-family="Arial" font-size="14.00" fill="#000000">transitioned_at </text>
-<text text-anchor="start" x="165.9679" y="-1510.9" font-family="Arial" font-size="14.00" fill="#666666">[TIMESTAMP]</text>
+<text text-anchor="start" x="165.9679" y="-1510.9" font-family="Arial" font-size="14.00" fill="#666666">[TIMESTAMPTZ]</text>
 <polygon fill="none" stroke="#000000" points="63.2709,-1469.5 63.2709,-1499.5 321.2709,-1499.5 321.2709,-1469.5 63.2709,-1469.5"/>
 <text text-anchor="start" x="70.2709" y="-1480.9" font-family="Arial" font-size="14.00" fill="#000000">elaboration </text>
 <text text-anchor="start" x="143.4041" y="-1480.9" font-family="Arial" font-size="14.00" fill="#666666">[TEXT]</text>
 <polygon fill="none" stroke="#000000" points="63.2709,-1439.5 63.2709,-1469.5 321.2709,-1469.5 321.2709,-1439.5 63.2709,-1439.5"/>
 <text text-anchor="start" x="70.2709" y="-1450.9" font-family="Arial" font-size="14.00" fill="#000000">created_at </text>
-<text text-anchor="start" x="140.2989" y="-1450.9" font-family="Arial" font-size="14.00" fill="#666666">[TIMESTAMP]</text>
+<text text-anchor="start" x="140.2989" y="-1450.9" font-family="Arial" font-size="14.00" fill="#666666">[TIMESTAMPTZ]</text>
 <polygon fill="none" stroke="#000000" points="63.2709,-1409.5 63.2709,-1439.5 321.2709,-1439.5 321.2709,-1409.5 63.2709,-1409.5"/>
 <text text-anchor="start" x="70.2709" y="-1420.9" font-family="Arial" font-size="14.00" fill="#000000">created_by </text>
 <text text-anchor="start" x="143.4083" y="-1420.9" font-family="Arial" font-size="14.00" fill="#666666">[TEXT]</text>
 <polygon fill="none" stroke="#000000" points="63.2709,-1379.5 63.2709,-1409.5 321.2709,-1409.5 321.2709,-1379.5 63.2709,-1379.5"/>
 <text text-anchor="start" x="70.2709" y="-1390.9" font-family="Arial" font-size="14.00" fill="#000000">updated_at </text>
-<text text-anchor="start" x="144.2035" y="-1390.9" font-family="Arial" font-size="14.00" fill="#666666">[TIMESTAMP]</text>
+<text text-anchor="start" x="144.2035" y="-1390.9" font-family="Arial" font-size="14.00" fill="#666666">[TIMESTAMPTZ]</text>
 <polygon fill="none" stroke="#000000" points="63.2709,-1349.5 63.2709,-1379.5 321.2709,-1379.5 321.2709,-1349.5 63.2709,-1349.5"/>
 <text text-anchor="start" x="70.2709" y="-1360.9" font-family="Arial" font-size="14.00" fill="#000000">updated_by </text>
 <text text-anchor="start" x="147.3129" y="-1360.9" font-family="Arial" font-size="14.00" fill="#666666">[TEXT]</text>
 <polygon fill="none" stroke="#000000" points="63.2709,-1319.5 63.2709,-1349.5 321.2709,-1349.5 321.2709,-1319.5 63.2709,-1319.5"/>
 <text text-anchor="start" x="70.2709" y="-1330.9" font-family="Arial" font-size="14.00" fill="#000000">deleted_at </text>
-<text text-anchor="start" x="139.5275" y="-1330.9" font-family="Arial" font-size="14.00" fill="#666666">[TIMESTAMP]</text>
+<text text-anchor="start" x="139.5275" y="-1330.9" font-family="Arial" font-size="14.00" fill="#666666">[TIMESTAMPTZ]</text>
 <polygon fill="none" stroke="#000000" points="63.2709,-1289.5 63.2709,-1319.5 321.2709,-1319.5 321.2709,-1289.5 63.2709,-1289.5"/>
 <text text-anchor="start" x="70.2709" y="-1300.9" font-family="Arial" font-size="14.00" fill="#000000">deleted_by </text>
 <text text-anchor="start" x="142.6369" y="-1300.9" font-family="Arial" font-size="14.00" fill="#666666">[TEXT]</text>
@@ -101,19 +101,19 @@
 <text text-anchor="start" x="165.6005" y="-840.9" font-family="Arial" font-size="14.00" fill="#666666">[TEXT]</text>
 <polygon fill="none" stroke="#000000" points="58.2709,-799.5 58.2709,-829.5 325.2709,-829.5 325.2709,-799.5 58.2709,-799.5"/>
 <text text-anchor="start" x="65.2709" y="-810.9" font-family="Arial" font-size="14.00" fill="#000000">created_at    </text>
-<text text-anchor="start" x="165.6131" y="-810.9" font-family="Arial" font-size="14.00" fill="#666666">[TIMESTAMP]</text>
+<text text-anchor="start" x="165.6131" y="-810.9" font-family="Arial" font-size="14.00" fill="#666666">[TIMESTAMPTZ]</text>
 <polygon fill="none" stroke="#000000" points="58.2709,-769.5 58.2709,-799.5 325.2709,-799.5 325.2709,-769.5 58.2709,-769.5"/>
 <text text-anchor="start" x="65.2709" y="-780.9" font-family="Arial" font-size="14.00" fill="#000000">created_by    </text>
 <text text-anchor="start" x="168.7225" y="-780.9" font-family="Arial" font-size="14.00" fill="#666666">[TEXT]</text>
 <polygon fill="none" stroke="#000000" points="58.2709,-739.5 58.2709,-769.5 325.2709,-769.5 325.2709,-739.5 58.2709,-739.5"/>
 <text text-anchor="start" x="65.2709" y="-750.9" font-family="Arial" font-size="14.00" fill="#000000">updated_at    </text>
-<text text-anchor="start" x="169.5177" y="-750.9" font-family="Arial" font-size="14.00" fill="#666666">[TIMESTAMP]</text>
+<text text-anchor="start" x="169.5177" y="-750.9" font-family="Arial" font-size="14.00" fill="#666666">[TIMESTAMPTZ]</text>
 <polygon fill="none" stroke="#000000" points="58.2709,-709.5 58.2709,-739.5 325.2709,-739.5 325.2709,-709.5 58.2709,-709.5"/>
 <text text-anchor="start" x="65.2709" y="-720.9" font-family="Arial" font-size="14.00" fill="#000000">updated_by    </text>
 <text text-anchor="start" x="172.6271" y="-720.9" font-family="Arial" font-size="14.00" fill="#666666">[TEXT]</text>
 <polygon fill="none" stroke="#000000" points="58.2709,-679.5 58.2709,-709.5 325.2709,-709.5 325.2709,-679.5 58.2709,-679.5"/>
 <text text-anchor="start" x="65.2709" y="-690.9" font-family="Arial" font-size="14.00" fill="#000000">deleted_at    </text>
-<text text-anchor="start" x="164.8417" y="-690.9" font-family="Arial" font-size="14.00" fill="#666666">[TIMESTAMP]</text>
+<text text-anchor="start" x="164.8417" y="-690.9" font-family="Arial" font-size="14.00" fill="#666666">[TIMESTAMPTZ]</text>
 <polygon fill="none" stroke="#000000" points="58.2709,-649.5 58.2709,-679.5 325.2709,-679.5 325.2709,-649.5 58.2709,-649.5"/>
 <text text-anchor="start" x="65.2709" y="-660.9" font-family="Arial" font-size="14.00" fill="#000000">deleted_by    </text>
 <text text-anchor="start" x="167.9511" y="-660.9" font-family="Arial" font-size="14.00" fill="#666666">[TEXT]</text>
@@ -158,19 +158,19 @@
 <text text-anchor="start" x="164.6145" y="-263.9" font-family="Arial" font-size="14.00" fill="#666666">[TEXT]</text>
 <polygon fill="none" stroke="#000000" points="50.2709,-222.5 50.2709,-252.5 334.2709,-252.5 334.2709,-222.5 50.2709,-222.5"/>
 <text text-anchor="start" x="57.2709" y="-233.9" font-family="Arial" font-size="14.00" fill="#000000">created_at    </text>
-<text text-anchor="start" x="157.6131" y="-233.9" font-family="Arial" font-size="14.00" fill="#666666">[TIMESTAMP]</text>
+<text text-anchor="start" x="157.6131" y="-233.9" font-family="Arial" font-size="14.00" fill="#666666">[TIMESTAMPTZ]</text>
 <polygon fill="none" stroke="#000000" points="50.2709,-192.5 50.2709,-222.5 334.2709,-222.5 334.2709,-192.5 50.2709,-192.5"/>
 <text text-anchor="start" x="57.2709" y="-203.9" font-family="Arial" font-size="14.00" fill="#000000">created_by    </text>
 <text text-anchor="start" x="160.7225" y="-203.9" font-family="Arial" font-size="14.00" fill="#666666">[TEXT]</text>
 <polygon fill="none" stroke="#000000" points="50.2709,-162.5 50.2709,-192.5 334.2709,-192.5 334.2709,-162.5 50.2709,-162.5"/>
 <text text-anchor="start" x="57.2709" y="-173.9" font-family="Arial" font-size="14.00" fill="#000000">updated_at    </text>
-<text text-anchor="start" x="161.5177" y="-173.9" font-family="Arial" font-size="14.00" fill="#666666">[TIMESTAMP]</text>
+<text text-anchor="start" x="161.5177" y="-173.9" font-family="Arial" font-size="14.00" fill="#666666">[TIMESTAMPTZ]</text>
 <polygon fill="none" stroke="#000000" points="50.2709,-132.5 50.2709,-162.5 334.2709,-162.5 334.2709,-132.5 50.2709,-132.5"/>
 <text text-anchor="start" x="57.2709" y="-143.9" font-family="Arial" font-size="14.00" fill="#000000">updated_by    </text>
 <text text-anchor="start" x="164.6271" y="-143.9" font-family="Arial" font-size="14.00" fill="#666666">[TEXT]</text>
 <polygon fill="none" stroke="#000000" points="50.2709,-102.5 50.2709,-132.5 334.2709,-132.5 334.2709,-102.5 50.2709,-102.5"/>
 <text text-anchor="start" x="57.2709" y="-113.9" font-family="Arial" font-size="14.00" fill="#000000">deleted_at    </text>
-<text text-anchor="start" x="156.8417" y="-113.9" font-family="Arial" font-size="14.00" fill="#666666">[TIMESTAMP]</text>
+<text text-anchor="start" x="156.8417" y="-113.9" font-family="Arial" font-size="14.00" fill="#666666">[TIMESTAMPTZ]</text>
 <polygon fill="none" stroke="#000000" points="50.2709,-72.5 50.2709,-102.5 334.2709,-102.5 334.2709,-72.5 50.2709,-72.5"/>
 <text text-anchor="start" x="57.2709" y="-83.9" font-family="Arial" font-size="14.00" fill="#000000">deleted_by    </text>
 <text text-anchor="start" x="159.9511" y="-83.9" font-family="Arial" font-size="14.00" fill="#666666">[TEXT]</text>

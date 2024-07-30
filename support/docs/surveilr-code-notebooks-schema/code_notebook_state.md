@@ -15,13 +15,13 @@ CREATE TABLE "code_notebook_state" (
     "to_state" TEXT NOT NULL,
     "transition_result" TEXT CHECK(json_valid(transition_result) OR transition_result IS NULL),
     "transition_reason" TEXT,
-    "transitioned_at" TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    "transitioned_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     "elaboration" TEXT CHECK(json_valid(elaboration) OR elaboration IS NULL),
-    "created_at" TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     "created_by" TEXT DEFAULT 'UNKNOWN',
-    "updated_at" TIMESTAMP,
+    "updated_at" TIMESTAMPTZ,
     "updated_by" TEXT,
-    "deleted_at" TIMESTAMP,
+    "deleted_at" TIMESTAMPTZ,
     "deleted_by" TEXT,
     "activity_log" TEXT,
     FOREIGN KEY("code_notebook_cell_id") REFERENCES "code_notebook_cell"("code_notebook_cell_id"),
@@ -33,23 +33,23 @@ CREATE TABLE "code_notebook_state" (
 
 ## Columns
 
-| Name                   | Type      | Default           | Nullable | Parents                                     | Comment                                                                   |
-| ---------------------- | --------- | ----------------- | -------- | ------------------------------------------- | ------------------------------------------------------------------------- |
-| code_notebook_state_id | VARCHAR   |                   | false    |                                             | code_notebook_state primary key                                           |
-| code_notebook_cell_id  | VARCHAR   |                   | false    | [code_notebook_cell](code_notebook_cell.md) | code_notebook_cell row this state describes                               |
-| from_state             | TEXT      |                   | false    |                                             | the previous state (set to "INITIAL" when it's the first transition)      |
-| to_state               | TEXT      |                   | false    |                                             | the current state; if no rows exist it means no state transition occurred |
-| transition_result      | TEXT      |                   | true     |                                             | if the result of state change is necessary for future use                 |
-| transition_reason      | TEXT      |                   | true     |                                             | short text or code explaining why the transition occurred                 |
-| transitioned_at        | TIMESTAMP | CURRENT_TIMESTAMP | true     |                                             | when the transition occurred                                              |
-| elaboration            | TEXT      |                   | true     |                                             | any elaboration needed for the state transition                           |
-| created_at             | TIMESTAMP | CURRENT_TIMESTAMP | true     |                                             |                                                                           |
-| created_by             | TEXT      | 'UNKNOWN'         | true     |                                             |                                                                           |
-| updated_at             | TIMESTAMP |                   | true     |                                             |                                                                           |
-| updated_by             | TEXT      |                   | true     |                                             |                                                                           |
-| deleted_at             | TIMESTAMP |                   | true     |                                             |                                                                           |
-| deleted_by             | TEXT      |                   | true     |                                             |                                                                           |
-| activity_log           | TEXT      |                   | true     |                                             | {"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}                   |
+| Name                   | Type        | Default           | Nullable | Parents                                     | Comment                                                                   |
+| ---------------------- | ----------- | ----------------- | -------- | ------------------------------------------- | ------------------------------------------------------------------------- |
+| code_notebook_state_id | VARCHAR     |                   | false    |                                             | code_notebook_state primary key                                           |
+| code_notebook_cell_id  | VARCHAR     |                   | false    | [code_notebook_cell](code_notebook_cell.md) | code_notebook_cell row this state describes                               |
+| from_state             | TEXT        |                   | false    |                                             | the previous state (set to "INITIAL" when it's the first transition)      |
+| to_state               | TEXT        |                   | false    |                                             | the current state; if no rows exist it means no state transition occurred |
+| transition_result      | TEXT        |                   | true     |                                             | if the result of state change is necessary for future use                 |
+| transition_reason      | TEXT        |                   | true     |                                             | short text or code explaining why the transition occurred                 |
+| transitioned_at        | TIMESTAMPTZ | CURRENT_TIMESTAMP | true     |                                             | when the transition occurred                                              |
+| elaboration            | TEXT        |                   | true     |                                             | any elaboration needed for the state transition                           |
+| created_at             | TIMESTAMPTZ | CURRENT_TIMESTAMP | true     |                                             |                                                                           |
+| created_by             | TEXT        | 'UNKNOWN'         | true     |                                             |                                                                           |
+| updated_at             | TIMESTAMPTZ |                   | true     |                                             |                                                                           |
+| updated_by             | TEXT        |                   | true     |                                             |                                                                           |
+| deleted_at             | TIMESTAMPTZ |                   | true     |                                             |                                                                           |
+| deleted_by             | TEXT        |                   | true     |                                             |                                                                           |
+| activity_log           | TEXT        |                   | true     |                                             | {"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}                   |
 
 ## Constraints
 

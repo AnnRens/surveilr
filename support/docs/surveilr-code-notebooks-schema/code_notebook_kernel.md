@@ -16,11 +16,11 @@ CREATE TABLE "code_notebook_kernel" (
     "file_extn" TEXT,
     "elaboration" TEXT CHECK(json_valid(elaboration) OR elaboration IS NULL),
     "governance" TEXT CHECK(json_valid(governance) OR governance IS NULL),
-    "created_at" TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     "created_by" TEXT DEFAULT 'UNKNOWN',
-    "updated_at" TIMESTAMP,
+    "updated_at" TIMESTAMPTZ,
     "updated_by" TEXT,
-    "deleted_at" TIMESTAMP,
+    "deleted_at" TIMESTAMPTZ,
     "deleted_by" TEXT,
     "activity_log" TEXT,
     UNIQUE("kernel_name")
@@ -31,22 +31,22 @@ CREATE TABLE "code_notebook_kernel" (
 
 ## Columns
 
-| Name                    | Type      | Default           | Nullable | Children                                    | Comment                                                                                            |
-| ----------------------- | --------- | ----------------- | -------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| code_notebook_kernel_id | VARCHAR   |                   | false    | [code_notebook_cell](code_notebook_cell.md) | code_notebook_kernel primary key and internal label (not a ULID)                                   |
-| kernel_name             | TEXT      |                   | false    |                                             | the kernel name for human/display use cases                                                        |
-| description             | TEXT      |                   | true     |                                             | any further description of the kernel for human/display use cases                                  |
-| mime_type               | TEXT      |                   | true     |                                             | MIME type of this kernel's code in case it will be served                                          |
-| file_extn               | TEXT      |                   | true     |                                             | the typical file extension for these kernel's codebases, can be used for syntax highlighting, etc. |
-| elaboration             | TEXT      |                   | true     |                                             | kernel-specific attributes/properties                                                              |
-| governance              | TEXT      |                   | true     |                                             | kernel-specific governance data                                                                    |
-| created_at              | TIMESTAMP | CURRENT_TIMESTAMP | true     |                                             |                                                                                                    |
-| created_by              | TEXT      | 'UNKNOWN'         | true     |                                             |                                                                                                    |
-| updated_at              | TIMESTAMP |                   | true     |                                             |                                                                                                    |
-| updated_by              | TEXT      |                   | true     |                                             |                                                                                                    |
-| deleted_at              | TIMESTAMP |                   | true     |                                             |                                                                                                    |
-| deleted_by              | TEXT      |                   | true     |                                             |                                                                                                    |
-| activity_log            | TEXT      |                   | true     |                                             | {"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}                                            |
+| Name                    | Type        | Default           | Nullable | Children                                    | Comment                                                                                            |
+| ----------------------- | ----------- | ----------------- | -------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| code_notebook_kernel_id | VARCHAR     |                   | false    | [code_notebook_cell](code_notebook_cell.md) | code_notebook_kernel primary key and internal label (not a ULID)                                   |
+| kernel_name             | TEXT        |                   | false    |                                             | the kernel name for human/display use cases                                                        |
+| description             | TEXT        |                   | true     |                                             | any further description of the kernel for human/display use cases                                  |
+| mime_type               | TEXT        |                   | true     |                                             | MIME type of this kernel's code in case it will be served                                          |
+| file_extn               | TEXT        |                   | true     |                                             | the typical file extension for these kernel's codebases, can be used for syntax highlighting, etc. |
+| elaboration             | TEXT        |                   | true     |                                             | kernel-specific attributes/properties                                                              |
+| governance              | TEXT        |                   | true     |                                             | kernel-specific governance data                                                                    |
+| created_at              | TIMESTAMPTZ | CURRENT_TIMESTAMP | true     |                                             |                                                                                                    |
+| created_by              | TEXT        | 'UNKNOWN'         | true     |                                             |                                                                                                    |
+| updated_at              | TIMESTAMPTZ |                   | true     |                                             |                                                                                                    |
+| updated_by              | TEXT        |                   | true     |                                             |                                                                                                    |
+| deleted_at              | TIMESTAMPTZ |                   | true     |                                             |                                                                                                    |
+| deleted_by              | TEXT        |                   | true     |                                             |                                                                                                    |
+| activity_log            | TEXT        |                   | true     |                                             | {"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}                                            |
 
 ## Constraints
 

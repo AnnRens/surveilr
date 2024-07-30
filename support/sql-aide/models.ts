@@ -46,7 +46,7 @@ enum GenderType {
 }
 
 enum OrganizationRoleType {
-  ADMIN = "Admin"
+  ADMIN = "Admin",
 }
 
 /**
@@ -594,121 +594,135 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
     },
   });
 
-
-  const orchestrationSessionEntry = SQLa.tableDefinition("orchestration_session_entry", {
-    orchestration_session_entry_id: gm.keys.varCharPrimaryKey(),
-    session_id: orchestrationSession.belongsTo.orchestration_session_id(),
-    ingest_src: gd.text(),
-    ingest_table_name: gd.text().optional(),
-    elaboration: gd.jsonTextNullable(),
-  }, {
-    isIdempotent: true,
-    populateQS: (t, c, _, tableName) => {
-      t.description = markdown`
+  const orchestrationSessionEntry = SQLa.tableDefinition(
+    "orchestration_session_entry",
+    {
+      orchestration_session_entry_id: gm.keys.varCharPrimaryKey(),
+      session_id: orchestrationSession.belongsTo.orchestration_session_id(),
+      ingest_src: gd.text(),
+      ingest_table_name: gd.text().optional(),
+      elaboration: gd.jsonTextNullable(),
+    },
+    {
+      isIdempotent: true,
+      populateQS: (t, c, _, tableName) => {
+        t.description = markdown`
         An orchestration session entry records a specific file that that is ingested or otherwise orchestrated`;
-      c.orchestration_session_entry_id.description =
-        `${tableName} primary key and internal label (UUID)`;
-      c.session_id.description =
-        `${orchestrationSession.tableName} row this entry describes`;
-      c.ingest_src.description =
-        `The name of the file or URI of the source of the ingestion`;
-      c.ingest_table_name.description =
-        `If the ingestion was done into a temp or actual table, this is the table name`;
-      c.elaboration.description =
-        `JSON governance data (description, documentation, usage, etc. in JSON)`;
+        c.orchestration_session_entry_id.description =
+          `${tableName} primary key and internal label (UUID)`;
+        c.session_id.description =
+          `${orchestrationSession.tableName} row this entry describes`;
+        c.ingest_src.description =
+          `The name of the file or URI of the source of the ingestion`;
+        c.ingest_table_name.description =
+          `If the ingestion was done into a temp or actual table, this is the table name`;
+        c.elaboration.description =
+          `JSON governance data (description, documentation, usage, etc. in JSON)`;
+      },
     },
-  });
+  );
 
-
-  const orchestrationSessionState = SQLa.tableDefinition("orchestration_session_state", {
-    orchestration_session_state_id: gm.keys.varCharPrimaryKey(),
-    session_id: orchestrationSession.belongsTo.orchestration_session_id(),
-    session_entry_id: orchestrationSessionEntry.belongsTo
-      .orchestration_session_entry_id().optional(),
-    from_state: gd.text(),
-    to_state: gd.text(),
-    transition_result: gd.jsonTextNullable(),
-    transition_reason: gd.textNullable(),
-    transitioned_at: gd.createdAt(),
-    elaboration: gd.jsonTextNullable(),
-  }, {
-    isIdempotent: true,
-    constraints: (props, tableName) => {
-      const c = SQLa.tableConstraints(tableName, props);
-      return [
-        c.unique("orchestration_session_state_id", "from_state", "to_state"),
-      ];
+  const orchestrationSessionState = SQLa.tableDefinition(
+    "orchestration_session_state",
+    {
+      orchestration_session_state_id: gm.keys.varCharPrimaryKey(),
+      session_id: orchestrationSession.belongsTo.orchestration_session_id(),
+      session_entry_id: orchestrationSessionEntry.belongsTo
+        .orchestration_session_entry_id().optional(),
+      from_state: gd.text(),
+      to_state: gd.text(),
+      transition_result: gd.jsonTextNullable(),
+      transition_reason: gd.textNullable(),
+      transitioned_at: gd.createdAt(),
+      elaboration: gd.jsonTextNullable(),
     },
-    populateQS: (t, c, _, tableName) => {
-      t.description = markdown`
+    {
+      isIdempotent: true,
+      constraints: (props, tableName) => {
+        const c = SQLa.tableConstraints(tableName, props);
+        return [
+          c.unique("orchestration_session_state_id", "from_state", "to_state"),
+        ];
+      },
+      populateQS: (t, c, _, tableName) => {
+        t.description = markdown`
         Records the state of an orchestration session, computations, and results for Kernels that are stateful.
         For example, a SQL Notebook Cell that creates tables should only be run once (meaning it's stateful).
         Other Kernels might store results for functions and output defined in one cell can be used in later cells.`;
-      c.orchestration_session_state_id.description = `${tableName} primary key`;
-      c.session_id.description =
-        `${orchestrationSession.tableName} row this state describes`;
-      c.session_entry_id.description =
-        `${orchestrationSessionEntry.tableName} row this state describes (optional)`;
-      c.from_state.description =
-        `the previous state (set to "INITIAL" when it's the first transition)`;
-      c.to_state.description =
-        `the current state; if no rows exist it means no state transition occurred`;
-      c.transition_result.description =
-        `if the result of state change is necessary for future use`;
-      c.transition_reason.description =
-        `short text or code explaining why the transition occurred`;
-      c.transitioned_at.description = `when the transition occurred`;
-      c.elaboration.description =
-        `any elaboration needed for the state transition`;
+        c.orchestration_session_state_id.description =
+          `${tableName} primary key`;
+        c.session_id.description =
+          `${orchestrationSession.tableName} row this state describes`;
+        c.session_entry_id.description =
+          `${orchestrationSessionEntry.tableName} row this state describes (optional)`;
+        c.from_state.description =
+          `the previous state (set to "INITIAL" when it's the first transition)`;
+        c.to_state.description =
+          `the current state; if no rows exist it means no state transition occurred`;
+        c.transition_result.description =
+          `if the result of state change is necessary for future use`;
+        c.transition_reason.description =
+          `short text or code explaining why the transition occurred`;
+        c.transitioned_at.description = `when the transition occurred`;
+        c.elaboration.description =
+          `any elaboration needed for the state transition`;
+      },
     },
-  });
+  );
 
   const orchestration_session_exec_id = gm.keys.varCharPrimaryKey();
-  const orchestrationSessionExec = SQLa.tableDefinition("orchestration_session_exec", {
-    orchestration_session_exec_id,
-    exec_nature: gd.text(),
-    session_id: orchestrationSession.belongsTo.orchestration_session_id(),
-    session_entry_id: orchestrationSessionEntry.belongsTo
-      .orchestration_session_entry_id().optional(),
-    parent_exec_id: gd.selfRef(orchestration_session_exec_id).optional(),
-    namespace: gd.textNullable(),
-    exec_identity: gd.textNullable(),
-    exec_code: gd.text(),
-    exec_status: gd.integer(),
-    input_text: gd.textNullable(),
-    exec_error_text: gd.textNullable(),
-    output_text: gd.textNullable(),
-    output_nature: gd.jsonTextNullable(),
-    narrative_md: gd.textNullable(),
-    elaboration: gd.jsonTextNullable(),
-  }, {
-    isIdempotent: true,
-    populateQS: (t, c, _, tableName) => {
-      t.description = markdown`
-        Records the state of an orchestration session command or other execution.`;
-      c.exec_nature.description =
-        `the nature of ${tableName} row (e.g. shell, SQL, etc.)`;
-      c.orchestration_session_exec_id.description = `${tableName} primary key`;
-      c.session_id.description =
-        `${orchestrationSession.tableName} row this state describes`;
-      c.session_entry_id.description =
-        `${orchestrationSessionEntry.tableName} row this state describes (optional)`;
-      c.parent_exec_id.description =
-        `if this row is a child of a parent execution`;
-      c.namespace.description = `an arbitrary grouping strategy`;
-      c.exec_identity.description = `an arbitrary identity of this execution`;
-      c.exec_code.description = `the shell command, SQL or other code executed`;
-      c.input_text.description =
-        `if STDIN or other technique to send in content was used`;
-      c.exec_status.description = `numerical description of result`;
-      c.exec_error_text.description = `text representation of error from exec`;
-      c.output_text.description = `STDOUT or other result in text format`;
-      c.output_nature.description = `hints about the nature of the output`;
-      c.narrative_md.description =
-        `a block of Markdown text with human-friendly narrative of execution`;
-      c.elaboration.description = `any elaboration needed for the execution`;
+  const orchestrationSessionExec = SQLa.tableDefinition(
+    "orchestration_session_exec",
+    {
+      orchestration_session_exec_id,
+      exec_nature: gd.text(),
+      session_id: orchestrationSession.belongsTo.orchestration_session_id(),
+      session_entry_id: orchestrationSessionEntry.belongsTo
+        .orchestration_session_entry_id().optional(),
+      parent_exec_id: gd.selfRef(orchestration_session_exec_id).optional(),
+      namespace: gd.textNullable(),
+      exec_identity: gd.textNullable(),
+      exec_code: gd.text(),
+      exec_status: gd.integer(),
+      input_text: gd.textNullable(),
+      exec_error_text: gd.textNullable(),
+      output_text: gd.textNullable(),
+      output_nature: gd.jsonTextNullable(),
+      narrative_md: gd.textNullable(),
+      elaboration: gd.jsonTextNullable(),
     },
-  });
+    {
+      isIdempotent: true,
+      populateQS: (t, c, _, tableName) => {
+        t.description = markdown`
+        Records the state of an orchestration session command or other execution.`;
+        c.exec_nature.description =
+          `the nature of ${tableName} row (e.g. shell, SQL, etc.)`;
+        c.orchestration_session_exec_id.description =
+          `${tableName} primary key`;
+        c.session_id.description =
+          `${orchestrationSession.tableName} row this state describes`;
+        c.session_entry_id.description =
+          `${orchestrationSessionEntry.tableName} row this state describes (optional)`;
+        c.parent_exec_id.description =
+          `if this row is a child of a parent execution`;
+        c.namespace.description = `an arbitrary grouping strategy`;
+        c.exec_identity.description = `an arbitrary identity of this execution`;
+        c.exec_code.description =
+          `the shell command, SQL or other code executed`;
+        c.input_text.description =
+          `if STDIN or other technique to send in content was used`;
+        c.exec_status.description = `numerical description of result`;
+        c.exec_error_text.description =
+          `text representation of error from exec`;
+        c.output_text.description = `STDOUT or other result in text format`;
+        c.output_nature.description = `hints about the nature of the output`;
+        c.narrative_md.description =
+          `a block of Markdown text with human-friendly narrative of execution`;
+        c.elaboration.description = `any elaboration needed for the execution`;
+      },
+    },
+  );
 
   const orchestrationSessionIssue = SQLa.tableDefinition(
     "orchestration_session_issue",
@@ -1455,10 +1469,9 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       body_text: gd.textNullable(),
       body_html: gd.textNullable(),
       state: gd.text(),
-      assigned_to: urIngestSessionPlmUser.belongsTo
-        .ur_ingest_session_plm_user_id().optional(),
-      url: gd.text(),
+      assigned_to: gd.text(),
       user: urIngestSessionPlmUser.belongsTo.ur_ingest_session_plm_user_id(),
+      url: gd.text(),
       closed_at: gd.textNullable(),
       issue_type_id: urIngestSessionPlmIssueType.belongsTo
         .ur_ingest_session_plm_issue_type_id().optional(),
@@ -1687,15 +1700,11 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       ur_ingest_session_plm_acct_project_id_prime:
         urIngestSessionPlmAccountProject.belongsTo
           .ur_ingest_session_plm_acct_project_id(),
-      ur_ingest_session_plm_acct_project_id_related:
-        urIngestSessionPlmAccountProject.belongsTo
-          .ur_ingest_session_plm_acct_project_id(),
+      ur_ingest_session_plm_acct_project_id_related: gd.text(),
       ur_ingest_session_plm_acct_project_issue_id_prime:
         urIngestSessionPlmAccountProjectIssue.belongsTo
           .ur_ingest_session_plm_acct_project_issue_id(),
-      ur_ingest_session_plm_acct_project_issue_id_related:
-        urIngestSessionPlmAccountProjectIssue.belongsTo
-          .ur_ingest_session_plm_acct_project_issue_id(),
+      ur_ingest_session_plm_acct_project_issue_id_related: gd.text(),
       relationship: gd.textNullable(),
       elaboration: gd.jsonTextNullable(),
       ...gm.housekeeping.columns,
@@ -1904,7 +1913,7 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
     orchestrationSessionEntry,
     orchestrationSessionState,
     orchestrationSessionExec,
-    orchestrationSessionIssue
+    orchestrationSessionIssue,
   };
 }
 
