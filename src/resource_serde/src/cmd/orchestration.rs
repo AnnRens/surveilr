@@ -1,6 +1,9 @@
+use anyhow::anyhow;
 use clap::{Args, Subcommand, ValueEnum};
 use serde::Serialize;
 use std::str::FromStr;
+
+use crate::orchestrate::{Orchestration, OrchestrationNature};
 
 use super::DEFAULT_STATEDB_FS_PATH;
 
@@ -44,6 +47,14 @@ impl std::fmt::Display for OrchNature {
     }
 }
 
+impl From<OrchNature> for OrchestrationNature {
+    fn from(value: OrchNature) -> Self {
+        match value {
+            OrchNature::VandV => OrchestrationNature::VandV,
+        }
+    }
+}
+
 /// Enable RSSDs to execute SQL-based validation and log "issues," "warnings," and other notifications into the orchestration tables.
 #[derive(Debug, Args, Clone, Serialize)]
 pub struct OrchestrationArgs {
@@ -51,12 +62,12 @@ pub struct OrchestrationArgs {
     #[arg(short, long = "sql")]
     scripts: Vec<String>,
 
-        /// target SQLite database
-        #[arg(short='d', long, default_value = DEFAULT_STATEDB_FS_PATH, default_missing_value = "always", env="SURVEILR_STATEDB_FS_PATH")]
-        state_db_fs_path: String,    
+    /// target SQLite database
+    #[arg(short='d', long, default_value = DEFAULT_STATEDB_FS_PATH, default_missing_value = "always", env="SURVEILR_STATEDB_FS_PATH")]
+    state_db_fs_path: String,
 
     /// Nature of the orchestration
-    #[arg(value_enum)]
+    #[arg(short, long, value_enum)]
     nature: OrchNature,
 
     #[command(subcommand)]
@@ -67,7 +78,19 @@ pub struct OrchestrationArgs {
 pub enum OrchestrationCommands {}
 
 impl OrchestrationArgs {
+    pub fn to_pretty_json(&self) -> anyhow::Result<String> {
+        serde_json::to_string_pretty(self)
+            .map_err(|e| anyhow!("Failed to serialize to pretty JSON: {}", e))
+    }
+
     pub fn orchestrate(&self) -> anyhow::Result<()> {
-        todo!()
+        let mut orchestration = Orchestration::new(
+            &self.state_db_fs_path,
+            self.nature.clone().into(),
+            &self.scripts,
+            &self.to_pretty_json()?,
+        )?;
+        orchestration.start()?;
+        Ok(())
     }
 }
