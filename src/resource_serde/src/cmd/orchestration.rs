@@ -2,6 +2,8 @@ use clap::{Args, Subcommand, ValueEnum};
 use serde::Serialize;
 use std::str::FromStr;
 
+use super::DEFAULT_STATEDB_FS_PATH;
+
 #[derive(Debug, Clone, Serialize)]
 pub enum OrchNature {
     VandV,
@@ -49,8 +51,12 @@ pub struct OrchestrationArgs {
     #[arg(short, long = "sql")]
     scripts: Vec<String>,
 
+        /// target SQLite database
+        #[arg(short='d', long, default_value = DEFAULT_STATEDB_FS_PATH, default_missing_value = "always", env="SURVEILR_STATEDB_FS_PATH")]
+        state_db_fs_path: String,    
+
     /// Nature of the orchestration
-    #[arg(long = "nature", short = 'n', value_enum)]
+    #[arg(value_enum)]
     nature: OrchNature,
 
     #[command(subcommand)]
