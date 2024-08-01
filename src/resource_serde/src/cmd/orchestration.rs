@@ -78,8 +78,8 @@ pub struct OrchestrationArgs {
 pub enum OrchestrationCommands {}
 
 impl OrchestrationArgs {
-    pub fn to_pretty_json(&self) -> anyhow::Result<String> {
-        serde_json::to_string_pretty(self)
+    pub fn to_pretty_json(&self) -> anyhow::Result<serde_json::Value> {
+        serde_json::to_value(self)
             .map_err(|e| anyhow!("Failed to serialize to pretty JSON: {}", e))
     }
 

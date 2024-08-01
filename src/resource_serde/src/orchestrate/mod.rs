@@ -1,19 +1,28 @@
-use crate::{ingest::shared, persist::DbConn};
+use crate::persist::DbConn;
 use anyhow::Context as AnyhowContext;
-use rusqlite::params;
-use serde_json::json;
-use statements::{
-    INS_ORCHESTRATION_SESSION_ENTRY_SQL, INS_ORCHESTRATION_SESSION_EXEC_SQL,
-    INS_ORCHESTRATION_SESSION_FINISH_SQL, INS_ORCHESTRATION_SESSION_SQL,
-    INS_ORCHESTRATION_SESSION_STATE_SQL,
-};
+use orchestration_details::{OrchestratedItem, OrchestrationDetail};
+use rusqlite::{params, Transaction};
+use serde_json::{json, Value};
+use statements::INS_ORCHESTRATION_SESSION_FINISH_SQL;
 use std::{fmt::Display, fs::File, io::Read};
 use tracing::error;
 
+mod orchestration_details;
 mod statements;
 
-#[derive(Debug)]
+trait InsertableOrchestrableData {
+    /// Insert any data into an orchestration related table and return the ID of that data.
+    /// It takes in optional arguments that the query might need
+    fn insert(
+        &self,
+        tx: &Transaction,
+        args: Option<(String, String, String)>,
+    ) -> anyhow::Result<String>;
+}
+
+#[derive(Debug, Default, Clone)]
 pub enum OrchestrationNature {
+    #[default]
     VandV,
     Deidentification,
     Transformation,
@@ -34,9 +43,8 @@ pub struct Orchestration {
     pub sql_scripts: Vec<String>,
     pub nature: OrchestrationNature,
     pub state_db_fs_path: String,
-    pub cmd_json: String,
+    pub cmd_json: Value,
     dbc: DbConn,
-    orchestration_nature_id: String,
 }
 
 impl Orchestration {
@@ -44,7 +52,7 @@ impl Orchestration {
         state_db_fs_path: &str,
         nature: OrchestrationNature,
         scripts: &[String],
-        cmd: &str,
+        cmd: &Value,
     ) -> anyhow::Result<Self> {
         let dbc = DbConn::new(state_db_fs_path, 0)?;
 
@@ -53,67 +61,21 @@ impl Orchestration {
             state_db_fs_path: state_db_fs_path.to_string(),
             nature,
             dbc,
-            orchestration_nature_id: String::from(""),
-            cmd_json: cmd.to_string(),
+            cmd_json: cmd.clone(),
         })
     }
 
-    // Initiates the session
-    // `end` commits the transaction, fills in the session time, and required details
     pub fn start(&mut self) -> anyhow::Result<()> {
         let state_db_fs_path = self.state_db_fs_path.clone();
         let sql_scripts = self.sql_scripts.clone();
 
         let tx = self.dbc.init(None)?;
-
-        let (device_id, _) =
-            shared::upsert_device(&tx, "orchestrate").with_context(|| "insert device_id")?;
-
-        let orchestration_nature_id: String = tx
-            .query_row(
-                &format!(
-                    "SELECT orchestration_nature_id FROM orchestration_nature WHERE orchestration_nature_id = '{}'",
-                    self.nature
-                ),
-                [],
-                |row| row.get(0),
-            )
-            .with_context(|| {
-                format!(
-                    "[orchestrate]: fetching orchestration_nature_id for {} in {}",
-                    self.nature, state_db_fs_path
-                )
-            })?;
-
-        let orchestration_session_id: String = tx
-            .query_row(
-                INS_ORCHESTRATION_SESSION_SQL,
-                params![
-                    &device_id,
-                    &orchestration_nature_id,
-                    env!("CARGO_PKG_VERSION"),
-                    &None::<String>,
-                    &self.cmd_json,
-                    &None::<String>,
-                    &None::<String>
-                ],
-                |row| row.get(0),
-            )
-            .with_context(|| "[orchestrate]: starting orchestration session")?;
+        let mut orchestration_details =
+            OrchestrationDetail::new(&tx, &self.nature, &state_db_fs_path, self.cmd_json.clone())
+                .with_context(|| "[orchestrate]: failed to create orchestration details")?;
 
         for script in &sql_scripts {
-            let orchestration_session_entry_id: String = tx
-                .query_row(
-                    INS_ORCHESTRATION_SESSION_ENTRY_SQL,
-                    params![
-                        &orchestration_session_id,
-                        &script,
-                        &None::<String>,
-                        &None::<String>
-                    ],
-                    |row| row.get(0),
-                )
-                .with_context(|| "[orchestrate]: creating the orchestration session entry")?;
+            let mut orchestrated_item = OrchestratedItem::default();
 
             let mut file = File::open(script).with_context(|| {
                 format!(
@@ -124,56 +86,50 @@ impl Orchestration {
             let mut sql = String::new();
             file.read_to_string(&mut sql)?;
 
-            tx.execute_batch(&sql).with_context(|| {
-                format!(
-                    "Failed to execute contents of script: {} against RSSD: {}",
-                    script, state_db_fs_path
-                )
-            })?;
+            match tx.execute_batch(&sql)
+            // .with_context(|| {
+            //     format!(
+            //         "Failed to execute contents of script: {} against RSSD: {}",
+            //         script, state_db_fs_path
+            //     )
+            // })
+             {
+                Ok(_) => {
+                    orchestrated_item.state.transition_result = Some(
+                        json!({ "result": "success", "description": "NULL", "error": "NULL" }),
+                    );
+                    orchestrated_item.exec.exec_status = String::from("SUCCESS");
+                    orchestrated_item.exec.exec_code = 0;
+                    orchestrated_item.exec.output_text = Some(format!(
+                        "Executed {} successfully against RSSD: {}",
+                        script, state_db_fs_path
+                    ));
+                }
+                Err(err) => {
+                    orchestrated_item.state.transition_result = Some(
+                        json!({ "result": "failure", "description": "NULL", "error": err.to_string() }),
+                    );
+                    orchestrated_item.exec.output_text = Some(format!(
+                        "Failed to execute {} against RSSD: {}. Error: {}",
+                        script, state_db_fs_path, err
+                    ));
+                    orchestrated_item.session_issue.issue_type =
+                        String::from("Orchestration Execution Error");
+                    orchestrated_item.session_issue.issue_message = err.to_string();
+                }
+            };
 
-            let _orchestration_session_state_id: String = tx
-                .query_row(
-                    INS_ORCHESTRATION_SESSION_STATE_SQL,
-                    params![
-                        &orchestration_session_id,
-                        &orchestration_session_entry_id,
-                        String::from(""), // TODO
-                        String::from(""), // TODO
-                        &None::<String>,
-                        &None::<String>,
-                        &None::<String>
-                    ],
-                    |row| row.get(0),
-                )
-                .with_context(|| "[orchestrate]: creating the orchestration session state")?;
-
-            let _orchestration_session_exec_id: String = tx
-                .query_row(
-                    INS_ORCHESTRATION_SESSION_EXEC_SQL,
-                    params![
-                        String::from(""), // TODO like shell, sql use an enum
-                        &orchestration_session_id,
-                        &orchestration_session_entry_id,
-                        &None::<String>,
-                        &None::<String>,  // TODO, decide on the kind of namespace
-                        String::from(""), // TODO generate random id
-                        1,                // TODO: 0 for success
-                        String::from("failure"), // todo: use an enum for success and failure
-                        &script,
-                        String::from(""),
-                        String::from(""),
-                        json!({"nature": "sql"}).to_string(),
-                        &None::<String>,
-                        &None::<String>
-                    ],
-                    |row| row.get(0),
-                )
-                .with_context(|| "[orchestrate]: creating the orchestration session execution")?;
+            orchestration_details.orchestrated_items.insert(script.to_string(), orchestrated_item);
         }
+
+        // TODO: make the insertion per script instead of accumulating because of memory
+        orchestration_details
+            .insert(&tx, None)
+            .with_context(|| "[orchestrate]: inserting orchestrated data")?;
 
         match tx.execute(
             INS_ORCHESTRATION_SESSION_FINISH_SQL,
-            params![orchestration_session_id],
+            params![orchestration_details.orchestration_session_id],
         ) {
             Ok(_) => {}
             Err(err) => {
