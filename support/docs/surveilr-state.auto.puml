@@ -551,6 +551,27 @@
       invalid_value: TEXT
       remediation: TEXT
       elaboration: TEXT
+    --
+    orchestrationSessionIssueRelations: OrchestrationSessionIssueRelation[]
+  }
+
+  entity "orchestration_session_issue_relation" as orchestration_session_issue_relation {
+    * **orchestration_session_issue_relation_id**: UUID
+    --
+    * issue_id_prime: UUID
+    * issue_id_rel: TEXT
+    * relationship_nature: TEXT
+      elaboration: TEXT
+  }
+
+  entity "orchestration_session_log" as orchestration_session_log {
+    * **orchestration_session_log_id**: UUID
+    --
+      category: TEXT
+      parent_exec_id: UUID
+    * content: TEXT
+      sibling_order: INTEGER
+      elaboration: TEXT
   }
 
   party_type |o..o{ party
@@ -616,4 +637,5 @@
   orchestration_session_exec |o..o{ orchestration_session_exec
   orchestration_session |o..o{ orchestration_session_issue
   orchestration_session_entry |o..o{ orchestration_session_issue
+  orchestration_session_issue |o..o{ orchestration_session_issue_relation
 @enduml

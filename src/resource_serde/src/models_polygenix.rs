@@ -41,6 +41,8 @@ const ORCHESTRATION_SESSION_ENTRY: &str = "orchestration_session_entry";
 const ORCHESTRATION_SESSION_STATE: &str = "orchestration_session_state";
 const ORCHESTRATION_SESSION_EXEC: &str = "orchestration_session_exec";
 const ORCHESTRATION_SESSION_ISSUE: &str = "orchestration_session_issue";
+const ORCHESTRATION_SESSION_ISSUE_RELATION: &str = "orchestration_session_issue_relation";
+const ORCHESTRATION_SESSION_LOG: &str = "orchestration_session_log";
 const ASSURANCE_SCHEMA: &str = "assurance_schema";
 const CODE_NOTEBOOK_KERNEL: &str = "code_notebook_kernel";
 const CODE_NOTEBOOK_CELL: &str = "code_notebook_cell";
@@ -615,6 +617,28 @@ pub struct OrchestrationSessionIssue {
     issue_column: Option<String>, // 'string' maps directly to Rust type
     invalid_value: Option<String>, // 'string' maps directly to Rust type
     remediation: Option<String>, // 'string' maps directly to Rust type
+    elaboration: Option<String>, // uknown type 'string::json', mapping to String by default
+    orchestration_session_issue_relations: Vec<OrchestrationSessionIssueRelation>, // `orchestration_session_issue_relation` belongsTo collection
+}
+
+// `orchestration_session_issue_relation` table
+#[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct OrchestrationSessionIssueRelation {
+    orchestration_session_issue_relation_id: String, // PRIMARY KEY (uknown type 'string::uuid', mapping to String by default)
+    issue_id_prime: String, // uknown type 'string::uuid', mapping to String by default
+    issue_id_rel: String, // 'string' maps directly to Rust type
+    relationship_nature: String, // 'string' maps directly to Rust type
+    elaboration: Option<String>, // uknown type 'string::json', mapping to String by default
+}
+
+// `orchestration_session_log` table
+#[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct OrchestrationSessionLog {
+    orchestration_session_log_id: String, // PRIMARY KEY (uknown type 'string::uuid', mapping to String by default)
+    category: Option<String>, // 'string' maps directly to Rust type
+    parent_exec_id: Option<String>, // uknown type 'string::uuid', mapping to String by default
+    content: String, // 'string' maps directly to Rust type
+    sibling_order: Option<i64>, // 'integer' maps directly to Rust type
     elaboration: Option<String>, // uknown type 'string::json', mapping to String by default
 }
 

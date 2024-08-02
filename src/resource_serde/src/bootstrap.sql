@@ -892,6 +892,23 @@ CREATE TABLE IF NOT EXISTS "orchestration_session_issue" (
     FOREIGN KEY("session_id") REFERENCES "orchestration_session"("orchestration_session_id"),
     FOREIGN KEY("session_entry_id") REFERENCES "orchestration_session_entry"("orchestration_session_entry_id")
 );
+CREATE TABLE IF NOT EXISTS "orchestration_session_issue_relation" (
+    "orchestration_session_issue_relation_id" UUID PRIMARY KEY NOT NULL,
+    "issue_id_prime" UUID NOT NULL,
+    "issue_id_rel" TEXT NOT NULL,
+    "relationship_nature" TEXT NOT NULL,
+    "elaboration" TEXT CHECK(json_valid(elaboration) OR elaboration IS NULL),
+    FOREIGN KEY("issue_id_prime") REFERENCES "orchestration_session_issue"("orchestration_session_issue_id")
+);
+CREATE TABLE IF NOT EXISTS "orchestration_session_log" (
+    "orchestration_session_log_id" UUID PRIMARY KEY NOT NULL,
+    "category" TEXT,
+    "parent_exec_id" UUID,
+    "content" TEXT NOT NULL,
+    "sibling_order" INTEGER,
+    "elaboration" TEXT CHECK(json_valid(elaboration) OR elaboration IS NULL),
+    FOREIGN KEY("parent_exec_id") REFERENCES "orchestration_session_log"("SQL_DOMAIN_NOT_IN_COLLECTION")
+);
 
 CREATE INDEX IF NOT EXISTS "idx_party__party_type_id__party_name" ON "party"("party_type_id", "party_name");
 CREATE INDEX IF NOT EXISTS "idx_party_relation__party_id__related_party_id__relation_type_id" ON "party_relation"("party_id", "related_party_id", "relation_type_id");
@@ -922,7 +939,7 @@ CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_issue_type__id" ON "ur_ing
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_attachment__uniform_resource_id__content" ON "ur_ingest_session_attachment"("uniform_resource_id", "content");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_udi_pgp_sql__ingest_session_id" ON "ur_ingest_session_udi_pgp_sql"("ingest_session_id");
 CREATE INDEX IF NOT EXISTS "idx_orchestration_nature__orchestration_nature_id__nature" ON "orchestration_nature"("orchestration_nature_id", "nature");
-', '62c831da46d1a916543062c73ee7db69c3d8852b', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+', 'fc91311a6977bf176903456d41d316e19da6fd1b', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
             interpretable_code = EXCLUDED.interpretable_code,
             notebook_kernel_id = EXCLUDED.notebook_kernel_id,
             updated_at = CURRENT_TIMESTAMP,
@@ -936,11 +953,10 @@ INSERT INTO "ur_ingest_resource_path_rewrite_rule" ("ur_ingest_resource_path_rew
 INSERT INTO "ur_ingest_resource_path_rewrite_rule" ("ur_ingest_resource_path_rewrite_rule_id", "namespace", "regex", "replace", "priority", "description", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ((ulid()), ''default'', ''(\.text)$'', ''.txt'', NULL, ''Treat .text as .txt files'', NULL, (CURRENT_TIMESTAMP), NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO NOTHING;
 INSERT INTO "ur_ingest_resource_path_rewrite_rule" ("ur_ingest_resource_path_rewrite_rule_id", "namespace", "regex", "replace", "priority", "description", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ((ulid()), ''default'', ''(\.yaml)$'', ''.yml'', NULL, ''Treat .yaml as .yml files'', NULL, (CURRENT_TIMESTAMP), NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO NOTHING;
 
-INSERT INTO "party_type" ("code", "value", "created_at") VALUES (''ORGANIZATION'', ''Organization'', NULL) ON CONFLICT DO NOTHING;
-INSERT INTO "party_type" ("code", "value", "created_at") VALUES (''PERSON'', ''Person'', NULL) ON CONFLICT DO NOTHING;
+
 
 INSERT INTO "orchestration_nature" ("orchestration_nature_id", "nature", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES (''V&V'', ''Verification and Validation'', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO NOTHING;
-', 'db2908bbf0fb8f661a32989f907cdba43fb78642', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+', '3ee0a8d895b0e2576e62f917ad775bbe83c7c7e2', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
             interpretable_code = EXCLUDED.interpretable_code,
             notebook_kernel_id = EXCLUDED.notebook_kernel_id,
             updated_at = CURRENT_TIMESTAMP,
@@ -2133,6 +2149,23 @@ CREATE TABLE IF NOT EXISTS "orchestration_session_issue" (
     FOREIGN KEY("session_id") REFERENCES "orchestration_session"("orchestration_session_id"),
     FOREIGN KEY("session_entry_id") REFERENCES "orchestration_session_entry"("orchestration_session_entry_id")
 );
+CREATE TABLE IF NOT EXISTS "orchestration_session_issue_relation" (
+    "orchestration_session_issue_relation_id" UUID PRIMARY KEY NOT NULL,
+    "issue_id_prime" UUID NOT NULL,
+    "issue_id_rel" TEXT NOT NULL,
+    "relationship_nature" TEXT NOT NULL,
+    "elaboration" TEXT CHECK(json_valid(elaboration) OR elaboration IS NULL),
+    FOREIGN KEY("issue_id_prime") REFERENCES "orchestration_session_issue"("orchestration_session_issue_id")
+);
+CREATE TABLE IF NOT EXISTS "orchestration_session_log" (
+    "orchestration_session_log_id" UUID PRIMARY KEY NOT NULL,
+    "category" TEXT,
+    "parent_exec_id" UUID,
+    "content" TEXT NOT NULL,
+    "sibling_order" INTEGER,
+    "elaboration" TEXT CHECK(json_valid(elaboration) OR elaboration IS NULL),
+    FOREIGN KEY("parent_exec_id") REFERENCES "orchestration_session_log"("SQL_DOMAIN_NOT_IN_COLLECTION")
+);
 
 CREATE INDEX IF NOT EXISTS "idx_party__party_type_id__party_name" ON "party"("party_type_id", "party_name");
 CREATE INDEX IF NOT EXISTS "idx_party_relation__party_id__related_party_id__relation_type_id" ON "party_relation"("party_id", "related_party_id", "relation_type_id");
@@ -2224,7 +2257,7 @@ CREATE VIEW IF NOT EXISTS "ur_ingest_session_files_stats" AS
         device_id,
         ingest_session_finished_at,
         file_extension;
-      ', 'a243c5ca66ac24d61ad20dce697d28f924ee743c', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+      ', '413dc0373606f41d2c6f3176f78ed73bad7a2a89', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
                    interpretable_code = EXCLUDED.interpretable_code,
                    notebook_kernel_id = EXCLUDED.notebook_kernel_id,
                    updated_at = CURRENT_TIMESTAMP,
@@ -2783,6 +2816,27 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
       invalid_value: TEXT
       remediation: TEXT
       elaboration: TEXT
+    --
+    orchestrationSessionIssueRelations: OrchestrationSessionIssueRelation[]
+  }
+
+  entity "orchestration_session_issue_relation" as orchestration_session_issue_relation {
+    * **orchestration_session_issue_relation_id**: UUID
+    --
+    * issue_id_prime: UUID
+    * issue_id_rel: TEXT
+    * relationship_nature: TEXT
+      elaboration: TEXT
+  }
+
+  entity "orchestration_session_log" as orchestration_session_log {
+    * **orchestration_session_log_id**: UUID
+    --
+      category: TEXT
+      parent_exec_id: UUID
+    * content: TEXT
+      sibling_order: INTEGER
+      elaboration: TEXT
   }
 
   party_type |o..o{ party
@@ -2848,7 +2902,8 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
   orchestration_session_exec |o..o{ orchestration_session_exec
   orchestration_session |o..o{ orchestration_session_issue
   orchestration_session_entry |o..o{ orchestration_session_issue
-@enduml', '2b82e4270d1eade57a1905c9696fdb8e14c1deca', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+  orchestration_session_issue |o..o{ orchestration_session_issue_relation
+@enduml', '9cbbd5b360be3e82ed1c00b7e56298691e82f0f0', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
              interpretable_code = EXCLUDED.interpretable_code,
              notebook_kernel_id = EXCLUDED.notebook_kernel_id,
              updated_at = CURRENT_TIMESTAMP,

@@ -49,6 +49,8 @@ include:
   - orchestration_session_state
   - orchestration_session_exec
   - orchestration_session_issue
+  - orchestration_session_issue_relation
+  - orchestration_session_log
 name: Resource Surveillance State Schema
 comments:
   - table: party_type
@@ -598,6 +600,22 @@ comments:
         applicable)
       invalid_value: The invalid value which caused the issue (may be NULL if not applicable)
       remediation: 'If the issue is correctable, explain how to correct it.'
+      elaboration: isse-specific attributes/properties in JSON ("custom data")
+    tableComment: |-
+      An orchestration issue is generated when an error or warning needs to
+      be created during the orchestration of an entry in a session.
+  - table: orchestration_session_issue_relation
+    columnComments:
+      orchestration_session_issue_relation_id: '{"isSqlDomainZodDescrMeta":true,"isUuid":true}'
+      issue_id_prime: '{"isSqlDomainZodDescrMeta":true,"isUuid":true}'
+      elaboration: isse-specific attributes/properties in JSON ("custom data")
+    tableComment: |-
+      An orchestration issue is generated when an error or warning needs to
+      be created during the orchestration of an entry in a session.
+  - table: orchestration_session_log
+    columnComments:
+      orchestration_session_log_id: '{"isSqlDomainZodDescrMeta":true,"isUuid":true}'
+      parent_exec_id: '{"isSqlDomainZodDescrMeta":true,"isUuid":true}'
       elaboration: isse-specific attributes/properties in JSON ("custom data")
     tableComment: |-
       An orchestration issue is generated when an error or warning needs to
