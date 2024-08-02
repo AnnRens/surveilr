@@ -1,4 +1,4 @@
-use std::{collections::HashMap, fmt::Display};
+use std::fmt::Display;
 
 use anyhow::Context;
 use rusqlite::{params, Transaction};
@@ -27,8 +27,8 @@ pub struct OrchestrationDetail {
     pub session_id: String,
     pub session_entry_id: String,
     pub orchestration_session_id: String,
-    /// A list representing scripts that were passed for orchestration. The key is the URL of the script
-    pub orchestrated_items: HashMap<String, OrchestratedItem>,
+    // A list representing scripts that were passed for orchestration. The key is the URL of the script
+    // pub orchestrated_items: HashMap<String, OrchestratedItem>,
 }
 
 impl OrchestrationDetail {
@@ -88,25 +88,25 @@ impl OrchestrationDetail {
     }
 }
 
-impl InsertableOrchestrableData for OrchestrationDetail {
-    fn insert(
-        &self,
-        tx: &Transaction,
-        _args: Option<(String, String, String)>,
-    ) -> anyhow::Result<String> {
-        for (source, data) in &self.orchestrated_items {
-            data.insert(
-                tx,
-                Some((
-                    self.orchestration_session_id.clone(),
-                    source.to_string(),
-                    String::from(""),
-                )),
-            )?;
-        }
-        Ok(String::from(""))
-    }
-}
+// impl InsertableOrchestrableData for OrchestrationDetail {
+//     fn insert(
+//         &self,
+//         tx: &Transaction,
+//         _args: Option<(String, String, String)>,
+//     ) -> anyhow::Result<String> {
+//         for (source, data) in &self.orchestrated_items {
+//             data.insert(
+//                 tx,
+//                 Some((
+//                     self.orchestration_session_id.clone(),
+//                     source.to_string(),
+//                     String::from(""),
+//                 )),
+//             )?;
+//         }
+//         Ok(String::from(""))
+//     }
+// }
 
 #[derive(Debug, Default)]
 pub struct OrchestratedItem {

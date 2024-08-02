@@ -1,9 +1,12 @@
 use crate::persist::DbConn;
 use anyhow::Context as AnyhowContext;
-use orchestration_details::{OrchestratedItem, OrchestrationDetail};
-use rusqlite::{params, Transaction};
-use serde_json::{json, Value};
-use statements::INS_ORCHESTRATION_SESSION_FINISH_SQL;
+use orchestration_details::OrchestrationDetail;
+use rusqlite::{functions::FunctionFlags, params, Transaction};
+use serde_json::Value;
+use statements::{
+    INS_ORCHESTRATION_SESSION_ENTRY_SQL, INS_ORCHESTRATION_SESSION_FINISH_SQL,
+    INS_ORCHESTRATION_SESSION_STATE_SQL,
+};
 use std::{fmt::Display, fs::File, io::Read};
 use tracing::error;
 
@@ -47,6 +50,40 @@ pub struct Orchestration {
     dbc: DbConn,
 }
 
+pub fn declare_functions(
+    tx: &Transaction,
+    device_id: String,
+    session_id: Option<String>,
+) -> anyhow::Result<()> {
+    tx.create_scalar_function("device_id", 0, FunctionFlags::SQLITE_UTF8, move |ctx| {
+        assert_eq!(ctx.len(), 0, "called with unexpected number of arguments");
+        Ok(device_id.to_string())
+    })?;
+
+    tx.create_scalar_function(
+        "surveilr_version",
+        0,
+        FunctionFlags::SQLITE_UTF8,
+        move |ctx| {
+            assert_eq!(ctx.len(), 0, "called with unexpected number of arguments");
+            let version = env!("CARGO_PKG_VERSION");
+            Ok(version.to_string())
+        },
+    )?;
+
+    tx.create_scalar_function(
+        "surveilr_orchestration_context_session_id",
+        0,
+        FunctionFlags::SQLITE_UTF8,
+        move |ctx| {
+            assert_eq!(ctx.len(), 0, "called with unexpected number of arguments");
+            Ok(session_id.clone())
+        },
+    )?;
+
+    Ok(())
+}
+
 impl Orchestration {
     pub fn new(
         state_db_fs_path: &str,
@@ -70,12 +107,45 @@ impl Orchestration {
         let sql_scripts = self.sql_scripts.clone();
 
         let tx = self.dbc.init(None)?;
-        let mut orchestration_details =
+        let orchestration_details =
             OrchestrationDetail::new(&tx, &self.nature, &state_db_fs_path, self.cmd_json.clone())
                 .with_context(|| "[orchestrate]: failed to create orchestration details")?;
 
+        declare_functions(
+            &tx,
+            orchestration_details.device_id.clone(),
+            Some(orchestration_details.orchestration_session_id.clone()),
+        )?;
+
         for script in &sql_scripts {
-            let mut orchestrated_item = OrchestratedItem::default();
+            let orchestration_session_entry_id: String = tx
+                .query_row(
+                    INS_ORCHESTRATION_SESSION_ENTRY_SQL,
+                    params![
+                        &orchestration_details.orchestration_session_id,
+                        &script,
+                        &None::<String>,
+                        &None::<String>
+                    ],
+                    |row| row.get(0),
+                )
+                .with_context(|| "[orchestrate]: creating the orchestration session entry")?;
+
+            let _: String = tx
+                .query_row(
+                    INS_ORCHESTRATION_SESSION_STATE_SQL,
+                    params![
+                        &orchestration_details.orchestration_session_id,
+                        &orchestration_session_entry_id,
+                        "surveilr_orchestration_init",
+                        "surveilr_orch_progress",
+                        &None::<String>,
+                        &None::<String>,
+                        &None::<String>
+                    ],
+                    |row| row.get(0),
+                )
+                .with_context(|| "[orchestrate]: creating the orchestration session state")?;
 
             let mut file = File::open(script).with_context(|| {
                 format!(
@@ -86,46 +156,31 @@ impl Orchestration {
             let mut sql = String::new();
             file.read_to_string(&mut sql)?;
 
-            match tx.execute_batch(&sql)
-            // .with_context(|| {
-            //     format!(
-            //         "Failed to execute contents of script: {} against RSSD: {}",
-            //         script, state_db_fs_path
-            //     )
-            // })
-             {
+            match tx.execute_batch(&sql) {
                 Ok(_) => {
-                    orchestrated_item.state.transition_result = Some(
-                        json!({ "result": "success", "description": "NULL", "error": "NULL" }),
-                    );
-                    orchestrated_item.exec.exec_status = String::from("SUCCESS");
-                    orchestrated_item.exec.exec_code = 0;
-                    orchestrated_item.exec.output_text = Some(format!(
-                        "Executed {} successfully against RSSD: {}",
-                        script, state_db_fs_path
-                    ));
+                    let _: String = tx
+                        .query_row(
+                            INS_ORCHESTRATION_SESSION_STATE_SQL,
+                            params![
+                                &orchestration_details.orchestration_session_id,
+                                &orchestration_session_entry_id,
+                                "surveilr_orchestration_init",
+                                "surveilr_orch_completed",
+                                &None::<String>,
+                                &None::<String>,
+                                &None::<String>
+                            ],
+                            |row| row.get(0),
+                        )
+                        .with_context(|| {
+                            "[orchestrate]: finishing the orchestration session state"
+                        })?;
                 }
                 Err(err) => {
-                    orchestrated_item.state.transition_result = Some(
-                        json!({ "result": "failure", "description": "NULL", "error": err.to_string() }),
-                    );
-                    orchestrated_item.exec.output_text = Some(format!(
-                        "Failed to execute {} against RSSD: {}. Error: {}",
-                        script, state_db_fs_path, err
-                    ));
-                    orchestrated_item.session_issue.issue_type =
-                        String::from("Orchestration Execution Error");
-                    orchestrated_item.session_issue.issue_message = err.to_string();
+                    eprintln!("Failed to execute scirpt {script} against RSSD. Error: {err}");
                 }
             };
-
-            orchestration_details.orchestrated_items.insert(script.to_string(), orchestrated_item);
         }
-
-        // TODO: make the insertion per script instead of accumulating because of memory
-        orchestration_details
-            .insert(&tx, None)
-            .with_context(|| "[orchestrate]: inserting orchestrated data")?;
 
         match tx.execute(
             INS_ORCHESTRATION_SESSION_FINISH_SQL,
