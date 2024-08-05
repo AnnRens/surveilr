@@ -50,11 +50,17 @@ impl SqlPage {
         webserver::database::migrations::apply(&state.db).await?;
 
         println!("Starting server...");
-        self.log_welcome_message(&app_config);
-        webserver::http::run_server(&app_config, state).await
+        let sqlpage_url = self.log_welcome_message(&app_config);
+        webserver::http::run_server(&app_config, state).await?;
+
+        if args.open {
+            open::that(sqlpage_url)?;
+        }
+
+        Ok(())
     }
 
-    fn log_welcome_message(&self, config: &AppConfig) {
+    fn log_welcome_message(&self, config: &AppConfig) -> String {
         // Don't show 0.0.0.0 as the host, show the actual IP address
         let http_addr = config.listen_on().to_string().replace(
             "0.0.0.0",
@@ -70,5 +76,6 @@ impl SqlPage {
         };
 
         println!("Server started successfully.  SQLPage is now running on {sqlpage_url}");
+        sqlpage_url
     }
 }

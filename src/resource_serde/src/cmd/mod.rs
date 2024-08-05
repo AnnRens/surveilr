@@ -1,16 +1,16 @@
+use self::{imap::IngestImapArgs, plm::IngestPlmArgs};
+use anyhow::anyhow;
 use clap::{Args, Subcommand};
 use serde::Serialize;
-use anyhow::anyhow;
-use self::{imap::IngestImapArgs, plm::IngestPlmArgs};
 
 const DEFAULT_STATEDB_FS_PATH: &str = "resource-surveillance.sqlite.db";
 const DEFAULT_MERGED_STATEDB_FS_PATH: &str = "resource-surveillance-aggregated.sqlite.db";
 
+pub mod deidentify;
 pub mod imap;
+pub mod orchestration;
 pub mod plm;
 pub mod transform;
-pub mod deidentify;
-pub mod orchestration;
 
 /// Admin / maintenance utilities
 #[derive(Debug, Serialize, Args, Clone)]
@@ -359,4 +359,8 @@ pub struct SQLPageArgs {
     /// Metrics port. Used for scraping metrics with tools like OpenObserve or Prometheus
     #[arg(short = 'm', long)]
     pub metrics: Option<u16>,
+
+    /// Open the SQLPage webpage in the default browser
+    #[arg(long, default_value = "true")]
+    pub open: bool,
 }

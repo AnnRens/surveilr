@@ -40,3 +40,4 @@ self_update = { version = "0.40.0", features = [
     "compression-flate2",
     "compression-zip-deflate"
 ] }
+open = "5.3.0"
