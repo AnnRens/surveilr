@@ -48,3 +48,4 @@ resource_plm.workspace = true
 tempfile.workspace = true
 rand = "0.8.5"
 hex = "0.4.3"
+reqwest.workspace = true

@@ -77,6 +77,6 @@ pub async fn execute(cli: &Cli) -> anyhow::Result<()> {
         CliCommands::Transform(args) => args.transform(),
         CliCommands::Upgrade(args) => args.upgrade().await,
         CliCommands::Anonymize(args) => args.deidentify(),
-        CliCommands::Orchestrate(args) => args.orchestrate()
+        CliCommands::Orchestrate(args) => args.orchestrate().await
     }
 }

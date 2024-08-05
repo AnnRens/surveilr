@@ -1,10 +1,9 @@
 use anyhow::anyhow;
 use clap::{Args, Subcommand, ValueEnum};
 use serde::Serialize;
-use std::{
-    io::{self, IsTerminal, Read},
-    str::FromStr,
-};
+use std::str::FromStr;
+use tokio::io::{self, AsyncReadExt};
+use tokio::time::Duration;
 
 use crate::orchestrate::{Orchestration, OrchestrationNature};
 
@@ -73,6 +72,10 @@ pub struct OrchestrationArgs {
     #[arg(short, long, value_enum)]
     nature: OrchNature,
 
+    /// Save script content to RSSD
+    #[arg(long, default_value = "true")]
+    save_script: bool,
+
     #[command(subcommand)]
     pub command: Option<OrchestrationCommands>,
 }
@@ -85,22 +88,30 @@ impl OrchestrationArgs {
         serde_json::to_value(self).map_err(|e| anyhow!("Failed to serialize to pretty JSON: {}", e))
     }
 
-    pub fn orchestrate(&self) -> anyhow::Result<()> {
-        let mut sql_scripts = self.scripts.clone();
-        let mut stdin_script = String::new();
+    async fn read_stdin_with_timeout(timeout: Duration) -> Option<String> {
+        let mut buffer = String::new();
+        let mut stdin = io::stdin();
 
-        let stdin = io::stdin();
-        let mut stdin = stdin.lock();
-
-        if !stdin.is_terminal() {
-            while let Ok(n_bytes) = stdin.read_to_string(&mut stdin_script) {
-                if n_bytes == 0 {
-                    break;
+        tokio::select! {
+            result = stdin.read_to_string(&mut buffer) => {
+                match result {
+                    Ok(_) => Some(buffer),
+                    Err(_) => None,
                 }
-                stdin_script.clear();
-            }
+            },
+            _ = tokio::time::sleep(timeout) => None,
+        }
+    }
+
+    pub async fn orchestrate(&self) -> anyhow::Result<()> {
+        let mut sql_scripts = self.scripts.clone();
+
+        // Set a timeout duration for reading from stdin
+        let timeout = Duration::from_millis(200);
+
+        if let Some(stdin_script) = Self::read_stdin_with_timeout(timeout).await {
             if !stdin_script.is_empty() {
-                sql_scripts.push(stdin_script)
+                sql_scripts.push(stdin_script);
             }
         }
 
@@ -110,7 +121,13 @@ impl OrchestrationArgs {
             &sql_scripts,
             &self.to_pretty_json()?,
         )?;
-        orchestration.start()?;
-        Ok(())
+        if !self.save_script {
+            orchestration.turn_off_script_saving();
+        }
+
+        orchestration.start().await?;
+
+        // temporary fix
+        std::process::exit(0);
     }
 }
