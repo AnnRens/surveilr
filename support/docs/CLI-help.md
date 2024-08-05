@@ -31,7 +31,7 @@ This document contains the help content for the `surveilr` command-line program.
 * [`surveilr notebooks`↴](#surveilr-notebooks)
 * [`surveilr notebooks cat`↴](#surveilr-notebooks-cat)
 * [`surveilr notebooks ls`↴](#surveilr-notebooks-ls)
-* [`surveilr sqlpage`↴](#surveilr-sqlpage)
+* [`surveilr web-ui`↴](#surveilr-web-ui)
 * [`surveilr udi`↴](#surveilr-udi)
 * [`surveilr udi pgp`↴](#surveilr-udi-pgp)
 * [`surveilr udi pgp osquery`↴](#surveilr-udi-pgp-osquery)
@@ -56,7 +56,7 @@ This document contains the help content for the `surveilr` command-line program.
 * `capturable-exec` — Capturable Executables (CE) maintenance tools
 * `ingest` — Ingest content from device file system and other sources
 * `notebooks` — Notebooks maintenance utilities
-* `sqlpage` — Configuration to start the SQLPage webserver
+* `web-ui` — Configuration to start the SQLPage webserver
 * `udi` — Universal Data Infrastructure
 * `transform` — Resource transformation utilities for data stored in the RSSD
 * `anonymize` — PII and PHI Deidentification StrategSerialize
@@ -636,11 +636,11 @@ list all notebooks
 
 
 
-## `surveilr sqlpage`
+## `surveilr web-ui`
 
 Configuration to start the SQLPage webserver
 
-**Usage:** `surveilr sqlpage [OPTIONS] --port <PORT>`
+**Usage:** `surveilr web-ui [OPTIONS] --port <PORT>`
 
 ###### **Options:**
 
@@ -653,6 +653,12 @@ Configuration to start the SQLPage webserver
 * `-p`, `--port <PORT>` — Port to bind sqplage webserver to
 * `-o`, `--otel <OTEL>` — Port that any OTEL compatible service is running on
 * `-m`, `--metrics <METRICS>` — Metrics port. Used for scraping metrics with tools like OpenObserve or Prometheus
+* `--open` — Open the SQLPage webpage in the default browser
+
+  Default value: `true`
+
+  Possible values: `true`, `false`
+
 
 
 
@@ -852,6 +858,12 @@ Enable RSSDs to execute SQL-based validation and log "issues," "warnings," and o
 * `-n`, `--nature <NATURE>` — Nature of the orchestration
 
   Possible values: `v&v`
+
+* `--save-script` — Save script content to RSSD
+
+  Default value: `true`
+
+  Possible values: `true`, `false`
 
 
 
