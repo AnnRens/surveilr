@@ -56,7 +56,7 @@ pub enum CliCommands {
     CapturableExec(CapturableExecArgs),
     Ingest(IngestArgs),
     Notebooks(NotebooksArgs),
-    #[clap(name = "sqlpage")]
+    #[clap(name = "web-ui")]
     SQLPage(SQLPageArgs),
     #[clap(name = "udi")]
     Udi(UdiArgs),

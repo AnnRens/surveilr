@@ -7,7 +7,7 @@ use sqlpage::{
     app_config::{self, AppConfig},
     webserver, AppState,
 };
-use tracing::{debug, info};
+use tracing::debug;
 
 #[derive(Debug, Default)]
 pub struct SqlPage {}
@@ -28,7 +28,6 @@ impl SqlPage {
         }
     }
 
-    // TODO use tracing crate for the logs
     async fn start(&self, args: &SQLPageArgs) -> Result<()> {
         let mut app_config = app_config::load()?;
 
@@ -50,7 +49,7 @@ impl SqlPage {
         let state = AppState::init(&app_config).await?;
         webserver::database::migrations::apply(&state.db).await?;
 
-        info!("Starting server...");
+        println!("Starting server...");
         self.log_welcome_message(&app_config);
         webserver::http::run_server(&app_config, state).await
     }
@@ -64,17 +63,12 @@ impl SqlPage {
                 .as_str(),
         );
 
-        // TODO change to info!()
-        info!(
-            "Server started successfully.
-    SQLPage is now running on {}
-    You can add your website's code in .sql files to sqlpage_file table in {}.",
-            if let Some(domain) = &config.https_domain {
-                format!("https://{}", domain)
-            } else {
-                format!("http://{}", http_addr)
-            },
-            config.database_url
-        );
+        let sqlpage_url = if let Some(domain) = &config.https_domain {
+            format!("https://{}", domain)
+        } else {
+            format!("http://{}", http_addr)
+        };
+
+        println!("Server started successfully.  SQLPage is now running on {sqlpage_url}");
     }
 }
