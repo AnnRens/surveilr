@@ -44,6 +44,7 @@ This document contains the help content for the `surveilr` command-line program.
 * [`surveilr transform markdown`↴](#surveilr-transform-markdown)
 * [`surveilr anonymize`↴](#surveilr-anonymize)
 * [`surveilr upgrade`↴](#surveilr-upgrade)
+* [`surveilr orchestrate`↴](#surveilr-orchestrate)
 
 ## `surveilr`
 
@@ -60,6 +61,7 @@ This document contains the help content for the `surveilr` command-line program.
 * `transform` — Resource transformation utilities for data stored in the RSSD
 * `anonymize` — PII and PHI Deidentification StrategSerialize
 * `upgrade` — Update `surveilr` to latest or specific version
+* `orchestrate` — Enable RSSDs to execute SQL-based validation and log "issues," "warnings," and other notifications into the orchestration tables
 
 ###### **Options:**
 
@@ -832,6 +834,25 @@ Update `surveilr` to latest or specific version
   Possible values: `true`, `false`
 
 * `-t`, `--token <TOKEN>` — An optional Github autehntication token to authenticate requests or to prevent rate limiting
+
+
+
+## `surveilr orchestrate`
+
+Enable RSSDs to execute SQL-based validation and log "issues," "warnings," and other notifications into the orchestration tables
+
+**Usage:** `surveilr orchestrate [OPTIONS] --nature <NATURE>`
+
+###### **Options:**
+
+* `-s`, `--sql <SCRIPTS>` — one or more globs to match as SQL files and batch execute them in alpha order
+* `-d`, `--state-db-fs-path <STATE_DB_FS_PATH>` — target SQLite database
+
+  Default value: `resource-surveillance.sqlite.db`
+* `-n`, `--nature <NATURE>` — Nature of the orchestration
+
+  Possible values: `v&v`
+
 
 
 

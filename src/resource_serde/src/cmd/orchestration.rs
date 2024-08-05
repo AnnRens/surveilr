@@ -1,7 +1,10 @@
 use anyhow::anyhow;
 use clap::{Args, Subcommand, ValueEnum};
 use serde::Serialize;
-use std::str::FromStr;
+use std::{
+    io::{self, Read},
+    str::FromStr,
+};
 
 use crate::orchestrate::{Orchestration, OrchestrationNature};
 
@@ -79,15 +82,30 @@ pub enum OrchestrationCommands {}
 
 impl OrchestrationArgs {
     pub fn to_pretty_json(&self) -> anyhow::Result<serde_json::Value> {
-        serde_json::to_value(self)
-            .map_err(|e| anyhow!("Failed to serialize to pretty JSON: {}", e))
+        serde_json::to_value(self).map_err(|e| anyhow!("Failed to serialize to pretty JSON: {}", e))
     }
 
     pub fn orchestrate(&self) -> anyhow::Result<()> {
+        let mut sql_scripts = self.scripts.clone();
+        let mut stdin_script = String::new();
+
+        let stdin = io::stdin();
+        let mut stdin = stdin.lock();
+
+        while let Ok(n_bytes) = stdin.read_to_string(&mut stdin_script) {
+            if n_bytes == 0 {
+                break;
+            }
+            stdin_script.clear();
+        }
+        if !stdin_script.is_empty() {
+            sql_scripts.push(stdin_script)
+        }
+
         let mut orchestration = Orchestration::new(
             &self.state_db_fs_path,
             self.nature.clone().into(),
-            &self.scripts,
+            &sql_scripts,
             &self.to_pretty_json()?,
         )?;
         orchestration.start()?;

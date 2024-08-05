@@ -177,7 +177,7 @@ impl Orchestration {
                         })?;
                 }
                 Err(err) => {
-                    eprintln!("Failed to execute scirpt {script} against RSSD. Error: {err}");
+                    eprintln!("Failed to execute script {script} against RSSD. Error: {err}");
                 }
             };
         }
