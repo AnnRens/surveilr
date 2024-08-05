@@ -2,7 +2,7 @@ use anyhow::anyhow;
 use clap::{Args, Subcommand, ValueEnum};
 use serde::Serialize;
 use std::{
-    io::{self, Read},
+    io::{self, IsTerminal, Read},
     str::FromStr,
 };
 
@@ -92,14 +92,16 @@ impl OrchestrationArgs {
         let stdin = io::stdin();
         let mut stdin = stdin.lock();
 
-        while let Ok(n_bytes) = stdin.read_to_string(&mut stdin_script) {
-            if n_bytes == 0 {
-                break;
+        if !stdin.is_terminal() {
+            while let Ok(n_bytes) = stdin.read_to_string(&mut stdin_script) {
+                if n_bytes == 0 {
+                    break;
+                }
+                stdin_script.clear();
             }
-            stdin_script.clear();
-        }
-        if !stdin_script.is_empty() {
-            sql_scripts.push(stdin_script)
+            if !stdin_script.is_empty() {
+                sql_scripts.push(stdin_script)
+            }
         }
 
         let mut orchestration = Orchestration::new(

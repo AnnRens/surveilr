@@ -84,6 +84,8 @@ pub fn declare_functions(
     Ok(())
 }
 
+// create a ScriptType struct
+
 impl Orchestration {
     pub fn new(
         state_db_fs_path: &str,
