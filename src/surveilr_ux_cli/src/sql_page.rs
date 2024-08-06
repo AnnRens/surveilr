@@ -75,7 +75,7 @@ impl SqlPage {
             format!("http://{}", http_addr)
         };
 
-        println!("Server started successfully.  SQLPage is now running on {sqlpage_url}");
+        println!("Server started successfully. \nRSSD Web UI is now running on {sqlpage_url}");
         sqlpage_url
     }
 }
