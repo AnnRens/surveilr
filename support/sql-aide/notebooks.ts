@@ -6,6 +6,7 @@ import {
   tbls,
 } from "./deps.ts";
 import * as m from "./models.ts";
+import { PartyType } from "./models.ts";
 
 // deno-lint-ignore no-explicit-any
 type Any = any;
@@ -491,6 +492,22 @@ export class ConstructionSqlNotebook<EmitContext extends SQLa.SqlEmitContext>
       ];
     };
 
+    const partyTypeRules = () => {
+      const { nbh: { models: { partyType } } } = this;
+      const options = { onConflict: { SQL: () => `ON CONFLICT DO NOTHING` } };
+
+      return [
+        partyType.insertDML({
+          code: "ORGANIZATION",
+          value: PartyType.ORGANIZATION,
+        }, options),
+        partyType.insertDML({
+          code: "PERSON",
+          value: PartyType.PERSON,
+        }, options),
+      ];
+    };
+
 
     const orchestrationNatureRules = () => {
       const { nbh: { models: { orchestrationNature } } } = this;
@@ -510,7 +527,7 @@ export class ConstructionSqlNotebook<EmitContext extends SQLa.SqlEmitContext>
 
       ${urIngestPathRewriteRules()}
 
-      
+      ${partyTypeRules()}
 
       ${orchestrationNatureRules()}
       `;

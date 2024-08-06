@@ -27,7 +27,7 @@ export const markdown = (
 
 export const tcf = SQLa.tableColumnFactory();
 
-enum PartyType {
+export enum PartyType {
   PERSON = "Person",
   ORGANIZATION = "Organization",
 }
