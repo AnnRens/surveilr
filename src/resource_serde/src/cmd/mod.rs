@@ -352,6 +352,10 @@ pub struct SQLPageArgs {
     #[arg(short = 'p', long)]
     pub port: u16,
 
+    /// Host to bind the server to
+    #[arg(long, default_value = "localhost")]
+    pub host: String,
+
     /// Port that any OTEL compatible service is running on.
     #[arg(short = 'o', long)]
     pub otel: Option<u16>,

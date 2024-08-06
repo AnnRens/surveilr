@@ -31,7 +31,10 @@ impl SqlPage {
     async fn start(&self, args: &SQLPageArgs) -> Result<()> {
         let mut app_config = app_config::load()?;
 
-        let addr = format!("0.0.0.0:{}", args.port).to_socket_addrs()?.next();
+        let addr = format!("{}:{}", args.host, args.port)
+            .to_socket_addrs()?
+            .next();
+
         app_config.listen_on = addr;
         app_config.database_url = self.database_url(&args.state_db_fs_path)?;
 
@@ -62,12 +65,10 @@ impl SqlPage {
 
     fn log_welcome_message(&self, config: &AppConfig) -> String {
         // Don't show 0.0.0.0 as the host, show the actual IP address
-        let http_addr = config.listen_on().to_string().replace(
-            "0.0.0.0",
-            std::net::IpAddr::V4(std::net::Ipv4Addr::LOCALHOST)
-                .to_string()
-                .as_str(),
-        );
+        let http_addr = config
+            .listen_on()
+            .to_string()
+            .replace("127.0.0.1", "localhost");
 
         let sqlpage_url = if let Some(domain) = &config.https_domain {
             format!("https://{}", domain)
