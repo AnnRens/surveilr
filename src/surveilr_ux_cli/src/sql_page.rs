@@ -53,12 +53,13 @@ impl SqlPage {
         webserver::database::migrations::apply(&state.db).await?;
 
         println!("Starting server...");
-        let sqlpage_url = self.log_welcome_message(&app_config);
-        webserver::http::run_server(&app_config, state).await?;
 
+        let sqlpage_url = self.log_welcome_message(&app_config);
         if args.open {
-            open::that(sqlpage_url)?;
+            open::that(&sqlpage_url)?;
         }
+
+        webserver::http::run_server(&app_config, state).await?;
 
         Ok(())
     }
