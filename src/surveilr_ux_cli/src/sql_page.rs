@@ -50,7 +50,7 @@ impl SqlPage {
         });
 
         let state = AppState::init(&app_config).await?;
-        webserver::database::migrations::apply(&state.db).await?;
+        webserver::database::migrations::apply(&app_config, &state.db).await?;
 
         println!("Starting server...");
 
