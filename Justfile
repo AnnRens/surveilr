@@ -56,11 +56,12 @@ test-regression:
 test-regression-ingest:
     rm -f ./regression-ingest-files.sqlite.db && just run --debug ingest files -d ./regression-ingest-files.sqlite.db -r ./support/test-fixtures --stats
     cat ./support/regression-tests/ingest-files.sql | sqlite3 ./regression-ingest-files.sqlite.db
+    cat ./support/regression-tests/ingest-files-multitenancy.sql | sqlite3 ./regression-ingest-files.sqlite.db
 
 # Run the regression tests for ingesting from an email using IMAP
 test-regression-imap:
     rm -f ./regression-ingest-imap.sqlite.db
-    cargo run -- ingest imap -d ./regression-ingest-imap.sqlite.db -u surveilrregression@gmail.com --password 'ingq hidi atao zrka' -a "imap.gmail.com" -b 10 --css-select "all-png-images:img[src$='.png']" --css-select "mailchimp-urls:a[href*='mailchimp.com']"
+    cargo run -- ingest imap -d ./regression-ingest-imap.sqlite.db -u surveilrregression@gmail.com --password 'ingq hidi atao zrka' -a "imap.gmail.com" -b 20 -s "all" --extract-attachments "yes"
     cat ./support/regression-tests/ingest-imap.sql | sqlite3 ./regression-ingest-imap.sqlite.db
 
 # Lint all the code
