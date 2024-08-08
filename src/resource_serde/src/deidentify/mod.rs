@@ -2,7 +2,7 @@ use anyhow::{anyhow, Context};
 use rand::Rng;
 use rusqlite::{functions::FunctionFlags, types::ValueRef, Connection};
 use sha1::{Digest, Sha1};
-use std::{cmp, io::Read, path::PathBuf};
+use std::{io::Read, path::PathBuf};
 
 #[derive(Clone, Debug)]
 pub struct Deidentifier {
@@ -90,7 +90,7 @@ impl Deidentifier {
             let input = ctx.get::<String>(0)?;
             let parts: Vec<&str> = input.split('-').collect();
             let day: i32 = parts[2].parse().unwrap_or(1) + rand::thread_rng().gen_range(-5..=5);
-            let day = cmp::max(1, cmp::min(day, 28)); // Keep day in range 1-28 to avoid invalid dates
+            let day = day.clamp(1, 28); // Keep day in range 1-28 to avoid invalid dates
             Ok(format!("{}-{}-{:02}", parts[0], parts[1], day))
         })
         .map_err(|err| anyhow!("{err}"))
@@ -146,11 +146,9 @@ impl Deidentifier {
             hasher.update(input);
             let result = hasher.finalize();
             Ok(hex::encode(result))
-
         })
         .map_err(|err| anyhow!("{err}"))
         .with_context(|| "[deidentification]: failed to register hash function")?;
-
 
         Ok(())
     }
@@ -162,7 +160,7 @@ impl Deidentifier {
         let mut sql_file = std::fs::File::open(&self.sql)?;
         let mut sql = String::new();
         sql_file.read_to_string(&mut sql)?;
-        
+
         conn.execute_batch(&sql)
             .with_context(|| "[deidentification]: failed to execute SQL queries")?;
         Ok(())

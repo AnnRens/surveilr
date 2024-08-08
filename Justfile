@@ -64,6 +64,13 @@ test-regression-imap:
     cargo run -- ingest imap -d ./regression-ingest-imap.sqlite.db -u surveilrregression@gmail.com --password 'ingq hidi atao zrka' -a "imap.gmail.com" -b 20 -s "all" --extract-attachments "yes"
     cat ./support/regression-tests/ingest-imap.sql | sqlite3 ./regression-ingest-imap.sqlite.db
 
+# Run the regression tests for ingesting from a Github PLM
+test-regression-plm:
+    rm -f ./regression-ingest-github-plm.sqlite.db
+    cargo run -- ingest plm -d ./regression-ingest-github-plm.sqlite.db -u surveilrregression@gmail.com --password 'ingq hidi atao zrka' -a "imap.gmail.com" -b 20 -s "all" --extract-attachments "yes"
+    cat ./support/regression-tests/ingest-github-plm.sql | sqlite3 ./regression-ingest-github-plm.sqlite.db
+
+
 # Lint all the code
 lint:
     @cargo clippy -- -D warnings

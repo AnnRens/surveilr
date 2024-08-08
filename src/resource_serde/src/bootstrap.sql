@@ -177,8 +177,7 @@ CREATE TABLE IF NOT EXISTS "party" (
     "deleted_at" TIMESTAMPTZ,
     "deleted_by" TEXT,
     "activity_log" TEXT,
-    FOREIGN KEY("party_type_id") REFERENCES "party_type"("code"),
-    UNIQUE("party_type_id", "party_name")
+    FOREIGN KEY("party_type_id") REFERENCES "party_type"("code")
 );
 CREATE TABLE IF NOT EXISTS "party_relation_type" (
     "code" TEXT PRIMARY KEY NOT NULL,
@@ -907,7 +906,7 @@ CREATE TABLE IF NOT EXISTS "orchestration_session_log" (
     "content" TEXT NOT NULL,
     "sibling_order" INTEGER,
     "elaboration" TEXT CHECK(json_valid(elaboration) OR elaboration IS NULL),
-    FOREIGN KEY("parent_exec_id") REFERENCES "orchestration_session_log"("SQL_DOMAIN_NOT_IN_COLLECTION")
+    FOREIGN KEY("parent_exec_id") REFERENCES "orchestration_session_log"("orchestration_session_log_id")
 );
 
 CREATE INDEX IF NOT EXISTS "idx_party__party_type_id__party_name" ON "party"("party_type_id", "party_name");
@@ -939,7 +938,7 @@ CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_issue_type__id" ON "ur_ing
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_attachment__uniform_resource_id__content" ON "ur_ingest_session_attachment"("uniform_resource_id", "content");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_udi_pgp_sql__ingest_session_id" ON "ur_ingest_session_udi_pgp_sql"("ingest_session_id");
 CREATE INDEX IF NOT EXISTS "idx_orchestration_nature__orchestration_nature_id__nature" ON "orchestration_nature"("orchestration_nature_id", "nature");
-', 'fc91311a6977bf176903456d41d316e19da6fd1b', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+', '52705eb5ff016de1a85102ac3a680bcb89e8f976', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
             interpretable_code = EXCLUDED.interpretable_code,
             notebook_kernel_id = EXCLUDED.notebook_kernel_id,
             updated_at = CURRENT_TIMESTAMP,
@@ -1435,8 +1434,7 @@ CREATE TABLE IF NOT EXISTS "party" (
     "deleted_at" TIMESTAMPTZ,
     "deleted_by" TEXT,
     "activity_log" TEXT,
-    FOREIGN KEY("party_type_id") REFERENCES "party_type"("code"),
-    UNIQUE("party_type_id", "party_name")
+    FOREIGN KEY("party_type_id") REFERENCES "party_type"("code")
 );
 CREATE TABLE IF NOT EXISTS "party_relation_type" (
     "code" TEXT PRIMARY KEY NOT NULL,
@@ -2165,7 +2163,7 @@ CREATE TABLE IF NOT EXISTS "orchestration_session_log" (
     "content" TEXT NOT NULL,
     "sibling_order" INTEGER,
     "elaboration" TEXT CHECK(json_valid(elaboration) OR elaboration IS NULL),
-    FOREIGN KEY("parent_exec_id") REFERENCES "orchestration_session_log"("SQL_DOMAIN_NOT_IN_COLLECTION")
+    FOREIGN KEY("parent_exec_id") REFERENCES "orchestration_session_log"("orchestration_session_log_id")
 );
 
 CREATE INDEX IF NOT EXISTS "idx_party__party_type_id__party_name" ON "party"("party_type_id", "party_name");
@@ -2258,7 +2256,7 @@ CREATE VIEW IF NOT EXISTS "ur_ingest_session_files_stats" AS
         device_id,
         ingest_session_finished_at,
         file_extension;
-      ', '413dc0373606f41d2c6f3176f78ed73bad7a2a89', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+      ', '92237ee7a746d0d4e8e2662aa0f6e8cf9bbbe6b9', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
                    interpretable_code = EXCLUDED.interpretable_code,
                    notebook_kernel_id = EXCLUDED.notebook_kernel_id,
                    updated_at = CURRENT_TIMESTAMP,
@@ -2904,7 +2902,8 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
   orchestration_session |o..o{ orchestration_session_issue
   orchestration_session_entry |o..o{ orchestration_session_issue
   orchestration_session_issue |o..o{ orchestration_session_issue_relation
-@enduml', '9cbbd5b360be3e82ed1c00b7e56298691e82f0f0', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+  orchestration_session_log |o..o{ orchestration_session_log
+@enduml', '0b1fd5df12b1f391cbac2b607b24c74b03224202', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
              interpretable_code = EXCLUDED.interpretable_code,
              notebook_kernel_id = EXCLUDED.notebook_kernel_id,
              updated_at = CURRENT_TIMESTAMP,

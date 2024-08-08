@@ -311,11 +311,7 @@ pub fn ingest_files(debug: u8, ingest_args: &IngestFilesArgs) -> Result<String> 
                                             .unwrap(),
                                         file_path_rel.into_os_string().into_string().unwrap(),
                                         file_basename,
-                                        if let Some(file_extn) = file_extn {
-                                            file_extn
-                                        } else {
-                                            String::from("")
-                                        },
+                                        file_extn.unwrap_or_default(),
                                         ur_status,
                                         ur_diagnostics,
                                         captured_exec_diags

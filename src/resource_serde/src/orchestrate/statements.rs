@@ -1,3 +1,4 @@
+#![allow(dead_code)]
 use indoc::indoc;
 
 pub const INS_ORCHESTRATION_SESSION_SQL: &str = indoc! {"

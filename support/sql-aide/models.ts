@@ -291,12 +291,6 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
     ...gm.housekeeping.columns,
   }, {
     isIdempotent: true,
-    constraints: (props, tableName) => {
-      const c = SQLa.tableConstraints(tableName, props);
-      return [
-        c.unique("party_type_id", "party_name"),
-      ];
-    },
     indexes: (props, tableName) => {
       const tif = SQLa.tableIndexesFactory(tableName, props);
       return [tif.index({ isIdempotent: true }, "party_type_id", "party_name")];
@@ -785,12 +779,13 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
     },
   );
 
+  const orchestration_session_log_id = gm.keys.uuidPrimaryKey();
   const orchestrationSessionLog = SQLa.tableDefinition(
     "orchestration_session_log",
     {
-      orchestration_session_log_id: gm.keys.uuidPrimaryKey(),
+      orchestration_session_log_id,
       category: gd.textNullable(),
-      parent_exec_id: gd.selfRef(gm.keys.uuidPrimaryKey()).optional(),
+      parent_exec_id: gd.selfRef(orchestration_session_log_id).optional(),
       content: gd.text(),
       sibling_order: gd.integerNullable(),
       elaboration: gd.jsonTextNullable(),
@@ -1868,7 +1863,7 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       orchestrationSessionExec,
       orchestrationSessionIssue,
       orchestrationSessionIssueRelation,
-      orchestrationSessionLog
+      orchestrationSessionLog,
     ],
     tableIndexes: [
       ...partyType.indexes,
@@ -1914,7 +1909,7 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       ...orchestrationSessionExec.indexes,
       ...orchestrationSessionIssue.indexes,
       ...orchestrationSessionIssueRelation.indexes,
-      ...orchestrationSessionLog.indexes
+      ...orchestrationSessionLog.indexes,
     ],
   };
 
@@ -1963,7 +1958,7 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
     orchestrationSessionExec,
     orchestrationSessionIssue,
     orchestrationSessionIssueRelation,
-    orchestrationSessionLog
+    orchestrationSessionLog,
   };
 }
 

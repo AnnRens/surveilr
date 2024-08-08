@@ -1,8 +1,9 @@
+#![allow(non_snake_case)]
+
 use std::{collections::HashMap, fmt::Debug, fmt::Write};
 
 use chrono::prelude::*;
 use derive_new::new;
-use opentelemetry_sdk::metrics::SdkMeterProvider;
 use tokio::sync::{mpsc, oneshot};
 use tracing::field::{Field, Visit};
 use tracing::subscriber::set_global_default;
@@ -23,18 +24,6 @@ pub type QueryLogEntryMap = HashMap<Id, QueryLogEntry>;
 
 mod open_observe;
 
-struct OtelGuard {
-    meter_provider: SdkMeterProvider,
-}
-
-impl Drop for OtelGuard {
-    fn drop(&mut self) {
-        if let Err(err) = self.meter_provider.shutdown() {
-            eprintln!("{err:?}");
-        }
-        opentelemetry::global::shutdown_tracer_provider();
-    }
-}
 
 pub struct StringVisitor<'a> {
     string: &'a mut String,

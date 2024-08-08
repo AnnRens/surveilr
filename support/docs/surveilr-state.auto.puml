@@ -638,4 +638,5 @@
   orchestration_session |o..o{ orchestration_session_issue
   orchestration_session_entry |o..o{ orchestration_session_issue
   orchestration_session_issue |o..o{ orchestration_session_issue_relation
+  orchestration_session_log |o..o{ orchestration_session_log
 @enduml
