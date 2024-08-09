@@ -463,9 +463,7 @@ INSERT INTO party (
     ?,
     ?, 
     ?
-) ON CONFLICT (party_type_id, party_name)
-DO UPDATE SET 
-updated_at = CURRENT_TIMESTAMP
+)
 RETURNING party_id
 "};
 
