@@ -65,10 +65,10 @@ test-regression-imap:
     cat ./support/regression-tests/ingest-imap.sql | sqlite3 ./regression-ingest-imap.sqlite.db
 
 # Run the regression tests for ingesting from a Github PLM
-test-regression-plm:
-    rm -f ./regression-ingest-github-plm.sqlite.db
-    cargo run -- ingest plm -d ./regression-ingest-github-plm.sqlite.db -u surveilrregression@gmail.com --password 'ingq hidi atao zrka' -a "imap.gmail.com" -b 20 -s "all" --extract-attachments "yes"
-    cat ./support/regression-tests/ingest-github-plm.sql | sqlite3 ./regression-ingest-github-plm.sqlite.db
+test-regression-plm-github:
+    rm -f ./regression-ingest-plm-github.sqlite.db
+    cargo run -- ingest plm -d ./regression-ingest-plm-github.sqlite.db -e="yes" -b 100 github -o "rust-lang" -r "libc"
+    cat ./support/regression-tests/ingest-plm-github.sql | sqlite3 ./regression-ingest-plm-github.sqlite.db
 
 
 # Lint all the code

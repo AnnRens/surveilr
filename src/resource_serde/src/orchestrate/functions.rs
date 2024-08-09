@@ -1,0 +1,203 @@
+use rusqlite::{functions::FunctionFlags, params, types::ValueRef, Transaction};
+use anyhow::{anyhow, Context};
+use rand::Rng;
+use sha1::{Digest, Sha1};
+
+pub fn declare_functions(
+    tx: &Transaction,
+    device_id: String,
+    session_id: Option<String>,
+) -> anyhow::Result<()> {
+    tx.create_scalar_function("surveilr_device_id", 0, FunctionFlags::SQLITE_UTF8, move |ctx| {
+        assert_eq!(ctx.len(), 0, "called with unexpected number of arguments");
+        Ok(device_id.to_string())
+    })?;
+
+    tx.create_scalar_function(
+        "surveilr_version",
+        0,
+        FunctionFlags::SQLITE_UTF8,
+        move |ctx| {
+            assert_eq!(ctx.len(), 0, "called with unexpected number of arguments");
+            let version = env!("CARGO_PKG_VERSION");
+            Ok(version.to_string())
+        },
+    )?;
+
+    tx.create_scalar_function(
+        "surveilr_orchestration_context_session_id",
+        0,
+        FunctionFlags::SQLITE_UTF8,
+        move |ctx| {
+            assert_eq!(ctx.len(), 0, "called with unexpected number of arguments");
+            Ok(session_id.clone())
+        },
+    )?;
+
+    tx.create_scalar_function(
+        "surveilr_orchestration_nature_id",
+        1,
+        FunctionFlags::SQLITE_UTF8,
+        move |ctx| {
+            assert_eq!(ctx.len(), 1, "called with unexpected number of arguments");
+            let orchestration_nature: String = ctx.get(0)?;
+            let conn = unsafe {
+                ctx.get_connection()?   
+            };
+
+            let mut stmt = conn.prepare(
+                "SELECT orchestration_nature_id FROM orchestration_nature WHERE orchestration_nature_id = ?",
+            )?;
+
+            let result = stmt.query_row(params![&orchestration_nature], |row| {
+                row.get::<_, String>(0)
+            });
+
+            match result {
+                Ok(value) => Ok(Some(value)),
+                Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
+                Err(e) => Err(e),
+            }
+        },
+    )?;
+
+    tx.create_scalar_function("anonymize_name", 1, FunctionFlags::SQLITE_UTF8, |ctx| {
+        if let ValueRef::Null = ctx.get_raw(0) {
+            return Ok(String::from("NULL"));
+        };
+    
+        let pseudonym: String = rand::thread_rng()
+            .sample_iter(&rand::distributions::Alphanumeric)
+            .take(10)
+            .map(char::from)
+            .collect();
+        Ok(pseudonym)
+    })
+    .map_err(|err| anyhow!("{err}"))
+    .with_context(|| "[deidentification]: failed to register anonymize_name function")?;
+    
+    tx.create_scalar_function("mask", 1, FunctionFlags::SQLITE_UTF8, |ctx| {
+        if let ValueRef::Null = ctx.get_raw(0) {
+            return Ok(String::from("NULL"));
+        };
+        Ok(String::from("*********"))
+    })
+    .map_err(|err| anyhow!("{err}"))
+    .with_context(|| "[deidentification]: failed to register mask function")?;
+    
+    tx.create_scalar_function("generalize_age", 1, FunctionFlags::SQLITE_UTF8, |ctx| {
+        if let ValueRef::Null = ctx.get_raw(0) {
+            return Ok(String::from("NULL"));
+        };
+    
+        let input = ctx.get::<i32>(0)?;
+        let generalized = match input {
+            0..=18 => "0-18".to_string(),
+            19..=35 => "19-35".to_string(),
+            36..=50 => "36-50".to_string(),
+            _ => "51+".to_string(),
+        };
+        Ok(generalized)
+    })
+    .map_err(|err| anyhow!("{err}"))
+    .with_context(|| "[deidentification]: failed to register generalize_age function")?;
+    
+    tx.create_scalar_function("anonymize_email", 1, FunctionFlags::SQLITE_UTF8, |ctx| {
+        if let ValueRef::Null = ctx.get_raw(0) {
+            return Ok(String::from("NULL"));
+        };
+    
+        let input = ctx.get::<String>(0)?;
+        let parts: Vec<&str> = input.split('@').collect();
+        let pseudonym: String = rand::thread_rng()
+            .sample_iter(&rand::distributions::Alphanumeric)
+            .take(5)
+            .map(char::from)
+            .collect();
+        Ok(format!("{}@{}", pseudonym, parts[1]))
+    })
+    .map_err(|err| anyhow!("{err}"))
+    .with_context(|| "[deidentification]: failed to register anonymize_email function")?;
+    
+    tx.create_scalar_function("mask_financial", 1, FunctionFlags::SQLITE_UTF8, |ctx| {
+        if let ValueRef::Null = ctx.get_raw(0) {
+            return Ok(String::from("NULL"));
+        };
+    
+        let input = ctx.get::<String>(0)?;
+        let masked = format!("**** **** **** {}", &input[input.len() - 4..]);
+        Ok(masked)
+    })
+    .map_err(|err| anyhow!("{err}"))
+    .with_context(|| "[deidentification]: failed to register mask_financial function")?;
+    
+    tx.create_scalar_function("anonymize_date", 1, FunctionFlags::SQLITE_UTF8, |ctx| {
+        if let ValueRef::Null = ctx.get_raw(0) {
+            return Ok(String::from("NULL"));
+        };
+    
+        let input = ctx.get::<String>(0)?;
+        let parts: Vec<&str> = input.split('-').collect();
+        let day: i32 = parts[2].parse().unwrap_or(1) + rand::thread_rng().gen_range(-5..=5);
+        let day = day.clamp(1, 28); // Keep day in range 1-28 to avoid invalid dates
+        Ok(format!("{}-{}-{:02}", parts[0], parts[1], day))
+    })
+    .map_err(|err| anyhow!("{err}"))
+    .with_context(|| "[deidentification]: failed to register anonymize_date function")?;
+    
+    tx.create_scalar_function("mask_phone", 1, FunctionFlags::SQLITE_UTF8, |ctx| {
+        if let ValueRef::Null = ctx.get_raw(0) {
+            return Ok(String::from("NULL"));
+        };
+    
+        let input = ctx.get::<String>(0)?;
+        let masked = format!("{}-***-****", &input[..3]);
+        Ok(masked)
+    })
+    .map_err(|err| anyhow!("{err}"))
+    .with_context(|| "[deidentification]: failed to register mask_phone function")?;
+    
+    tx.create_scalar_function("mask_dob", 1, FunctionFlags::SQLITE_UTF8, |ctx| {
+        if let ValueRef::Null = ctx.get_raw(0) {
+            return Ok(String::from("NULL"));
+        };
+    
+        let input = ctx.get::<String>(0)?;
+        let year: String = input.split('-').next().unwrap_or("").to_string();
+        Ok(format!("{}-**-**", year))
+    })
+    .map_err(|err| anyhow!("{err}"))
+    .with_context(|| "[deidentification]: failed to register mask_dob function")?;
+    
+    tx.create_scalar_function("mask_address", 1, FunctionFlags::SQLITE_UTF8, |ctx| {
+        if let ValueRef::Null = ctx.get_raw(0) {
+            return Ok(String::from("NULL"));
+        };
+    
+        let input = ctx.get::<String>(0)?;
+        let masked = format!(
+            "{}***, {}***",
+            &input[..3],
+            &input.split_whitespace().last().unwrap_or("")
+        );
+        Ok(masked)
+    })
+    .map_err(|err| anyhow!("{err}"))
+    .with_context(|| "[deidentification]: failed to register mask_address function")?;
+    
+    tx.create_scalar_function("hash", 1, FunctionFlags::SQLITE_UTF8, |ctx| {
+        if let ValueRef::Null = ctx.get_raw(0) {
+            return Ok(String::from("NULL"));
+        };
+    
+        let input = ctx.get::<String>(0)?;
+        let mut hasher = Sha1::new();
+        hasher.update(input);
+        let result = hasher.finalize();
+        Ok(hex::encode(result))
+    })
+    .map_err(|err| anyhow!("{err}"))
+    .with_context(|| "[deidentification]: failed to register hash function")?;
+
+    Ok(())
+}

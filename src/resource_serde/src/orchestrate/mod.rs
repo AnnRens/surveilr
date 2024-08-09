@@ -1,8 +1,9 @@
 use crate::persist::DbConn;
 use anyhow::Context as AnyhowContext;
+use functions::declare_functions;
 use orchestration_details::OrchestrationDetail;
 use reqwest::Client;
-use rusqlite::{functions::FunctionFlags, params, Transaction};
+use rusqlite::{params, Transaction};
 use serde_json::{json, Value};
 use statements::{
     INS_ORCHESTRATION_SESSION_ENTRY_SQL, INS_ORCHESTRATION_SESSION_FINISH_SQL,
@@ -13,6 +14,7 @@ use tracing::error;
 
 mod orchestration_details;
 mod statements;
+mod functions;
 
 #[derive(Debug)]
 pub enum ScriptType {
@@ -78,40 +80,6 @@ pub struct Orchestration {
     pub cmd_json: Value,
     dbc: DbConn,
     pub save_script_content: bool,
-}
-
-pub fn declare_functions(
-    tx: &Transaction,
-    device_id: String,
-    session_id: Option<String>,
-) -> anyhow::Result<()> {
-    tx.create_scalar_function("surveilr_device_id", 0, FunctionFlags::SQLITE_UTF8, move |ctx| {
-        assert_eq!(ctx.len(), 0, "called with unexpected number of arguments");
-        Ok(device_id.to_string())
-    })?;
-
-    tx.create_scalar_function(
-        "surveilr_version",
-        0,
-        FunctionFlags::SQLITE_UTF8,
-        move |ctx| {
-            assert_eq!(ctx.len(), 0, "called with unexpected number of arguments");
-            let version = env!("CARGO_PKG_VERSION");
-            Ok(version.to_string())
-        },
-    )?;
-
-    tx.create_scalar_function(
-        "surveilr_orchestration_context_session_id",
-        0,
-        FunctionFlags::SQLITE_UTF8,
-        move |ctx| {
-            assert_eq!(ctx.len(), 0, "called with unexpected number of arguments");
-            Ok(session_id.clone())
-        },
-    )?;
-
-    Ok(())
 }
 
 async fn process_script(script: &str) -> anyhow::Result<OrchestrationScript> {
