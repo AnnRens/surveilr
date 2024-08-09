@@ -594,7 +594,7 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_plm_acct_project_issue" (
     "body_text" TEXT,
     "body_html" TEXT,
     "state" TEXT NOT NULL,
-    "assigned_to" TEXT NOT NULL,
+    "assigned_to" TEXT,
     "user" VARCHAR NOT NULL,
     "url" TEXT NOT NULL,
     "closed_at" TEXT,
@@ -938,7 +938,7 @@ CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_issue_type__id" ON "ur_ing
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_attachment__uniform_resource_id__content" ON "ur_ingest_session_attachment"("uniform_resource_id", "content");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_udi_pgp_sql__ingest_session_id" ON "ur_ingest_session_udi_pgp_sql"("ingest_session_id");
 CREATE INDEX IF NOT EXISTS "idx_orchestration_nature__orchestration_nature_id__nature" ON "orchestration_nature"("orchestration_nature_id", "nature");
-', '52705eb5ff016de1a85102ac3a680bcb89e8f976', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+', 'cd1bc6be2346192ca99e63d0d870f48ad52637c5', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
             interpretable_code = EXCLUDED.interpretable_code,
             notebook_kernel_id = EXCLUDED.notebook_kernel_id,
             updated_at = CURRENT_TIMESTAMP,
@@ -1851,7 +1851,7 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_plm_acct_project_issue" (
     "body_text" TEXT,
     "body_html" TEXT,
     "state" TEXT NOT NULL,
-    "assigned_to" TEXT NOT NULL,
+    "assigned_to" TEXT,
     "user" VARCHAR NOT NULL,
     "url" TEXT NOT NULL,
     "closed_at" TEXT,
@@ -2256,7 +2256,7 @@ CREATE VIEW IF NOT EXISTS "ur_ingest_session_files_stats" AS
         device_id,
         ingest_session_finished_at,
         file_extension;
-      ', '92237ee7a746d0d4e8e2662aa0f6e8cf9bbbe6b9', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+      ', '6f8e57fe2cbf5c448b0f017dd0d41a8e72b10a9d', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
                    interpretable_code = EXCLUDED.interpretable_code,
                    notebook_kernel_id = EXCLUDED.notebook_kernel_id,
                    updated_at = CURRENT_TIMESTAMP,
@@ -2585,7 +2585,7 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
       body_text: TEXT
       body_html: TEXT
     * state: TEXT
-    * assigned_to: TEXT
+      assigned_to: TEXT
     * user: VARCHAR
     * url: TEXT
       closed_at: TEXT
@@ -2903,7 +2903,7 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
   orchestration_session_entry |o..o{ orchestration_session_issue
   orchestration_session_issue |o..o{ orchestration_session_issue_relation
   orchestration_session_log |o..o{ orchestration_session_log
-@enduml', '0b1fd5df12b1f391cbac2b607b24c74b03224202', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+@enduml', '4b969b52a269e847a64619c377d3fa61e7dd9796', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
              interpretable_code = EXCLUDED.interpretable_code,
              notebook_kernel_id = EXCLUDED.notebook_kernel_id,
              updated_at = CURRENT_TIMESTAMP,

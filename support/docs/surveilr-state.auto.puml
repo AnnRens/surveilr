@@ -321,7 +321,7 @@
       body_text: TEXT
       body_html: TEXT
     * state: TEXT
-    * assigned_to: TEXT
+      assigned_to: TEXT
     * user: VARCHAR
     * url: TEXT
       closed_at: TEXT
