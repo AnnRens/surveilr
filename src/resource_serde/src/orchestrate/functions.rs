@@ -1,6 +1,7 @@
 use rusqlite::{functions::FunctionFlags, params, types::ValueRef, Transaction};
 use anyhow::{anyhow, Context};
 use rand::Rng;
+use serde_json::json;
 use sha1::{Digest, Sha1};
 
 pub fn declare_functions(
@@ -62,7 +63,7 @@ pub fn declare_functions(
     )?;
 
     tx.create_scalar_function(
-        "ensure_orchestration_nature",
+        "surveilr_ensure_orchestration_nature",
         2,
         FunctionFlags::SQLITE_UTF8,
         move |ctx| {
@@ -88,6 +89,45 @@ pub fn declare_functions(
                 Err(e) => Err(e),
             }
         },
+    )?;
+
+    tx.create_scalar_function(
+        "surveilr_get_orchestration_session_info",
+        1,
+        FunctionFlags::SQLITE_UTF8,
+        move |ctx| {
+            assert_eq!(ctx.len(), 1, "called with unexpected number of arguments");
+            let orchestration_session_id: String = ctx.get(0)?;
+
+            let conn = unsafe {
+                ctx.get_connection()?   
+            };
+
+            let mut stmt = conn.prepare(
+                "SELECT 
+                    orchestration_session_id, 
+                    (SELECT orchestration_session_entry_id 
+                     FROM orchestration_session_entry 
+                     WHERE session_id = ? 
+                     LIMIT 1) AS orchestration_session_entry_id 
+                 FROM orchestration_session 
+                 LIMIT 1",
+            )?;
+
+            let result = stmt.query_row([&orchestration_session_id], |row| {
+                let session_id: String = row.get(0)?;
+                let session_entry_id: Option<String> = row.get(1)?;
+                
+                let json_result = json!({
+                    "orchestration_session_id": session_id,
+                    "orchestration_session_entry_id": session_entry_id.unwrap_or_default(),
+                });
+
+                Ok(json_result.to_string())
+            })?;
+
+            Ok(result)
+        }
     )?;
 
     tx.create_scalar_function("anonymize_name", 1, FunctionFlags::SQLITE_UTF8, |ctx| {
