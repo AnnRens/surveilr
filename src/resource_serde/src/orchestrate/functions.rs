@@ -61,6 +61,35 @@ pub fn declare_functions(
         },
     )?;
 
+    tx.create_scalar_function(
+        "ensure_orchestration_nature",
+        2,
+        FunctionFlags::SQLITE_UTF8,
+        move |ctx| {
+            assert_eq!(ctx.len(), 2, "called with unexpected number of arguments");
+            let id: String = ctx.get(0)?;
+            let nature: String = ctx.get(1)?;
+
+            let conn = unsafe {
+                ctx.get_connection()?   
+            };
+
+            let mut stmt = conn.prepare(
+                "INSERT OR IGNORE INTO orchestration_nature (orchestration_nature_id, nature) VALUES (?, ?) RETURNING orchestration_nature_id;",
+            )?;
+
+            let result = stmt.query_row(params![&id, &nature], |row| {
+                row.get::<_, String>(0)
+            });
+
+            match result {
+                Ok(value) => Ok(Some(value)),
+                Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
+                Err(e) => Err(e),
+            }
+        },
+    )?;
+
     tx.create_scalar_function("anonymize_name", 1, FunctionFlags::SQLITE_UTF8, |ctx| {
         if let ValueRef::Null = ctx.get_raw(0) {
             return Ok(String::from("NULL"));
