@@ -1,6 +1,9 @@
 use is_executable::IsExecutable;
 
-use crate::{DenoTaskShellExecutive, EncounterableResource, EncounterableResourceClass, EncounterableResourceFlags, ShellExecutive, ShellStdIn};
+use crate::{
+    DenoTaskShellExecutive, EncounterableResource, EncounterableResourceClass,
+    EncounterableResourceFlags, ShellExecutive, ShellStdIn,
+};
 
 pub enum CapturableExecutable {
     UriShellExecutive(Box<dyn ShellExecutive>, String, String, bool),

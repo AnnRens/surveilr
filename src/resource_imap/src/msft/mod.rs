@@ -201,7 +201,10 @@ impl ImapResource for MicrosoftImapResource {
             }
         };
 
-        self.mail_api_client = Some(MsftGraphApiEmail::new(&access_token, self.extract_attachments));
+        self.mail_api_client = Some(MsftGraphApiEmail::new(
+            &access_token,
+            self.extract_attachments,
+        ));
         self.access_token = Some(access_token);
 
         Ok(())
@@ -233,7 +236,7 @@ impl ImapResource for MicrosoftImapResource {
             .mail_api_client
             .as_ref()
             .expect("Email client should be present")
-            .clone(); 
+            .clone();
         let total_messages_to_fetch = self.batch_size;
 
         let mut all_messages = Vec::new();

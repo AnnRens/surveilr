@@ -12,9 +12,9 @@ use statements::{
 use std::{fmt::Display, fs::File, io::Read, path::Path};
 use tracing::error;
 
+mod functions;
 mod orchestration_details;
 mod statements;
-mod functions;
 
 #[derive(Debug)]
 pub enum ScriptType {

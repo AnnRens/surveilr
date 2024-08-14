@@ -206,8 +206,6 @@ impl PLM for JiraPLM {
         let query = format!("project=\"{}\"", &self.project);
         // println!("{query}");
 
-
-
         // Because we can't get the project directly, I have to fetch the issues first.
         let issues = jira.search(&query).await?;
         // let issues = vec![jira.issue("TEST-2").await?];

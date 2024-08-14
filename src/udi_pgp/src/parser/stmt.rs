@@ -102,7 +102,7 @@ pub struct UdiPgpStatment {
     pub stmt: Statement,
     pub stmt_type: StmtType,
     /// The RSSD Storage Configuration
-    pub rssd_storage_config: Option<RSSDStorageConfig>
+    pub rssd_storage_config: Option<RSSDStorageConfig>,
 }
 
 impl TryFrom<ColumnDef> for ColumnMetadata {

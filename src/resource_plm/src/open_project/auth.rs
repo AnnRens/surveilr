@@ -55,7 +55,7 @@ impl Auth {
             .await
             .with_context(|| "[open project]: check_connection")?;
 
-        let user_data: serde_json::Value = res.json().await?;        
+        let user_data: serde_json::Value = res.json().await?;
         // the API returns {name: "Anonymous"} for unauthenticated requests to /me
         match user_data["name"].as_str() {
             Some(name) => {

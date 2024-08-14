@@ -22,17 +22,17 @@ mod introspection;
 mod metrics;
 mod observability;
 mod processor;
+mod rssd_storage;
 mod simulations;
 mod startup;
 mod state;
-mod rssd_storage;
 
 pub mod auth;
 pub mod config;
 pub mod error;
 pub mod parser;
-pub mod sql_supplier;
 pub mod remote_access;
+pub mod sql_supplier;
 
 pub use pgwire::api::results::FieldFormat;
 pub use pgwire::api::results::FieldInfo;

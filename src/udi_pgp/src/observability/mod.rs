@@ -24,7 +24,6 @@ pub type QueryLogEntryMap = HashMap<Id, QueryLogEntry>;
 
 mod open_observe;
 
-
 pub struct StringVisitor<'a> {
     string: &'a mut String,
 }
@@ -158,7 +157,7 @@ where
     }
 }
 
-pub fn init(state_tx: &mpsc::Sender<Message>, config: &UdiPgpConfig) -> anyhow::Result<()> {    
+pub fn init(state_tx: &mpsc::Sender<Message>, config: &UdiPgpConfig) -> anyhow::Result<()> {
     let level = if config.verbose {
         Level::DEBUG
     } else {

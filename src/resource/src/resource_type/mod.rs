@@ -132,9 +132,8 @@ impl From<String> for XSV {
             "tsv" => XSV::Tsv,
             "psv" => XSV::Psv,
             "ssv" => XSV::Ssv,
-            _ => XSV::Unknown
+            _ => XSV::Unknown,
         }
-
     }
 }
 

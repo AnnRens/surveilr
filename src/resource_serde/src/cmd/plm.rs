@@ -115,7 +115,7 @@ pub enum PLMProviders {
     /// A Gitlab instance
     Gitlab(GitlabArgs),
     /// An Open Project Instance
-    OpenProject(OpenProjectArgs)
+    OpenProject(OpenProjectArgs),
 }
 
 /// Ingest content from issues

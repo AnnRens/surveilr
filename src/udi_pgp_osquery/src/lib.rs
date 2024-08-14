@@ -317,7 +317,6 @@ impl OsquerySupplier {
             .flat_map(|result| result.as_ref().unwrap().0.clone())
             .collect::<Vec<_>>();
 
-
         // Extract the UdiPgpSshTarget part and the outputs
         let (connection_params, outputs): (Vec<_>, Vec<_>) = successful_results
             .into_iter()

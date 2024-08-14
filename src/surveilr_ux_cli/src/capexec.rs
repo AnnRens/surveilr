@@ -2,7 +2,12 @@ use std::collections::HashMap;
 use std::env;
 
 use autometrics::autometrics;
-use resource::{collection::ResourcesCollection, resource_type::{*, capexec::*}, shell::ShellStdIn, *};
+use resource::{
+    collection::ResourcesCollection,
+    resource_type::{capexec::*, *},
+    shell::ShellStdIn,
+    *,
+};
 use resource_serde::cmd::{
     CapturableExecArgs, CapturableExecCommands, CapturableExecTestArgs, CapturableExecTestCommands,
 };

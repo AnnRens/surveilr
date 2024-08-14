@@ -454,7 +454,7 @@ mod tests {
             save_behavior: None,
             tenant_id: None,
             tenant_name: None,
-            csv_transform_auto: false
+            csv_transform_auto: false,
         };
 
         let cli = build_cli(
@@ -492,7 +492,7 @@ mod tests {
             save_behavior: None,
             tenant_id: None,
             tenant_name: None,
-            csv_transform_auto: false
+            csv_transform_auto: false,
         };
 
         let cli = build_cli(

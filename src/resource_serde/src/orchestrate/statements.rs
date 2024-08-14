@@ -83,7 +83,7 @@ INSERT INTO orchestration_session_exec (
     namespace, 
     exec_identity, 
     exec_code, 
-    exec_status, 
+    exec_status,
     input_text, 
     exec_error_text, 
     output_text, 

@@ -8,8 +8,8 @@ use udi_pgp::{
     auth::Auth,
     config::{Supplier, SupplierType, UdiPgpConfig},
     error::UdiPgpResult,
-    sql_supplier::{SqlSupplierMap, SqlSupplierType},
     remote_access::UdiPgpSshTarget,
+    sql_supplier::{SqlSupplierMap, SqlSupplierType},
     UdiPgpModes,
 };
 use udi_pgp_osquery::OsquerySupplier;

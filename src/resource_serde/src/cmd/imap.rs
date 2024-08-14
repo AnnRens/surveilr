@@ -174,13 +174,13 @@ impl From<IngestImapArgs> for ImapConfig {
             progress: value.progress,
             status: {
                 value.status.map(|status| match status {
-                        ImapMessageStatus::All => resource_imap::MailStatus::All,
-                        ImapMessageStatus::Read => resource_imap::MailStatus::Read,
-                        ImapMessageStatus::Unread => resource_imap::MailStatus::Unread,
-                        ImapMessageStatus::Starred => resource_imap::MailStatus::Starred,
-                        ImapMessageStatus::Deleted => resource_imap::MailStatus::Deleted,
-                        ImapMessageStatus::Draft => resource_imap::MailStatus::Draft,
-                    })
+                    ImapMessageStatus::All => resource_imap::MailStatus::All,
+                    ImapMessageStatus::Read => resource_imap::MailStatus::Read,
+                    ImapMessageStatus::Unread => resource_imap::MailStatus::Unread,
+                    ImapMessageStatus::Starred => resource_imap::MailStatus::Starred,
+                    ImapMessageStatus::Deleted => resource_imap::MailStatus::Deleted,
+                    ImapMessageStatus::Draft => resource_imap::MailStatus::Draft,
+                })
             },
             filters: {
                 let filter = ImapFilter {
@@ -190,7 +190,7 @@ impl From<IngestImapArgs> for ImapConfig {
                     bcc: value.bcc,
                     filter_text: value.filter_text,
                     sent_on: value.sent_on,
-                    from: value.from
+                    from: value.from,
                 };
                 Some(filter)
             },

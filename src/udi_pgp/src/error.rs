@@ -38,7 +38,7 @@ pub enum UdiPgpError {
     #[error(transparent)]
     IntrospectionError(#[from] crate::introspection::IntrospectionError),
     #[error("{0}")]
-    RSSDStorageError(String)
+    RSSDStorageError(String),
 }
 
 #[derive(Debug, Clone)]

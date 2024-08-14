@@ -179,7 +179,7 @@ impl UdiPgpProcessor {
             for idx in 0..ncols {
                 let data = match &row.get(idx) {
                     Some(r) => r.value.to_string(),
-                    None => "NULL".to_string()
+                    None => "NULL".to_string(),
                 };
                 encoder.encode_field(&data).unwrap();
             }

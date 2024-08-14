@@ -69,7 +69,7 @@ impl ExtendedQueryHandler for UdiPgpProcessor {
     {
         let param_types = stmt.parameter_types.clone();
         let stmt = &stmt.statement;
-        
+
         match stmt.stmt_type {
             StmtType::Config => Ok(DescribeStatementResponse::no_data()),
             StmtType::Driver => {
