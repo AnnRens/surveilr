@@ -10,13 +10,24 @@ pub struct CsvTransformer {
     pub db_path: String,
     /// The full CLI command that was executed for this transformation to occur
     pub cmd: String,
+    /// Reduce the data duplication
+    pub reduce_data_duplication: bool,
+    /// Reset the transformations
+    pub reset_transforms: bool,
 }
 
 impl CsvTransformer {
-    pub fn new(db_path: &str, cmd: &str) -> Self {
+    pub fn new(
+        db_path: &str,
+        cmd: &str,
+        reduce_data_duplication: bool,
+        reset_transforms: bool,
+    ) -> Self {
         CsvTransformer {
             db_path: db_path.to_string(),
             cmd: cmd.to_string(),
+            reduce_data_duplication,
+            reset_transforms,
         }
     }
 
@@ -34,6 +45,14 @@ impl CsvTransformer {
 impl Transformer for CsvTransformer {
     fn nature(&self) -> &'static str {
         "csv"
+    }
+
+    fn reduce_data_duplication(&self) -> bool {
+        self.reduce_data_duplication
+    }
+
+    fn reset_transforms(&self) -> bool {
+        self.reset_transforms
     }
 
     fn db_path(&self) -> String {

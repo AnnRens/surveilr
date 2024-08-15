@@ -68,6 +68,8 @@ pub trait Transformer {
     fn db_path(&self) -> String;
     /// The full CLI command that was executed for this transformation to occur
     fn cli_command(&self) -> String;
+    fn reduce_data_duplication(&self) -> bool;
+    fn reset_transforms(&self) -> bool;
     /// Fetches all the resources matching the specified extension from the RSSD.
     /// Returns the `uniform_resource_id`, content and uri.
     fn resources(&self, tx: &Transaction) -> anyhow::Result<Vec<ResourceContent>> {
@@ -101,7 +103,7 @@ pub trait Transformer {
         Ok(())
     }
     /// Inserts the transformed resource into `uniform_resource_transform`
-    fn insert(&self, reset: bool, reduce_data_duplication: bool) -> anyhow::Result<()> {
+    fn insert(&self) -> anyhow::Result<()> {
         let db_path = self.db_path();
         let mut dbc = DbConn::new(&db_path, 0)
             .with_context(|| format!("[ingest_imap] SQLite transaction in {}", db_path))?;
@@ -118,7 +120,7 @@ pub trait Transformer {
 
             let transformed_resources = &self.transform(&tx)?;
 
-            if reset {
+            if self.reset_transforms() {
                 let mut delete_transforms_stmt = tx.prepare(
                     "DELETE FROM uniform_resource_transform
                     WHERE uniform_resource_id IN (
@@ -163,7 +165,7 @@ pub trait Transformer {
             }
         }
 
-        if reduce_data_duplication {
+        if self.reduce_data_duplication() {
             self.null_ur_content(&tx)
                 .with_context(|| "[transform] Failed to deduplicate data")?;
         }
@@ -171,7 +173,7 @@ pub trait Transformer {
         tx.commit()
             .with_context(|| "[transfrom resources] Failed to commit the transaction")?;
 
-        if reduce_data_duplication {
+        if self.reduce_data_duplication() {
             dbc.conn
                 .execute("VACUUM;", [])
                 .with_context(|| "[transfrom resources] Failed to VACUUM database")?;

@@ -5,8 +5,8 @@ use crate::{
         UniformResourceWriterAction, UniformResourceWriterEntry, UniformResourceWriterState,
         DEVICE_PARTY_INS_SQL, INS_UR_INGEST_SESSION_FINISH_SQL, INS_UR_INGEST_SESSION_SQL,
         INS_UR_ISFSP_ENTRY_SQL, INS_UR_ISFSP_SQL, ORGANIZATION_INS_SQL, PARTY_INS_SQL,
-    }, orchestrate::transformers::{CsvTransformer, Transformer},
-    
+    },
+    orchestrate::transformers::{CsvTransformer, Transformer},
 };
 use anyhow::{Context, Result};
 use common::query_sql_single;
@@ -345,6 +345,8 @@ pub fn ingest_files(debug: u8, ingest_args: &IngestFilesArgs) -> Result<String> 
             let csv_transformer = CsvTransformer::new(
                 &ingest_args.state_db_fs_path,
                 &ingest_args.to_pretty_json()?,
+                true,
+                false,
             );
             csv_transformer
                 .transform(&tx)

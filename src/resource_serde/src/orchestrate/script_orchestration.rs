@@ -154,6 +154,12 @@ impl ScriptOrchestration {
                 script_type: ScriptType::LocalFile,
                 url: script.to_string(),
             })
+        } else if script.starts_with("s3") {
+            Ok(Script {
+                content: String::from(""),
+                script_type: ScriptType::S3,
+                url: script.to_string(),
+            })
         } else {
             Ok(Script {
                 content: script.to_string(),

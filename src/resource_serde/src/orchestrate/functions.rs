@@ -50,7 +50,7 @@ pub fn declare_functions(
             assert_eq!(ctx.len(), 1, "called with unexpected number of arguments");
             let orchestration_nature: String = ctx.get(0)?;
             let conn = unsafe {
-                ctx.get_connection()?   
+                ctx.get_connection()?
             };
 
             let mut stmt = conn.prepare(
@@ -79,7 +79,7 @@ pub fn declare_functions(
             let nature: String = ctx.get(1)?;
 
             let conn = unsafe {
-                ctx.get_connection()?   
+                ctx.get_connection()?
             };
 
             let mut stmt = conn.prepare(

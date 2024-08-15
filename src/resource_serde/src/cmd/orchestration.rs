@@ -5,9 +5,10 @@ use std::str::FromStr;
 use tokio::io::{self, AsyncReadExt};
 use tokio::time::Duration;
 
+use crate::orchestrate::transformers::{CsvTransformer, HtmlTransformer, Transformer};
 use crate::orchestrate::{Orchestration, OrchestrationNature};
 
-use super::transform::TransformArgs;
+use super::transform::{TransformCsvArgs, TransformHtmlArgs, TransformXmlArgs};
 use super::DEFAULT_STATEDB_FS_PATH;
 
 #[derive(Debug, Clone, Serialize)]
@@ -79,7 +80,7 @@ pub struct OrchestrationArgs {
 
     /// Nature of the orchestration
     #[arg(short, long, value_enum)]
-    nature: OrchNature,
+    nature: Option<OrchNature>,
 
     /// Save script content to RSSD
     #[arg(long, default_value = "true")]
@@ -91,7 +92,10 @@ pub struct OrchestrationArgs {
 
 #[derive(Debug, Subcommand, Clone, Serialize)]
 pub enum OrchestrationCommands {
-    Transform(TransformArgs),
+    TransformCsv(TransformCsvArgs),
+    TransformHtml(TransformHtmlArgs),
+    TransformXml(TransformXmlArgs),
+    TransformMarkdown,
 }
 
 impl OrchestrationArgs {
@@ -126,17 +130,47 @@ impl OrchestrationArgs {
             }
         }
 
-        let mut orchestration = Orchestration::new(
-            &self.state_db_fs_path,
-            self.nature.clone().into(),
-            &sql_scripts,
-            &self.to_pretty_json()?,
-        )?;
-        if !self.save_script {
-            orchestration.turn_off_script_saving();
-        }
-
-        orchestration.start().await?;
+        match (&self.nature, &self.command) {
+            (None, Some(command)) => {
+                // do the transform here, i.e call transfrom from where it is commented out
+                let transformer: Box<dyn Transformer> = match &command {
+                    OrchestrationCommands::TransformCsv(csv_args) => {
+                        let transformer = CsvTransformer::new(
+                            &self.state_db_fs_path,
+                            &self.to_pretty_json()?.to_string(),
+                            csv_args.reduce_data_duplication,
+                            csv_args.reset_transforms
+                        );
+                        Box::new(transformer)
+                    },
+                    OrchestrationCommands::TransformHtml(html_args) => {
+                        let mut tr = HtmlTransformer::new(
+                            html_args.css_select.to_vec(),
+                            self.state_db_fs_path.clone(),
+                            self.to_pretty_json()?.to_string()
+                        );
+                        tr.set_reduce_data_duplication(html_args.reduce_data_duplication);
+                        tr.set_resource_transforms(html_args.reset_transforms);
+                        Box::new(tr)
+                    }
+                    _ => return Err(anyhow!("Unsupported")),
+                };
+                transformer.insert()?;
+            }
+            (Some(nature), None) => {
+                let mut orchestration = Orchestration::new(
+                    &self.state_db_fs_path,
+                    nature.clone().into(),
+                    &sql_scripts,
+                    &self.to_pretty_json()?,
+                )?;
+                if !self.save_script {
+                    orchestration.turn_off_script_saving();
+                }
+                orchestration.start().await?;
+            }
+            _ => anyhow::bail!("Use either a nature or transform to orchestrate. `surveilr orchestrate -n <nature>` or `surveilr orchestrate transform`")
+        };
 
         // temporary fix
         std::process::exit(0);

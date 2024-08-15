@@ -3,8 +3,8 @@ use std::path::PathBuf;
 use clap::{Parser, Subcommand, ValueEnum};
 use common::DEVICE;
 use resource_serde::cmd::{
-    deidentify::DeidentifyArgs, orchestration::OrchestrationArgs,
-    AdminArgs, CapturableExecArgs, IngestArgs, NotebooksArgs, SQLPageArgs,
+    deidentify::DeidentifyArgs, orchestration::OrchestrationArgs, AdminArgs, CapturableExecArgs,
+    IngestArgs, NotebooksArgs, SQLPageArgs,
 };
 use serde::Serialize;
 use udi::UdiArgs;

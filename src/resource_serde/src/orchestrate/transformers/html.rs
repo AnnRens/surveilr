@@ -15,6 +15,9 @@ pub struct HtmlTransformer {
     pub db_path: String,
     /// The full CLI command that was executed for this transformation to occur
     pub cmd: String,
+    pub reduce_data_duplication: bool,
+    /// Reset the transformations
+    pub reset_transforms: bool,
 }
 
 impl HtmlTransformer {
@@ -38,7 +41,17 @@ impl HtmlTransformer {
             css_selectors,
             db_path,
             cmd,
+            reduce_data_duplication: true,
+            reset_transforms: false,
         }
+    }
+
+    pub fn set_reduce_data_duplication(&mut self, duplicate: bool) {
+        self.reduce_data_duplication = duplicate
+    }
+
+    pub fn set_resource_transforms(&mut self, reset: bool) {
+        self.reset_transforms = reset
     }
 
     fn convert_html_to_value(&self, html: &str) -> anyhow::Result<serde_json::Value> {
@@ -77,6 +90,14 @@ impl Transformer for HtmlTransformer {
 
     fn cli_command(&self) -> String {
         self.cmd.clone()
+    }
+
+    fn reset_transforms(&self) -> bool {
+        self.reset_transforms
+    }
+
+    fn reduce_data_duplication(&self) -> bool {
+        self.reduce_data_duplication
     }
 
     fn transform(&self, tx: &Transaction) -> anyhow::Result<std::vec::Vec<TransformedContent>> {
