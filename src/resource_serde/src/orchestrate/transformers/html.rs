@@ -100,7 +100,7 @@ impl Transformer for HtmlTransformer {
         self.reduce_data_duplication
     }
 
-    fn transform(&self, tx: &Transaction) -> anyhow::Result<std::vec::Vec<TransformedContent>> {
+    fn transform(&mut self, tx: &Transaction) -> anyhow::Result<std::vec::Vec<TransformedContent>> {
         let resources = self.resources(tx)?;
         let mut tcs = Vec::new();
         for resource in resources {

@@ -342,7 +342,7 @@ pub fn ingest_files(debug: u8, ingest_args: &IngestFilesArgs) -> Result<String> 
 
         // transform csv
         if ingest_args.csv_transform_auto {
-            let csv_transformer = CsvTransformer::new(
+            let mut csv_transformer = CsvTransformer::new(
                 &ingest_args.state_db_fs_path,
                 &ingest_args.to_pretty_json()?,
                 true,

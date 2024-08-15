@@ -89,7 +89,7 @@ pub trait Transformer {
         Ok(results)
     }
     /// Implement specific resource transformation
-    fn transform(&self, tx: &Transaction) -> anyhow::Result<Vec<TransformedContent>>;
+    fn transform(&mut self, tx: &Transaction) -> anyhow::Result<Vec<TransformedContent>>;
 
     /// Set the `content` field of the corresponding Uniform Resource to NULL
     fn null_ur_content(&self, tx: &Transaction) -> anyhow::Result<()> {
@@ -103,7 +103,7 @@ pub trait Transformer {
         Ok(())
     }
     /// Inserts the transformed resource into `uniform_resource_transform`
-    fn insert(&self) -> anyhow::Result<()> {
+    fn insert(&mut self) -> anyhow::Result<()> {
         let db_path = self.db_path();
         let mut dbc = DbConn::new(&db_path, 0)
             .with_context(|| format!("[ingest_imap] SQLite transaction in {}", db_path))?;

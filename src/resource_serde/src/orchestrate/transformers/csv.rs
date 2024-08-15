@@ -14,6 +14,7 @@ pub struct CsvTransformer {
     pub reduce_data_duplication: bool,
     /// Reset the transformations
     pub reset_transforms: bool,
+    elaboration: Option<UniformResourceTransformerElaboration>
 }
 
 impl CsvTransformer {
@@ -28,6 +29,7 @@ impl CsvTransformer {
             cmd: cmd.to_string(),
             reduce_data_duplication,
             reset_transforms,
+            elaboration: None,
         }
     }
 
@@ -63,7 +65,7 @@ impl Transformer for CsvTransformer {
         self.cmd.clone()
     }
 
-    fn transform(&self, tx: &Transaction) -> anyhow::Result<Vec<super::TransformedContent>> {
+    fn transform(&mut self, tx: &Transaction) -> anyhow::Result<Vec<super::TransformedContent>> {
         let resources = self.resources(tx)?;
 
         for resource in resources {
@@ -94,7 +96,7 @@ impl Transformer for CsvTransformer {
             })?;
 
             let permanent_table_sql = format!(
-                "CREATE TABLE IF NOT EXISTS '{}' AS SELECT *, '' AS elaboration FROM ur_csv_temp_table WHERE 1=0",
+                "CREATE TABLE IF NOT EXISTS '{}' AS SELECT * FROM ur_csv_temp_table WHERE 1=0",
                 name
             );
             tx.execute_batch(&permanent_table_sql).with_context(|| {
@@ -105,7 +107,7 @@ impl Transformer for CsvTransformer {
             })?;
 
             let insert_sql = format!(
-                "INSERT INTO '{}' SELECT *, NULL AS elaboration FROM ur_csv_temp_table",
+                "INSERT INTO '{}' SELECT * FROM ur_csv_temp_table",
                 name
             );
             tx.execute_batch(&insert_sql).with_context(|| {
@@ -122,22 +124,23 @@ impl Transformer for CsvTransformer {
                 to_nature: String::from("table"),
                 cmd: self.cli_command().to_string(),
             };
-            let elaboration = serde_json::to_string_pretty(&elaboration)?;
+            self.elaboration = Some(elaboration);
+            // let elaboration = serde_json::to_string_pretty(&elaboration)?;
 
-            let add_elaboration_sql = format!(
-                "
-                UPDATE {}
-                SET elaboration = '{}'
-                WHERE rowid = (SELECT rowid FROM {} LIMIT 1);
-                ",
-                name, elaboration, name
-            );
-            tx.execute_batch(&add_elaboration_sql).with_context(|| {
-                format!(
-                    "Failed to update elaboration data to permanent table for resource {}",
-                    resource.ur_id
-                )
-            })?;
+            // let add_elaboration_sql = format!(
+            //     "
+            //     UPDATE {}
+            //     SET elaboration = '{}'
+            //     WHERE rowid = (SELECT rowid FROM {} LIMIT 1);
+            //     ",
+            //     name, elaboration, name
+            // );
+            // tx.execute_batch(&add_elaboration_sql).with_context(|| {
+            //     format!(
+            //         "Failed to update elaboration data to permanent table for resource {}",
+            //         resource.ur_id
+            //     )
+            // })?;
 
             tx.execute_batch("DROP TABLE ur_csv_temp_table")
                 .with_context(|| {

@@ -1,5 +1,8 @@
-use clap::{Args, ValueEnum};
+use anyhow::anyhow;
+use clap::{Args, Subcommand, ValueEnum};
 use serde::{Deserialize, Serialize};
+
+use crate::orchestrate::transformers::{CsvTransformer, HtmlTransformer, Transformer};
 
 /// Resource transformation utilities for CSV data stored in the RSSD.
 #[derive(Debug, Serialize, Args, Clone, Deserialize)]
@@ -54,26 +57,42 @@ pub enum Format {
     Json,
 }
 
-// impl TransformArgs {
-//     fn to_pretty_json(&self) -> anyhow::Result<String> {
-//         serde_json::to_string_pretty(self)
-//             .map_err(|e| anyhow!("Failed to serialize to pretty JSON: {}", e))
-//     }
+#[derive(Debug, Subcommand, Clone, Serialize)]
+pub enum OrchestrationCommands {
+    TransformCsv(TransformCsvArgs),
+    TransformHtml(TransformHtmlArgs),
+    TransformXml(TransformXmlArgs),
+    TransformMarkdown,
+}
 
-//     pub fn transform(&self) -> anyhow::Result<()> {
-//         let transformer: Box<dyn Transformer> = match &self.command {
-//             TransformCommands::Html { css_select, .. } => Box::new(HtmlTransformer::new(
-//                 css_select.to_vec(),
-//                 self.state_db_fs_path.clone(),
-//                 self.to_pretty_json()?,
-//             )),
-//             TransformCommands::Csv {} => Box::new(CsvTransformer::new(
-//                 &self.state_db_fs_path,
-//                 &self.to_pretty_json()?,
-//             )),
-//             _ => return Err(anyhow!("Unsupported")),
-//         };
-//         transformer.insert(self.reset_transforms, self.reduce_data_duplication)?;
-//         Ok(())
-//     }
-// }
+impl OrchestrationCommands {
+    pub fn create_transformer(
+        &self,
+        state_db_fs_path: &str,
+        cmd: &str,
+    ) -> anyhow::Result<Box<dyn Transformer>> {
+        let transformer: Box<dyn Transformer> = match &self {
+            OrchestrationCommands::TransformCsv(csv_args) => {
+                let transformer = CsvTransformer::new(
+                    state_db_fs_path,
+                    cmd,
+                    csv_args.reduce_data_duplication,
+                    csv_args.reset_transforms,
+                );
+                Box::new(transformer)
+            }
+            OrchestrationCommands::TransformHtml(html_args) => {
+                let mut tr = HtmlTransformer::new(
+                    html_args.css_select.to_vec(),
+                    state_db_fs_path.to_string(),
+                    cmd.to_string(),
+                );
+                tr.set_reduce_data_duplication(html_args.reduce_data_duplication);
+                tr.set_resource_transforms(html_args.reset_transforms);
+                Box::new(tr)
+            }
+            _ => return Err(anyhow!("Unsupported")),
+        };
+        Ok(transformer)
+    }
+}

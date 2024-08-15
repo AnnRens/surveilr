@@ -1,14 +1,13 @@
 use anyhow::anyhow;
-use clap::{Args, Subcommand, ValueEnum};
+use clap::{Args, ValueEnum};
 use serde::Serialize;
 use std::str::FromStr;
 use tokio::io::{self, AsyncReadExt};
 use tokio::time::Duration;
 
-use crate::orchestrate::transformers::{CsvTransformer, HtmlTransformer, Transformer};
 use crate::orchestrate::{Orchestration, OrchestrationNature};
 
-use super::transform::{TransformCsvArgs, TransformHtmlArgs, TransformXmlArgs};
+use super::transform::OrchestrationCommands;
 use super::DEFAULT_STATEDB_FS_PATH;
 
 #[derive(Debug, Clone, Serialize)]
@@ -90,14 +89,6 @@ pub struct OrchestrationArgs {
     pub command: Option<OrchestrationCommands>,
 }
 
-#[derive(Debug, Subcommand, Clone, Serialize)]
-pub enum OrchestrationCommands {
-    TransformCsv(TransformCsvArgs),
-    TransformHtml(TransformHtmlArgs),
-    TransformXml(TransformXmlArgs),
-    TransformMarkdown,
-}
-
 impl OrchestrationArgs {
     pub fn to_pretty_json(&self) -> anyhow::Result<serde_json::Value> {
         serde_json::to_value(self).map_err(|e| anyhow!("Failed to serialize to pretty JSON: {}", e))
@@ -132,29 +123,7 @@ impl OrchestrationArgs {
 
         match (&self.nature, &self.command) {
             (None, Some(command)) => {
-                // do the transform here, i.e call transfrom from where it is commented out
-                let transformer: Box<dyn Transformer> = match &command {
-                    OrchestrationCommands::TransformCsv(csv_args) => {
-                        let transformer = CsvTransformer::new(
-                            &self.state_db_fs_path,
-                            &self.to_pretty_json()?.to_string(),
-                            csv_args.reduce_data_duplication,
-                            csv_args.reset_transforms
-                        );
-                        Box::new(transformer)
-                    },
-                    OrchestrationCommands::TransformHtml(html_args) => {
-                        let mut tr = HtmlTransformer::new(
-                            html_args.css_select.to_vec(),
-                            self.state_db_fs_path.clone(),
-                            self.to_pretty_json()?.to_string()
-                        );
-                        tr.set_reduce_data_duplication(html_args.reduce_data_duplication);
-                        tr.set_resource_transforms(html_args.reset_transforms);
-                        Box::new(tr)
-                    }
-                    _ => return Err(anyhow!("Unsupported")),
-                };
+                let mut transformer = command.create_transformer(&self.state_db_fs_path, &self.to_pretty_json()?.to_string())?;
                 transformer.insert()?;
             }
             (Some(nature), None) => {
