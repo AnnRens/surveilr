@@ -1,4 +1,4 @@
-use super::{Transformer, UniformResourceTransformerElaboration};
+use super::{TransformedContent, Transformer, UniformResourceTransformerElaboration};
 use anyhow::Context;
 use rusqlite::Transaction;
 use std::{io::Write, path::Path};
@@ -14,7 +14,6 @@ pub struct CsvTransformer {
     pub reduce_data_duplication: bool,
     /// Reset the transformations
     pub reset_transforms: bool,
-    elaboration: Option<UniformResourceTransformerElaboration>
 }
 
 impl CsvTransformer {
@@ -29,7 +28,6 @@ impl CsvTransformer {
             cmd: cmd.to_string(),
             reduce_data_duplication,
             reset_transforms,
-            elaboration: None,
         }
     }
 
@@ -67,6 +65,7 @@ impl Transformer for CsvTransformer {
 
     fn transform(&mut self, tx: &Transaction) -> anyhow::Result<Vec<super::TransformedContent>> {
         let resources = self.resources(tx)?;
+        let mut transformed_contents = Vec::new();
 
         for resource in resources {
             let name = match self.get_file_name_without_extension(&resource.uri) {
@@ -106,10 +105,7 @@ impl Transformer for CsvTransformer {
                 )
             })?;
 
-            let insert_sql = format!(
-                "INSERT INTO '{}' SELECT * FROM ur_csv_temp_table",
-                name
-            );
+            let insert_sql = format!("INSERT INTO '{}' SELECT * FROM ur_csv_temp_table", name);
             tx.execute_batch(&insert_sql).with_context(|| {
                 format!(
                     "Failed to copy data to permanent table for resource {}",
@@ -124,23 +120,12 @@ impl Transformer for CsvTransformer {
                 to_nature: String::from("table"),
                 cmd: self.cli_command().to_string(),
             };
-            self.elaboration = Some(elaboration);
-            // let elaboration = serde_json::to_string_pretty(&elaboration)?;
-
-            // let add_elaboration_sql = format!(
-            //     "
-            //     UPDATE {}
-            //     SET elaboration = '{}'
-            //     WHERE rowid = (SELECT rowid FROM {} LIMIT 1);
-            //     ",
-            //     name, elaboration, name
-            // );
-            // tx.execute_batch(&add_elaboration_sql).with_context(|| {
-            //     format!(
-            //         "Failed to update elaboration data to permanent table for resource {}",
-            //         resource.ur_id
-            //     )
-            // })?;
+            transformed_contents.push(TransformedContent {
+                ur_id: resource.ur_id.clone(),
+                uri: resource.uri,
+                content: vec![],
+                elaboration,
+            });
 
             tx.execute_batch("DROP TABLE ur_csv_temp_table")
                 .with_context(|| {
@@ -151,6 +136,6 @@ impl Transformer for CsvTransformer {
                 })?;
         }
 
-        Ok(vec![])
+        Ok(transformed_contents)
     }
 }

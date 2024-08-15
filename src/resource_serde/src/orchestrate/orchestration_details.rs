@@ -1,5 +1,5 @@
 #![allow(dead_code)]
-use std::fmt::Display;
+use std::{collections::HashMap, fmt::Display};
 
 use anyhow::Context;
 use rusqlite::{params, Transaction};
@@ -29,7 +29,7 @@ pub struct OrchestrationDetail {
     pub session_entry_id: String,
     pub orchestration_session_id: String,
     // A list representing scripts that were passed for orchestration. The key is the URL of the script
-    // pub orchestrated_items: HashMap<String, OrchestratedItem>,
+    pub orchestrated_items: HashMap<String, OrchestratedItem>,
 }
 
 impl OrchestrationDetail {
@@ -89,25 +89,25 @@ impl OrchestrationDetail {
     }
 }
 
-// impl InsertableOrchestrableData for OrchestrationDetail {
-//     fn insert(
-//         &self,
-//         tx: &Transaction,
-//         _args: Option<(String, String, String)>,
-//     ) -> anyhow::Result<String> {
-//         for (source, data) in &self.orchestrated_items {
-//             data.insert(
-//                 tx,
-//                 Some((
-//                     self.orchestration_session_id.clone(),
-//                     source.to_string(),
-//                     String::from(""),
-//                 )),
-//             )?;
-//         }
-//         Ok(String::from(""))
-//     }
-// }
+impl InsertableOrchestrableData for OrchestrationDetail {
+    fn insert(
+        &self,
+        tx: &Transaction,
+        _args: Option<(String, String, String)>,
+    ) -> anyhow::Result<String> {
+        for (source, data) in &self.orchestrated_items {
+            data.insert(
+                tx,
+                Some((
+                    self.orchestration_session_id.clone(),
+                    source.to_string(),
+                    String::from(""),
+                )),
+            )?;
+        }
+        Ok(String::from(""))
+    }
+}
 
 #[derive(Debug, Default)]
 pub struct OrchestratedItem {
@@ -176,6 +176,7 @@ pub struct SessionState {
     pub transition_result: Option<Value>,
     pub transition_reason: Option<String>,
     pub transitioned_at: Option<String>,
+    pub elaboration: Option<Value>
 }
 
 impl InsertableOrchestrableData for SessionState {
@@ -199,7 +200,7 @@ impl InsertableOrchestrableData for SessionState {
                     &self.to_state,
                     transition_result,
                     &self.transition_reason,
-                    &None::<String>
+                    self.elaboration.clone().map(|e| e.to_string())
                 ],
                 |row| row.get(0),
             )
@@ -217,6 +218,7 @@ impl Default for SessionState {
             transition_reason: Default::default(),
             transitioned_at: Default::default(),
             transition_result: Default::default(),
+            elaboration: None
         }
     }
 }
@@ -226,13 +228,14 @@ pub enum ExecutionNature {
     // Shell,
     #[default]
     Sql,
+    Transformation
 }
 
 impl Display for ExecutionNature {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             ExecutionNature::Sql => f.write_str("SQL"),
-            // ExecutionNature::Shell => f.write_str("Shell"),
+            ExecutionNature::Transformation => f.write_str("Transformation"),
         }
     }
 }
@@ -248,6 +251,7 @@ pub struct SessionExecution {
     pub exec_error_text: Option<String>,
     pub output_text: Option<String>,
     pub output_nature: Option<String>,
+    pub elaboration: Option<Value>
 }
 
 impl Default for SessionExecution {
@@ -262,6 +266,7 @@ impl Default for SessionExecution {
             exec_error_text: Default::default(),
             output_text: Default::default(),
             output_nature: Default::default(),
+            elaboration: None,
         }
     }
 }
@@ -293,7 +298,7 @@ impl InsertableOrchestrableData for SessionExecution {
                     &self.output_text,
                     &self.output_nature,
                     &None::<String>,
-                    &None::<String>
+                    self.elaboration.clone().map(|e| e.to_string())
                 ],
                 |row| row.get(0),
             )

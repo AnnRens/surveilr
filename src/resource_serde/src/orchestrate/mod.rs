@@ -31,14 +31,18 @@ pub enum OrchestrationNature {
     #[default]
     VandV,
     Deidentification,
-    Transformation,
+    TransformCsv,
+    TransformHtml,
+    TransformXml
 }
 
 impl Display for OrchestrationNature {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             OrchestrationNature::Deidentification => f.write_str("deidentification"),
-            OrchestrationNature::Transformation => f.write_str("transformation"),
+            OrchestrationNature::TransformCsv => f.write_str("csv"),
+            OrchestrationNature::TransformHtml => f.write_str("html"),
+            OrchestrationNature::TransformXml => f.write_str("xml"),
             OrchestrationNature::VandV => f.write_str("V&V"),
         }
     }

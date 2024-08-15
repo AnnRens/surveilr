@@ -13,6 +13,13 @@ use crate::{ingest::INS_UR_TRANSFORM_SQL, persist::DbConn};
 pub use csv::CsvTransformer;
 pub use html::HtmlTransformer;
 
+use super::{
+    orchestration_details::{
+        OrchestratedItem, OrchestrationDetail, SessionExecution, SessionState,
+    },
+    InsertableOrchestrableData, OrchestrationNature,
+};
+
 query_sql_rows!(
     get_content_by_nature,
     "SELECT content, uniform_resource_id, uri FROM uniform_resource WHERE nature = ?",
@@ -102,11 +109,56 @@ pub trait Transformer {
         }
         Ok(())
     }
+
+    fn orchestrate_item(
+        &self,
+        transformed_resource: &TransformedContent,
+        tx: &Transaction,
+        orchestration_session_id: &str,
+    ) -> anyhow::Result<()> {
+        let elaboration_value = serde_json::to_value(&transformed_resource.elaboration)?;
+
+        let session_state = SessionState {
+            from_state: transformed_resource.elaboration.from_nature.clone(),
+            to_state: transformed_resource.elaboration.to_nature.clone(),
+            transition_result: Some(serde_json::to_value(transformed_resource.content.clone())?),
+            transition_reason: None,
+            transitioned_at: None,
+            elaboration: Some(elaboration_value.clone()),
+        };
+
+        let session_exec = SessionExecution {
+            exec_nature: super::orchestration_details::ExecutionNature::Transformation,
+            exec_code: 0,
+            exec_identity: format!("surveilr-transform-{}", self.nature()),
+            exec_status: String::from("SUCCESS"),
+            elaboration: Some(elaboration_value),
+            ..Default::default()
+        };
+
+        let item = OrchestratedItem {
+            state: session_state,
+            exec: session_exec,
+            session_issue: Default::default(),
+        };
+
+        item.insert(
+            tx,
+            Some((
+                orchestration_session_id.to_string(),
+                "cli".to_string(),
+                String::from(""),
+            )),
+        )?;
+
+        Ok(())
+    }
+
     /// Inserts the transformed resource into `uniform_resource_transform`
     fn insert(&mut self) -> anyhow::Result<()> {
         let db_path = self.db_path();
         let mut dbc = DbConn::new(&db_path, 0)
-            .with_context(|| format!("[ingest_imap] SQLite transaction in {}", db_path))?;
+            .with_context(|| format!("[orchestrate] SQLite transaction in {}", db_path))?;
 
         if self.nature() == "csv" {
             dbc.initialize_csv_extension()?;
@@ -114,8 +166,19 @@ pub trait Transformer {
 
         let tx = dbc
             .init(None)
-            .with_context(|| "[ingest_imap] Failed to start a database transaction")?;
+            .with_context(|| "[orchestrate] Failed to start a database transaction")?;
         {
+            let cmd = serde_json::to_value(self.cli_command())?;
+            let nature = match self.nature() {
+                "xml" => OrchestrationNature::TransformXml,
+                "csv" => OrchestrationNature::TransformCsv,
+                "html" => OrchestrationNature::TransformHtml,
+                _ => OrchestrationNature::Deidentification,
+            };
+
+            let orchestration_details =
+                OrchestrationDetail::new(&tx, &nature, &self.db_path(), cmd)?;
+
             let mut stmt = tx.prepare(INS_UR_TRANSFORM_SQL)?;
 
             let transformed_resources = &self.transform(&tx)?;
@@ -162,6 +225,9 @@ pub trait Transformer {
                     ],
                     |row| row.get(0),
                 )?;
+
+                self.orchestrate_item(tc, &tx, &orchestration_details.orchestration_session_id)
+                    .with_context(|| "[orchestration]: failed to insert orchestration")?;
             }
         }
 
