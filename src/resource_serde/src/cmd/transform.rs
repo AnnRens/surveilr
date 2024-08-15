@@ -2,8 +2,7 @@ use anyhow::anyhow;
 use clap::{Args, Subcommand, ValueEnum};
 use serde::{Deserialize, Serialize};
 
-use crate::transformers::{CsvTransformer, HtmlTransformer, Transformer};
-
+use crate::orchestrate::transformers::{CsvTransformer, HtmlTransformer, Transformer};
 const DEFAULT_STATEDB_FS_PATH: &str = "resource-surveillance.sqlite.db";
 
 /// Resource transformation utilities for data stored in the RSSD.

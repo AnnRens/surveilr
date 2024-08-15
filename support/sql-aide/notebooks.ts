@@ -517,7 +517,23 @@ export class ConstructionSqlNotebook<EmitContext extends SQLa.SqlEmitContext>
         orchestrationNature.insertDML({
           orchestration_nature_id: "V&V",
           nature: "Verification and Validation"
-        }, options)
+        }, options),
+        orchestrationNature.insertDML({
+          orchestration_nature_id: "Deidentification",
+          nature: "De-identification"
+        }, options),
+        orchestrationNature.insertDML({
+          orchestration_nature_id: "csv",
+          nature: "Transform CSV"
+        }, options),
+        orchestrationNature.insertDML({
+          orchestration_nature_id: "xml",
+          nature: "Transform XML"
+        }, options),
+        orchestrationNature.insertDML({
+          orchestration_nature_id: "html",
+          nature: "Transform HTML"
+        }, options),
       ]
     }
 

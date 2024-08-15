@@ -1,0 +1,7 @@
+{
+    "compilerOptions": {
+      // required for Deno 1.40.0+ until lib/notebook/chain-of-responsibility.ts upgraded to use TC39 decorators
+      // see: https://github.com/tc39/proposal-decorators
+      "experimentalDecorators": true
+    }
+  }

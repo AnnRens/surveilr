@@ -7,21 +7,26 @@ use tokio::time::Duration;
 
 use crate::orchestrate::{Orchestration, OrchestrationNature};
 
+use super::transform::TransformArgs;
 use super::DEFAULT_STATEDB_FS_PATH;
 
 #[derive(Debug, Clone, Serialize)]
 pub enum OrchNature {
     VandV,
+    Deidentification,
 }
 
 impl ValueEnum for OrchNature {
     fn value_variants<'a>() -> &'a [Self] {
-        &[OrchNature::VandV]
+        &[OrchNature::VandV, OrchNature::Deidentification]
     }
 
     fn to_possible_value(&self) -> Option<clap::builder::PossibleValue> {
         Some(match self {
             OrchNature::VandV => clap::builder::PossibleValue::new("v&v"),
+            OrchNature::Deidentification => {
+                clap::builder::PossibleValue::new("deidentification").alias("dd")
+            }
         })
     }
 }
@@ -32,6 +37,8 @@ impl FromStr for OrchNature {
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         match s {
             "v&v" => Ok(OrchNature::VandV),
+            "deidentification" => Ok(OrchNature::Deidentification),
+            "dd" => Ok(OrchNature::Deidentification),
             _ => Err(format!("'{}' is not a valid value for OrchNature", s)),
         }
     }
@@ -44,6 +51,7 @@ impl std::fmt::Display for OrchNature {
             "{}",
             match self {
                 OrchNature::VandV => "v&v",
+                OrchNature::Deidentification => "deidentification",
             }
         )
     }
@@ -53,6 +61,7 @@ impl From<OrchNature> for OrchestrationNature {
     fn from(value: OrchNature) -> Self {
         match value {
             OrchNature::VandV => OrchestrationNature::VandV,
+            OrchNature::Deidentification => OrchestrationNature::Deidentification,
         }
     }
 }
@@ -81,7 +90,9 @@ pub struct OrchestrationArgs {
 }
 
 #[derive(Debug, Subcommand, Clone, Serialize)]
-pub enum OrchestrationCommands {}
+pub enum OrchestrationCommands {
+    Transform(TransformArgs),
+}
 
 impl OrchestrationArgs {
     pub fn to_pretty_json(&self) -> anyhow::Result<serde_json::Value> {
