@@ -1,10 +1,42 @@
 use anyhow::{anyhow, Context};
 use rand::Rng;
-use rusqlite::{functions::FunctionFlags, params, types::ValueRef, Transaction};
+use rusqlite::{functions::{ConnectionRef, FunctionFlags}, params, types::ValueRef, Transaction};
 use serde_json::json;
 use sha1::{Digest, Sha1};
 
 use crate::orchestrate::statements::INS_ORCHESTRATION_SESSION_EXEC_SQL;
+
+fn surveilr_assert_tabular_object(conn: &ConnectionRef, name: &str) -> rusqlite::Result<bool> {
+    let mut stmt = conn.prepare(
+        "SELECT COUNT(*) FROM sqlite_master WHERE type IN ('table', 'view') AND name = ?1"
+    )?;
+    let mut rows = stmt.query([name])?;
+
+    if let Some(row) = rows.next()? {
+        let count: i32 = row.get(0)?;
+        return Ok(count > 0);
+    }
+
+    Ok(false)
+}
+
+fn surveilr_assert_tabular_column(conn: &ConnectionRef, name: &str, columns: &Vec<String>) -> rusqlite::Result<bool> {
+    let mut stmt = conn.prepare(&format!(
+        "PRAGMA table_info({})",
+        name
+    ))?;
+    let column_names: Vec<String> = stmt.query_map(params![], |row| row.get(1))?
+        .filter_map(Result::ok)
+        .collect();
+
+    for column in columns {
+        if !column_names.contains(&column.to_string()) {
+            return Ok(false);
+        }
+    }
+
+    Ok(true)
+}
 
 pub fn declare_functions(
     tx: &Transaction,
@@ -68,35 +100,6 @@ pub fn declare_functions(
             }
         },
     )?;
-
-    // tx.create_scalar_function(
-    //     "surveilr_ensure_orchestration_nature",
-    //     2,
-    //     FunctionFlags::SQLITE_UTF8,
-    //     move |ctx| {
-    //         assert_eq!(ctx.len(), 2, "called with unexpected number of arguments");
-    //         let id: String = ctx.get(0)?;
-    //         let nature: String = ctx.get(1)?;
-
-    //         let conn = unsafe {
-    //             ctx.get_connection()?
-    //         };
-
-    //         let mut stmt = conn.prepare(
-    //             "INSERT OR IGNORE INTO orchestration_nature (orchestration_nature_id, nature) VALUES (?, ?) RETURNING orchestration_nature_id;",
-    //         )?;
-
-    //         let result = stmt.query_row(params![&id, &nature], |row| {
-    //             row.get::<_, String>(0)
-    //         });
-
-    //         match result {
-    //             Ok(value) => Ok(Some(value)),
-    //             Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
-    //             Err(e) => Err(e),
-    //         }
-    //     },
-    // )?;
 
     tx.create_scalar_function(
         "surveilr_ensure_orchestration_nature",
@@ -166,8 +169,8 @@ pub fn declare_functions(
     )?;
 
     tx.create_scalar_function(
-        "surveilr_create_session_exec",
-        7,
+        "surveilr_orchestration_session_append_exec",
+        5,
         FunctionFlags::SQLITE_UTF8,
         move |ctx| {
             assert_eq!(ctx.len(), 7, "called with unexpected number of arguments");
@@ -176,8 +179,6 @@ pub fn declare_functions(
             let exec_code: u64 = ctx.get(2)?;
             let exec_status: String = ctx.get(3)?;
             let input_text: Option<String> = ctx.get(4)?;
-            let output_text: Option<String> = ctx.get(5)?;
-            let exec_error_text: Option<String> = ctx.get(6)?;
 
             let conn = unsafe { ctx.get_connection()? };
 
@@ -209,8 +210,8 @@ pub fn declare_functions(
                     exec_code,
                     exec_status,
                     input_text,
-                    exec_error_text,
-                    output_text,
+                    None::<String>,
+                    None::<String>,
                     None::<String>,
                     None::<String>,
                     &None::<String>
@@ -219,6 +220,51 @@ pub fn declare_functions(
             )?;
 
             Ok(exec_id)
+        },
+    )?;
+
+    tx.create_scalar_function(
+        "surveilr_assert_tabular_object",
+        1,
+        rusqlite::functions::FunctionFlags::SQLITE_DETERMINISTIC,
+        |ctx| {
+            let name = ctx.get::<String>(0)?;
+
+            let conn = unsafe { ctx.get_connection()? };
+            let exists = surveilr_assert_tabular_object(&conn, &name)?;
+            if exists {
+                Ok(true)
+            } else {
+                Err(rusqlite::Error::UserFunctionError(Box::new(
+                    std::io::Error::new(
+                        std::io::ErrorKind::Other,
+                        format!("Table or view '{}' does not exist", name),
+                    ),
+                )))
+            }
+        },
+    )?;
+
+
+    tx.create_scalar_function(
+        "surveilr_assert_tabular_column",
+        2,
+        rusqlite::functions::FunctionFlags::SQLITE_DETERMINISTIC,
+        |ctx| {
+            let name = ctx.get::<String>(0)?;
+            let columns: Vec<String> = ctx.get::<String>(1)?.split(',').map(String::from).collect();
+            let conn = unsafe { ctx.get_connection()? };
+            let exists = surveilr_assert_tabular_column(&conn, &name, &columns)?;
+            if exists {
+                Ok(true)
+            } else {
+                Err(rusqlite::Error::UserFunctionError(Box::new(
+                    std::io::Error::new(
+                        std::io::ErrorKind::Other,
+                        format!("Table or view '{}' does not have all the specified columns", name),
+                    ),
+                )))
+            }
         },
     )?;
 
