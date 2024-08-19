@@ -134,3 +134,21 @@ INSERT INTO orchestration_session_issue (
     ?
 ) RETURNING orchestration_session_issue_id;
 "};
+
+pub const INS_ORCHESTRATION_SESSION_LOG_SQL: &str = indoc! {"
+INSERT INTO orchestration_session_log (
+    orchestration_session_log_id, 
+    category, 
+    parent_exec_id, 
+    content, 
+    sibling_order, 
+    elaboration
+) VALUES (
+    ulid(), 
+    ?, 
+    ?, 
+    ?, 
+    ?,
+    ?
+) RETURNING orchestration_session_log_id;
+"};
