@@ -2,7 +2,6 @@ use std::fmt::Display;
 
 use crate::persist::DbConn;
 use anyhow::Context as AnyhowContext;
-use functions::declare_functions;
 use orchestration_details::OrchestrationDetail;
 use rusqlite::{params, Transaction};
 use script_orchestration::ScriptOrchestration;
@@ -15,6 +14,12 @@ mod orchestration_details;
 mod script_orchestration;
 mod statements;
 pub mod transformers;
+
+pub const TRANSFORM_CSV: &str = "Transform CSV";
+pub const TRANSFORM_HTML: &str = "Transform HTML";
+pub const TRANSFORM_XML: &str = "Transform XML";
+pub const DEIDENTIFICATION: &str = "De-identification";
+pub const VERIFICATION: &str = "Verfication and Validation";
 
 trait InsertableOrchestrableData {
     /// Insert any data into an orchestration related table and return the ID of that data.
@@ -40,9 +45,9 @@ impl Display for OrchestrationNature {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             OrchestrationNature::Deidentification => f.write_str("deidentification"),
-            OrchestrationNature::TransformCsv => f.write_str("csv"),
-            OrchestrationNature::TransformHtml => f.write_str("html"),
-            OrchestrationNature::TransformXml => f.write_str("xml"),
+            OrchestrationNature::TransformCsv => f.write_str("surveilr-transform-csv"),
+            OrchestrationNature::TransformHtml => f.write_str("surveilr-transform-html"),
+            OrchestrationNature::TransformXml => f.write_str("surveilr-transform-xml"),
             OrchestrationNature::VandV => f.write_str("V&V"),
         }
     }
@@ -89,12 +94,6 @@ impl Orchestration {
         let orchestration_details =
             OrchestrationDetail::new(&tx, &self.nature, &state_db_fs_path, self.cmd_json.clone())
                 .with_context(|| "[orchestrate]: failed to create orchestration details")?;
-
-        declare_functions(
-            &tx,
-            orchestration_details.device_id.clone(),
-            Some(orchestration_details.orchestration_session_id.clone()),
-        )?;
 
         let orchestration_scripts =
             ScriptOrchestration::new(&sql_scripts, self.save_script_content).await?;

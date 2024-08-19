@@ -365,6 +365,6 @@ pub struct SQLPageArgs {
     pub metrics: Option<u16>,
 
     /// Open the SQLPage webpage in the default browser
-    #[arg(long, default_value = "true")]
+    #[arg(long, default_value = "false")]
     pub open: bool,
 }

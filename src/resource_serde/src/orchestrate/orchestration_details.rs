@@ -2,7 +2,7 @@
 use std::{collections::HashMap, fmt::Display};
 
 use anyhow::Context;
-use rusqlite::{params, Transaction};
+use rusqlite::{params, OptionalExtension, Transaction};
 use serde_json::Value;
 
 use crate::{
@@ -11,11 +11,13 @@ use crate::{
 };
 
 use super::{
+    functions::declare_functions,
     statements::{
         INS_ORCHESTRATION_SESSION_EXEC_SQL, INS_ORCHESTRATION_SESSION_ISSUE_SQL,
         INS_ORCHESTRATION_SESSION_STATE_SQL,
     },
-    InsertableOrchestrableData, OrchestrationNature,
+    InsertableOrchestrableData, OrchestrationNature, DEIDENTIFICATION, TRANSFORM_CSV,
+    TRANSFORM_HTML, TRANSFORM_XML, VERIFICATION,
 };
 
 #[derive(Debug, Default)]
@@ -36,28 +38,44 @@ impl OrchestrationDetail {
     pub fn new(
         tx: &Transaction,
         nature: &OrchestrationNature,
-        state_db_fs_path: &str,
+        _state_db_fs_path: &str,
         args: Value,
     ) -> anyhow::Result<Self> {
         let (device_id, _) =
             shared::upsert_device(tx, "orchestrate").with_context(|| "insert device_id")?;
         let version = env!("CARGO_PKG_VERSION");
 
-        let orchestration_nature_id: String = tx
-        .query_row(
-            &format!(
-                "SELECT orchestration_nature_id FROM orchestration_nature WHERE orchestration_nature_id = '{}'",
-                nature
-            ),
-            [],
-            |row| row.get(0),
-        )
-        .with_context(|| {
-            format!(
-                "[orchestrate]: fetching orchestration_nature_id for {} in {}",
-                nature, state_db_fs_path
-            )
-        })?;
+        declare_functions(tx, device_id.clone(), None)?;
+
+        let orchestration_nature_id: String = {
+            let (nature_id, nature) = match nature {
+                OrchestrationNature::Deidentification => (&nature.to_string(), DEIDENTIFICATION),
+                OrchestrationNature::TransformCsv => (&nature.to_string(), TRANSFORM_CSV),
+                OrchestrationNature::TransformHtml => (&nature.to_string(), TRANSFORM_HTML),
+                OrchestrationNature::TransformXml => (&nature.to_string(), TRANSFORM_XML),
+                OrchestrationNature::VandV => (&nature.to_string(), VERIFICATION),
+            };
+
+            let orchestration_nature_id = tx.query_row(
+                "SELECT orchestration_nature_id FROM orchestration_nature WHERE orchestration_nature_id = ?",
+                params![nature_id],
+                |row| row.get(0),
+            ).optional()?
+            .unwrap_or_else(|| {
+                tx.execute(
+                    "INSERT INTO orchestration_nature (orchestration_nature_id, nature) VALUES (?, ?)",
+                    params![nature_id, nature]
+                ).unwrap();
+                nature_id.to_string()
+            });
+
+            // Now you can call the scalar function with the precomputed value if necessary
+            tx.query_row(
+                "SELECT surveilr_ensure_orchestration_nature(?, ?, ?);",
+                params![nature_id, nature, &orchestration_nature_id],
+                |row| row.get(0),
+            )?
+        };
 
         let orchestration_session_id: String = tx
             .query_row(
@@ -176,7 +194,7 @@ pub struct SessionState {
     pub transition_result: Option<Value>,
     pub transition_reason: Option<String>,
     pub transitioned_at: Option<String>,
-    pub elaboration: Option<Value>
+    pub elaboration: Option<Value>,
 }
 
 impl InsertableOrchestrableData for SessionState {
@@ -218,7 +236,7 @@ impl Default for SessionState {
             transition_reason: Default::default(),
             transitioned_at: Default::default(),
             transition_result: Default::default(),
-            elaboration: None
+            elaboration: None,
         }
     }
 }
@@ -228,7 +246,7 @@ pub enum ExecutionNature {
     // Shell,
     #[default]
     Sql,
-    Transformation
+    Transformation,
 }
 
 impl Display for ExecutionNature {
@@ -251,7 +269,7 @@ pub struct SessionExecution {
     pub exec_error_text: Option<String>,
     pub output_text: Option<String>,
     pub output_nature: Option<String>,
-    pub elaboration: Option<Value>
+    pub elaboration: Option<Value>,
 }
 
 impl Default for SessionExecution {

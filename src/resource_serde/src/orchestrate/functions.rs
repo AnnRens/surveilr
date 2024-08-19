@@ -69,27 +69,56 @@ pub fn declare_functions(
         },
     )?;
 
+    // tx.create_scalar_function(
+    //     "surveilr_ensure_orchestration_nature",
+    //     2,
+    //     FunctionFlags::SQLITE_UTF8,
+    //     move |ctx| {
+    //         assert_eq!(ctx.len(), 2, "called with unexpected number of arguments");
+    //         let id: String = ctx.get(0)?;
+    //         let nature: String = ctx.get(1)?;
+
+    //         let conn = unsafe {
+    //             ctx.get_connection()?
+    //         };
+
+    //         let mut stmt = conn.prepare(
+    //             "INSERT OR IGNORE INTO orchestration_nature (orchestration_nature_id, nature) VALUES (?, ?) RETURNING orchestration_nature_id;",
+    //         )?;
+
+    //         let result = stmt.query_row(params![&id, &nature], |row| {
+    //             row.get::<_, String>(0)
+    //         });
+
+    //         match result {
+    //             Ok(value) => Ok(Some(value)),
+    //             Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
+    //             Err(e) => Err(e),
+    //         }
+    //     },
+    // )?;
+
     tx.create_scalar_function(
         "surveilr_ensure_orchestration_nature",
-        2,
+        3,
         FunctionFlags::SQLITE_UTF8,
         move |ctx| {
-            assert_eq!(ctx.len(), 2, "called with unexpected number of arguments");
+            assert_eq!(ctx.len(), 3, "called with unexpected number of arguments");
             let id: String = ctx.get(0)?;
             let nature: String = ctx.get(1)?;
-
-            let conn = unsafe {
-                ctx.get_connection()?
-            };
-
+    
+            if let Ok(precomputed_id) = ctx.get::<String>(2) {
+                return Ok(Some(precomputed_id));
+            }
+    
+            let conn = unsafe { ctx.get_connection()? };
+    
             let mut stmt = conn.prepare(
-                "INSERT OR IGNORE INTO orchestration_nature (orchestration_nature_id, nature) VALUES (?, ?) RETURNING orchestration_nature_id;",
+                "INSERT OR IGNORE INTO orchestration_nature (orchestration_nature_id, nature) VALUES (?, ?) RETURNING orchestration_nature_id;"
             )?;
-
-            let result = stmt.query_row(params![&id, &nature], |row| {
-                row.get::<_, String>(0)
-            });
-
+    
+            let result = stmt.query_row(params![&id, &nature], |row| row.get::<_, String>(0));
+    
             match result {
                 Ok(value) => Ok(Some(value)),
                 Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
@@ -97,6 +126,7 @@ pub fn declare_functions(
             }
         },
     )?;
+    
 
     tx.create_scalar_function(
         "surveilr_get_orchestration_session_info",
