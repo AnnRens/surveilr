@@ -14,11 +14,14 @@ use super::DEFAULT_STATEDB_FS_PATH;
 pub enum OrchNature {
     VandV,
     Deidentification,
+    TransformCsv,
+    TransformHtml,
+    TransformXml
 }
 
 impl ValueEnum for OrchNature {
     fn value_variants<'a>() -> &'a [Self] {
-        &[OrchNature::VandV, OrchNature::Deidentification]
+        &[OrchNature::VandV, OrchNature::Deidentification, OrchNature::TransformCsv, OrchNature::TransformHtml, OrchNature::TransformXml]
     }
 
     fn to_possible_value(&self) -> Option<clap::builder::PossibleValue> {
@@ -27,6 +30,9 @@ impl ValueEnum for OrchNature {
             OrchNature::Deidentification => {
                 clap::builder::PossibleValue::new("deidentification").alias("dd")
             }
+            OrchNature::TransformCsv => clap::builder::PossibleValue::new("surveilr-transform-csv").alias("transform-csv").alias("csv"),
+            OrchNature::TransformHtml => clap::builder::PossibleValue::new("surveilr-transform-html").alias("transform-html").alias("html"),
+            OrchNature::TransformXml => clap::builder::PossibleValue::new("surveilr-transform-xml").alias("transform-xml").alias("xml"),
         })
     }
 }
@@ -39,6 +45,12 @@ impl FromStr for OrchNature {
             "v&v" => Ok(OrchNature::VandV),
             "deidentification" => Ok(OrchNature::Deidentification),
             "dd" => Ok(OrchNature::Deidentification),
+            "transform-csv" => Ok(OrchNature::TransformCsv),
+            "surveilr-transform-csv" => Ok(OrchNature::TransformCsv),
+            "transform-html" => Ok(OrchNature::TransformHtml),
+            "surveilr-transform-html" => Ok(OrchNature::TransformHtml),
+            "transform-xml" => Ok(OrchNature::TransformXml),
+            "surveilr-transform-xml" => Ok(OrchNature::TransformXml),
             _ => Err(format!("'{}' is not a valid value for OrchNature", s)),
         }
     }
@@ -52,6 +64,9 @@ impl std::fmt::Display for OrchNature {
             match self {
                 OrchNature::VandV => "v&v",
                 OrchNature::Deidentification => "deidentification",
+                OrchNature::TransformCsv => "surveilr-transform-csv",
+                OrchNature::TransformHtml => "surveilr-transform-html",
+                OrchNature::TransformXml => "surveilr-transform-xml"
             }
         )
     }
@@ -62,6 +77,9 @@ impl From<OrchNature> for OrchestrationNature {
         match value {
             OrchNature::VandV => OrchestrationNature::VandV,
             OrchNature::Deidentification => OrchestrationNature::Deidentification,
+            OrchNature::TransformCsv => OrchestrationNature::TransformCsv,
+            OrchNature::TransformHtml => OrchestrationNature::TransformHtml,
+            OrchNature::TransformXml => OrchestrationNature::TransformXml
         }
     }
 }
@@ -161,6 +179,16 @@ impl OrchestrationArgs {
                     orchestration.turn_off_script_saving();
                 }
                 orchestration.start().await?;
+            }
+            (Some(nature), Some(command)) => {
+                match command {
+                    OrchestrationCommands::Sessions => {
+                        let sessions_reporting = SessionReport::new(&self.state_db_fs_path, Some(nature.clone().into()));
+                        let sessions = sessions_reporting.fetch_orchestration_sessions()?;
+                        sessions_reporting.display_orchestration_sessions(sessions);
+                    }
+                    _ => anyhow::bail!("Unsupported command"),
+                }
             }
             _ => anyhow::bail!("Use either a nature or transform to orchestrate. `surveilr orchestrate -n <nature>` or `surveilr orchestrate transform`")
         };

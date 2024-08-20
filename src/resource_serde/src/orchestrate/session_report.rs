@@ -1,6 +1,6 @@
 use anyhow::anyhow;
 use common::format::as_ascii_table;
-use rusqlite::Connection;
+use rusqlite::{params, Connection};
 
 use super::OrchestrationNature;
 
@@ -44,19 +44,32 @@ impl SessionReport {
     pub fn fetch_orchestration_sessions(&self) -> anyhow::Result<Vec<OrchestrationSessionReport>> {
         let conn = Connection::open(&self.state_db_fs_path)?;
 
-        let mut stmt = conn.prepare(
-            "SELECT 
+        let base_query = "SELECT 
                 orchestration_session_id, 
                 orchestration_nature_id, 
                 orch_started_at, 
                 orch_finished_at, 
                 version 
             FROM 
-                orchestration_session",
-        )?;
+                orchestration_session";
+
+        let query = if self.nature.is_some() {
+            format!("{} WHERE orchestration_nature_id = ?", base_query)
+        } else {
+            base_query.to_string()
+        };
+
+        let mut stmt = conn.prepare(&query)?;
+
+        let params = if let Some(nature) = &self.nature {
+            let nature = nature.to_string();
+            params![nature.clone()]
+        } else {
+            params![]
+        };
 
         let sessions = stmt
-            .query_map([], |row| {
+            .query_map(params, |row| {
                 Ok(OrchestrationSessionReport {
                     orchestration_session_id: row.get(0)?,
                     orchestration_nature_id: row.get(1)?,
@@ -65,7 +78,7 @@ impl SessionReport {
                     version: row.get(4)?,
                 })
             })?
-            .map(|result| result.map_err(|e| anyhow!(e))) 
+            .map(|result| result.map_err(|e| anyhow!(e)))
             .collect::<anyhow::Result<Vec<_>>>()?;
 
         Ok(sessions)
