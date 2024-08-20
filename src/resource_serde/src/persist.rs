@@ -20,7 +20,7 @@ use ulid::Ulid;
 
 extern crate globwalk;
 
-use common::{execute_sql, execute_sql_batch, query_sql_rows_no_args, query_sql_single};
+use common::{execute_sql, execute_sql_batch, internal_dependencies_versions, query_sql_rows_no_args, query_sql_single};
 
 use common::device::Device;
 
@@ -372,13 +372,14 @@ query_sql_rows_no_args!(
 // ulid() is not built into SQLite, be sure to register it with prepare_conn
 query_sql_single!(
     upsert_device,
-    r"INSERT INTO device (device_id, name, boundary, state, state_sysinfo) VALUES (ulid(), ?, ?, ?, ?)
+    r"INSERT INTO device (device_id, name, boundary, state, state_sysinfo, elaboration) VALUES (ulid(), ?, ?, ?, ?, ?)
       ON CONFLICT(name, state, boundary) DO UPDATE SET updated_at = CURRENT_TIMESTAMP
       RETURNING device_id, name",
     name: &str,
     boundary: &str,
     state: &str,
-    state_sysinfo: &str;
+    state_sysinfo: &str,
+    internal_dependencies_versions: &str;
     device_id: String,
     name: String
 );
@@ -787,6 +788,7 @@ pub fn execute_batch_stateful(
 
 #[autometrics]
 pub fn upserted_device(conn: &Connection, device: &Device) -> RusqliteResult<(String, String)> {
+    let (_, versions) = internal_dependencies_versions();
     upsert_device(
         conn,
         &device.name,
@@ -797,6 +799,7 @@ pub fn upserted_device(conn: &Connection, device: &Device) -> RusqliteResult<(St
         },
         &device.state_json(),
         &device.state_sysinfo_json(),
+        &versions.to_string(),
     )
 }
 

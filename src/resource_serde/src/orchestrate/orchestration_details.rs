@@ -2,6 +2,7 @@
 use std::{collections::HashMap, fmt::Display};
 
 use anyhow::Context;
+use common::internal_dependencies_versions;
 use rusqlite::{params, OptionalExtension, Transaction};
 use serde_json::Value;
 
@@ -43,7 +44,8 @@ impl OrchestrationDetail {
     ) -> anyhow::Result<Self> {
         let (device_id, _) =
             shared::upsert_device(tx, "orchestrate").with_context(|| "insert device_id")?;
-        let version = env!("CARGO_PKG_VERSION");
+        let (mut version, _) = internal_dependencies_versions();
+        version.push_str(&format!("\nsurveilr: {}", env!("CARGO_PKG_VERSION")));
 
         declare_functions(tx, device_id.clone(), None)?;
 
