@@ -41,10 +41,12 @@ This document contains the help content for the `surveilr` command-line program.
 * [`surveilr anonymize`↴](#surveilr-anonymize)
 * [`surveilr upgrade`↴](#surveilr-upgrade)
 * [`surveilr orchestrate`↴](#surveilr-orchestrate)
+* [`surveilr orchestrate sessions`↴](#surveilr-orchestrate-sessions)
 * [`surveilr orchestrate transform-csv`↴](#surveilr-orchestrate-transform-csv)
 * [`surveilr orchestrate transform-html`↴](#surveilr-orchestrate-transform-html)
 * [`surveilr orchestrate transform-xml`↴](#surveilr-orchestrate-transform-xml)
 * [`surveilr orchestrate transform-markdown`↴](#surveilr-orchestrate-transform-markdown)
+* [`surveilr doctor`↴](#surveilr-doctor)
 
 ## `surveilr`
 
@@ -61,6 +63,7 @@ This document contains the help content for the `surveilr` command-line program.
 * `anonymize` — PII and PHI Deidentification StrategSerialize
 * `upgrade` — Update `surveilr` to latest or specific version
 * `orchestrate` — Enable RSSDs to execute SQL-based validation and log "issues," "warnings," and other notifications into the orchestration tables
+* `doctor` — Print out the versions of external dependencies that `surveilr` as per the current host
 
 ###### **Options:**
 
@@ -657,7 +660,7 @@ Configuration to start the SQLPage webserver
 * `-m`, `--metrics <METRICS>` — Metrics port. Used for scraping metrics with tools like OpenObserve or Prometheus
 * `--open` — Open the SQLPage webpage in the default browser
 
-  Default value: `true`
+  Default value: `false`
 
   Possible values: `true`, `false`
 
@@ -787,6 +790,7 @@ Enable RSSDs to execute SQL-based validation and log "issues," "warnings," and o
 
 ###### **Subcommands:**
 
+* `sessions` — 
 * `transform-csv` — Resource transformation utilities for CSV data stored in the RSSD
 * `transform-html` — Resource transformation utilities for CSV data stored in the RSSD
 * `transform-xml` — Resource transformation utilities for CSV data stored in the RSSD
@@ -800,7 +804,7 @@ Enable RSSDs to execute SQL-based validation and log "issues," "warnings," and o
   Default value: `resource-surveillance.sqlite.db`
 * `-n`, `--nature <NATURE>` — Nature of the orchestration
 
-  Possible values: `v&v`, `deidentification`
+  Possible values: `v&v`, `deidentification`, `surveilr-transform-csv`, `surveilr-transform-html`, `surveilr-transform-xml`
 
 * `--save-script` — Save script content to RSSD
 
@@ -808,6 +812,12 @@ Enable RSSDs to execute SQL-based validation and log "issues," "warnings," and o
 
   Possible values: `true`, `false`
 
+
+
+
+## `surveilr orchestrate sessions`
+
+**Usage:** `surveilr orchestrate sessions`
 
 
 
@@ -890,6 +900,14 @@ Resource transformation utilities for CSV data stored in the RSSD
 ## `surveilr orchestrate transform-markdown`
 
 **Usage:** `surveilr orchestrate transform-markdown`
+
+
+
+## `surveilr doctor`
+
+Print out the versions of external dependencies that `surveilr` as per the current host
+
+**Usage:** `surveilr doctor`
 
 
 
