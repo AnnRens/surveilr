@@ -12,8 +12,11 @@ use tracing::error;
 mod functions;
 mod orchestration_details;
 mod script_orchestration;
+pub mod session_report;
 mod statements;
 pub mod transformers;
+
+pub use session_report::SessionReport;
 
 pub const TRANSFORM_CSV: &str = "Transform CSV";
 pub const TRANSFORM_HTML: &str = "Transform HTML";
@@ -38,7 +41,7 @@ pub enum OrchestrationNature {
     Deidentification,
     TransformCsv,
     TransformHtml,
-    TransformXml
+    TransformXml,
 }
 
 impl Display for OrchestrationNature {

@@ -1,8 +1,10 @@
 use anyhow::anyhow;
-use clap::{Args, Subcommand, ValueEnum};
+use clap::{Args, ValueEnum};
 use serde::{Deserialize, Serialize};
 
 use crate::orchestrate::transformers::{CsvTransformer, HtmlTransformer, Transformer};
+
+use super::orchestration::OrchestrationCommands;
 
 /// Resource transformation utilities for CSV data stored in the RSSD.
 #[derive(Debug, Serialize, Args, Clone, Deserialize)]
@@ -57,14 +59,6 @@ pub enum Format {
     Json,
 }
 
-#[derive(Debug, Subcommand, Clone, Serialize)]
-pub enum OrchestrationCommands {
-    TransformCsv(TransformCsvArgs),
-    TransformHtml(TransformHtmlArgs),
-    TransformXml(TransformXmlArgs),
-    TransformMarkdown,
-}
-
 impl OrchestrationCommands {
     pub fn create_transformer(
         &self,
@@ -91,7 +85,7 @@ impl OrchestrationCommands {
                 tr.set_resource_transforms(html_args.reset_transforms);
                 Box::new(tr)
             }
-            _ => return Err(anyhow!("Unsupported")),
+            _ => return Err(anyhow!("Unsupported transformer type")),
         };
         Ok(transformer)
     }

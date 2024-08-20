@@ -1,13 +1,13 @@
 use anyhow::anyhow;
-use clap::{Args, ValueEnum};
+use clap::{Args, Subcommand, ValueEnum};
 use serde::Serialize;
 use std::str::FromStr;
 use tokio::io::{self, AsyncReadExt};
 use tokio::time::Duration;
 
-use crate::orchestrate::{Orchestration, OrchestrationNature};
+use crate::orchestrate::{Orchestration, OrchestrationNature, SessionReport};
 
-use super::transform::OrchestrationCommands;
+use super::transform::{TransformCsvArgs, TransformHtmlArgs, TransformXmlArgs};
 use super::DEFAULT_STATEDB_FS_PATH;
 
 #[derive(Debug, Clone, Serialize)]
@@ -89,6 +89,16 @@ pub struct OrchestrationArgs {
     pub command: Option<OrchestrationCommands>,
 }
 
+#[derive(Debug, Subcommand, Clone, Serialize)]
+pub enum OrchestrationCommands {
+    Sessions,
+    TransformCsv(TransformCsvArgs),
+    TransformHtml(TransformHtmlArgs),
+    TransformXml(TransformXmlArgs),
+    TransformMarkdown,
+}
+
+
 impl OrchestrationArgs {
     pub fn to_pretty_json(&self) -> anyhow::Result<serde_json::Value> {
         serde_json::to_value(self).map_err(|e| anyhow!("Failed to serialize to pretty JSON: {}", e))
@@ -108,7 +118,6 @@ impl OrchestrationArgs {
             _ = tokio::time::sleep(timeout) => None,
         }
     }
-
     pub async fn orchestrate(&self) -> anyhow::Result<()> {
         let mut sql_scripts = self.scripts.clone();
 
@@ -123,8 +132,23 @@ impl OrchestrationArgs {
 
         match (&self.nature, &self.command) {
             (None, Some(command)) => {
-                let mut transformer = command.create_transformer(&self.state_db_fs_path, &self.to_pretty_json()?.to_string())?;
-                transformer.insert()?;
+                match command {
+                    OrchestrationCommands::TransformCsv(_) | 
+                    OrchestrationCommands::TransformHtml(_) | 
+                    OrchestrationCommands::TransformXml(_) => {
+                        let mut transformer = command.create_transformer(
+                            &self.state_db_fs_path,
+                            &self.to_pretty_json()?.to_string(),
+                        )?;
+                        transformer.insert()?;
+                    }
+                    OrchestrationCommands::Sessions => {
+                        let sessions_reporting = SessionReport::new(&self.state_db_fs_path, None);
+                        let sessions = sessions_reporting.fetch_orchestration_sessions()?;
+                        sessions_reporting.display_orchestration_sessions(sessions);
+                    }
+                    _ => anyhow::bail!("Unsupported command"),
+                }
             }
             (Some(nature), None) => {
                 let mut orchestration = Orchestration::new(
@@ -141,7 +165,7 @@ impl OrchestrationArgs {
             _ => anyhow::bail!("Use either a nature or transform to orchestrate. `surveilr orchestrate -n <nature>` or `surveilr orchestrate transform`")
         };
 
-        // temporary fix
+        // Temporary fix
         std::process::exit(0);
     }
 }
