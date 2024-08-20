@@ -2,6 +2,7 @@ use std::path::PathBuf;
 
 use clap::{Parser, Subcommand, ValueEnum};
 use common::DEVICE;
+use doctor::DoctorArgs;
 use resource_serde::cmd::{
     deidentify::DeidentifyArgs, orchestration::OrchestrationArgs, AdminArgs, CapturableExecArgs,
     IngestArgs, NotebooksArgs, SQLPageArgs,
@@ -18,6 +19,7 @@ pub mod service_management;
 pub mod sql_page;
 pub mod udi;
 pub mod upgrade;
+pub mod doctor;
 
 #[derive(Debug, Clone, Copy, ValueEnum, Default, Serialize)]
 pub enum LogMode {
@@ -64,6 +66,7 @@ pub enum CliCommands {
     Anonymize(DeidentifyArgs),
     Upgrade(UpgradeArgs),
     Orchestrate(OrchestrationArgs),
+    Doctor(DoctorArgs)
 }
 
 pub async fn execute(cli: &Cli) -> anyhow::Result<()> {
@@ -77,5 +80,6 @@ pub async fn execute(cli: &Cli) -> anyhow::Result<()> {
         CliCommands::Upgrade(args) => args.upgrade().await,
         CliCommands::Anonymize(args) => args.deidentify(),
         CliCommands::Orchestrate(args) => args.orchestrate().await,
+        CliCommands::Doctor(args) => args.external_deps()
     }
 }

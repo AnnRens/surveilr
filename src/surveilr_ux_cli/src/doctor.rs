@@ -1,0 +1,46 @@
+use anyhow::anyhow;
+use clap::Args;
+use serde::Serialize;
+use std::process::Command;
+
+/// Print out the versions of external dependencies that `surveilr` as per the current host
+#[derive(Debug, Args, Clone, Serialize)]
+pub struct DoctorArgs {}
+
+impl DoctorArgs {
+    pub fn external_deps(&self) -> anyhow::Result<()> {
+        let deno_version = Self::get_version("deno", "--version")?;
+        let rustc_version = Self::get_version("rustc", "--version")?;
+        let sqlite_version = Self::get_version("sqlite3", "--version")?;
+
+        println!("Deno version: {}", deno_version);
+        println!("Rust version: {}", rustc_version);
+        println!("SQLite3 version: {}", sqlite_version);
+
+        Ok(())
+    }
+
+    fn get_version(command: &str, arg: &str) -> anyhow::Result<String> {
+        let output = Command::new(command)
+            .arg(arg)
+            .output()
+            .map_err(|e| anyhow!("Failed to execute {}: {}", command, e))?;
+
+        if !output.status.success() {
+            return Err(anyhow!(
+                "{} command failed with status: {:?}",
+                command,
+                output.status
+            ));
+        }
+
+        let version = String::from_utf8(output.stdout)
+            .map_err(|e| anyhow!("Failed to parse {} output: {}", command, e))?
+            .lines()
+            .next()
+            .ok_or_else(|| anyhow!("No output from {} command", command))?
+            .to_string();
+
+        Ok(version)
+    }
+}

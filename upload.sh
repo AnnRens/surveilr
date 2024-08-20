@@ -45,7 +45,7 @@ upload_url=$(echo "$create_release_response" | jq -r .upload_url | sed -e "s/{?n
 # Uncomment this line if running locally
 # cd "$RELEASES_DIR"
 
-for binary_file in resource-surveillance*; do
+for binary_file in resource-surveillance*"$GH_TAG"*; do
     echo "Uploading $binary_file..."
     curl -s -X POST -H "Authorization: token $GH_TOKEN" -H "Content-Type: application/octet-stream" \
     --data-binary @"$binary_file" \
