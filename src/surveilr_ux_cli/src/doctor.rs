@@ -1,16 +1,16 @@
-use anyhow::anyhow;
+use anyhow::{anyhow, Result};
 use clap::Args;
 use serde::Serialize;
 use std::process::Command;
 
-/// Print out the versions of external dependencies that `surveilr` as per the current host
+/// Print out the versions of external dependencies that `surveilr` uses on the current host.
 #[derive(Debug, Args, Clone, Serialize)]
 pub struct DoctorArgs {}
 
 impl DoctorArgs {
-    pub fn external_deps(&self) -> anyhow::Result<()> {
-        let deno_version = Self::get_version("deno", "--version")?;
-        let rustc_version = Self::get_version("rustc", "--version")?;
+    pub fn external_deps(&self) -> Result<()> {
+        let deno_version = Self::get_version("deno", "--version").unwrap_or_else(|_| "Not installed".to_string());
+        let rustc_version = Self::get_version("rustc", "--version").unwrap_or_else(|_| "Not installed".to_string());
         let sqlite_version = Self::get_version("sqlite3", "--version")?;
 
         println!("Deno version: {}", deno_version);
@@ -20,27 +20,23 @@ impl DoctorArgs {
         Ok(())
     }
 
-    fn get_version(command: &str, arg: &str) -> anyhow::Result<String> {
+    fn get_version(command: &str, arg: &str) -> Result<String> {
         let output = Command::new(command)
             .arg(arg)
-            .output()
-            .map_err(|e| anyhow!("Failed to execute {}: {}", command, e))?;
+            .output();
 
-        if !output.status.success() {
-            return Err(anyhow!(
-                "{} command failed with status: {:?}",
-                command,
-                output.status
-            ));
+        match output {
+            Ok(output) if output.status.success() => {
+                let version = String::from_utf8(output.stdout)
+                    .map_err(|e| anyhow!("Failed to parse {} output: {}", command, e))?
+                    .lines()
+                    .next()
+                    .ok_or_else(|| anyhow!("No output from {} command", command))?
+                    .to_string();
+                Ok(version)
+            }
+            Ok(_) => Err(anyhow!("{} is not installed or failed to execute", command)),
+            Err(e) => Err(anyhow!("Failed to execute {}: {}", command, e)),
         }
-
-        let version = String::from_utf8(output.stdout)
-            .map_err(|e| anyhow!("Failed to parse {} output: {}", command, e))?
-            .lines()
-            .next()
-            .ok_or_else(|| anyhow!("No output from {} command", command))?
-            .to_string();
-
-        Ok(version)
     }
 }
