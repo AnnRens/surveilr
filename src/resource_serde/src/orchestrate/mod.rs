@@ -109,7 +109,7 @@ impl Orchestration {
 
         match tx.execute(
             INS_ORCHESTRATION_SESSION_FINISH_SQL,
-            params![orchestration_details.orchestration_session_id],
+            params![orchestration_details.orchestration_session_id, None::<&String>],
         ) {
             Ok(_) => {}
             Err(err) => {

@@ -20,7 +20,10 @@ use ulid::Ulid;
 
 extern crate globwalk;
 
-use common::{execute_sql, execute_sql_batch, internal_dependencies_versions, query_sql_rows_no_args, query_sql_single};
+use common::{
+    execute_sql, execute_sql_batch, internal_dependencies_versions, query_sql_rows_no_args,
+    query_sql_single,
+};
 
 use common::device::Device;
 
@@ -785,7 +788,7 @@ pub fn execute_batch_stateful(
     }
 }
 
-#[autometrics]
+// #[autometrics]
 pub fn upserted_device(conn: &Connection, device: &Device) -> RusqliteResult<(String, String)> {
     let (_, versions) = internal_dependencies_versions();
     upsert_device(

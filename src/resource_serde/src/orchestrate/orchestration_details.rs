@@ -69,7 +69,8 @@ impl OrchestrationDetail {
                 nature_id.to_string()
             });
 
-            // Now you can call the scalar function with the precomputed value if necessary
+            println!("{:#?}", orchestration_nature_id);
+
             tx.query_row(
                 "SELECT surveilr_ensure_orchestration_nature(?, ?, ?);",
                 params![nature_id, nature, &orchestration_nature_id],

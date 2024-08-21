@@ -1,9 +1,11 @@
-use anyhow::anyhow;
-use rusqlite::{Connection, OpenFlags};
+use anyhow::{Context, Result};
+use rusqlite::{params, Connection, Transaction};
 
-use crate::persist::select_notebooks_and_cells;
-
-use super::{Orchestration, OrchestrationNature};
+use super::{
+    orchestration_details::OrchestrationDetail, script_orchestration::ScriptOrchestration,
+    statements::INS_ORCHESTRATION_SESSION_FINISH_SQL, OrchestrationNature,
+};
+use crate::persist::{select_notebooks_and_cells, DbConn};
 
 #[derive(Debug)]
 pub struct NotebookOrchestration {
@@ -11,48 +13,107 @@ pub struct NotebookOrchestration {
     pub nature: OrchestrationNature,
     pub notebooks: Vec<String>,
     pub cells: Vec<String>,
+    pub args: Vec<String>,
 }
 
 impl NotebookOrchestration {
-    pub fn new(state_db_fs_path: &str, notebooks: &[String], cells: &[String]) -> Self {
+    pub fn new(
+        state_db_fs_path: &str,
+        notebooks: &[String],
+        cells: &[String],
+        args: &[String],
+    ) -> Self {
         NotebookOrchestration {
             state_db_fs_path: state_db_fs_path.to_string(),
             nature: OrchestrationNature::Notebook,
             notebooks: notebooks.to_vec(),
             cells: cells.to_vec(),
+            args: args.to_vec(),
         }
     }
 
-    pub async fn orchestrate(&self, cmd: &serde_json::Value) -> anyhow::Result<()> {
-        let mut sql_scripts = Vec::new();
+    pub async fn orchestrate(&self, cmd: &serde_json::Value) -> Result<()> {
+        let mut dbc = DbConn::new(&self.state_db_fs_path, 0)?;
 
-        {
-            let conn = Connection::open_with_flags(
-                &self.state_db_fs_path,
-                OpenFlags::SQLITE_OPEN_READ_WRITE,
-            )
-            .map_err(|e| anyhow!("{e}"))?;
+        let sql_scripts = self.fetch_sql_scripts(&dbc.conn)?;
 
-            match select_notebooks_and_cells(&conn, &self.notebooks, &self.cells) {
-                Ok(matched) => {
-                    for row in matched {
-                        let (_notebook, _kernel, _cell, code) = row;
-                        // println!("{code}");
-                        sql_scripts.push(code);
-                    }
-                }
-                Err(err) => eprintln!("Notebooks cells command error: {}", err),
-            };
+        let tx = dbc
+            .init(None)
+            .context("Failed to start a transaction")?;
+
+        let orchestration_details =
+            OrchestrationDetail::new(&tx, &self.nature, &self.state_db_fs_path, cmd.clone())
+                .context("[orchestrate]: failed to create orchestration details")?;
+
+        self.create_temp_table(&tx)?;
+
+        self.insert_args_into_temp_table(&tx, &orchestration_details.session_id)?;
+
+        let orchestration_scripts = ScriptOrchestration::new(&sql_scripts, true).await?;
+        orchestration_scripts.orchestrate(&tx, &orchestration_details.orchestration_session_id)?;
+
+        self.finish_orchestration(&tx, &orchestration_details.orchestration_session_id)?;
+
+        tx.commit().context("Failed to commit the transaction")?;
+
+        Ok(())
+    }
+
+
+    fn fetch_sql_scripts(&self, conn: &Connection) -> Result<Vec<String>> {
+        let matched = select_notebooks_and_cells(conn, &self.notebooks, &self.cells)
+            .context("Failed to select notebooks and cells")?;
+
+        let sql_scripts: Vec<String> = matched
+            .into_iter()
+            .map(|row| {
+                let (_notebook, _kernel, _cell, code) = row;
+                code
+            })
+            .collect();
+
+        Ok(sql_scripts)
+    }
+
+    fn create_temp_table(&self, tx: &Transaction) -> Result<()> {
+        tx.execute(
+            "CREATE TEMPORARY TABLE surveilr_orchestration_session_arg (
+                session_id TEXT NOT NULL,
+                key TEXT NOT NULL,
+                value TEXT NOT NULL
+            )",
+            [],
+        )
+        .context("Failed to create temp table")?;
+        Ok(())
+    }
+
+    fn insert_args_into_temp_table(&self, tx: &Transaction, session_id: &str) -> Result<()> {
+        for arg in &self.args {
+            let parts: Vec<&str> = arg.splitn(2, '=').collect();
+            if parts.len() == 2 {
+                let key = parts[0];
+                let value = parts[1];
+                tx.execute(
+                    "INSERT INTO surveilr_orchestration_session_arg (session_id, key, value) VALUES (?1, ?2, ?3)",
+                    params![session_id, key, value],
+                ).context("Failed to insert args into temp table")?;
+            } else {
+                eprintln!("Invalid argument format: {}", arg);
+            }
         }
+        Ok(())
+    }
 
-        let mut orchestration = Orchestration::new(
-            &self.state_db_fs_path,
-            self.nature.clone(),
-            &sql_scripts,
-            cmd,
-        )?;
+    fn finish_orchestration(&self, tx: &Transaction, session_id: &str) -> Result<()> {
+        tx.execute(INS_ORCHESTRATION_SESSION_FINISH_SQL, params![session_id, None::<&String>])
+            .with_context(|| {
+                format!(
+                    "Failed to execute SQL {} in {}",
+                    INS_ORCHESTRATION_SESSION_FINISH_SQL, self.state_db_fs_path
+                )
+            }).unwrap();
 
-        orchestration.start().await?;
         Ok(())
     }
 }

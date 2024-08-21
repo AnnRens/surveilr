@@ -122,7 +122,7 @@ pub enum OrchestrationCommands {
         /// create a temp table called surveilr_orchestration_session_arg with columns session_id, 
         /// key and value which will simple insert all args as rows in the temp table that the code_notebook_cell SQL code can rely on. 
         #[arg(short, long)]
-        arg: Option<String>,
+        arg: Vec<String>,
     },
     TransformCsv(TransformCsvArgs),
     TransformHtml(TransformHtmlArgs),
@@ -179,9 +179,11 @@ impl OrchestrationArgs {
                         let sessions = sessions_reporting.fetch_orchestration_sessions()?;
                         sessions_reporting.display_orchestration_sessions(sessions);
                     }
-                    OrchestrationCommands::Notebooks { notebook, cell, .. } => {
-                        let notebook_orchestration = NotebookOrchestration::new(&self.state_db_fs_path, notebook, cell);
-                        notebook_orchestration.orchestrate(&self.to_pretty_json()?).await?;
+                    OrchestrationCommands::Notebooks { notebook, cell, arg } => {
+                        let notebook_orchestration = NotebookOrchestration::new(&self.state_db_fs_path, notebook, cell, arg);
+                        if let Err(err) = notebook_orchestration.orchestrate(&self.to_pretty_json()?).await {
+                            eprintln!("{err}")
+                        }
                     }
                     _ => anyhow::bail!("Unsupported command"),
                 }
@@ -211,7 +213,6 @@ impl OrchestrationArgs {
             _ => anyhow::bail!("Use either a nature or transform to orchestrate. `surveilr orchestrate -n <nature>` or `surveilr orchestrate transform`")
         };
 
-        // Temporary fix
-        std::process::exit(0);
+        Ok(())
     }
 }
