@@ -16,7 +16,6 @@ pub mod sqlite_helpers;
 
 pub fn internal_dependencies_versions() -> (String, Value) {
     let metadata = MetadataCommand::new()
-        .manifest_path("./Cargo.toml")
         .features(CargoOpt::AllFeatures)
         .exec()
         .unwrap();
