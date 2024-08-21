@@ -3,7 +3,7 @@ use rusqlite::{Connection, OpenFlags};
 
 use crate::persist::select_notebooks_and_cells;
 
-use super::OrchestrationNature;
+use super::{Orchestration, OrchestrationNature};
 
 #[derive(Debug)]
 pub struct NotebookOrchestration {
@@ -23,20 +23,36 @@ impl NotebookOrchestration {
         }
     }
 
-    pub fn orchestrate(&self) -> anyhow::Result<()> {
-        let conn =
-            Connection::open_with_flags(&self.state_db_fs_path, OpenFlags::SQLITE_OPEN_READ_WRITE)
-                .map_err(|e| anyhow!("{e}"))?;
+    pub async fn orchestrate(&self, cmd: &serde_json::Value) -> anyhow::Result<()> {
+        let mut sql_scripts = Vec::new();
 
-        match select_notebooks_and_cells(&conn, &self.notebooks, &self.cells) {
-            Ok(matched) => {
-                for row in matched {
-                    let (_notebook, _kernel, _cell, code) = row;
-                    println!("{code}");
+        {
+            let conn = Connection::open_with_flags(
+                &self.state_db_fs_path,
+                OpenFlags::SQLITE_OPEN_READ_WRITE,
+            )
+            .map_err(|e| anyhow!("{e}"))?;
+
+            match select_notebooks_and_cells(&conn, &self.notebooks, &self.cells) {
+                Ok(matched) => {
+                    for row in matched {
+                        let (_notebook, _kernel, _cell, code) = row;
+                        // println!("{code}");
+                        sql_scripts.push(code);
+                    }
                 }
-            }
-            Err(err) => eprintln!("Notebooks cells command error: {}", err),
-        };
+                Err(err) => eprintln!("Notebooks cells command error: {}", err),
+            };
+        }
+
+        let mut orchestration = Orchestration::new(
+            &self.state_db_fs_path,
+            self.nature.clone(),
+            &sql_scripts,
+            cmd,
+        )?;
+
+        orchestration.start().await?;
         Ok(())
     }
 }

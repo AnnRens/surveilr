@@ -181,7 +181,7 @@ impl OrchestrationArgs {
                     }
                     OrchestrationCommands::Notebooks { notebook, cell, .. } => {
                         let notebook_orchestration = NotebookOrchestration::new(&self.state_db_fs_path, notebook, cell);
-                        notebook_orchestration.orchestrate()?;
+                        notebook_orchestration.orchestrate(&self.to_pretty_json()?).await?;
                     }
                     _ => anyhow::bail!("Unsupported command"),
                 }
