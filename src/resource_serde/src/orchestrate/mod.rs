@@ -12,17 +12,20 @@ use tracing::error;
 mod functions;
 mod orchestration_details;
 mod script_orchestration;
-pub mod session_report;
+mod session_report;
+mod notebook;
 mod statements;
 pub mod transformers;
 
 pub use session_report::SessionReport;
+pub use notebook::NotebookOrchestration;
 
 pub const TRANSFORM_CSV: &str = "Transform CSV";
 pub const TRANSFORM_HTML: &str = "Transform HTML";
 pub const TRANSFORM_XML: &str = "Transform XML";
 pub const DEIDENTIFICATION: &str = "De-identification";
 pub const VERIFICATION: &str = "Verfication and Validation";
+pub const NOTEBOOK: &str = "Notebook";
 
 trait InsertableOrchestrableData {
     /// Insert any data into an orchestration related table and return the ID of that data.
@@ -42,6 +45,7 @@ pub enum OrchestrationNature {
     TransformCsv,
     TransformHtml,
     TransformXml,
+    Notebook
 }
 
 impl Display for OrchestrationNature {
@@ -52,6 +56,7 @@ impl Display for OrchestrationNature {
             OrchestrationNature::TransformHtml => f.write_str("surveilr-transform-html"),
             OrchestrationNature::TransformXml => f.write_str("surveilr-transform-xml"),
             OrchestrationNature::VandV => f.write_str("V&V"),
+            OrchestrationNature::Notebook => f.write_str("notebook")
         }
     }
 }

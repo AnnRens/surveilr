@@ -12,13 +12,10 @@ use crate::{
 };
 
 use super::{
-    functions::declare_functions,
-    statements::{
+    functions::declare_functions, statements::{
         INS_ORCHESTRATION_SESSION_EXEC_SQL, INS_ORCHESTRATION_SESSION_ISSUE_SQL,
         INS_ORCHESTRATION_SESSION_STATE_SQL,
-    },
-    InsertableOrchestrableData, OrchestrationNature, DEIDENTIFICATION, TRANSFORM_CSV,
-    TRANSFORM_HTML, TRANSFORM_XML, VERIFICATION,
+    }, InsertableOrchestrableData, OrchestrationNature, DEIDENTIFICATION, NOTEBOOK, TRANSFORM_CSV, TRANSFORM_HTML, TRANSFORM_XML, VERIFICATION
 };
 
 #[derive(Debug, Default)]
@@ -56,6 +53,7 @@ impl OrchestrationDetail {
                 OrchestrationNature::TransformHtml => (&nature.to_string(), TRANSFORM_HTML),
                 OrchestrationNature::TransformXml => (&nature.to_string(), TRANSFORM_XML),
                 OrchestrationNature::VandV => (&nature.to_string(), VERIFICATION),
+                OrchestrationNature::Notebook => (&nature.to_string(), NOTEBOOK)
             };
 
             let orchestration_nature_id = tx.query_row(

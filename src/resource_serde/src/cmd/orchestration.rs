@@ -5,7 +5,7 @@ use std::str::FromStr;
 use tokio::io::{self, AsyncReadExt};
 use tokio::time::Duration;
 
-use crate::orchestrate::{Orchestration, OrchestrationNature, SessionReport};
+use crate::orchestrate::{NotebookOrchestration, Orchestration, OrchestrationNature, SessionReport};
 
 use super::transform::{TransformCsvArgs, TransformHtmlArgs, TransformXmlArgs};
 use super::DEFAULT_STATEDB_FS_PATH;
@@ -110,6 +110,20 @@ pub struct OrchestrationArgs {
 #[derive(Debug, Subcommand, Clone, Serialize)]
 pub enum OrchestrationCommands {
     Sessions,
+    Notebooks {
+        /// search for these notebooks (include % for LIKE otherwise =)
+        #[arg(short, long)]
+        notebook: Vec<String>,
+
+        /// search for these cells (include % for LIKE otherwise =)
+        #[arg(short, long)]
+        cell: Vec<String>,
+
+        /// create a temp table called surveilr_orchestration_session_arg with columns session_id, 
+        /// key and value which will simple insert all args as rows in the temp table that the code_notebook_cell SQL code can rely on. 
+        #[arg(short, long)]
+        arg: Option<String>,
+    },
     TransformCsv(TransformCsvArgs),
     TransformHtml(TransformHtmlArgs),
     TransformXml(TransformXmlArgs),
@@ -164,6 +178,10 @@ impl OrchestrationArgs {
                         let sessions_reporting = SessionReport::new(&self.state_db_fs_path, None);
                         let sessions = sessions_reporting.fetch_orchestration_sessions()?;
                         sessions_reporting.display_orchestration_sessions(sessions);
+                    }
+                    OrchestrationCommands::Notebooks { notebook, cell, .. } => {
+                        let notebook_orchestration = NotebookOrchestration::new(&self.state_db_fs_path, notebook, cell);
+                        notebook_orchestration.orchestrate()?;
                     }
                     _ => anyhow::bail!("Unsupported command"),
                 }

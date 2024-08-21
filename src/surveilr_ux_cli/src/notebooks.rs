@@ -52,7 +52,7 @@ impl Notebooks {
                             println!("{code}");
                         }
                     }
-                    Err(err) => error!("Notebooks cells command error: {}", err),
+                    Err(err) => eprintln!("Notebooks cells command error: {}", err),
                 }
             } else {
                 error!(

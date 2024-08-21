@@ -423,7 +423,6 @@ query_sql_single!(
 /// # Ok(())
 /// # }
 /// ```
-#[autometrics]
 pub fn select_notebooks_and_cells(
     conn: &Connection,
     notebooks: &Vec<String>,
