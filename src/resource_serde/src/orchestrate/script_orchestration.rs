@@ -5,8 +5,6 @@ use reqwest::Client;
 use rusqlite::{params, Transaction};
 use serde_json::json;
 
-use super::statements::{INS_ORCHESTRATION_SESSION_ENTRY_SQL, INS_ORCHESTRATION_SESSION_STATE_SQL};
-
 /// This is a type of orchestration by passing scripts to `surveilr`
 #[derive(Debug)]
 pub struct ScriptOrchestration {
@@ -67,11 +65,23 @@ impl ScriptOrchestration {
         for script in &self.scripts {
             let orchestration_session_entry_id: String = tx
                 .query_row(
-                    INS_ORCHESTRATION_SESSION_ENTRY_SQL,
+                    "INSERT INTO orchestration_session_entry (
+                        orchestration_session_entry_id, 
+                        session_id, 
+                        ingest_src, 
+                        ingest_table_name, 
+                        elaboration
+                    ) VALUES (
+                        ulid(), 
+                        ?, 
+                        ?, 
+                        ?, 
+                        ?
+                    ) RETURNING orchestration_session_entry_id;",
                     params![
                         orchestration_session_id,
                         &script.url,
-                        &None::<String>,
+                        None::<String>,
                         json!({"content": &script.content}).to_string()
                     ],
                     |row| row.get(0),
@@ -80,15 +90,35 @@ impl ScriptOrchestration {
 
             let _: String = tx
                 .query_row(
-                    INS_ORCHESTRATION_SESSION_STATE_SQL,
+                    "INSERT INTO orchestration_session_state (
+                        orchestration_session_state_id, 
+                        session_id, 
+                        session_entry_id, 
+                        from_state, 
+                        to_state, 
+                        transition_result, 
+                        transition_reason, 
+                        transitioned_at, 
+                        elaboration
+                    ) VALUES (
+                        ulid(), 
+                        ?, 
+                        ?, 
+                        ?, 
+                        ?, 
+                        ?, 
+                        ?, 
+                        CURRENT_TIMESTAMP, 
+                        ?
+                    ) RETURNING orchestration_session_state_id;",
                     params![
                         orchestration_session_id,
                         &orchestration_session_entry_id,
                         "surveilr_orchestration_init",
                         "surveilr_orch_progress",
-                        &None::<String>,
-                        &None::<String>,
-                        &None::<String>
+                        None::<String>,
+                        None::<String>,
+                        None::<String>
                     ],
                     |row| row.get(0),
                 )
@@ -98,15 +128,35 @@ impl ScriptOrchestration {
                 Ok(_) => {
                     let _: String = tx
                         .query_row(
-                            INS_ORCHESTRATION_SESSION_STATE_SQL,
+                            "INSERT INTO orchestration_session_state (
+                                orchestration_session_state_id, 
+                                session_id, 
+                                session_entry_id, 
+                                from_state, 
+                                to_state, 
+                                transition_result, 
+                                transition_reason, 
+                                transitioned_at, 
+                                elaboration
+                            ) VALUES (
+                                ulid(), 
+                                ?, 
+                                ?, 
+                                ?, 
+                                ?, 
+                                ?, 
+                                ?, 
+                                CURRENT_TIMESTAMP, 
+                                ?
+                            ) RETURNING orchestration_session_state_id;",
                             params![
                                 orchestration_session_id,
                                 &orchestration_session_entry_id,
                                 "surveilr_orchestration_init",
                                 "surveilr_orch_completed",
-                                &None::<String>,
-                                &None::<String>,
-                                &None::<String>
+                                None::<String>,
+                                None::<String>,
+                                None::<String>
                             ],
                             |row| row.get(0),
                         )
@@ -117,7 +167,7 @@ impl ScriptOrchestration {
                 Err(err) => {
                     eprintln!(
                         "Failed to execute script {} against RSSD. Error: {err}",
-                        script
+                        script.url
                     );
                 }
             };

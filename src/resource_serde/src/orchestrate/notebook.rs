@@ -3,7 +3,7 @@ use rusqlite::{params, Connection, Transaction};
 
 use super::{
     orchestration_details::OrchestrationDetail, script_orchestration::ScriptOrchestration,
-    statements::INS_ORCHESTRATION_SESSION_FINISH_SQL, OrchestrationNature,
+    OrchestrationNature,
 };
 use crate::persist::{select_notebooks_and_cells, DbConn};
 
@@ -37,9 +37,7 @@ impl NotebookOrchestration {
 
         let sql_scripts = self.fetch_sql_scripts(&dbc.conn)?;
 
-        let tx = dbc
-            .init(None)
-            .context("Failed to start a transaction")?;
+        let tx = dbc.init(None).context("Failed to start a transaction")?;
 
         let orchestration_details =
             OrchestrationDetail::new(&tx, &self.nature, &self.state_db_fs_path, cmd.clone())
@@ -58,7 +56,6 @@ impl NotebookOrchestration {
 
         Ok(())
     }
-
 
     fn fetch_sql_scripts(&self, conn: &Connection) -> Result<Vec<String>> {
         let matched = select_notebooks_and_cells(conn, &self.notebooks, &self.cells)
@@ -106,14 +103,22 @@ impl NotebookOrchestration {
     }
 
     fn finish_orchestration(&self, tx: &Transaction, session_id: &str) -> Result<()> {
-        tx.execute(INS_ORCHESTRATION_SESSION_FINISH_SQL, params![session_id, None::<&String>])
-            .with_context(|| {
-                format!(
-                    "Failed to execute SQL {} in {}",
-                    INS_ORCHESTRATION_SESSION_FINISH_SQL, self.state_db_fs_path
-                )
-            }).unwrap();
-
+        match tx.execute(
+            "UPDATE orchestration_session
+             SET 
+                 orch_finished_at = CURRENT_TIMESTAMP,
+                 elaboration = COALESCE(?, elaboration)
+             WHERE orchestration_session_id = ?;",
+            params![None::<String>, session_id],
+        ) {
+            Ok(_) => {}
+            Err(err) => {
+                eprintln!(
+                    "[orchestrate] unable to execute SQL in {}: {}",
+                    self.state_db_fs_path, err
+                );
+            }
+        };
         Ok(())
     }
 }

@@ -13,13 +13,13 @@ use upgrade::UpgradeArgs;
 
 pub mod admin;
 pub mod capexec;
+pub mod doctor;
 pub mod ingest;
 pub mod notebooks;
 pub mod service_management;
 pub mod sql_page;
 pub mod udi;
 pub mod upgrade;
-pub mod doctor;
 
 #[derive(Debug, Clone, Copy, ValueEnum, Default, Serialize)]
 pub enum LogMode {
@@ -66,7 +66,7 @@ pub enum CliCommands {
     Anonymize(DeidentifyArgs),
     Upgrade(UpgradeArgs),
     Orchestrate(OrchestrationArgs),
-    Doctor(DoctorArgs)
+    Doctor(DoctorArgs),
 }
 
 pub async fn execute(cli: &Cli) -> anyhow::Result<()> {
@@ -80,6 +80,6 @@ pub async fn execute(cli: &Cli) -> anyhow::Result<()> {
         CliCommands::Upgrade(args) => args.upgrade().await,
         CliCommands::Anonymize(args) => args.deidentify(),
         CliCommands::Orchestrate(args) => args.orchestrate().await,
-        CliCommands::Doctor(args) => args.external_deps()
+        CliCommands::Doctor(args) => args.external_deps(),
     }
 }

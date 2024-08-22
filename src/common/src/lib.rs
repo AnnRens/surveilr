@@ -1,7 +1,7 @@
 use crate::device::Device;
 use cargo_metadata::{CargoOpt, MetadataCommand};
+use serde_json::{json, Value};
 use std::collections::HashMap;
-use serde_json::{Value, json};
 
 #[macro_use]
 extern crate lazy_static;
@@ -22,11 +22,19 @@ pub fn internal_dependencies_versions() -> (String, Value) {
 
     let mut dependencies_versions = HashMap::new();
 
-    if let Some(pkg) = metadata.workspace_packages().iter().find(|p| p.name == "surveilr") {
+    if let Some(pkg) = metadata
+        .workspace_packages()
+        .iter()
+        .find(|p| p.name == "surveilr")
+    {
         dependencies_versions.insert("sqlpage", get_dependency_version(pkg, "sqlpage"));
     }
 
-    if let Some(pkg) = metadata.workspace_packages().iter().find(|p| p.name == "udi_pgp") {
+    if let Some(pkg) = metadata
+        .workspace_packages()
+        .iter()
+        .find(|p| p.name == "udi_pgp")
+    {
         dependencies_versions.insert("udi_pgp", Some(pkg.version.to_string()));
         dependencies_versions.insert("pgwire", get_dependency_version(pkg, "pgwire"));
         dependencies_versions.insert("rusqlite", get_dependency_version(pkg, "rusqlite"));
@@ -42,10 +50,7 @@ pub fn internal_dependencies_versions() -> (String, Value) {
         }
     }
 
-    (
-        result_string.trim_end().to_string(),
-        result_json,
-    )
+    (result_string.trim_end().to_string(), result_json)
 }
 
 fn get_dependency_version(pkg: &cargo_metadata::Package, dep_name: &str) -> Option<String> {

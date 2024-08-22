@@ -5,7 +5,9 @@ use std::str::FromStr;
 use tokio::io::{self, AsyncReadExt};
 use tokio::time::Duration;
 
-use crate::orchestrate::{NotebookOrchestration, Orchestration, OrchestrationNature, SessionReport};
+use crate::orchestrate::{
+    NotebookOrchestration, Orchestration, OrchestrationNature, SessionReport,
+};
 
 use super::transform::{TransformCsvArgs, TransformHtmlArgs, TransformXmlArgs};
 use super::DEFAULT_STATEDB_FS_PATH;
@@ -16,12 +18,18 @@ pub enum OrchNature {
     Deidentification,
     TransformCsv,
     TransformHtml,
-    TransformXml
+    TransformXml,
 }
 
 impl ValueEnum for OrchNature {
     fn value_variants<'a>() -> &'a [Self] {
-        &[OrchNature::VandV, OrchNature::Deidentification, OrchNature::TransformCsv, OrchNature::TransformHtml, OrchNature::TransformXml]
+        &[
+            OrchNature::VandV,
+            OrchNature::Deidentification,
+            OrchNature::TransformCsv,
+            OrchNature::TransformHtml,
+            OrchNature::TransformXml,
+        ]
     }
 
     fn to_possible_value(&self) -> Option<clap::builder::PossibleValue> {
@@ -30,9 +38,17 @@ impl ValueEnum for OrchNature {
             OrchNature::Deidentification => {
                 clap::builder::PossibleValue::new("deidentification").alias("dd")
             }
-            OrchNature::TransformCsv => clap::builder::PossibleValue::new("surveilr-transform-csv").alias("transform-csv").alias("csv"),
-            OrchNature::TransformHtml => clap::builder::PossibleValue::new("surveilr-transform-html").alias("transform-html").alias("html"),
-            OrchNature::TransformXml => clap::builder::PossibleValue::new("surveilr-transform-xml").alias("transform-xml").alias("xml"),
+            OrchNature::TransformCsv => clap::builder::PossibleValue::new("surveilr-transform-csv")
+                .alias("transform-csv")
+                .alias("csv"),
+            OrchNature::TransformHtml => {
+                clap::builder::PossibleValue::new("surveilr-transform-html")
+                    .alias("transform-html")
+                    .alias("html")
+            }
+            OrchNature::TransformXml => clap::builder::PossibleValue::new("surveilr-transform-xml")
+                .alias("transform-xml")
+                .alias("xml"),
         })
     }
 }
@@ -66,7 +82,7 @@ impl std::fmt::Display for OrchNature {
                 OrchNature::Deidentification => "deidentification",
                 OrchNature::TransformCsv => "surveilr-transform-csv",
                 OrchNature::TransformHtml => "surveilr-transform-html",
-                OrchNature::TransformXml => "surveilr-transform-xml"
+                OrchNature::TransformXml => "surveilr-transform-xml",
             }
         )
     }
@@ -79,7 +95,7 @@ impl From<OrchNature> for OrchestrationNature {
             OrchNature::Deidentification => OrchestrationNature::Deidentification,
             OrchNature::TransformCsv => OrchestrationNature::TransformCsv,
             OrchNature::TransformHtml => OrchestrationNature::TransformHtml,
-            OrchNature::TransformXml => OrchestrationNature::TransformXml
+            OrchNature::TransformXml => OrchestrationNature::TransformXml,
         }
     }
 }
@@ -119,8 +135,8 @@ pub enum OrchestrationCommands {
         #[arg(short, long)]
         cell: Vec<String>,
 
-        /// create a temp table called surveilr_orchestration_session_arg with columns session_id, 
-        /// key and value which will simple insert all args as rows in the temp table that the code_notebook_cell SQL code can rely on. 
+        /// create a temp table called surveilr_orchestration_session_arg with columns session_id,
+        /// key and value which will simple insert all args as rows in the temp table that the code_notebook_cell SQL code can rely on.
         #[arg(short, long)]
         arg: Vec<String>,
     },
@@ -129,7 +145,6 @@ pub enum OrchestrationCommands {
     TransformXml(TransformXmlArgs),
     TransformMarkdown,
 }
-
 
 impl OrchestrationArgs {
     pub fn to_pretty_json(&self) -> anyhow::Result<serde_json::Value> {
@@ -165,7 +180,7 @@ impl OrchestrationArgs {
         match (&self.nature, &self.command) {
             (None, Some(command)) => {
                 match command {
-                    OrchestrationCommands::TransformCsv(_) | 
+                    OrchestrationCommands::TransformCsv(_) |
                     OrchestrationCommands::TransformHtml(_) | 
                     OrchestrationCommands::TransformXml(_) => {
                         let mut transformer = command.create_transformer(
@@ -182,7 +197,7 @@ impl OrchestrationArgs {
                     OrchestrationCommands::Notebooks { notebook, cell, arg } => {
                         let notebook_orchestration = NotebookOrchestration::new(&self.state_db_fs_path, notebook, cell, arg);
                         if let Err(err) = notebook_orchestration.orchestrate(&self.to_pretty_json()?).await {
-                            eprintln!("{err}")
+                            eprintln!("{err}");
                         }
                     }
                     _ => anyhow::bail!("Unsupported command"),
@@ -198,7 +213,9 @@ impl OrchestrationArgs {
                 if !self.save_script {
                     orchestration.turn_off_script_saving();
                 }
-                orchestration.start().await?;
+                if let Err(err) = orchestration.start().await {
+                    eprintln!("{err}");
+                };
             }
             (Some(nature), Some(command)) => {
                 match command {
@@ -213,6 +230,6 @@ impl OrchestrationArgs {
             _ => anyhow::bail!("Use either a nature or transform to orchestrate. `surveilr orchestrate -n <nature>` or `surveilr orchestrate transform`")
         };
 
-        Ok(())
+        std::process::exit(0);
     }
 }

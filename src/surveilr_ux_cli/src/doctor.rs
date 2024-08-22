@@ -9,8 +9,10 @@ pub struct DoctorArgs {}
 
 impl DoctorArgs {
     pub fn external_deps(&self) -> Result<()> {
-        let deno_version = Self::get_version("deno", "--version").unwrap_or_else(|_| "Not installed".to_string());
-        let rustc_version = Self::get_version("rustc", "--version").unwrap_or_else(|_| "Not installed".to_string());
+        let deno_version =
+            Self::get_version("deno", "--version").unwrap_or_else(|_| "Not installed".to_string());
+        let rustc_version =
+            Self::get_version("rustc", "--version").unwrap_or_else(|_| "Not installed".to_string());
         let sqlite_version = Self::get_version("sqlite3", "--version")?;
 
         println!("Deno version: {}", deno_version);
@@ -21,9 +23,7 @@ impl DoctorArgs {
     }
 
     fn get_version(command: &str, arg: &str) -> Result<String> {
-        let output = Command::new(command)
-            .arg(arg)
-            .output();
+        let output = Command::new(command).arg(arg).output();
 
         match output {
             Ok(output) if output.status.success() => {

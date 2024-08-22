@@ -6,19 +6,17 @@ use orchestration_details::OrchestrationDetail;
 use rusqlite::{params, Transaction};
 use script_orchestration::ScriptOrchestration;
 use serde_json::Value;
-use statements::INS_ORCHESTRATION_SESSION_FINISH_SQL;
-use tracing::error;
 
 mod functions;
+mod notebook;
 mod orchestration_details;
 mod script_orchestration;
 mod session_report;
-mod notebook;
 mod statements;
 pub mod transformers;
 
-pub use session_report::SessionReport;
 pub use notebook::NotebookOrchestration;
+pub use session_report::SessionReport;
 
 pub const TRANSFORM_CSV: &str = "Transform CSV";
 pub const TRANSFORM_HTML: &str = "Transform HTML";
@@ -45,7 +43,7 @@ pub enum OrchestrationNature {
     TransformCsv,
     TransformHtml,
     TransformXml,
-    Notebook
+    Notebook,
 }
 
 impl Display for OrchestrationNature {
@@ -56,7 +54,7 @@ impl Display for OrchestrationNature {
             OrchestrationNature::TransformHtml => f.write_str("surveilr-transform-html"),
             OrchestrationNature::TransformXml => f.write_str("surveilr-transform-xml"),
             OrchestrationNature::VandV => f.write_str("V&V"),
-            OrchestrationNature::Notebook => f.write_str("notebook")
+            OrchestrationNature::Notebook => f.write_str("notebook"),
         }
     }
 }
@@ -108,17 +106,25 @@ impl Orchestration {
         orchestration_scripts.orchestrate(&tx, &orchestration_details.orchestration_session_id)?;
 
         match tx.execute(
-            INS_ORCHESTRATION_SESSION_FINISH_SQL,
-            params![orchestration_details.orchestration_session_id, None::<&String>],
+            "UPDATE orchestration_session
+             SET 
+                 orch_finished_at = CURRENT_TIMESTAMP,
+                 elaboration = COALESCE(?, elaboration)
+             WHERE orchestration_session_id = ?;",
+            params![
+                None::<String>,
+                &orchestration_details.orchestration_session_id 
+            ],
         ) {
             Ok(_) => {}
             Err(err) => {
-                error!(
-                    "[orchestrate] unable to execute SQL {} in {}: {}",
-                    INS_ORCHESTRATION_SESSION_FINISH_SQL, self.state_db_fs_path, err
-                )
+                eprintln!(
+                    "[orchestrate] unable to execute SQL in {}: {}",
+                    self.state_db_fs_path, err
+                );
             }
         }
+        
 
         tx.commit()?;
         Ok(())

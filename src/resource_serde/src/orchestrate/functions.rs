@@ -1,14 +1,21 @@
 use anyhow::{anyhow, Context};
 use rand::Rng;
-use rusqlite::{functions::{ConnectionRef, FunctionFlags}, params, types::ValueRef, Transaction};
+use rusqlite::{
+    functions::{ConnectionRef, FunctionFlags},
+    params,
+    types::ValueRef,
+    Transaction,
+};
 use serde_json::json;
 use sha1::{Digest, Sha1};
 
-use crate::orchestrate::statements::{INS_ORCHESTRATION_SESSION_EXEC_SQL, INS_ORCHESTRATION_SESSION_LOG_SQL};
+use crate::orchestrate::statements::{
+    INS_ORCHESTRATION_SESSION_EXEC_SQL, INS_ORCHESTRATION_SESSION_LOG_SQL,
+};
 
 fn surveilr_assert_tabular_object(conn: &ConnectionRef, name: &str) -> rusqlite::Result<bool> {
     let mut stmt = conn.prepare(
-        "SELECT COUNT(*) FROM sqlite_master WHERE type IN ('table', 'view') AND name = ?1"
+        "SELECT COUNT(*) FROM sqlite_master WHERE type IN ('table', 'view') AND name = ?1",
     )?;
     let mut rows = stmt.query([name])?;
 
@@ -20,12 +27,14 @@ fn surveilr_assert_tabular_object(conn: &ConnectionRef, name: &str) -> rusqlite:
     Ok(false)
 }
 
-fn surveilr_assert_tabular_column(conn: &ConnectionRef, name: &str, columns: &Vec<String>) -> rusqlite::Result<bool> {
-    let mut stmt = conn.prepare(&format!(
-        "PRAGMA table_info({})",
-        name
-    ))?;
-    let column_names: Vec<String> = stmt.query_map(params![], |row| row.get(1))?
+fn surveilr_assert_tabular_column(
+    conn: &ConnectionRef,
+    name: &str,
+    columns: &Vec<String>,
+) -> rusqlite::Result<bool> {
+    let mut stmt = conn.prepare(&format!("PRAGMA table_info({})", name))?;
+    let column_names: Vec<String> = stmt
+        .query_map(params![], |row| row.get(1))?
         .filter_map(Result::ok)
         .collect();
 
@@ -109,19 +118,17 @@ pub fn declare_functions(
             assert_eq!(ctx.len(), 3, "called with unexpected number of arguments");
             let id: String = ctx.get(0)?;
             let nature: String = ctx.get(1)?;
-    
+
             if let Ok(precomputed_id) = ctx.get::<String>(2) {
                 return Ok(Some(precomputed_id));
             }
-    
             let conn = unsafe { ctx.get_connection()? };
-    
+
             let mut stmt = conn.prepare(
                 "INSERT OR IGNORE INTO orchestration_nature (orchestration_nature_id, nature) VALUES (?, ?) RETURNING orchestration_nature_id;"
             )?;
-    
             let result = stmt.query_row(params![&id, &nature], |row| row.get::<_, String>(0));
-    
+
             match result {
                 Ok(value) => Ok(Some(value)),
                 Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
@@ -129,7 +136,6 @@ pub fn declare_functions(
             }
         },
     )?;
-    
 
     tx.create_scalar_function(
         "surveilr_get_orchestration_session_info",
@@ -168,35 +174,33 @@ pub fn declare_functions(
         },
     )?;
 
-
     tx.create_scalar_function(
-        "surveilr_orchestration_session_append_log", 
-        2, 
-        FunctionFlags::SQLITE_UTF8, 
+        "surveilr_orchestration_session_append_log",
+        2,
+        FunctionFlags::SQLITE_UTF8,
         move |ctx| {
-            assert_eq!(ctx.len(), 2, "called with unexpected number of arguments"); 
-            
+            assert_eq!(ctx.len(), 2, "called with unexpected number of arguments");
+
             let category: String = ctx.get(0)?;
             let content: String = ctx.get(1)?;
-    
+
             let conn = unsafe { ctx.get_connection()? };
-            
+
             let mut stmt = conn.prepare(INS_ORCHESTRATION_SESSION_LOG_SQL)?;
             let log_id: String = stmt.query_row(
                 params![
-                    category, 
+                    category,
                     None::<String>,
-                    content, 
+                    content,
                     None::<String>,
                     None::<String>
-                ], 
+                ],
                 |row| row.get(0),
             )?;
-    
+
             Ok(log_id)
-        }
+        },
     )?;
-    
 
     tx.create_scalar_function(
         "surveilr_orchestration_session_append_exec",
@@ -271,7 +275,6 @@ pub fn declare_functions(
         },
     )?;
 
-
     tx.create_scalar_function(
         "surveilr_assert_tabular_column",
         2,
@@ -284,8 +287,11 @@ pub fn declare_functions(
             if exists {
                 Ok(true)
             } else {
-                println!("Table or view '{}' does not have all the specified columns", name);
-               Ok(false)
+                println!(
+                    "Table or view '{}' does not have all the specified columns",
+                    name
+                );
+                Ok(false)
             }
         },
     )?;

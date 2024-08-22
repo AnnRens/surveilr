@@ -6,16 +6,16 @@ use common::internal_dependencies_versions;
 use rusqlite::{params, OptionalExtension, Transaction};
 use serde_json::Value;
 
-use crate::{
-    ingest::shared,
-    orchestrate::statements::{INS_ORCHESTRATION_SESSION_ENTRY_SQL, INS_ORCHESTRATION_SESSION_SQL},
-};
+use crate::{ingest::shared, orchestrate::statements::INS_ORCHESTRATION_SESSION_ENTRY_SQL};
 
 use super::{
-    functions::declare_functions, statements::{
+    functions::declare_functions,
+    statements::{
         INS_ORCHESTRATION_SESSION_EXEC_SQL, INS_ORCHESTRATION_SESSION_ISSUE_SQL,
         INS_ORCHESTRATION_SESSION_STATE_SQL,
-    }, InsertableOrchestrableData, OrchestrationNature, DEIDENTIFICATION, NOTEBOOK, TRANSFORM_CSV, TRANSFORM_HTML, TRANSFORM_XML, VERIFICATION
+    },
+    InsertableOrchestrableData, OrchestrationNature, DEIDENTIFICATION, NOTEBOOK, TRANSFORM_CSV,
+    TRANSFORM_HTML, TRANSFORM_XML, VERIFICATION,
 };
 
 #[derive(Debug, Default)]
@@ -53,7 +53,7 @@ impl OrchestrationDetail {
                 OrchestrationNature::TransformHtml => (&nature.to_string(), TRANSFORM_HTML),
                 OrchestrationNature::TransformXml => (&nature.to_string(), TRANSFORM_XML),
                 OrchestrationNature::VandV => (&nature.to_string(), VERIFICATION),
-                OrchestrationNature::Notebook => (&nature.to_string(), NOTEBOOK)
+                OrchestrationNature::Notebook => (&nature.to_string(), NOTEBOOK),
             };
 
             let orchestration_nature_id = tx.query_row(
@@ -69,8 +69,6 @@ impl OrchestrationDetail {
                 nature_id.to_string()
             });
 
-            println!("{:#?}", orchestration_nature_id);
-
             tx.query_row(
                 "SELECT surveilr_ensure_orchestration_nature(?, ?, ?);",
                 params![nature_id, nature, &orchestration_nature_id],
@@ -80,13 +78,33 @@ impl OrchestrationDetail {
 
         let orchestration_session_id: String = tx
             .query_row(
-                INS_ORCHESTRATION_SESSION_SQL,
+                "INSERT INTO orchestration_session (
+                orchestration_session_id, 
+                device_id, 
+                orchestration_nature_id, 
+                version, 
+                orch_started_at, 
+                elaboration, 
+                args_json, 
+                diagnostics_json, 
+                diagnostics_md
+            ) VALUES (
+                ulid(), 
+                ?, 
+                ?, 
+                ?, 
+                CURRENT_TIMESTAMP, 
+                ?, 
+                ?, 
+                ?, 
+                ?
+            ) RETURNING orchestration_session_id;",
                 params![
                     &device_id,
                     &orchestration_nature_id,
                     &version,
                     &None::<String>,
-                    args.to_string(),
+                    &args.to_string(),
                     &None::<String>,
                     &None::<String>
                 ],
