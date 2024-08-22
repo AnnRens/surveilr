@@ -36,4 +36,3 @@ pretty_assertions.workspace = true
 toml = "0.8.8"
 serde_yaml.workspace = true
 indoc = "2.0.4"
-cargo_metadata = "0.18.1"

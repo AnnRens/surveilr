@@ -24,8 +24,10 @@ if ! surveilr --version > /dev/null 2>&1; then
     echo "==> surveilr not found or not executable, installing surveilr..."
     curl -sL https://raw.githubusercontent.com/opsfolio/releases.opsfolio.com/main/surveilr/install.sh | sh
     echo "==> surveilr installed successfully."
+    echo $(surveilr --version)
 else
     echo "==> surveilr is already installed."
+    echo $(surveilr --version)
 fi
 
 

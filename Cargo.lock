@@ -1447,7 +1447,6 @@ dependencies = [
  "assert_cmd",
  "autometrics",
  "bitflags 2.6.0",
- "cargo_metadata",
  "chrono",
  "comfy-table",
  "deno_task_shell 0.14.2",
@@ -7355,6 +7354,7 @@ version = "0.13.1"
 dependencies = [
  "anyhow",
  "autometrics",
+ "cargo_metadata",
  "clap",
  "clap-markdown",
  "comfy-table",
