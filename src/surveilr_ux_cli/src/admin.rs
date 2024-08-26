@@ -1,5 +1,4 @@
 use anyhow::Context;
-use autometrics::autometrics;
 use resource_serde::models_polygenix;
 use rusqlite::Connection;
 use serde_rusqlite::from_rows;
@@ -20,7 +19,7 @@ use crate::Cli;
 pub struct Admin {}
 
 impl Admin {
-    #[autometrics]
+    // #[autometrics]
     pub fn execute(&self, args: &AdminArgs, cli: &Cli) -> anyhow::Result<()> {
         match &args.command {
             AdminCommands::Init {
@@ -36,24 +35,7 @@ impl Admin {
                 *with_device,
                 None,
             ),
-            AdminCommands::Merge {
-                state_db_fs_path,
-                state_db_init_sql,
-                candidates,
-                ignore_candidates,
-                remove_existing_first,
-                sql_only,
-                detach_on_exit,
-            } => self.merge(
-                cli,
-                state_db_fs_path,
-                state_db_init_sql,
-                candidates,
-                ignore_candidates,
-                *remove_existing_first,
-                *sql_only,
-                *detach_on_exit,
-            ),
+            AdminCommands::Merge(ama) => self.merge(cli, ama),
             AdminCommands::CliHelpMd => self.cli_help_markdown(),
             AdminCommands::Test(test_args) => {
                 // test_args.command.execute(cli, args, test_args)
@@ -133,20 +115,9 @@ impl Admin {
         Ok(())
     }
 
-    #[allow(clippy::too_many_arguments)]
-    fn merge(
-        &self,
-        cli: &super::Cli,
-        state_db_fs_path: &String,
-        state_db_init_sql: &[String],
-        candidates: &[String],
-        ignore_candidates: &[String],
-        remove_existing_first: bool,
-        sql_only: bool,
-        detach_on_exit: bool,
-    ) -> Result<(), anyhow::Error> {
-        let mut ignore_candidates = ignore_candidates.to_vec();
-        ignore_candidates.push(state_db_fs_path.clone());
+    fn merge(&self, cli: &super::Cli, args: &AdminMergeArgs) -> Result<(), anyhow::Error> {
+        let mut ignore_candidates = args.ignore_candidates.to_vec();
+        ignore_candidates.push(args.state_db_fs_path.clone());
 
         let mut ignore_globset = globset::GlobSetBuilder::new();
         for db_ignore_path in ignore_candidates {
@@ -169,7 +140,7 @@ impl Admin {
         let ignore_globset = ignore_globset.build().unwrap();
 
         let mut db_paths: Vec<String> = Vec::new();
-        for db_glob in candidates {
+        for db_glob in &args.candidates {
             for entry in glob::glob(db_glob).expect("Failed to read glob pattern") {
                 match entry {
                     Ok(path) => {
@@ -203,22 +174,47 @@ impl Admin {
         {
             for db_path in &db_paths {
                 let conn = Connection::open(db_path)?;
-                let mut stmt = conn.prepare("SELECT name, sql FROM sqlite_master WHERE type='table' AND name LIKE 'uniform_resource_%' AND name != 'uniform_resource_transform'")?;
+
+                let mut regex_patterns = args.table_name_patterns.clone();
+                regex_patterns.push("uniform_resource_%".to_string());
+
+                let mut sql_query =
+                    String::from("SELECT name, sql FROM sqlite_master WHERE type='table' AND (");
+                let mut conditions: Vec<String> = Vec::new();
+
+                for pattern in regex_patterns {
+                    conditions.push(format!("name LIKE '{}'", pattern));
+                }
+
+                sql_query.push_str(&conditions.join(" OR "));
+                sql_query.push_str(") AND name != 'uniform_resource_transform'");
+
+                let mut stmt = conn.prepare(&sql_query)?;
                 let table_info_iter = stmt.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
 
                 for table_info in table_info_iter {
                     let (table_name, create_table_sql): (String, String) = table_info?;
-                    dynamic_merge_tables.insert(table_name, create_table_sql);
+
+                    // Skip virtual tables by checking for "CREATE VIRTUAL TABLE" in the SQL statement
+                    if create_table_sql
+                        .to_uppercase()
+                        .contains("CREATE VIRTUAL TABLE")
+                    {
+                        println!("Skipping virtual table '{}'", table_name);
+                        continue;
+                    }
+
+                    sql_script.push_str(&format!("DROP TABLE IF EXISTS {};\n", table_name));
+
+                    let modified_create_sql = create_table_sql
+                        .replace("CREATE TABLE", "CREATE TABLE IF NOT EXISTS")
+                        .replace("CREATE VIRTUAL TABLE", "CREATE VIRTUAL TABLE IF NOT EXISTS");
+
+                    sql_script.push_str(&format!("{};\n", modified_create_sql));
+                    dynamic_merge_tables.insert(table_name.clone(), modified_create_sql);
                 }
             }
         }
-
-        dynamic_merge_tables.values().for_each(|sql| {
-            sql_script.push_str(&format!(
-                "{};\n",
-                sql.replace("CREATE TABLE", "CREATE TABLE IF NOT EXISTS")
-            ))
-        });
 
         let mut merge_tables: Vec<String> = vec![
             "device".into(),
@@ -279,7 +275,7 @@ impl Admin {
             sql_script.push('\n');
         }
 
-        if detach_on_exit {
+        if args.detach_on_exit {
             for db_path in &db_paths {
                 let db_path_sql_identifier = common::format::to_sql_friendly_identifier(db_path);
                 sql_script
@@ -287,19 +283,188 @@ impl Admin {
             }
         }
 
-        if sql_only {
+        // println!("{sql_script}");
+        if args.sql_only {
             Ok(())
         } else {
             self.init(
                 cli,
-                state_db_fs_path,
-                state_db_init_sql,
-                remove_existing_first,
+                &args.state_db_fs_path,
+                &args.state_db_init_sql,
+                args.remove_existing_first,
                 false,
                 Some(sql_script.as_str()),
             )
         }
     }
+
+    // fn merge(&self, cli: &super::Cli, args: &AdminMergeArgs) -> Result<(), anyhow::Error> {
+    //     let mut ignore_candidates = args.ignore_candidates.to_vec();
+    //     ignore_candidates.push(args.state_db_fs_path.clone());
+
+    //     let mut ignore_globset = globset::GlobSetBuilder::new();
+    //     for db_ignore_path in ignore_candidates {
+    //         match globset::GlobBuilder::new(&db_ignore_path)
+    //             .literal_separator(true)
+    //             .build()
+    //         {
+    //             Ok(glob) => {
+    //                 let _ = ignore_globset.add(glob);
+    //             }
+    //             Err(err) => {
+    //                 error!(
+    //                     "[AdminCommands::merge] invalid ignore glob {}: {}",
+    //                     db_ignore_path, err
+    //                 );
+    //                 continue;
+    //             }
+    //         }
+    //     }
+    //     let ignore_globset = ignore_globset.build().unwrap();
+
+    //     let mut db_paths: Vec<String> = Vec::new();
+    //     for db_glob in &args.candidates {
+    //         for entry in glob::glob(db_glob).expect("Failed to read glob pattern") {
+    //             match entry {
+    //                 Ok(path) => {
+    //                     if !ignore_globset.is_match(&path) {
+    //                         db_paths.push(path.to_str().unwrap().to_owned());
+    //                     }
+    //                 }
+    //                 Err(e) => error!(
+    //                     "[AdminCommands::merge_sql] glob '{}' error {:?}",
+    //                     db_glob, e
+    //                 ),
+    //             }
+    //         }
+    //     }
+
+    //     let mut sql_script = String::new();
+    //     let mut dynamic_merge_tables: HashMap<String, String> = HashMap::new();
+
+    //     for db_path in &db_paths {
+    //         // Open each source database in read-only mode
+    //         let conn = Connection::open_with_flags(db_path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+
+    //         let mut regex_patterns = args.table_name_patterns.clone();
+    //         regex_patterns.push("uniform_resource_%".to_string());
+
+    //         let mut sql_query =
+    //             String::from("SELECT name, sql FROM sqlite_master WHERE type='table' AND (");
+    //         let mut conditions: Vec<String> = Vec::new();
+
+    //         for pattern in regex_patterns {
+    //             conditions.push(format!("name LIKE '{}'", pattern));
+    //         }
+
+    //         sql_query.push_str(&conditions.join(" OR "));
+    //         sql_query.push_str(") AND name != 'uniform_resource_transform'");
+
+    //         let mut stmt = conn.prepare(&sql_query)?;
+    //         let table_info_iter = stmt.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
+
+    //         for table_info in table_info_iter {
+    //             let (table_name, create_table_sql): (String, String) = table_info?;
+
+    //             // Skip virtual tables by checking for "CREATE VIRTUAL TABLE" in the SQL statement
+    //             if create_table_sql
+    //                 .to_uppercase()
+    //                 .contains("CREATE VIRTUAL TABLE")
+    //             {
+    //                 println!("Skipping virtual table '{}'", table_name);
+    //                 continue;
+    //             }
+
+    //             // Only create the table if it hasn't been created already
+    //             if !dynamic_merge_tables.contains_key(&table_name) {
+    //                 sql_script.push_str(&format!("DROP TABLE IF EXISTS {};\n", table_name));
+
+    //                 let modified_create_sql =
+    //                     create_table_sql.replace("CREATE TABLE", "CREATE TABLE IF NOT EXISTS");
+
+    //                 sql_script.push_str(&format!("{};\n", modified_create_sql));
+    //                 dynamic_merge_tables.insert(table_name.clone(), modified_create_sql);
+    //             }
+    //         }
+    //     }
+
+    //     // Initialize the target database and execute the setup SQL script
+    //     self.init(
+    //         cli,
+    //         &args.state_db_fs_path,
+    //         &args.state_db_init_sql,
+    //         args.remove_existing_first,
+    //         false,
+    //         Some(sql_script.as_str()), // Pass the SQL script to init()
+    //     )?;
+
+    //     // Open the target database for writing
+    //     let target_conn = Connection::open(&args.state_db_fs_path)?;
+
+    //     for db_path in &db_paths {
+    //         // Open each source database in read-only mode
+    //         let conn = Connection::open_with_flags(db_path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+
+    //         for merge_table in dynamic_merge_tables.keys() {
+    //             // Check if the table exists in the current source database
+    //             let mut stmt = conn.prepare(&format!(
+    //                 "SELECT name FROM sqlite_master WHERE type='table' AND name='{}'",
+    //                 merge_table
+    //             ))?;
+    //             let table_exists: Result<String, _> = stmt.query_row([], |row| row.get(0));
+
+    //             if table_exists.is_ok() {
+    //                 // Fetch data from the source table
+    //                 let data_query = format!("SELECT * FROM {}", merge_table);
+    //                 let mut data_stmt = conn.prepare(&data_query)?;
+    //                 let column_count = data_stmt.column_count();
+
+    //                 let mut rows = data_stmt.query([])?;
+
+    //                 while let Some(row) = rows.next()? {
+    //                     let mut values: Vec<Value> = Vec::with_capacity(column_count);
+    //                     for i in 0..column_count {
+    //                         let value = match row.get_ref_unwrap(i) {
+    //                             ValueRef::Null => Value::Null,
+    //                             ValueRef::Integer(i) => Value::Integer(i),
+    //                             ValueRef::Real(r) => Value::Real(r),
+    //                             ValueRef::Text(t) => {
+    //                                 Value::Text(String::from_utf8_lossy(t).into_owned())
+    //                             }
+    //                             ValueRef::Blob(b) => Value::Blob(b.to_vec()),
+    //                         };
+    //                         values.push(value);
+    //                     }
+
+    //                     // Build a parameterized insert query for the target database
+    //                     let mut insert_query =
+    //                         format!("INSERT OR IGNORE INTO {} VALUES (", merge_table);
+    //                     for i in 0..column_count {
+    //                         if i > 0 {
+    //                             insert_query.push_str(", ");
+    //                         }
+    //                         insert_query.push('?');
+    //                     }
+    //                     insert_query.push_str(");");
+
+    //                     // Convert `Value` to `&dyn ToSql` references for `execute`
+    //                     let to_sql_values: Vec<&dyn ToSql> =
+    //                         values.iter().map(|v| v as &dyn ToSql).collect();
+
+    //                     // Insert data into the target table
+    //                     target_conn.execute(&insert_query, &*to_sql_values)?;
+    //                 }
+    //             } else {
+    //                 println!(
+    //                     "Table '{}' does not exist in database '{}'",
+    //                     merge_table, db_path
+    //                 );
+    //             }
+    //         }
+    //     }
+
+    //     Ok(())
+    // }
 
     fn credentials(&self, cmd: &CredentialsCommands) -> anyhow::Result<()> {
         match cmd {

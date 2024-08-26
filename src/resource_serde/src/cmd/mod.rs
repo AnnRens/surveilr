@@ -19,6 +19,42 @@ pub struct AdminArgs {
     pub command: AdminCommands,
 }
 
+/// merge multiple surveillance state databases into a single one
+#[derive(Debug, Serialize, Args, Clone)]
+pub struct AdminMergeArgs {
+    /// one or more DB name globs to match and merge
+    #[arg(short, long, default_value = "*.db")]
+    pub candidates: Vec<String>,
+
+    /// one or more DB name globs to ignore if they match
+    #[arg(short = 'i', long)]
+    pub ignore_candidates: Vec<String>,
+
+    /// target SQLite database with merged content
+    #[arg(short='d', long, default_value = DEFAULT_MERGED_STATEDB_FS_PATH, default_missing_value = "always", env="SURVEILR_MERGED_STATEDB_FS_PATH")]
+    pub state_db_fs_path: String,
+
+    /// one or more globs to match as SQL files and batch execute them in alpha order
+    #[arg(short = 'I', long)]
+    pub state_db_init_sql: Vec<String>,
+
+    /// remove the existing database first
+    #[arg(short, long)]
+    pub remove_existing_first: bool,
+
+    /// only generate SQL and emit to STDOUT (no actual merge)
+    #[arg(long)]
+    pub sql_only: bool,
+
+    /// Add `DETACH` statements to the SQL statements for the merge
+    #[arg(long, default_value = "false")]
+    pub detach_on_exit: bool,
+
+    /// List of table name regex patterns to match
+    #[arg(short = 'p', long, default_value = "uniform_resource_%")]
+    pub table_name_patterns: Vec<String>, // New argument to hold regex patterns
+}
+
 #[derive(Debug, Serialize, Subcommand, Clone)]
 pub enum AdminCommands {
     /// initialize an empty database with bootstrap.sql
@@ -41,35 +77,7 @@ pub enum AdminCommands {
     },
 
     /// merge multiple surveillance state databases into a single one
-    Merge {
-        /// one or more DB name globs to match and merge
-        #[arg(short, long, default_value = "*.db")]
-        candidates: Vec<String>,
-
-        /// one or more DB name globs to ignore if they match
-        #[arg(short = 'i', long)]
-        ignore_candidates: Vec<String>,
-
-        /// target SQLite database with merged content
-        #[arg(short='d', long, default_value = DEFAULT_MERGED_STATEDB_FS_PATH, default_missing_value = "always", env="SURVEILR_MERGED_STATEDB_FS_PATH")]
-        state_db_fs_path: String,
-
-        /// one or more globs to match as SQL files and batch execute them in alpha order
-        #[arg(short = 'I', long)]
-        state_db_init_sql: Vec<String>,
-
-        /// remove the existing database first
-        #[arg(short, long)]
-        remove_existing_first: bool,
-
-        /// only generate SQL and emit to STDOUT (no actual merge)
-        #[arg(long)]
-        sql_only: bool,
-
-        /// Add `DETACH` statements to the SQL statements for the merge
-        #[arg(long, default_value = "false")]
-        detach_on_exit: bool,
-    },
+    Merge(AdminMergeArgs),
 
     /// generate CLI help markdown
     CliHelpMd,
