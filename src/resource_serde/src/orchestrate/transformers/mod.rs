@@ -149,7 +149,8 @@ pub trait Transformer {
                 "cli".to_string(),
                 String::from(""),
             )),
-        )?;
+        )
+        .unwrap();
 
         Ok(())
     }
@@ -181,7 +182,8 @@ pub trait Transformer {
 
             let mut stmt = tx.prepare(INS_UR_TRANSFORM_SQL)?;
 
-            let transformed_resources = &self.transform(&tx)?;
+            let transformed_resources = &self
+                .transform(&tx)?;
 
             if self.reset_transforms() {
                 let mut delete_transforms_stmt = tx.prepare(
@@ -212,19 +214,21 @@ pub trait Transformer {
                     hasher.update(content.as_bytes());
                     format!("{:x}", hasher.finalize())
                 };
-                let _ur_transform_id: String = stmt.query_row(
-                    params![
-                        tc.ur_id,
-                        tc.uri,
-                        // Since the transform is actually in json
-                        "json",
-                        hash,
-                        content,
-                        size,
-                        serde_json::to_string(&tc.elaboration)?,
-                    ],
-                    |row| row.get(0),
-                )?;
+                let _ur_transform_id: String = stmt
+                    .query_row(
+                        params![
+                            tc.ur_id,
+                            tc.uri,
+                            // Since the transform is actually in json
+                            "json",
+                            hash,
+                            content,
+                            size,
+                            serde_json::to_string(&tc.elaboration)?,
+                        ],
+                        |row| row.get(0),
+                    )
+                    .unwrap();
 
                 self.orchestrate_item(tc, &tx, &orchestration_details.orchestration_session_id)
                     .with_context(|| "[orchestration]: failed to insert orchestration")?;

@@ -187,7 +187,10 @@ impl OrchestrationArgs {
                             &self.state_db_fs_path,
                             &self.to_pretty_json()?.to_string(),
                         )?;
-                        transformer.insert()?;
+                        if let Err(err) = transformer.insert() {
+                            eprintln!("{err}");
+                        }
+                        
                     }
                     OrchestrationCommands::Sessions => {
                         let sessions_reporting = SessionReport::new(&self.state_db_fs_path, None);

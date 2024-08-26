@@ -6,16 +6,11 @@ use common::internal_dependencies_versions;
 use rusqlite::{params, OptionalExtension, Transaction};
 use serde_json::Value;
 
-use crate::{ingest::shared, orchestrate::statements::INS_ORCHESTRATION_SESSION_ENTRY_SQL};
+use crate::ingest::shared;
 
 use super::{
-    functions::declare_functions,
-    statements::{
-        INS_ORCHESTRATION_SESSION_EXEC_SQL, INS_ORCHESTRATION_SESSION_ISSUE_SQL,
-        INS_ORCHESTRATION_SESSION_STATE_SQL,
-    },
-    InsertableOrchestrableData, OrchestrationNature, DEIDENTIFICATION, NOTEBOOK, TRANSFORM_CSV,
-    TRANSFORM_HTML, TRANSFORM_XML, VERIFICATION,
+    functions::declare_functions, InsertableOrchestrableData, OrchestrationNature,
+    DEIDENTIFICATION, NOTEBOOK, TRANSFORM_CSV, TRANSFORM_HTML, TRANSFORM_XML, VERIFICATION,
 };
 
 #[derive(Debug, Default)]
@@ -73,7 +68,8 @@ impl OrchestrationDetail {
                 "SELECT surveilr_ensure_orchestration_nature(?, ?, ?);",
                 params![nature_id, nature, &orchestration_nature_id],
                 |row| row.get(0),
-            )?
+            )
+            .unwrap()
         };
 
         let orchestration_session_id: String = tx
@@ -110,7 +106,8 @@ impl OrchestrationDetail {
                 ],
                 |row| row.get(0),
             )
-            .with_context(|| "[orchestrate]: starting orchestration session")?;
+            .with_context(|| "[orchestrate]: starting orchestration session")
+            .unwrap();
 
         let orch = OrchestrationDetail {
             version: version.to_string(),
@@ -164,7 +161,19 @@ impl InsertableOrchestrableData for OrchestratedItem {
 
         let orchestration_session_entry_id: String = tx
             .query_row(
-                INS_ORCHESTRATION_SESSION_ENTRY_SQL,
+                "INSERT INTO orchestration_session_entry (
+                        orchestration_session_entry_id, 
+                        session_id, 
+                        ingest_src, 
+                        ingest_table_name, 
+                        elaboration
+                    ) VALUES (
+                        ulid(), 
+                        ?, 
+                        ?, 
+                        ?, 
+                        ?
+                    ) RETURNING orchestration_session_entry_id;",
                 params![
                     &orchestration_session_id,
                     &source,
@@ -229,7 +238,27 @@ impl InsertableOrchestrableData for SessionState {
         let transition_result = &self.transition_result.clone().map(|v| v.to_string());
         let orchestration_session_state_id: String = tx
             .query_row(
-                INS_ORCHESTRATION_SESSION_STATE_SQL,
+                "INSERT INTO orchestration_session_state (
+                                orchestration_session_state_id, 
+                                session_id, 
+                                session_entry_id, 
+                                from_state, 
+                                to_state, 
+                                transition_result, 
+                                transition_reason, 
+                                transitioned_at, 
+                                elaboration
+                            ) VALUES (
+                                ulid(), 
+                                ?, 
+                                ?, 
+                                ?, 
+                                ?, 
+                                ?, 
+                                ?, 
+                                CURRENT_TIMESTAMP, 
+                                ?
+                            ) RETURNING orchestration_session_state_id;",
                 params![
                     &orchestration_session_id,
                     &orchestration_session_entry_id,
@@ -320,7 +349,39 @@ impl InsertableOrchestrableData for SessionExecution {
 
         let id: String = tx
             .query_row(
-                INS_ORCHESTRATION_SESSION_EXEC_SQL,
+                "INSERT INTO orchestration_session_exec (
+                        orchestration_session_exec_id, 
+                        exec_nature, 
+                        session_id, 
+                        session_entry_id, 
+                        parent_exec_id, 
+                        namespace, 
+                        exec_identity, 
+                        exec_code, 
+                        exec_status,
+                        input_text, 
+                        exec_error_text, 
+                        output_text, 
+                        output_nature, 
+                        narrative_md, 
+                        elaboration
+                    ) VALUES (
+                        ulid(), 
+                        ?, 
+                        ?, 
+                        ?, 
+                        ?, 
+                        ?, 
+                        ?, 
+                        ?, 
+                        ?, 
+                        ?, 
+                        ?, 
+                        ?, 
+                        ?, 
+                        ?,
+                        ?
+                    ) RETURNING orchestration_session_exec_id;",
                 params![
                     &self.exec_nature.to_string(),
                     &orchestration_session_id,
@@ -367,7 +428,29 @@ impl InsertableOrchestrableData for SessionIssue {
 
         let id: String = tx
             .query_row(
-                INS_ORCHESTRATION_SESSION_ISSUE_SQL,
+                "INSERT INTO orchestration_session_issue (
+                    orchestration_session_issue_id, 
+                    session_id, 
+                    session_entry_id, 
+                    issue_type, 
+                    issue_message, 
+                    issue_row, 
+                    issue_column, 
+                    invalid_value, 
+                    remediation, 
+                    elaboration
+                ) VALUES (
+                    ulid(), 
+                    ?, 
+                    ?, 
+                    ?, 
+                    ?, 
+                    ?, 
+                    ?, 
+                    ?, 
+                    ?, 
+                    ?
+                ) RETURNING orchestration_session_issue_id;",
                 params![
                     &orchestration_session_id,
                     &orchestration_session_entry_id,
