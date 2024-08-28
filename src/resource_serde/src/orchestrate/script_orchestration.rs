@@ -124,7 +124,8 @@ impl ScriptOrchestration {
                 )
                 .with_context(|| "[orchestrate]: creating the orchestration session state")?;
 
-            match tx.execute_batch(&script.content) {
+            let mut stmt = tx.prepare(&script.content)?;
+            match stmt.execute([]) {
                 Ok(_) => {
                     let _: String = tx
                         .query_row(
