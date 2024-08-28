@@ -50,9 +50,9 @@ pub struct AdminMergeArgs {
     #[arg(long, default_value = "false")]
     pub detach_on_exit: bool,
 
-    /// List of table name regex patterns to match
+    /// List of table name in SQL like pattern to match
     #[arg(short = 'p', long, default_value = "uniform_resource_%")]
-    pub table_name_patterns: Vec<String>, // New argument to hold regex patterns
+    pub table_name_patterns: Vec<String>,
 }
 
 #[derive(Debug, Serialize, Subcommand, Clone)]
