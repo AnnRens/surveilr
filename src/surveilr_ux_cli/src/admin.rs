@@ -283,8 +283,8 @@ impl Admin {
             }
         }
 
-        // println!("{sql_script}");
         if args.sql_only {
+            println!("{sql_script}");
             Ok(())
         } else {
             self.init(
