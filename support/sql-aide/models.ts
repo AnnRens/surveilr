@@ -27,28 +27,6 @@ export const markdown = (
 
 export const tcf = SQLa.tableColumnFactory();
 
-export enum PartyType {
-  PERSON = "Person",
-  ORGANIZATION = "Organization",
-}
-
-enum PartyRelationType {
-  PERSON_TO_PERSON = "Person To Person",
-  ORGANIZATION_TO_PERSON = "Organization To Person",
-  ORGANIZATION_TO_ORGANIZATION = "Organization To Organization",
-}
-
-enum GenderType {
-  MALE = "Male",
-  FEMALE = "Female",
-  TRANGENDER = "Transgender",
-  OTHER = "Other",
-}
-
-enum OrganizationRoleType {
-  ADMIN = "Admin",
-}
-
 /**
  * Encapsulate the keys, domains, templateState, and other model "governance"
  * needed by the models and notebooks. Instead of saying "types" we use the
@@ -277,15 +255,19 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
   const { domains: gd, model: gm } = codeNbModels.modelsGovn;
   const UNIFORM_RESOURCE = "uniform_resource" as const;
 
-  const partyType = gm.textEnumTable(
+  const partyType = gm.textPkTable(
     "party_type",
-    PartyType,
-    { isIdempotent: true },
+    {
+      party_type_id: gm.keys.ulidPrimaryKey(),
+      code: tcf.unique(gd.text()),
+      value: gd.text(),
+      ...gm.housekeeping.columns,
+    },
   );
 
   const party = gm.textPkTable("party", {
     party_id: gm.keys.varCharPrimaryKey(),
-    party_type_id: partyType.references.code(),
+    party_type_id: partyType.references.party_type_id(),
     party_name: gd.text(),
     elaboration: gd.jsonTextNullable(),
     ...gm.housekeeping.columns,
@@ -303,17 +285,21 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
     },
   });
 
-  const partyRelationType = gm.textEnumTable(
+  const partyRelationType = gm.textPkTable(
     "party_relation_type",
-    PartyRelationType,
-    { isIdempotent: true },
+    {
+      party_relation_type_id: gm.keys.ulidPrimaryKey(),
+      code: tcf.unique(gd.text()),
+      value: gd.text(),
+      ...gm.housekeeping.columns,
+    },
   );
 
   const partyRelation = gm.textPkTable("party_relation", {
     party_relation_id: gm.keys.varCharPrimaryKey(),
     party_id: party.references.party_id(),
     related_party_id: party.references.party_id(),
-    relation_type_id: partyRelationType.references.code(),
+    relation_type_id: partyRelationType.references.party_relation_type_id(),
     elaboration: gd.jsonTextNullable(),
     ...gm.housekeeping.columns,
   }, {
@@ -341,10 +327,14 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
     },
   });
 
-  const genderType = gm.textEnumTable(
+  const genderType = gm.textPkTable(
     "gender_type",
-    GenderType,
-    { isIdempotent: true },
+    {
+      gender_type_id: gm.keys.ulidPrimaryKey(),
+      code: tcf.unique(gd.text()),
+      value: gd.text(),
+      ...gm.housekeeping.columns,
+    },
   );
 
   const person = gm.textPkTable("person", {
@@ -354,7 +344,7 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
     person_last_name: gd.text(),
     honorific_prefix: gd.textNullable(),
     honorific_suffix: gd.textNullable(),
-    gender_id: genderType.references.code(),
+    gender_id: genderType.references.gender_type_id(),
     elaboration: gd.jsonTextNullable(),
     ...gm.housekeeping.columns,
   }, {
@@ -430,10 +420,20 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
     },
   });
 
-  const organizationRoleType = gm.textEnumTable(
+  const organizationRoleType = gm.textPkTable(
     "organization_role_type",
-    OrganizationRoleType,
-    { isIdempotent: true },
+    {
+      organization_role_type_id: gm.keys.ulidPrimaryKey(),
+      code: tcf.unique(gd.text()),
+      value: gd.text(),
+      ...gm.housekeeping.columns,
+    },
+    {
+      qualitySystem: {
+        description:
+          "Entity to store different types of organization roles. Each role is identified by a unique code and has an associated value/description.",
+      },
+    },
   );
 
   const organizationRole = gm.textPkTable("organization_role", {
@@ -441,7 +441,7 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
     person_id: party.references.party_id(),
     organization_id: party.references.party_id(),
     organization_role_type_id: organizationRoleType.references
-      .code(),
+      .organization_role_type_id(),
     elaboration: gd.jsonTextNullable(),
     ...gm.housekeeping.columns,
   }, {
@@ -1866,14 +1866,10 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       orchestrationSessionLog,
     ],
     tableIndexes: [
-      ...partyType.indexes,
       ...party.indexes,
-      ...partyRelationType.indexes,
       ...partyRelation.indexes,
-      ...genderType.indexes,
       ...person.indexes,
       ...organization.indexes,
-      ...organizationRoleType.indexes,
       ...organizationRole.indexes,
       ...device.indexes,
       ...devicePartyRelationship.indexes,
