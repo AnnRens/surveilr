@@ -337,86 +337,62 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
     },
   );
 
+  const sexType = gm.textPkTable(
+    "sex_type",
+    {
+      sex_type_id: gm.keys.ulidPrimaryKey(),
+      code: tcf.unique(gd.text()),
+      value: gd.text(),
+      ...gm.housekeeping.columns,
+    },
+  );
+
+  const personType = gm.textPkTable(
+    "person_type",
+    {
+      person_type_id: gm.keys.ulidPrimaryKey(),
+      code: tcf.unique(gd.text()),
+      value: gd.text(),
+      ...gm.housekeeping.columns,
+    },
+  );
+
   const person = gm.textPkTable("person", {
-    person_id: party.references.party_id(),
+    person_id: gm.keys.ulidPrimaryKey(),
+    party_id: party.references.party_id(),
+    person_type_id: personType.references.person_type_id(),
     person_first_name: gd.text(),
     person_middle_name: gd.textNullable(),
     person_last_name: gd.text(),
+    previous_name: gd.textNullable(),
     honorific_prefix: gd.textNullable(),
     honorific_suffix: gd.textNullable(),
     gender_id: genderType.references.gender_type_id(),
+    sex_id: sexType.references.sex_type_id(),
     elaboration: gd.jsonTextNullable(),
     ...gm.housekeeping.columns,
   }, {
-    isIdempotent: true,
-    constraints: (props, tableName) => {
-      const c = SQLa.tableConstraints(tableName, props);
-      return [
-        c.unique("person_id"),
-      ];
-    },
-    indexes: (props, tableName) => {
-      const tif = SQLa.tableIndexesFactory(tableName, props);
-      return [
-        tif.index(
-          { isIdempotent: true },
-          "person_id",
-          "person_first_name",
-          "person_middle_name",
-          "person_last_name",
-        ),
-      ];
-    },
-    populateQS: (t, c) => {
-      t.description =
-        `Entity to store information about individuals as persons. Each person has a unique ID associated with them.`;
-      c.person_first_name.description = `The first name of the person.`;
-      c.person_middle_name.description =
-        `The middle name of the person, if applicable.`;
-      c.person_last_name.description = `The last name of the person.`;
-      c.honorific_prefix.description =
-        `An honorific prefix for the person, such as "Mr.", "Ms.", or "Dr."`;
-      c.honorific_suffix.description =
-        `An honorific suffix for the person, such as "Jr." or "Sr."`;
-      c.elaboration.description = "Any elaboration needed for the person.";
+    qualitySystem: {
+      description:
+        "Entity to store information about individuals as persons. Each person has a unique ID associated with them.",
     },
   });
 
   const organization = gm.textPkTable("organization", {
-    organization_id: party.references.party_id(),
+    organization_id: gm.keys.ulidPrimaryKey(),
+    party_id: party.references.party_id(),
     name: gd.text(),
     alias: gd.textNullable(),
     description: gd.textNullable(),
-    license: gd.textNullable(),
+    license: gd.text(),
     federal_tax_id_num: gd.textNullable(),
-    registration_date: gd.dateTimeNullable(),
+    registration_date: gd.date(),
     elaboration: gd.jsonTextNullable(),
     ...gm.housekeeping.columns,
   }, {
-    isIdempotent: true,
-    constraints: (props, tableName) => {
-      const c = SQLa.tableConstraints(tableName, props);
-      return [
-        c.unique("organization_id", "name"),
-      ];
-    },
-    indexes: (props, tableName) => {
-      const tif = SQLa.tableIndexesFactory(tableName, props);
-      return [tif.index({ isIdempotent: true }, "organization_id", "name")];
-    },
-    populateQS: (t, c) => {
-      t.description =
-        `Entity to store information about organizations. Each organization has a unique ID associated with it.`;
-      c.name.description = `The name of the organization.`;
-      c.alias.description =
-        `An alias or alternative name for the organization, if applicable.`;
-      c.description.description = `A description of the organization.`;
-      c.license.description =
-        `The license number or identifier for the organization.`;
-      c.federal_tax_id_num.description =
-        `The federal tax identification number of the organization.`;
-      c.registration_date.description =
-        `The date on which the organization was registered.`;
+    qualitySystem: {
+      description:
+        "Entity to store information about organizations. Each organization has a unique ID associated with it.",
     },
   });
 
@@ -1825,6 +1801,8 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       partyRelationType,
       partyRelation,
       genderType,
+      sexType,
+      personType,
       person,
       organization,
       organizationRoleType,
@@ -1916,6 +1894,8 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
     partyRelationType,
     partyRelation,
     genderType,
+    sexType,
+    personType,
     person,
     organization,
     organizationRoleType,
