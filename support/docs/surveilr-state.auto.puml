@@ -11,22 +11,24 @@
   }
 
   entity "party_type" as party_type {
-    * **code**: TEXT
+    * **party_type_id**: ULID
     --
+    * code: TEXT
     * value: TEXT
   }
 
   entity "party" as party {
     * **party_id**: VARCHAR
     --
-    * party_type_id: TEXT
+    * party_type_id: ULID
     * party_name: TEXT
       elaboration: TEXT
   }
 
   entity "party_relation_type" as party_relation_type {
-    * **code**: TEXT
+    * **party_relation_type_id**: ULID
     --
+    * code: TEXT
     * value: TEXT
   }
 
@@ -35,41 +37,64 @@
     --
     * party_id: VARCHAR
     * related_party_id: VARCHAR
-    * relation_type_id: TEXT
+    * relation_type_id: ULID
       elaboration: TEXT
   }
 
   entity "gender_type" as gender_type {
-    * **code**: TEXT
+    * **gender_type_id**: ULID
     --
+    * code: TEXT
+    * value: TEXT
+  }
+
+  entity "sex_type" as sex_type {
+    * **sex_type_id**: ULID
+    --
+    * code: TEXT
+    * value: TEXT
+  }
+
+  entity "person_type" as person_type {
+    * **person_type_id**: ULID
+    --
+    * code: TEXT
     * value: TEXT
   }
 
   entity "person" as person {
-    * person_id: VARCHAR
+    * **person_id**: ULID
+    --
+    * party_id: VARCHAR
+    * person_type_id: ULID
     * person_first_name: TEXT
       person_middle_name: TEXT
     * person_last_name: TEXT
+      previous_name: TEXT
       honorific_prefix: TEXT
       honorific_suffix: TEXT
-    * gender_id: TEXT
+    * gender_id: ULID
+    * sex_id: ULID
       elaboration: TEXT
   }
 
   entity "organization" as organization {
-    * organization_id: VARCHAR
+    * **organization_id**: ULID
+    --
+    * party_id: VARCHAR
     * name: TEXT
       alias: TEXT
       description: TEXT
-      license: TEXT
+    * license: TEXT
       federal_tax_id_num: TEXT
-      registration_date: TIMESTAMPTZ
+    * registration_date: DATE
       elaboration: TEXT
   }
 
   entity "organization_role_type" as organization_role_type {
-    * **code**: TEXT
+    * **organization_role_type_id**: ULID
     --
+    * code: TEXT
     * value: TEXT
   }
 
@@ -78,7 +103,7 @@
     --
     * person_id: VARCHAR
     * organization_id: VARCHAR
-    * organization_role_type_id: TEXT
+    * organization_role_type_id: ULID
       elaboration: TEXT
   }
 
@@ -579,7 +604,9 @@
   party |o..o{ party_relation
   party_relation_type |o..o{ party_relation
   party |o..o{ person
+  person_type |o..o{ person
   gender_type |o..o{ person
+  sex_type |o..o{ person
   party |o..o{ organization
   party |o..o{ organization_role
   party |o..o{ organization_role

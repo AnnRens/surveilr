@@ -2,11 +2,10 @@ import {
   chainNB,
   polygen as p,
   SQLa,
-  SQLa_tp as typical,
   tbls,
 } from "./deps.ts";
 import * as m from "./models.ts";
-import { PartyType } from "./models.ts";
+
 
 // deno-lint-ignore no-explicit-any
 type Any = any;
@@ -498,12 +497,14 @@ export class ConstructionSqlNotebook<EmitContext extends SQLa.SqlEmitContext>
 
       return [
         partyType.insertDML({
+          party_type_id: this.nbh.sqlEngineNewUlid,
           code: "ORGANIZATION",
-          value: PartyType.ORGANIZATION,
+          value: "Organization",
         }, options),
         partyType.insertDML({
+          party_type_id: this.nbh.sqlEngineNewUlid,
           code: "PERSON",
-          value: PartyType.PERSON,
+          value: "Person",
         }, options),
       ];
     };

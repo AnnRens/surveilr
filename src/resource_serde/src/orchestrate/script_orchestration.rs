@@ -1,5 +1,4 @@
 use std::{fmt::Display, fs::File, io::Read, path::Path};
-
 use anyhow::Context;
 use reqwest::Client;
 use rusqlite::{params, Transaction};
@@ -38,6 +37,21 @@ impl Display for Script {
             ScriptType::S3 => f.write_fmt(format_args!("s3 script at: {}", self.url)),
         }
     }
+}
+
+
+fn execute_sql_script(tx: &Transaction, script_content: &str, script_url: &str) -> anyhow::Result<()> {
+    let result = tx.execute_batch(script_content);
+
+    if let Err(err) = result {
+        eprintln!(
+            "Failed to execute script from {}. Error: {err}",
+             script_url
+        );
+        return Err(err.into());
+    }
+
+    Ok(())
 }
 
 impl ScriptOrchestration {
@@ -87,7 +101,7 @@ impl ScriptOrchestration {
                     |row| row.get(0),
                 )
                 .with_context(|| "[orchestrate]: creating the orchestration session entry")?;
-
+    
             let _: String = tx
                 .query_row(
                     "INSERT INTO orchestration_session_state (
@@ -123,59 +137,50 @@ impl ScriptOrchestration {
                     |row| row.get(0),
                 )
                 .with_context(|| "[orchestrate]: creating the orchestration session state")?;
-
-            let mut stmt = tx.prepare(&script.content)?;
-            match stmt.execute([]) {
-                Ok(_) => {
-                    let _: String = tx
-                        .query_row(
-                            "INSERT INTO orchestration_session_state (
-                                orchestration_session_state_id, 
-                                session_id, 
-                                session_entry_id, 
-                                from_state, 
-                                to_state, 
-                                transition_result, 
-                                transition_reason, 
-                                transitioned_at, 
-                                elaboration
-                            ) VALUES (
-                                ulid(), 
-                                ?, 
-                                ?, 
-                                ?, 
-                                ?, 
-                                ?, 
-                                ?, 
-                                CURRENT_TIMESTAMP, 
-                                ?
-                            ) RETURNING orchestration_session_state_id;",
-                            params![
-                                orchestration_session_id,
-                                &orchestration_session_entry_id,
-                                "surveilr_orchestration_init",
-                                "surveilr_orch_completed",
-                                None::<String>,
-                                None::<String>,
-                                None::<String>
-                            ],
-                            |row| row.get(0),
-                        )
-                        .with_context(|| {
-                            "[orchestrate]: finishing the orchestration session state"
-                        })?;
-                }
-                Err(err) => {
-                    eprintln!(
-                        "Failed to execute script {} against RSSD. Error: {err}",
-                        script.url
-                    );
-                }
-            };
+    
+            execute_sql_script(tx, &script.content, &script.url)?;
+    
+            let _: String = tx
+                .query_row(
+                    "INSERT INTO orchestration_session_state (
+                        orchestration_session_state_id, 
+                        session_id, 
+                        session_entry_id, 
+                        from_state, 
+                        to_state, 
+                        transition_result, 
+                        transition_reason, 
+                        transitioned_at, 
+                        elaboration
+                    ) VALUES (
+                        ulid(), 
+                        ?, 
+                        ?, 
+                        ?, 
+                        ?, 
+                        ?, 
+                        ?, 
+                        CURRENT_TIMESTAMP, 
+                        ?
+                    ) RETURNING orchestration_session_state_id;",
+                    params![
+                        orchestration_session_id,
+                        &orchestration_session_entry_id,
+                        "surveilr_orchestration_init",
+                        "surveilr_orch_completed",
+                        None::<String>,
+                        None::<String>,
+                        None::<String>
+                    ],
+                    |row| row.get(0),
+                )
+                .with_context(|| {
+                    "[orchestrate]: finishing the orchestration session state"
+                })?;
         }
         Ok(())
     }
-
+    
     async fn process_script(script: &str) -> anyhow::Result<Script> {
         if script.starts_with("http://") || script.starts_with("https://") {
             let response = Client::new()

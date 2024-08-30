@@ -12,6 +12,8 @@ include:
   - party_relation_type
   - party_relation
   - gender_type
+  - sex_type
+  - person_type
   - person
   - organization
   - organization_role_type
@@ -54,62 +56,78 @@ include:
 name: Resource Surveillance State Schema
 comments:
   - table: party_type
-    columnComments: {}
+    columnComments:
+      party_type_id: '{"isSqlDomainZodDescrMeta":true,"isUlid":true}'
+      activity_log: '{"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}'
   - table: party
     columnComments:
       party_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
+      party_type_id: '{"isSqlDomainZodDescrMeta":true,"isUlid":true}'
       party_name: The name of the party
       elaboration: Any elaboration needed for the party.
       activity_log: '{"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}'
     tableComment: Entity representing parties involved in business transactions.
   - table: party_relation_type
-    columnComments: {}
+    columnComments:
+      party_relation_type_id: '{"isSqlDomainZodDescrMeta":true,"isUlid":true}'
+      activity_log: '{"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}'
   - table: party_relation
     columnComments:
       party_relation_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
       party_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
       related_party_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
+      relation_type_id: '{"isSqlDomainZodDescrMeta":true,"isUlid":true}'
       elaboration: '{"isSqlDomainZodDescrMeta":true,"isJsonText":true}'
       activity_log: '{"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}'
     tableComment: >-
       Entity to define relationships between parties. Each party relation has a
       unique ID associated with it.
   - table: gender_type
-    columnComments: {}
+    columnComments:
+      gender_type_id: '{"isSqlDomainZodDescrMeta":true,"isUlid":true}'
+      activity_log: '{"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}'
+  - table: sex_type
+    columnComments:
+      sex_type_id: '{"isSqlDomainZodDescrMeta":true,"isUlid":true}'
+      activity_log: '{"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}'
+  - table: person_type
+    columnComments:
+      person_type_id: '{"isSqlDomainZodDescrMeta":true,"isUlid":true}'
+      activity_log: '{"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}'
   - table: person
     columnComments:
-      person_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
-      person_first_name: The first name of the person.
-      person_middle_name: 'The middle name of the person, if applicable.'
-      person_last_name: The last name of the person.
-      honorific_prefix: 'An honorific prefix for the person, such as "Mr.", "Ms.", or "Dr."'
-      honorific_suffix: 'An honorific suffix for the person, such as "Jr." or "Sr."'
-      elaboration: Any elaboration needed for the person.
+      person_id: '{"isSqlDomainZodDescrMeta":true,"isUlid":true}'
+      party_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
+      person_type_id: '{"isSqlDomainZodDescrMeta":true,"isUlid":true}'
+      gender_id: '{"isSqlDomainZodDescrMeta":true,"isUlid":true}'
+      sex_id: '{"isSqlDomainZodDescrMeta":true,"isUlid":true}'
+      elaboration: '{"isSqlDomainZodDescrMeta":true,"isJsonText":true}'
       activity_log: '{"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}'
     tableComment: >-
       Entity to store information about individuals as persons. Each person has
       a unique ID associated with them.
   - table: organization
     columnComments:
-      organization_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
-      name: The name of the organization.
-      alias: 'An alias or alternative name for the organization, if applicable.'
-      description: A description of the organization.
-      license: The license number or identifier for the organization.
-      federal_tax_id_num: The federal tax identification number of the organization.
-      registration_date: The date on which the organization was registered.
+      organization_id: '{"isSqlDomainZodDescrMeta":true,"isUlid":true}'
+      party_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
       elaboration: '{"isSqlDomainZodDescrMeta":true,"isJsonText":true}'
       activity_log: '{"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}'
     tableComment: >-
       Entity to store information about organizations. Each organization has a
       unique ID associated with it.
   - table: organization_role_type
-    columnComments: {}
+    columnComments:
+      organization_role_type_id: '{"isSqlDomainZodDescrMeta":true,"isUlid":true}'
+      activity_log: '{"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}'
+    tableComment: >-
+      Entity to store different types of organization roles. Each role is
+      identified by a unique code and has an associated value/description.
   - table: organization_role
     columnComments:
       organization_role_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
       person_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
       organization_id: '{"isSqlDomainZodDescrMeta":true,"isVarChar":true}'
+      organization_role_type_id: '{"isSqlDomainZodDescrMeta":true,"isUlid":true}'
       elaboration: '{"isSqlDomainZodDescrMeta":true,"isJsonText":true}'
       activity_log: '{"isSqlDomainZodDescrMeta":true,"isJsonSqlDomain":true}'
     tableComment: >-

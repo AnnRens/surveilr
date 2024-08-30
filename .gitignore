@@ -2,6 +2,8 @@
 sqla-sync-state.sqlite.db
 e2e-test-state.sqlite.db
 functional-test-state.sqlite.db
+./study-files.zip
+study-files*/
 
 # surveilr CLI testing
 resource-surveillance*.sqlite.db*
