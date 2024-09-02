@@ -6992,9 +6992,9 @@ dependencies = [
 
 [[package]]
 name = "sqlpage"
-version = "0.27.0"
+version = "0.28.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "afa0ae85861c9c7755b1f10168b4ad5374861a3936e1c5a9635834e918e2330a"
+checksum = "c6ffae1c6c491643c946fa959605a733804a6806abe9eaf627488baec6702453"
 dependencies = [
  "actix-multipart",
  "actix-rt",
@@ -7027,7 +7027,7 @@ dependencies = [
  "rustls-native-certs 0.7.0",
  "serde",
  "serde_json",
- "sqlparser 0.49.0",
+ "sqlparser 0.50.0",
  "sqlx-oldapi",
  "tokio",
  "tokio-stream",
@@ -7044,9 +7044,9 @@ dependencies = [
 
 [[package]]
 name = "sqlparser"
-version = "0.49.0"
+version = "0.50.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a4a404d0e14905361b918cb8afdb73605e25c1d5029312bd9785142dcb3aa49e"
+checksum = "b2e5b515a2bd5168426033e9efbfd05500114833916f1d5c268f938b4ee130ac"
 dependencies = [
  "log",
  "sqlparser_derive",
