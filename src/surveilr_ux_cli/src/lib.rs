@@ -8,6 +8,7 @@ use resource_serde::cmd::{
     IngestArgs, NotebooksArgs, SQLPageArgs,
 };
 use serde::Serialize;
+use surveilr_deno_core::DenoRunArgs;
 use udi::UdiArgs;
 use upgrade::UpgradeArgs;
 
@@ -67,6 +68,7 @@ pub enum CliCommands {
     Upgrade(UpgradeArgs),
     Orchestrate(OrchestrationArgs),
     Doctor(DoctorArgs),
+    Run(DenoRunArgs)
 }
 
 pub async fn execute(cli: &Cli) -> anyhow::Result<()> {
@@ -81,5 +83,6 @@ pub async fn execute(cli: &Cli) -> anyhow::Result<()> {
         CliCommands::Anonymize(args) => args.deidentify(),
         CliCommands::Orchestrate(args) => args.orchestrate().await,
         CliCommands::Doctor(args) => args.external_deps(),
+        CliCommands::Run(dra) => dra.run()
     }
 }

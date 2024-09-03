@@ -7,7 +7,8 @@ members = [
   "src/udi_pgp",
   "src/udi_pgp_osquery",
   "src/resource_imap",
-  "src/resource_plm"
+  "src/resource_plm",
+  "src/surveilr_deno_core"
 ]
 resolver = "2"
 
@@ -98,6 +99,7 @@ udi_pgp = { path = "src/udi_pgp" }
 udi_pgp_osquery = { path = "src/udi_pgp_osquery" }
 resource_imap = { path = "src/resource_imap" }
 resource_plm = { path = "src/resource_plm" }
+surveilr_deno_core = { path = "src/surveilr_deno_core" }
 
 [profile.release]
 lto = true
