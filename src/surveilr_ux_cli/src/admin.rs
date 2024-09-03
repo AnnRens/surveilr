@@ -204,7 +204,7 @@ impl Admin {
                         continue;
                     }
 
-                    sql_script.push_str(&format!("DROP TABLE IF EXISTS {};\n", table_name));
+                    // sql_script.push_str(&format!("DROP TABLE IF EXISTS {};\n", table_name));
 
                     let modified_create_sql = create_table_sql
                         .replace("CREATE TABLE", "CREATE TABLE IF NOT EXISTS")
