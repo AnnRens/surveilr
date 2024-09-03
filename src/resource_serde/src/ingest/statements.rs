@@ -470,10 +470,16 @@ RETURNING party_id
 pub const ORGANIZATION_INS_SQL: &str = indoc! {"
 INSERT INTO organization (
     organization_id,
-    name
+    name,
+    party_id,
+    license,
+    registration_date
 ) VALUES (
-    ?, 
-    ?
+    ulid(), 
+    ?,
+    ?,
+    ?,
+    CURRENT_TIMESTAMP
 )
 RETURNING organization_id
 "};

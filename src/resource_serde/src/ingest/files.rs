@@ -17,7 +17,7 @@ use tracing::{debug, error};
 
 query_sql_single!(
     select_organization_party_id,
-    "SELECT code FROM party_type WHERE value = ?1 LIMIT 1",
+    "SELECT party_type_id FROM party_type WHERE value = ?1 LIMIT 1",
     value: &str;
     party_type_id: String
 );
@@ -75,7 +75,7 @@ pub fn ingest_files(debug: u8, ingest_args: &IngestFilesArgs) -> Result<String> 
             let _organization_id: String = tx
                 .query_row(
                     ORGANIZATION_INS_SQL,
-                    params![&new_party_id, tenant_name],
+                    params![tenant_name, &new_party_id, String::new()],
                     |row| row.get(0),
                 )
                 .with_context(|| {
