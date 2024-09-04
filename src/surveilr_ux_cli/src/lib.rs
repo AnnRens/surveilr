@@ -83,6 +83,6 @@ pub async fn execute(cli: &Cli) -> anyhow::Result<()> {
         CliCommands::Anonymize(args) => args.deidentify(),
         CliCommands::Orchestrate(args) => args.orchestrate().await,
         CliCommands::Doctor(args) => args.external_deps(),
-        CliCommands::Run(dra) => dra.run()
+        CliCommands::Run(dra) => dra.run().await
     }
 }

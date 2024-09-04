@@ -11,5 +11,6 @@ tokio.workspace = true
 anyhow.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-deno_ast = { version = "0.42.0", features = ["transpiling"] }
-# deno_runtime = "0.176.0"
+# i am using a lesser version here until the deno_runtime crate upgrades their deno_ast dep to the latest one
+deno_ast = { version = "0.41.2", features = ["transpiling"] }
+deno_runtime = "0.177.0"
