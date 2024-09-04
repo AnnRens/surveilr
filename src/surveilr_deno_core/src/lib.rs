@@ -4,9 +4,11 @@ use deno_core::*;
 use deno_runtime::deno_permissions::PermissionsContainer;
 use deno_runtime::worker::MainWorker;
 use deno_runtime::worker::WorkerOptions;
+use directories_next::ProjectDirs;
 use serde::Serialize;
-use std::path::Path;
 use std::rc::Rc;
+use std::{fs, path::Path};
+use tokio::task::LocalSet;
 
 #[derive(Debug, Args, Clone, Serialize)]
 pub struct DenoRunArgs {
@@ -15,11 +17,28 @@ pub struct DenoRunArgs {
 
 impl DenoRunArgs {
     pub async fn run(&self) -> anyhow::Result<()> {
-        let file_path_box: Box<str> = self.file_path.clone().into_boxed_str();
-        let file_path_static: &'static str = Box::leak(file_path_box);
+        let project_dirs = ProjectDirs::from("com", "yourcompany", "surveilr")
+            .expect("Could not determine project directories");
+
+        let data_dir = project_dirs.data_dir().join("transpiled/scripts");
+        if !data_dir.exists() {
+            fs::create_dir_all(&data_dir)?;
+        }
+
+        let script_name = Path::new(&self.file_path)
+            .file_name()
+            .expect("Failed to get script name")
+            .to_str()
+            .expect("Failed to convert script name to str");
+
+        let output_js_path = data_dir.join(script_name).with_extension("js");
+
+        if output_js_path.exists() {
+            fs::remove_file(&output_js_path)?;
+        }
 
         let source_code =
-            std::fs::read_to_string(&self.file_path).expect("Failed to read the script file");
+            fs::read_to_string(&self.file_path).expect("Failed to read the script file");
         let parsed_source = parse_module(ParseParams {
             specifier: ModuleSpecifier::from_file_path(&self.file_path).unwrap(),
             text: source_code.into(),
@@ -38,23 +57,34 @@ impl DenoRunArgs {
         )?;
         let code = transpiled_code.into_source().into_string()?;
 
-        let js_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("surveilr_deno_core/src/dummy.js");
-        let main_module = ModuleSpecifier::from_file_path(js_path).unwrap();
+        fs::write(&output_js_path, &code.text)?;
+
+        let main_module = ModuleSpecifier::from_file_path(&output_js_path).unwrap();
 
         let mut worker = MainWorker::bootstrap_from_options(
             main_module.clone(),
             PermissionsContainer::allow_all(),
             WorkerOptions {
-                module_loader: Rc::new(FsModuleLoader),
+                module_loader: Rc::new(deno_core::FsModuleLoader),
                 extensions: vec![],
                 ..Default::default()
             },
         );
 
-        // worker.execute_main_module(&main_module).await?;
-        if let Err(err) = worker.execute_script(file_path_static, code.text.into()) {
-            println!("{err}");
-        } // worker.run_event_loop(false).await?;
-        Ok(())
+        let local = LocalSet::new();
+
+        local
+            .run_until(async move {
+                if let Err(err) = worker.execute_main_module(&main_module).await {
+                    eprintln!("Error executing main module: {err}");
+                }
+
+                if let Err(err) = worker.run_event_loop(false).await {
+                    eprintln!("Error running event loop: {err}");
+                }
+
+                Ok(())
+            })
+            .await
     }
 }

@@ -14,3 +14,4 @@ serde_json.workspace = true
 # i am using a lesser version here until the deno_runtime crate upgrades their deno_ast dep to the latest one
 deno_ast = { version = "0.41.2", features = ["transpiling"] }
 deno_runtime = "0.177.0"
+directories-next = "2.0"
