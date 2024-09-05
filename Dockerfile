@@ -2,7 +2,7 @@ FROM clux/muslrust:stable
 COPY --from=denoland/deno:bin-1.46.3 /deno /usr/local/bin/deno
 
 RUN apt-get update && \
-    apt-get install -y curl build-essential gcc-multilib g++-multilib libssl-dev pkg-config jq \
+    apt-get install -y curl build-essential gcc-multilib g++-multilib libssl-dev libglib2.0-dev pkg-config jq \
     cmake libclang-dev llvm-dev clang git wget mingw-w64 musl-tools \
     libxml2-dev libbsd-dev && \
     apt-get clean && \

@@ -122,12 +122,12 @@ async function main() {
             .text();
 
         if (!output) {
-          $.log("Error: Unable to find output");
+          $.logError("Error: Unable to find output");
           Deno.exit(1);
         }
 
         if (minify === "true") {
-          $.log(`Minifying ${output}...`);
+          $.logStep(`Minifying ${output}...`);
           await $`strip ${output}`;
           await $`upx ${output}`;
         }
@@ -135,18 +135,18 @@ async function main() {
         $.log(`Saving ${output}...`);
 
         if (rustTarget === "x86_64-unknown-linux-musl") {
-          $.log(`Packaging ${binary} for Linux...`);
+          $.logStep(`Packaging ${binary} for Linux...`);
           const tarName = `resource-surveillance_${ghTag}_${rustTarget}.tar.gz`;
           await $`tar -czvf ${outputDir}/${tarName} -C ${dirname(output)} ${
             basename(output)
           }`;
         } else if (rustTarget === "x86_64-pc-windows-gnu") {
-          $.log(`Packaging ${binary} for Windows...`);
+          $.logStep(`Packaging ${binary} for Windows...`);
           const zipName = `resource-surveillance_${ghTag}_${rustTarget}.zip`;
           await $`zip ${outputDir}/${zipName} ${output}`;
         } else {
-          $.log(
-            `Error: Unsupported target for packaging: ${rustTarget}`,
+          $.logError(
+            `Unsupported target for packaging: ${rustTarget}`,
           );
           Deno.exit(1);
         }
@@ -164,7 +164,7 @@ async function main() {
     // await $`${baseDir}/upload.sh`;
     await uploadBinaries(ghToken, ghTag);
   } catch (err) {
-    console.error("Command exited with non-zero exit code", err);
+    $.logError("Command exited with non-zero exit code", err);
     Deno.exit(1);
   }
 }
