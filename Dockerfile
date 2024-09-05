@@ -1,10 +1,10 @@
 FROM clux/muslrust:stable
-COPY --from=denoland/deno:bin-1.46.3 /deno /usr/local/bin/deno
 
+# Install dependencies including Python 3
 RUN apt-get update && \
     apt-get install -y curl build-essential gcc-multilib g++-multilib libssl-dev libglib2.0-dev pkg-config jq \
     cmake libclang-dev llvm-dev clang git wget mingw-w64 musl-tools \
-    libxml2-dev libbsd-dev && \
+    libxml2-dev libbsd-dev python3 python3-pip python3-venv && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
@@ -25,5 +25,6 @@ RUN wget https://www.nasm.us/pub/nasm/releasebuilds/2.16.01/nasm-2.16.01.tar.gz 
 WORKDIR /usr/src/resource-surveillance
 COPY . .
 
+RUN deno cache releasectl.ts
 
-CMD ["deno", "run", "-A", "./scripts/release.ts"]
+CMD ["deno", "run", "-A", "releasectl.ts"]
