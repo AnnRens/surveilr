@@ -79,22 +79,22 @@ async function main() {
       if (!Deno.env.get("INPUT_SRC_DIR")) {
         $.log("No srcDir is set, using repo base dir");
       } else {
-        $.log(
+        $.logStep(
           `Switching to src dir "${Deno.env.get("INPUT_SRC_DIR")}"`,
         );
         $.cd(Deno.env.get("INPUT_SRC_DIR")!);
       }
     } else {
-      $.log(`Switching to src dir "${srcDir}"`);
+      $.logStep(`Switching to src dir "${srcDir}"`);
       $.cd(srcDir);
     }
 
     const targets = ["x86_64-unknown-linux-musl"];
 
     for (const rustTarget of targets) {
-      $.log(`Processing target: ${rustTarget}`);
+      $.logStep(`Processing target: ${rustTarget}`);
 
-      $.log(`Setting up toolchain for ${rustTarget}`);
+      $.logStep(`Setting up toolchain for ${rustTarget}`);
       const toolchainVersion = Deno.env.get("TOOLCHAIN_VERSION") || "";
       if (toolchainVersion) {
         await $`rustup default ${toolchainVersion}`;
@@ -102,7 +102,7 @@ async function main() {
       await $`rustup target add ${rustTarget}`;
       await $`rustup component add rustfmt`;
 
-      $.log(`Building for target: ${rustTarget}`);
+      $.logStep(`Building for target: ${rustTarget}`);
 
       const cargoManifest = await $`cargo read-manifest`.text();
       const binaries = JSON.parse(cargoManifest)["targets"]
@@ -111,10 +111,10 @@ async function main() {
         )
         .map((target: { name: string }) => target.name);
 
-      $.log(`Found binaries: ${binaries.join(", ")}`);
+      $.logStep(`Found binaries: ${binaries.join(", ")}`);
 
       for (const binary of binaries) {
-        $.log(`Building ${binary}...`);
+        $.logStep(`Building ${binary}...`);
 
         await $`RUST_BACKTRACE=1 V8_FROM_SOURCE=1 PKG_CONFIG_PATH=/usr/lib/pkgconfig CARGO_TARGET_DIR="./target" cargo build --release --target ${rustTarget} --bin ${binary}`;
         const output =
@@ -132,7 +132,7 @@ async function main() {
           await $`upx ${output}`;
         }
 
-        $.log(`Saving ${output}...`);
+        $.logStep(`Saving ${output}...`);
 
         if (rustTarget === "x86_64-unknown-linux-musl") {
           $.logStep(`Packaging ${binary} for Linux...`);
