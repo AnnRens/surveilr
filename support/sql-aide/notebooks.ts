@@ -1,11 +1,5 @@
-import {
-  chainNB,
-  polygen as p,
-  SQLa,
-  tbls,
-} from "./deps.ts";
+import { chainNB, polygen as p, SQLa, tbls } from "./deps.ts";
 import * as m from "./models.ts";
-
 
 // deno-lint-ignore no-explicit-any
 type Any = any;
@@ -509,7 +503,6 @@ export class ConstructionSqlNotebook<EmitContext extends SQLa.SqlEmitContext>
       ];
     };
 
-
     const orchestrationNatureRules = () => {
       const { nbh: { models: { orchestrationNature } } } = this;
       const options = { onConflict: { SQL: () => `ON CONFLICT DO NOTHING` } };
@@ -517,18 +510,18 @@ export class ConstructionSqlNotebook<EmitContext extends SQLa.SqlEmitContext>
       return [
         orchestrationNature.insertDML({
           orchestration_nature_id: "surveilr-transform-csv",
-          nature: "Transform CSV"
+          nature: "Transform CSV",
         }, options),
         orchestrationNature.insertDML({
           orchestration_nature_id: "surveilr-transform-xml",
-          nature: "Transform XML"
+          nature: "Transform XML",
         }, options),
         orchestrationNature.insertDML({
           orchestration_nature_id: "surveilr-transform-html",
-          nature: "Transform HTML"
+          nature: "Transform HTML",
         }, options),
-      ]
-    }
+      ];
+    };
 
     // deno-fmt-ignore
     return nbh.SQL`
@@ -1450,14 +1443,14 @@ export class SqlNotebooksOrchestrator<EmitContext extends SQLa.SqlEmitContext> {
       // emit without housekeeping since rusqlite_serde doesn't support Date/Timestamp
       includeEntityAttr: (ea) =>
         [
-          "created_at",
-          "created_by",
-          "updated_at",
-          "updated_by",
-          "deleted_at",
-          "deleted_by",
-          "activity_log",
-        ].find((c) => c == ea.attr.identity)
+            "created_at",
+            "created_by",
+            "updated_at",
+            "updated_by",
+            "deleted_at",
+            "deleted_by",
+            "activity_log",
+          ].find((c) => c == ea.attr.identity)
           ? false
           : true,
     };
@@ -1543,14 +1536,14 @@ export class SqlNotebooksOrchestrator<EmitContext extends SQLa.SqlEmitContext> {
       // emit without housekeeping since rusqlite_serde doesn't support Date/Timestamp
       includeEntityAttr: (ea) =>
         [
-          "created_at",
-          "created_by",
-          "updated_at",
-          "updated_by",
-          "deleted_at",
-          "deleted_by",
-          "activity_log",
-        ].find((c) => c == ea.attr.identity)
+            "created_at",
+            "created_by",
+            "updated_at",
+            "updated_by",
+            "deleted_at",
+            "deleted_by",
+            "activity_log",
+          ].find((c) => c == ea.attr.identity)
           ? false
           : true,
     });

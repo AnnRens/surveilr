@@ -21,7 +21,9 @@ async function watchDirectory() {
           const { stdout, stderr } = await command.output();
 
           if (stderr.length > 0) {
-            console.error(`Error in shell command: ${new TextDecoder().decode(stderr)}`);
+            console.error(
+              `Error in shell command: ${new TextDecoder().decode(stderr)}`,
+            );
           } else {
             console.log(new TextDecoder().decode(stdout));
           }
