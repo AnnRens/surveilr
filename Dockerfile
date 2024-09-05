@@ -1,4 +1,5 @@
 FROM clux/muslrust:stable
+COPY --from=denoland/deno:bin-1.46.3 /deno /usr/local/bin/deno
 
 RUN apt-get update && \
     apt-get install -y curl build-essential gcc-multilib g++-multilib libssl-dev pkg-config jq \
@@ -20,6 +21,5 @@ RUN wget https://www.nasm.us/pub/nasm/releasebuilds/2.16.01/nasm-2.16.01.tar.gz 
 WORKDIR /usr/src/resource-surveillance
 COPY . .
 
-RUN chmod +x release.sh upload.sh
 
-CMD ["./release.sh"]
+CMD ["deno", "run", "-A", "./scripts/release.ts"]
