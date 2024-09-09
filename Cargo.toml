@@ -8,11 +8,10 @@ members = [
   "src/udi_pgp_osquery",
   "src/resource_imap",
   "src/resource_plm",
-  "src/surveilr_deno_core"
 ]
 resolver = "2"
 
-[workspace.package]
+[workspace.package] 
 version = "0.20.0"
 edition = "2021"
 license = "GPL-3.0"

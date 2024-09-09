@@ -9,6 +9,11 @@ default-run = "surveilr"
 name = "surveilr"
 path = "src/bin/surveilr.rs"
 
+[features]
+default = ["all"]
+deno = ["surveilr_deno_core"]
+all = ["resource_serde", "common", "resource", "udi_pgp", "udi_pgp_osquery"]
+
 [dependencies]
 opentelemetry.workspace = true
 lazy_static.workspace = true
@@ -18,8 +23,8 @@ anyhow.workspace = true
 autometrics.workspace = true
 serde_rusqlite.workspace = true
 tracing.workspace = true
-resource.workspace = true
-common.workspace = true
+resource = { workspace = true, optional = true }
+common = { workspace = true, optional = true }
 clap-markdown.workspace = true
 globset.workspace = true
 glob.workspace = true
@@ -28,12 +33,12 @@ comfy-table.workspace = true
 rusqlite.workspace = true
 sqlpage = "0.28.0"
 opentelemetry_sdk.workspace = true
-resource_serde.workspace = true
+resource_serde = { workspace = true, optional = true }
 tracing-subscriber.workspace = true
 opentelemetry-otlp.workspace = true
 serde.workspace = true
-udi_pgp.workspace = true
-udi_pgp_osquery.workspace = true
+udi_pgp = { workspace = true, optional = true }
+udi_pgp_osquery = { workspace = true, optional = true }
 self_update = { version = "0.41.0", features = [
     "archive-tar",
     "archive-zip",
@@ -41,7 +46,7 @@ self_update = { version = "0.41.0", features = [
     "compression-zip-deflate"
 ] }
 open = "5.3.0"
-surveilr_deno_core.workspace = true
+surveilr_deno_core = { workspace = true, optional = true }
 
 [build-dependencies]
 cargo_metadata = "0.18.1"
