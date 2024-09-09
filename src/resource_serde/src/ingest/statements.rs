@@ -20,7 +20,7 @@ pub const INS_UR_ISFSP_SQL: &str = indoc! {"
 pub const INS_UR_SQL: &str = indoc! {"
         INSERT INTO uniform_resource (uniform_resource_id, device_id, ingest_session_id, ingest_fs_path_id, uri, nature, content, content_digest, size_bytes, last_modified_at, content_fm_body_attrs, frontmatter, ingest_imap_acct_folder_id, ingest_issue_acct_project_id)
                               VALUES (ulid(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) 
-                         ON CONFLICT (device_id, content_digest, uri, size_bytes, last_modified_at) 
+                         ON CONFLICT (device_id, content_digest, uri, size_bytes) 
                            DO UPDATE SET size_bytes = EXCLUDED.size_bytes
                            RETURNING uniform_resource_id"};
 
