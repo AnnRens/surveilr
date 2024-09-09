@@ -95,7 +95,7 @@ impl Transformer for CsvTransformer {
             })?;
 
             let permanent_table_sql = format!(
-                "CREATE TABLE IF NOT EXISTS '{}' AS SELECT * FROM ur_csv_temp_table WHERE 1=0",
+                "DROP TABLE IF EXISTS '{}'; CREATE TABLE IF NOT EXISTS '{}' AS SELECT * FROM ur_csv_temp_table WHERE 1=0", name,
                 name
             );
             tx.execute_batch(&permanent_table_sql).with_context(|| {
