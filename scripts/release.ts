@@ -129,7 +129,7 @@ async function main() {
         if (minify === "true") {
           $.logStep(`Minifying ${output}...`);
           await $`strip ${output}`;
-          await $`upx ${output}`;
+          // await $`upx ${output}`;
         }
 
         $.logStep(`Saving ${output}...`);
