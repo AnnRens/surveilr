@@ -86,7 +86,7 @@ build-release:
 # Create the release, accepting GH_TOKEN as an argument
 release GH_TOKEN="":
     just build-release
-    docker run -it --rm -e GH_TOKEN="${GH_TOKEN}" -e GH_TAG="${GH_TAG}" -v $HOME/resource-surveillance/releases:/usr/src/resource-surveillance/releases surveilr /bin/bash
+    docker run -it --rm -e GH_TOKEN="${GH_TOKEN}" -e GH_TAG="${GH_TAG}" -v $HOME/resource-surveillance/releases:/usr/src/resource-surveillance/releases surveilr
 
 # Generate CLI markdown help and save in CLI-help.md
 help-markdown:
