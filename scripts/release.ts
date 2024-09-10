@@ -159,9 +159,9 @@ async function main() {
         if (!await exists(outputDir)) {
           await Deno.mkdir(outputDir, { recursive: true });
         }
+        
+        await $`mv ${output} ${outputDir}`;
         await $`ls -ld ${outputDir}`;
-
-        await $`cp ${output} ${outputDir}`;
         $.logStep(`Moved binary to ${outputDir}`);
         await $`rm ${output}`;
       }
