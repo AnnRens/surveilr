@@ -7,7 +7,7 @@ import {
   join,
 } from "https://deno.land/std@0.224.0/path/mod.ts";
 import { exists } from "https://deno.land/std@0.213.0/fs/mod.ts";
-import { uploadBinaries } from "./upload.ts";
+import { uploadFileToGithub } from "./upload.ts";
 
 async function installCcache() {
   const ccacheUrl =
@@ -60,7 +60,7 @@ async function main() {
     if (!await exists(outputDir)) {
       await Deno.mkdir(outputDir, { recursive: true });
     }
-    
+
     const srcDir = Deno.env.get("SRC_DIR") || "src/surveilr_ux_cli";
     const minify = Deno.env.get("MINIFY") || "true";
 
@@ -145,10 +145,12 @@ async function main() {
           await $`tar -czvf ${outputDir}/${tarName} -C ${dirname(output)} ${
             basename(output)
           }`;
+          await uploadFileToGithub(ghToken, ghTag, `${outputDir}/${tarName}`);
         } else if (rustTarget === "x86_64-pc-windows-gnu") {
           $.logStep(`Packaging ${binary} for Windows...`);
           const zipName = `resource-surveillance_${ghTag}_${rustTarget}.zip`;
           await $`zip ${outputDir}/${zipName} ${output}`;
+          await uploadFileToGithub(ghToken, ghTag, `${outputDir}/${zipName}`);
         } else {
           $.logError(
             `Unsupported target for packaging: ${rustTarget}`,
@@ -156,25 +158,18 @@ async function main() {
           Deno.exit(1);
         }
 
-        if (!await exists(outputDir)) {
-          await Deno.mkdir(outputDir, { recursive: true });
-        }
-        
-        await $`mv ${output} ${outputDir}`;
-        await $`ls -ld ${outputDir}`;
-        $.logStep(`Moved binary to ${outputDir}`);
         await $`rm ${output}`;
       }
     }
-
-    // $.cd(baseDir);
-    // $.cd("./releases");
-    // await $`${baseDir}/upload.sh`;
-    await uploadBinaries(ghToken, ghTag, outputDir);
   } catch (err) {
     $.logError("Command exited with non-zero exit code", err);
     Deno.exit(1);
   }
 }
+
+// after a compresses a file, upload it directly
+// that is, create a function called uploadFileToGithub, take a tag, token and file path, in the function, check if the tag has been created at first,
+// if yes, upload the file to that tag
+// else create the tag and upload file
 
 main();

@@ -2,7 +2,11 @@
 import { basename, join } from "https://deno.land/std@0.224.0/path/mod.ts";
 import { $ } from "https://deno.land/x/dax@0.39.2/mod.ts";
 
-export async function uploadBinaries(ghToken: string, ghTag: string, outputDir: string | null) {
+export async function uploadBinaries(
+  ghToken: string,
+  ghTag: string,
+  outputDir: string | null,
+) {
   if (!ghToken) {
     console.error("Error: GH_TOKEN is not set.");
     Deno.exit(1);
@@ -56,7 +60,7 @@ export async function uploadBinaries(ghToken: string, ghTag: string, outputDir: 
     Deno.exit(1);
   }
 
-  $.logStep(`Moving into release directory: ${releasesDir}`)
+  $.logStep(`Moving into release directory: ${releasesDir}`);
   $.cd(releasesDir);
   $`ls -la`;
 
@@ -94,120 +98,98 @@ export async function uploadBinaries(ghToken: string, ghTag: string, outputDir: 
 
   console.log("All files processed");
 }
+export async function uploadFileToGithub(
+  ghToken: string,
+  ghTag: string,
+  filePath: string,
+) {
+  const owner = "opsfolio";
+  const repo = "releases.opsfolio.com";
+  const baseUrl = `https://api.github.com/repos/${owner}/${repo}`;
 
-// // Run this script locally
-// import { join, basename } from "https://deno.land/std@0.224.0/path/mod.ts";
-// import { $ } from "https://deno.land/x/dax@0.39.2/mod.ts";
+  $.logStep(`Checking if tag ${ghTag} exists...`);
+  const tagCheckResponse = await fetch(`${baseUrl}/git/refs/tags/${ghTag}`, {
+    headers: {
+      Authorization: `token ${ghToken}`,
+      Accept: "application/vnd.github.v3+json",
+    },
+  });
 
-// // Ensure required environment variables are set
-// const ghToken = Deno.env.get("GH_TOKEN");
-// const ghTag = Deno.env.get("GH_TAG");
+  let releaseUrl: string | null = null;
 
-// if (!ghToken) {
-//   console.error("Error: GH_TOKEN is not set.");
-//   Deno.exit(1);
-// }
+  if (tagCheckResponse.ok) {
+    $.logStep(`Tag ${ghTag} exists, finding the release...`);
+    const releasesResponse = await fetch(`${baseUrl}/releases/tags/${ghTag}`, {
+      headers: {
+        Authorization: `token ${ghToken}`,
+        Accept: "application/vnd.github.v3+json",
+      },
+    });
 
-// if (!ghTag) {
-//   console.error("Error: GH_TAG is not set.");
-//   Deno.exit(1);
-// }
+    if (releasesResponse.ok) {
+      const releaseData = await releasesResponse.json();
+      releaseUrl = releaseData.upload_url.replace("{?name,label}", "");
+    } else {
+      $.logError(`Failed to find release for tag ${ghTag}.`);
+      Deno.exit(1);
+    }
+  } else {
+    $.logStep(`Tag ${ghTag} does not exist, creating release...`);
+    const createReleaseResponse = await fetch(`${baseUrl}/releases`, {
+      method: "POST",
+      headers: {
+        Authorization: `token ${ghToken}`,
+        Accept: "application/vnd.github.v3+json",
+      },
+      body: JSON.stringify({
+        tag_name: ghTag,
+        name: `Release ${ghTag}`,
+        body: `Release notes for Resource Surveillance ${ghTag}`,
+        draft: false,
+        prerelease: false,
+      }),
+    });
 
-// // Variables
-// const owner = "opsfolio";
-// const repo = "releases.opsfolio.com";
-// const releaseTitle = `surveilr ${ghTag}`;
-// const releaseNotes = `Release notes for Resource Surveillance (\`surveilr\`) ${ghTag}`;
-// const baseDir = Deno.cwd();
-// const targetReleaseDir = join(baseDir, "target/release");
+    if (createReleaseResponse.ok) {
+      const releaseData = await createReleaseResponse.json();
+      releaseUrl = releaseData.upload_url.replace("{?name,label}", "");
+    } else {
+      $.logError(
+        `Failed to create release for tag ${ghTag}:`,
+        await createReleaseResponse.text(),
+      );
+      Deno.exit(1);
+    }
+  }
 
-// // Create GitHub release
-// const createReleaseResponse = await fetch(`https://api.github.com/repos/${owner}/${repo}/releases`, {
-//   method: "POST",
-//   headers: {
-//     "Authorization": `token ${ghToken}`,
-//     "Accept": "application/vnd.github.v3+json",
-//   },
-//   body: JSON.stringify({
-//     tag_name: ghTag,
-//     name: releaseTitle,
-//     body: releaseNotes,
-//     draft: false,
-//     prerelease: false,
-//   }),
-// });
+  if (releaseUrl) {
+    $.logStep(`Uploading file ${basename(filePath)} to release ${ghTag}...`);
+    const fileData = await Deno.readFile(filePath);
 
-// if (!createReleaseResponse.ok) {
-//   console.error("Failed to create release:", await createReleaseResponse.text());
-//   Deno.exit(1);
-// }
+    const uploadResponse = await fetch(
+      `${releaseUrl}?name=${basename(filePath)}`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `token ${ghToken}`,
+          "Content-Type": "application/octet-stream",
+        },
+        body: fileData,
+      },
+    );
 
-// // Extract the upload URL for assets from the response
-// const createReleaseData = await createReleaseResponse.json();
-// const uploadUrl = createReleaseData.upload_url.replace("{?name,label}", "");
+    if (!uploadResponse.ok) {
+      $.logError(
+        `Failed to upload file ${basename(filePath)}:`,
+        await uploadResponse.text(),
+      );
+      Deno.exit(1);
+    } else {
+      $.logStep(
+        `Successfully uploaded ${basename(filePath)} to release ${ghTag}`,
+      );
+    }
+  }
+}
 
-// if (!uploadUrl) {
-//   console.error("Error: Upload URL is not available.");
-//   Deno.exit(1);
-// }
-
-// // Navigate to the target release directory
-// $.cd(targetReleaseDir);
-
-// // File to compress and upload
-// const fileName = "surveilr";
-// const filePath = join(targetReleaseDir, fileName);
-
-// // Check if the file exists
-// try {
-//   await Deno.stat(filePath);
-// } catch (error) {
-//   if (error instanceof Deno.errors.NotFound) {
-//     console.error(`Error: File ${fileName} not found in ${targetReleaseDir}`);
-//     Deno.exit(1);
-//   } else {
-//     throw error;
-//   }
-// }
-
-// // Create a compressed tar.gz version of the surveilr file using Deno.Command
-// const tarFileName = `${fileName}_${ghTag}.tar.gz`;
-// const tarFilePath = join(targetReleaseDir, tarFileName);
-
-// const tarCommand = new Deno.Command("tar", {
-//   args: ["-czvf", tarFilePath, fileName],
-//   cwd: targetReleaseDir,
-// });
-
-// const { success, stderr } = await tarCommand.output();
-
-// if (success) {
-//   console.log(`Successfully created tar.gz file: ${tarFileName}`);
-// } else {
-//   console.error("Error creating tar.gz file:", new TextDecoder().decode(stderr));
-//   Deno.exit(1);
-// }
-
-// // Read the compressed tar.gz file data
-// const compressedFileData = await Deno.readFile(tarFilePath);
-
-// // Upload the compressed file to the GitHub release
-// console.log(`Uploading ${tarFileName}...`);
-
-// const uploadResponse = await fetch(`${uploadUrl}?name=${basename(tarFileName)}`, {
-//   method: "POST",
-//   headers: {
-//     "Authorization": `token ${ghToken}`,
-//     "Content-Type": "application/octet-stream",
-//   },
-//   body: compressedFileData,
-// });
-
-// if (!uploadResponse.ok) {
-//   console.error(`Failed to upload ${tarFileName}:`, await uploadResponse.text());
-//   Deno.exit(1);
-// } else {
-//   console.log(`Successfully uploaded ${tarFileName}`);
-// }
-
-// console.log("All files have been processed.");
+// await uploadFileToGithub("<GH_TOKEN>", "0.13.5", "<FILEpATH>");
