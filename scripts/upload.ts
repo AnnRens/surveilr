@@ -58,6 +58,7 @@ export async function uploadBinaries(ghToken: string, ghTag: string, outputDir: 
 
   $.logStep(`Moving into release directory: ${releasesDir}`)
   $.cd(releasesDir);
+  $`ls -la`;
 
   for await (const file of Deno.readDir(releasesDir)) {
     if (

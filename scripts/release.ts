@@ -56,6 +56,11 @@ async function main() {
 
     const baseDir = Deno.cwd();
     const outputDir = join(baseDir, "releases");
+
+    if (!await exists(outputDir)) {
+      await Deno.mkdir(outputDir, { recursive: true });
+    }
+    
     const srcDir = Deno.env.get("SRC_DIR") || "src/surveilr_ux_cli";
     const minify = Deno.env.get("MINIFY") || "true";
 
@@ -154,6 +159,7 @@ async function main() {
         if (!await exists(outputDir)) {
           await Deno.mkdir(outputDir, { recursive: true });
         }
+        await $`ls -ld ${outputDir}`;
 
         await $`cp ${output} ${outputDir}`;
         $.logStep(`Moved binary to ${outputDir}`);
