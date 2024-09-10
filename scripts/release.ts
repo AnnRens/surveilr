@@ -156,6 +156,7 @@ async function main() {
         }
 
         await $`cp ${output} ${outputDir}`;
+        $.logStep(`Moved binary to ${outputDir}`);
         await $`rm ${output}`;
       }
     }
@@ -163,7 +164,7 @@ async function main() {
     // $.cd(baseDir);
     // $.cd("./releases");
     // await $`${baseDir}/upload.sh`;
-    await uploadBinaries(ghToken, ghTag);
+    await uploadBinaries(ghToken, ghTag, outputDir);
   } catch (err) {
     $.logError("Command exited with non-zero exit code", err);
     Deno.exit(1);
