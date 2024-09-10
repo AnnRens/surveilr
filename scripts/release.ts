@@ -155,7 +155,8 @@ async function main() {
           await Deno.mkdir(outputDir, { recursive: true });
         }
 
-        await $`mv ${output} ${outputDir}`;
+        await $`cp ${output} ${outputDir}`;
+        await $`rm ${output}`;
       }
     }
 
