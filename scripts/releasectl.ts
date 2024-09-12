@@ -18,8 +18,6 @@ if (!Deno.env.get("GH_TOKEN")) {
 
 await $`sudo --preserve-env=GH_TOKEN,GH_TAG just release`;
 
-//TODO: 1. create a simple CLI tool for releases
-//TODO: 2. "aarch64-unknown-linux-gnu" target, see more here: https://github.com/secutils-dev/secutils/blob/main/Dockerfile.aarch64-unknown-linux-musl
 function surveilrReleaseAction(
   options: {
     targets:

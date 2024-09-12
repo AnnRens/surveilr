@@ -14,3 +14,9 @@
 11. Run `deno run -A scripts/releasectl.ts <the new version which is also GH_TAG>`. This scripts triggers the release and uploads the binary to the releases repo.
 12. Head over to the releases page in releases.opfolio.com to edit and add content to the newly created release.
 13.  Add any necessary documentation and examples to docs.opsfolio.com
+    
+## Improvements to the release workflow and process
+- [ ] Introduce support for `aarch64-unknown-linux-gnu` target using [this](https://github.com/secutils-dev/secutils/blob/main/Dockerfile.aarch64-unknown-linux-musl) as a reference.
+- [ ] Create a simple CLI tool for releases, work has started [here](./scripts/releasectl.ts) already.
+- [ ] Make the main function in [release.ts](./scripts/release.ts) modular to enable reusability.
+   - [ ] Only install `ccache` if the environment is Docker or if the target is `x86_64-unknown-linux-musl`
