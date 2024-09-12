@@ -94,7 +94,8 @@ async function main() {
       $.cd(srcDir);
     }
 
-    const targets = ["x86_64-unknown-linux-musl"];
+    // take into consideration `x86_64-unknown-linux-gnu` target
+    const targets = [Deno.args[2]] || ["x86_64-unknown-linux-musl"];
 
     for (const rustTarget of targets) {
       $.logStep(`Processing target: ${rustTarget}`);
@@ -120,8 +121,8 @@ async function main() {
 
       for (const binary of binaries) {
         $.logStep(`Building ${binary}...`);
-
-        await $`RUST_BACKTRACE=1 V8_FROM_SOURCE=1 PKG_CONFIG_PATH=/usr/lib/pkgconfig CARGO_TARGET_DIR="./target" cargo build --release --target ${rustTarget} --bin ${binary}`;
+        const features = `--features all ${rustTarget === 'x86_64-unknown-linux-gnu' ? ',deno' : ''}`;
+        await $`RUST_BACKTRACE=1 V8_FROM_SOURCE=1 PKG_CONFIG_PATH=/usr/lib/pkgconfig CARGO_TARGET_DIR="./target" cargo build ${features} --release --target ${rustTarget} --bin ${binary}`;
         const output =
           await $`find target/${rustTarget}/release/ -maxdepth 1 -type f -executable \\( -name "${binary}" -o -name "${binary}.*" \\)`
             .text();
@@ -140,13 +141,21 @@ async function main() {
         $.logStep(`Saving ${output}...`);
 
         if (rustTarget === "x86_64-unknown-linux-musl") {
-          $.logStep(`Packaging ${binary} for Linux...`);
+          $.logStep(`Packaging ${binary} for ${rustTarget}...`);
           const tarName = `resource-surveillance_${ghTag}_${rustTarget}.tar.gz`;
           await $`tar -czvf ${outputDir}/${tarName} -C ${dirname(output)} ${
             basename(output)
           }`;
           await uploadFileToGithub(ghToken, ghTag, `${outputDir}/${tarName}`);
-        } else if (rustTarget === "x86_64-pc-windows-gnu") {
+        } else if (rustTarget === "x86_64-unknown-linux-gnu") {
+          $.logStep(`Packaging ${binary} for ${rustTarget}...`);
+          const tarName = `resource-surveillance_ts_${ghTag}_${rustTarget}.tar.gz`;
+          await $`tar -czvf ${outputDir}/${tarName} -C ${dirname(output)} ${
+            basename(output)
+          }`;
+          await uploadFileToGithub(ghToken, ghTag, `${outputDir}/${tarName}`);
+        }
+        else if (rustTarget === "x86_64-pc-windows-gnu") {
           $.logStep(`Packaging ${binary} for Windows...`);
           const zipName = `resource-surveillance_${ghTag}_${rustTarget}.zip`;
           await $`zip ${outputDir}/${zipName} ${output}`;
