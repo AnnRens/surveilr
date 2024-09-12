@@ -192,4 +192,4 @@ export async function uploadFileToGithub(
   }
 }
 
-// await uploadFileToGithub("<GH_TOKEN>", "0.13.5", "<FILEpATH>");
+// await uploadFileToGithub("", "0.13.6", "");
