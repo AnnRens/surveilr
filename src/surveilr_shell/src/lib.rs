@@ -1,9 +1,10 @@
 use clap::Args;
-use execution::ExecutionEngine;
+use execution::ExecutionEngineType;
 use serde::Serialize;
 
 mod execution;
 mod script;
+mod execution_statements;
 
 const DEFAULT_STATEDB_FS_PATH: &str = "resource-surveillance.sqlite.db";
 
@@ -17,8 +18,8 @@ pub struct ShellArgs {
     pub state_db_fs_path: String,
 
     /// Perform all SQL executions with this shell. Defaults to `rusqlite`(which is also sqlite3).
-    #[arg(long, default_value_t = ExecutionEngine::Rusqlite)]
-    pub engine: ExecutionEngine,
+    #[arg(long, default_value_t = ExecutionEngineType::Rusqlite)]
+    pub engine: ExecutionEngineType,
 
     /// SQL scripts to execute (file paths or URLs)
     #[arg(required = true)]
