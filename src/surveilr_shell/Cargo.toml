@@ -11,3 +11,6 @@ rusqlite.workspace = true
 globset.workspace = true
 serde.workspace = true
 clap.workspace = true
+reqwest.workspace = true
+globwalk.workspace = true
+walkdir.workspace = true

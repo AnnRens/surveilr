@@ -7352,9 +7352,12 @@ dependencies = [
  "anyhow",
  "clap",
  "globset",
+ "globwalk",
+ "reqwest 0.12.4",
  "rusqlite",
  "serde",
  "serde_json",
+ "walkdir",
 ]
 
 [[package]]

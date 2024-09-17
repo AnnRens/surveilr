@@ -8,7 +8,7 @@ use resource_serde::cmd::{
     SQLPageArgs,
 };
 use serde::Serialize;
-use surveilr_shell::ShellArgs;
+use surveilr_shell::{ShellArgs, SurveilrExecution};
 // #[cfg(feature = "deno")]
 // use surveilr_deno_core::DenoRunArgs;
 use udi::UdiArgs;
@@ -85,7 +85,11 @@ pub async fn execute(cli: &Cli) -> anyhow::Result<()> {
         CliCommands::Upgrade(args) => args.upgrade().await,
         CliCommands::Orchestrate(args) => args.orchestrate().await,
         CliCommands::Doctor(args) => args.external_deps(),
-        CliCommands::Shell(_args) => Ok(())
+        CliCommands::Shell(args) => {
+            let mut exec = SurveilrExecution::from(args.clone());
+            exec.with_scripts(&args.scripts).await?;
+            exec.start()
+        }
         // #[cfg(feature = "deno")]
         // CliCommands::Run(dra) => dra.run().await,
     }
