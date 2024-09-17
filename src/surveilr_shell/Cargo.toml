@@ -16,3 +16,5 @@ globwalk.workspace = true
 walkdir.workspace = true
 indoc.workspace = true
 resource_serde.workspace = true
+tokio.workspace = true
+common.workspace = true

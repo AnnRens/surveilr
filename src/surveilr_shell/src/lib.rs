@@ -22,10 +22,14 @@ pub struct ShellArgs {
     pub engine: ExecutionEngineType,
 
     /// SQL scripts to execute (file paths or URLs)
-    #[arg(required = true)]
+    #[arg(required = false)]
     pub scripts: Vec<String>,
 
     /// run "COMMAND" before reading stdin
     #[arg(long)]
     pub cmd: Option<String>,
+
+    /// skip logging. shell executions are logged in `orchestration_*`` related tables
+    #[arg(long, default_value = "false")]
+    pub no_observability: bool
 }

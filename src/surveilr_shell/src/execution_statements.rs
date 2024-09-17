@@ -1,6 +1,6 @@
 #![allow(dead_code)]
 use indoc::indoc;
-use rusqlite::Connection;
+use rusqlite::Transaction;
 
 pub const INS_ORCHESTRATION_SESSION_SQL: &str = indoc! {"
 INSERT INTO orchestration_session (
@@ -154,6 +154,10 @@ INSERT INTO orchestration_session_log (
 ) RETURNING orchestration_session_log_id;
 "};
 
+pub const INS_ORCHESTRATION_NATURE_SQL: &str = indoc! {"
+INSERT OR IGNORE INTO orchestration_nature (orchestration_nature_id, nature) VALUES (ulid(), ?) RETURNING orchestration_nature_id
+"};
+
 #[derive(Debug)]
 pub struct ExecutionStatements {
     orchestration_start_sql: &'static str,
@@ -163,6 +167,7 @@ pub struct ExecutionStatements {
     orchestration_session_exec_sql: &'static str,
     orchestration_session_issue_sql: &'static str,
     orchestration_session_log_sql: &'static str,
+    orchestration_nature_sql: &'static str,
 }
 
 impl ExecutionStatements {
@@ -175,23 +180,24 @@ impl ExecutionStatements {
             orchestration_session_exec_sql: INS_ORCHESTRATION_SESSION_EXEC_SQL,
             orchestration_session_issue_sql: INS_ORCHESTRATION_SESSION_ISSUE_SQL,
             orchestration_session_log_sql: INS_ORCHESTRATION_SESSION_LOG_SQL,
+            orchestration_nature_sql: INS_ORCHESTRATION_NATURE_SQL,
         }
     }
 
     // TODO: look into using a macro for these functions
     pub fn execute_orchestration_start(
         &self,
-        conn: &Connection,
+        conn: &Transaction,
         params: &[&dyn rusqlite::ToSql],
-    ) -> anyhow::Result<()> {
+    ) -> anyhow::Result<String> {
         let mut stmt = conn.prepare(self.orchestration_start_sql)?;
-        stmt.execute(params)?;
-        Ok(())
+        let id = stmt.query_row(params, |row| row.get(0))?;
+        Ok(id)
     }
 
     pub fn execute_orchestration_finish_sql(
         &self,
-        conn: &Connection,
+        conn: &Transaction,
         params: &[&dyn rusqlite::ToSql],
     ) -> anyhow::Result<()> {
         let mut stmt = conn.prepare(self.orchestration_finish_sql)?;
@@ -201,7 +207,7 @@ impl ExecutionStatements {
 
     pub fn execute_orchestration_session_entry_sql(
         &self,
-        conn: &Connection,
+        conn: &Transaction,
         params: &[&dyn rusqlite::ToSql],
     ) -> anyhow::Result<()> {
         let mut stmt = conn.prepare(self.orchestration_session_entry_sql)?;
@@ -211,7 +217,7 @@ impl ExecutionStatements {
 
     pub fn execute_orchestration_session_state_sql(
         &self,
-        conn: &Connection,
+        conn: &Transaction,
         params: &[&dyn rusqlite::ToSql],
     ) -> anyhow::Result<()> {
         let mut stmt = conn.prepare(self.orchestration_session_state_sql)?;
@@ -221,7 +227,7 @@ impl ExecutionStatements {
 
     pub fn execute_orchestration_session_exec_sql(
         &self,
-        conn: &Connection,
+        conn: &Transaction,
         params: &[&dyn rusqlite::ToSql],
     ) -> anyhow::Result<()> {
         let mut stmt = conn.prepare(self.orchestration_session_exec_sql)?;
@@ -231,7 +237,7 @@ impl ExecutionStatements {
 
     pub fn execute_orchestration_session_issue_sql(
         &self,
-        conn: &Connection,
+        conn: &Transaction,
         params: &[&dyn rusqlite::ToSql],
     ) -> anyhow::Result<()> {
         let mut stmt = conn.prepare(self.orchestration_session_issue_sql)?;
@@ -241,11 +247,21 @@ impl ExecutionStatements {
 
     pub fn execute_orchestration_session_log_sql(
         &self,
-        conn: &Connection,
+        conn: &Transaction,
         params: &[&dyn rusqlite::ToSql],
-    ) -> anyhow::Result<()> {
+    ) -> anyhow::Result<String> {
         let mut stmt = conn.prepare(self.orchestration_session_log_sql)?;
-        stmt.execute(params)?;
-        Ok(())
+        let id = stmt.query_row(params,  |row| row.get(0))?;
+        Ok(id)
+    }
+
+    pub fn execute_orchestration_nature_sql(
+        &self,
+        conn: &Transaction,
+        params: &[&dyn rusqlite::ToSql],
+    ) -> anyhow::Result<String> {
+        let mut stmt = conn.prepare(self.orchestration_nature_sql)?;
+        let nature_id: String = stmt.query_row(params, |row| row.get(0))?;
+        Ok(nature_id)
     }
 }

@@ -7351,6 +7351,7 @@ version = "0.20.0"
 dependencies = [
  "anyhow",
  "clap",
+ "common",
  "globset",
  "globwalk",
  "indoc",
@@ -7359,6 +7360,7 @@ dependencies = [
  "rusqlite",
  "serde",
  "serde_json",
+ "tokio",
  "walkdir",
 ]
 

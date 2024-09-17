@@ -88,7 +88,7 @@ pub async fn execute(cli: &Cli) -> anyhow::Result<()> {
         CliCommands::Shell(args) => {
             let mut exec = SurveilrExecution::from(args.clone());
             exec.with_scripts(&args.scripts).await?;
-            exec.start()
+            exec.start().await
         }
         // #[cfg(feature = "deno")]
         // CliCommands::Run(dra) => dra.run().await,
