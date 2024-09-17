@@ -9,50 +9,50 @@ import {
 import { exists } from "https://deno.land/std@0.213.0/fs/mod.ts";
 import { uploadFileToGithub } from "./upload.ts";
 
-async function installCcache() {
-  const ccacheUrl =
-    "https://github.com/ccache/ccache/releases/download/v4.10.2/ccache-4.10.2-linux-x86_64.tar.xz";
-  const installDir = "/usr/local/bin";
+// async function installCcache() {
+//   const ccacheUrl =
+//     "https://github.com/ccache/ccache/releases/download/v4.10.2/ccache-4.10.2-linux-x86_64.tar.xz";
+//   const installDir = "/usr/local/bin";
 
-  $.logStep("Downloading ccache...");
-  await $`wget ${ccacheUrl} -O ccache.tar.xz`;
-  await $`mkdir -p /tmp/ccache`;
-  await $`tar -xvf ccache.tar.xz -C /tmp/ccache --strip-components=1`;
-  await $`rm ccache.tar.xz`;
+//   $.logStep("Downloading ccache...");
+//   await $`wget ${ccacheUrl} -O ccache.tar.xz`;
+//   await $`mkdir -p /tmp/ccache`;
+//   await $`tar -xvf ccache.tar.xz -C /tmp/ccache --strip-components=1`;
+//   await $`rm ccache.tar.xz`;
 
-  const ccacheBinaryPath = await $`find /tmp/ccache -name 'ccache' -type f`
-    .text();
-  const ccacheBinary = ccacheBinaryPath.trim();
+//   const ccacheBinaryPath = await $`find /tmp/ccache -name 'ccache' -type f`
+//     .text();
+//   const ccacheBinary = ccacheBinaryPath.trim();
 
-  if (!ccacheBinary) {
-    $.logError("Error: ccache binary not found in extracted archive.");
-    Deno.exit(1);
-  }
+//   if (!ccacheBinary) {
+//     $.logError("Error: ccache binary not found in extracted archive.");
+//     Deno.exit(1);
+//   }
 
-  $.logStep("Installing ccache to /usr/local/bin...");
-  await $`mv ${ccacheBinary} ${installDir}/ccache`;
+//   $.logStep("Installing ccache to /usr/local/bin...");
+//   await $`mv ${ccacheBinary} ${installDir}/ccache`;
 
-  const ccachePath = Deno.env.get("CCACHE");
-  const ccacheExistsInPath = (await $`which ccache`.quiet()).code;
+//   const ccachePath = Deno.env.get("CCACHE");
+//   const ccacheExistsInPath = (await $`which ccache`.quiet()).code;
 
-  if (!ccachePath && !ccacheExistsInPath) {
-    $.log(
-      "CCACHE not found in the path, setting CCACHE environment variable...",
-    );
-    Deno.env.set("CCACHE", `${installDir}/ccache`);
-    $.log(`CCACHE is now set to ${Deno.env.get("CCACHE")}`);
-  } else {
-    $.log(
-      `CCACHE is already in the path or environment: ${
-        ccachePath || "/usr/local/bin/ccache"
-      }`,
-    );
-  }
-}
+//   if (!ccachePath && !ccacheExistsInPath) {
+//     $.log(
+//       "CCACHE not found in the path, setting CCACHE environment variable...",
+//     );
+//     Deno.env.set("CCACHE", `${installDir}/ccache`);
+//     $.log(`CCACHE is now set to ${Deno.env.get("CCACHE")}`);
+//   } else {
+//     $.log(
+//       `CCACHE is already in the path or environment: ${
+//         ccachePath || "/usr/local/bin/ccache"
+//       }`,
+//     );
+//   }
+// }
 
 async function main() {
   try {
-    await installCcache();
+    // await installCcache();
 
     const baseDir = Deno.cwd();
     const outputDir = join(baseDir, "releases");
@@ -95,7 +95,7 @@ async function main() {
     }
 
     // take into consideration `x86_64-unknown-linux-gnu` target
-    const targets = [Deno.args[2]] || ["x86_64-unknown-linux-musl"];
+    const targets = ["x86_64-unknown-linux-musl"];
     console.log({ targets, ghTag, ghToken });
 
     for (const rustTarget of targets) {
