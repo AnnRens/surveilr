@@ -4,12 +4,13 @@ use clap::{Parser, Subcommand, ValueEnum};
 use common::DEVICE;
 use doctor::DoctorArgs;
 use resource_serde::cmd::{
-    deidentify::DeidentifyArgs, orchestration::OrchestrationArgs, AdminArgs, CapturableExecArgs,
-    IngestArgs, NotebooksArgs, SQLPageArgs,
+    orchestration::OrchestrationArgs, AdminArgs, CapturableExecArgs, IngestArgs, NotebooksArgs,
+    SQLPageArgs,
 };
 use serde::Serialize;
-#[cfg(feature = "deno")]
-use surveilr_deno_core::DenoRunArgs;
+use surveilr_shell::ShellArgs;
+// #[cfg(feature = "deno")]
+// use surveilr_deno_core::DenoRunArgs;
 use udi::UdiArgs;
 use upgrade::UpgradeArgs;
 
@@ -65,12 +66,12 @@ pub enum CliCommands {
     SQLPage(SQLPageArgs),
     #[clap(name = "udi")]
     Udi(UdiArgs),
-    Anonymize(DeidentifyArgs),
     Upgrade(UpgradeArgs),
     Orchestrate(OrchestrationArgs),
     Doctor(DoctorArgs),
-    #[cfg(feature = "deno")]
-    Run(DenoRunArgs)
+    // #[cfg(feature = "deno")]
+    // Run(DenoRunArgs),
+    Shell(ShellArgs)
 }
 
 pub async fn execute(cli: &Cli) -> anyhow::Result<()> {
@@ -82,10 +83,10 @@ pub async fn execute(cli: &Cli) -> anyhow::Result<()> {
         CliCommands::SQLPage(args) => sql_page::SqlPage::default().execute(args).await,
         CliCommands::Udi(args) => args.execute().await,
         CliCommands::Upgrade(args) => args.upgrade().await,
-        CliCommands::Anonymize(args) => args.deidentify(),
         CliCommands::Orchestrate(args) => args.orchestrate().await,
         CliCommands::Doctor(args) => args.external_deps(),
-        #[cfg(feature = "deno")]
-        CliCommands::Run(dra) => dra.run().await
+        CliCommands::Shell(_args) => Ok(())
+        // #[cfg(feature = "deno")]
+        // CliCommands::Run(dra) => dra.run().await,
     }
 }
