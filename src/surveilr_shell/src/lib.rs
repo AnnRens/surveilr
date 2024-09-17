@@ -24,4 +24,8 @@ pub struct ShellArgs {
     /// SQL scripts to execute (file paths or URLs)
     #[arg(required = true)]
     pub scripts: Vec<String>,
+
+    /// run "COMMAND" before reading stdin
+    #[arg(long)]
+    pub cmd: Option<String>,
 }

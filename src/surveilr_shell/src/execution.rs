@@ -45,11 +45,20 @@ pub struct SurveilrExecution {
 }
 
 impl SurveilrExecution {
-    pub fn new(state_db_fs_path: &str) -> Self {
+    pub fn new(state_db_fs_path: &str, initial_script: Option<String>) -> Self {
+        let mut scripts = vec![];
+        if let Some(cmd) = initial_script {
+            scripts.push(Script {
+                content: cmd,
+                script_type: crate::script::ScriptType::Stdin,
+                url: String::from(""),
+            });
+        };
+
         SurveilrExecution {
             mode: ExecutionMode::Shell,
             engine_type: ExecutionEngineType::Rusqlite,
-            scripts: vec![],
+            scripts,
             state_db_fs_path: state_db_fs_path.to_string(),
         }
     }
@@ -58,7 +67,7 @@ impl SurveilrExecution {
         let scripts = process_scripts(s)
             .await
             .context("[shell]: failed to process scripts")?;
-        self.scripts = scripts;
+        self.scripts.extend(scripts);
         Ok(())
     }
 
@@ -97,10 +106,19 @@ impl SurveilrExecution {
 
 impl From<ShellArgs> for SurveilrExecution {
     fn from(value: ShellArgs) -> Self {
+        let mut scripts = vec![];
+        if let Some(cmd) = value.cmd {
+            scripts.push(Script {
+                content: cmd,
+                script_type: crate::script::ScriptType::Stdin,
+                url: String::from(""),
+            });
+        };
+
         SurveilrExecution {
             mode: ExecutionMode::Shell,
             engine_type: value.engine,
-            scripts: vec![],
+            scripts,
             state_db_fs_path: value.state_db_fs_path,
         }
     }
