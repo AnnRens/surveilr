@@ -18,3 +18,4 @@ indoc.workspace = true
 resource_serde.workspace = true
 tokio.workspace = true
 common.workspace = true
+atty = "0.2.14"

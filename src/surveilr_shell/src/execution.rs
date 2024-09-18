@@ -1,6 +1,7 @@
 use std::{fmt::Display, time::Duration};
 
 use anyhow::{anyhow, Context};
+use atty::Stream;
 use clap::ValueEnum;
 use common::internal_dependencies_versions;
 use resource_serde::persist::{upserted_device, DbConn};
@@ -52,13 +53,24 @@ pub struct SurveilrExecution {
 
 impl SurveilrExecution {
     async fn read_stdin_with_timeout(timeout: Duration) -> Option<String> {
+        if atty::is(Stream::Stdin) {
+            println!("No input is being piped from stdin.");
+            return None;
+        }
+    
         let mut buffer = String::new();
         let mut stdin = io::stdin();
-
+    
         tokio::select! {
             result = stdin.read_to_string(&mut buffer) => {
                 match result {
-                    Ok(_) => Some(buffer),
+                    Ok(_) => {
+                        if buffer.trim().is_empty() {
+                            None
+                        } else {
+                            Some(buffer)
+                        }
+                    },
                     Err(_) => None,
                 }
             },
@@ -180,7 +192,7 @@ impl SurveilrExecution {
     }
 
     pub async fn start(&mut self) -> anyhow::Result<()> {
-        let timeout = Duration::from_millis(100);
+        let timeout = Duration::from_millis(50);
 
         if let Some(stdin_script) = Self::read_stdin_with_timeout(timeout).await {
             if !stdin_script.is_empty() {
@@ -301,6 +313,8 @@ impl SurveilrExecution {
 
 impl From<ShellArgs> for SurveilrExecution {
     fn from(value: ShellArgs) -> Self {
+        // println!("cmd-script==:{value:#?}");
+
         let mut scripts = vec![];
         if let Some(cmd) = value.cmd {
             scripts.push(Script {
