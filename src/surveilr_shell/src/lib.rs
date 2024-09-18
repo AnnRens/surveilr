@@ -1,14 +1,34 @@
-use clap::Args;
+use std::fmt::Display;
+
+use clap::{Args, ValueEnum};
 use execution::ExecutionEngineType;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 mod execution;
-mod script;
 mod execution_statements;
+mod script;
 
 const DEFAULT_STATEDB_FS_PATH: &str = "resource-surveillance.sqlite.db";
 
 pub use execution::SurveilrExecution;
+
+#[derive(Debug, Clone, Copy, ValueEnum, Default, Serialize, Deserialize)]
+pub enum OutputFormat {
+    #[default]
+    Json,
+    Line,
+    Table,
+}
+
+impl Display for OutputFormat {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match &self {
+            OutputFormat::Json => f.write_str("json"),
+            OutputFormat::Line => f.write_str("line"),
+            OutputFormat::Table => f.write_str("table"),
+        }
+    }
+}
 
 /// Execute `sqlite3` and `duckdb` commands directly with unopinionated and very lightweight logging. This command is the generalized version of `orchestrate`.
 #[derive(Debug, Args, Clone, Serialize)]
@@ -31,5 +51,9 @@ pub struct ShellArgs {
 
     /// skip logging. shell executions are logged in `orchestration_*`` related tables
     #[arg(long, default_value = "false")]
-    pub no_observability: bool
+    pub no_observability: bool,
+
+    /// Return the output of the last SQL statement in JSON
+    #[arg(long, default_value_t = OutputFormat::Json)]
+    pub output: OutputFormat,
 }

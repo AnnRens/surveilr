@@ -104,7 +104,8 @@ impl Transformer for CsvTransformer {
                     resource.ur_id
                 )
             })?;
-
+            //TODO: 1. run a query to get the names of all columns, then create an alter table introducing a unique index called unique_rows
+            // then add ON CONFLICT IGNORE 
             let insert_sql = format!("INSERT INTO '{}' SELECT * FROM ur_csv_temp_table", name);
             tx.execute_batch(&insert_sql).with_context(|| {
                 format!(

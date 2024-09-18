@@ -1,17 +1,18 @@
 use std::{fmt::Display, time::Duration};
 
-use anyhow::Context;
+use anyhow::{anyhow, Context};
 use clap::ValueEnum;
 use common::internal_dependencies_versions;
 use resource_serde::persist::{upserted_device, DbConn};
-use rusqlite::params;
+use rusqlite::{params, Transaction};
 use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
 use tokio::io::{self, AsyncReadExt};
 
 use crate::{
     execution_statements::ExecutionStatements,
     script::{process_scripts, Script},
-    ShellArgs,
+    OutputFormat, ShellArgs,
 };
 
 #[derive(Debug, Clone, Copy, ValueEnum, Default, Serialize, Deserialize)]
@@ -46,6 +47,7 @@ pub struct SurveilrExecution {
     pub scripts: Vec<Script>,
     pub state_db_fs_path: String,
     pub track_execution_logs: bool,
+    pub output_format: OutputFormat,
 }
 
 impl SurveilrExecution {
@@ -80,6 +82,7 @@ impl SurveilrExecution {
             scripts,
             state_db_fs_path: state_db_fs_path.to_string(),
             track_execution_logs: true,
+            output_format: OutputFormat::Json,
         }
     }
 
@@ -93,6 +96,87 @@ impl SurveilrExecution {
 
     pub fn tracking_execution_logs(&mut self, track: bool) {
         self.track_execution_logs = track
+    }
+
+    fn query_to_json(&self, tx: &Transaction, query: &str) -> anyhow::Result<Value> {
+        let mut stmt = tx.prepare(query)?;
+
+        let column_names: Vec<String> = stmt
+            .column_names()
+            .iter()
+            .map(|name| name.to_string())
+            .collect();
+
+        let rows = stmt.query_map([], |row| {
+            let mut json_row = serde_json::Map::new();
+            for (i, column_name) in column_names.iter().enumerate() {
+                let value: rusqlite::types::Value = row.get(i)?;
+                json_row.insert(
+                    column_name.to_string(),
+                    match value {
+                        rusqlite::types::Value::Text(text) => json!(text),
+                        rusqlite::types::Value::Integer(int) => json!(int),
+                        rusqlite::types::Value::Real(real) => json!(real),
+                        rusqlite::types::Value::Null => json!(null),
+                        rusqlite::types::Value::Blob(blob) => json!(format!("{:?}", blob)),
+                    },
+                );
+            }
+            Ok(json_row)
+        })?;
+
+        let json_rows: Vec<Value> = rows.map(|row| row.unwrap().into()).collect();
+
+        Ok(Value::Array(json_rows))
+    }
+
+    fn query_to_line_format(&self, tx: &Transaction, query: &str) -> anyhow::Result<()> {
+        let mut stmt = tx.prepare(query)?;
+
+        let column_names: Vec<String> = stmt
+            .column_names()
+            .iter()
+            .map(|name| name.to_string())
+            .collect();
+
+        let mut rows = stmt.query([])?;
+
+        while let Some(row) = rows.next()? {
+            for (i, column_name) in column_names.iter().enumerate() {
+                let value: rusqlite::types::Value = row.get(i)?;
+                let output = match value {
+                    rusqlite::types::Value::Text(text) => text.to_string(),
+                    rusqlite::types::Value::Integer(int) => int.to_string(),
+                    rusqlite::types::Value::Real(real) => real.to_string(),
+                    rusqlite::types::Value::Null => "NULL".to_string(),
+                    rusqlite::types::Value::Blob(_) => "BLOB".to_string(),
+                };
+                println!("{}: {}", column_name, output);
+            }
+            println!("-----------------------------");
+        }
+
+        Ok(())
+    }
+
+    fn shell_mode_exec(&self, tx: &Transaction, script: &Script) -> anyhow::Result<()> {
+        let cleaned_query = self.strip_comments_and_whitespace(&script.content);
+        if cleaned_query.starts_with("SELECT") {
+            match self.output_format {
+                OutputFormat::Json => {
+                    let result_json = self.query_to_json(tx, &script.content)?;
+                    println!("{}", serde_json::to_string_pretty(&result_json)?);
+                    Ok(())
+                }
+                OutputFormat::Table => {
+                    Ok(())
+                    // query_to_table(&tx, &script.content)?;
+                }
+                OutputFormat::Line => self.query_to_line_format(tx, &script.content),
+            }
+        } else {
+            Ok(tx.execute_batch(&script.content)?)
+        }
     }
 
     pub async fn start(&mut self) -> anyhow::Result<()> {
@@ -137,14 +221,19 @@ impl SurveilrExecution {
                         &None::<String>,
                         &None::<String>,
                         &None::<String>
-                    ],
+                    ], 
                 )
                 .context("[shell]: creating orchestration session")?;
         }
 
         for script in &self.scripts {
             let execution_result = match self.engine_type {
-                ExecutionEngineType::Rusqlite => tx.execute_batch(&script.content),
+                ExecutionEngineType::Rusqlite => match &self.mode {
+                    ExecutionMode::Shell => self.shell_mode_exec(&tx, script),
+                    ExecutionMode::Orchestrate => tx
+                        .execute_batch(&script.content)
+                        .map_err(|err| anyhow!("{err}")),
+                },
                 // .context(format!("Failed to execute Rusqlite script: {}", script.url))
                 ExecutionEngineType::Duckdb => {
                     unimplemented!(
@@ -193,6 +282,21 @@ impl SurveilrExecution {
 
         Ok(())
     }
+
+    fn strip_comments_and_whitespace(&self, script: &str) -> String {
+        let mut cleaned_script = String::new();
+        for line in script.lines() {
+            let trimmed_line = line.trim();
+            if !trimmed_line.starts_with("--")
+                && !trimmed_line.starts_with("/*")
+                && !trimmed_line.is_empty()
+            {
+                cleaned_script.push_str(trimmed_line);
+                cleaned_script.push(' ');
+            }
+        }
+        cleaned_script.trim().to_uppercase()
+    }
 }
 
 impl From<ShellArgs> for SurveilrExecution {
@@ -212,6 +316,7 @@ impl From<ShellArgs> for SurveilrExecution {
             scripts,
             state_db_fs_path: value.state_db_fs_path,
             track_execution_logs: !value.no_observability,
+            output_format: value.output,
         }
     }
 }
