@@ -52,6 +52,7 @@ pub struct SurveilrExecution {
     pub output_format: OutputFormat,
     pub import_envs: Option<String>,
     pub session_state_table_name: String,
+    pub args_json: Value,
 }
 
 impl SurveilrExecution {
@@ -80,7 +81,7 @@ impl SurveilrExecution {
         }
     }
 
-    pub fn new(state_db_fs_path: &str, initial_script: Option<String>) -> Self {
+    pub fn new(state_db_fs_path: &str, initial_script: Option<String>, args_json: Value) -> Self {
         let mut scripts = vec![];
         if let Some(cmd) = initial_script {
             scripts.push(Script {
@@ -99,6 +100,7 @@ impl SurveilrExecution {
             output_format: OutputFormat::Json,
             import_envs: None,
             session_state_table_name: String::from("session_state_ephemeral"),
+            args_json,
         }
     }
 
@@ -161,6 +163,21 @@ impl SurveilrExecution {
             &self.session_state_table_name
         );
         tx.execute(&sql, params![key, value])?;
+        Ok(())
+    }
+
+    fn insert_args_into_ephemeral_session_state_table(
+        &self,
+        tx: &Transaction,
+    ) -> anyhow::Result<()> {
+        let args = &self.args_json;
+        let args = args
+            .as_object()
+            .ok_or_else(|| anyhow!("failed to convert args to object"))?;
+
+        for (key, value) in args {
+            self.insert_ephemeral_session_state_table(tx, key, &value.to_string())?;
+        }
         Ok(())
     }
 
@@ -266,7 +283,9 @@ impl SurveilrExecution {
 
         self.import_env_vars(&tx)
             .context("[shell]: importing env variables")?;
-        
+        self.insert_args_into_ephemeral_session_state_table(&tx)
+            .context("[shell]: inserting args into ephemeral table")?;
+
         let (mut version, _) = internal_dependencies_versions();
         version.push_str(&format!("\nsurveilr: {}", env!("CARGO_PKG_VERSION")));
         let (device_id, _) = upserted_device(&tx, &common::DEVICE)?;
@@ -373,15 +392,16 @@ impl From<ShellArgs> for SurveilrExecution {
         // println!("cmd-script==:{value:#?}");
 
         let mut scripts = vec![];
-        if let Some(cmd) = value.cmd {
+        if let Some(cmd) = &value.cmd {
             scripts.push(Script {
-                content: cmd,
+                content: cmd.to_string(),
                 script_type: crate::script::ScriptType::Cmd,
                 url: String::from(""),
             });
         };
 
         SurveilrExecution {
+            args_json: serde_json::to_value(value.clone()).unwrap(),
             mode: ExecutionMode::Shell,
             engine_type: value.engine,
             scripts,
