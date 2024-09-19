@@ -56,4 +56,13 @@ pub struct ShellArgs {
     /// Return the output of the last SQL statement in JSON
     #[arg(long, default_value_t = OutputFormat::Json)]
     pub output: OutputFormat,
+
+    /// Import environment variables to place into the `session_state_ephemeral` table.
+    /// Pass `.*` to import all env variables or any regular expression to determine which env vars are imported.
+    #[arg(long)]
+    pub import_env: Option<String>,
+
+    /// A Special argument to override the name of `session_state_ephemeral`.
+    #[arg(long, default_value = "session_state_ephemeral")]
+    session_state_table_name: String
 }

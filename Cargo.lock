@@ -7376,6 +7376,7 @@ dependencies = [
  "globset",
  "globwalk",
  "indoc",
+ "regex",
  "reqwest 0.12.4",
  "resource_serde",
  "rusqlite",

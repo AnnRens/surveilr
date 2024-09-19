@@ -1,9 +1,10 @@
-use std::{fmt::Display, time::Duration};
+use std::{env, fmt::Display, time::Duration};
 
 use anyhow::{anyhow, Context};
 use atty::Stream;
 use clap::ValueEnum;
 use common::internal_dependencies_versions;
+use regex::Regex;
 use resource_serde::persist::{upserted_device, DbConn};
 use rusqlite::{params, Transaction};
 use serde::{Deserialize, Serialize};
@@ -49,18 +50,19 @@ pub struct SurveilrExecution {
     pub state_db_fs_path: String,
     pub track_execution_logs: bool,
     pub output_format: OutputFormat,
+    pub import_envs: Option<String>,
+    pub session_state_table_name: String,
 }
 
 impl SurveilrExecution {
     async fn read_stdin_with_timeout(timeout: Duration) -> Option<String> {
         if atty::is(Stream::Stdin) {
-            println!("No input is being piped from stdin.");
             return None;
         }
-    
+
         let mut buffer = String::new();
         let mut stdin = io::stdin();
-    
+
         tokio::select! {
             result = stdin.read_to_string(&mut buffer) => {
                 match result {
@@ -95,6 +97,8 @@ impl SurveilrExecution {
             state_db_fs_path: state_db_fs_path.to_string(),
             track_execution_logs: true,
             output_format: OutputFormat::Json,
+            import_envs: None,
+            session_state_table_name: String::from("session_state_ephemeral"),
         }
     }
 
@@ -108,6 +112,56 @@ impl SurveilrExecution {
 
     pub fn tracking_execution_logs(&mut self, track: bool) {
         self.track_execution_logs = track
+    }
+
+    fn import_env_vars(&self, tx: &Transaction) -> anyhow::Result<()> {
+        self.create_ephemeral_session_state_table(tx)
+            .context(format!(
+                "[shell]: creating ephemeral state session table: {}",
+                self.session_state_table_name
+            ))?;
+
+        if let Some(re) = &self.import_envs {
+            let re = Regex::new(re).context("Invalid regular expression")?;
+            let vars = env::vars();
+            for (key, value) in vars {
+                if re.is_match(&key) {
+                    self.insert_ephemeral_session_state_table(tx, &key, &value)
+                        .context(format!(
+                            "[shell]: inserting into ephemeral state session table: {}",
+                            self.session_state_table_name
+                        ))?;
+                }
+            }
+        }
+
+        Ok(())
+    }
+
+    fn create_ephemeral_session_state_table(&self, tx: &Transaction) -> anyhow::Result<()> {
+        let sql = format!(
+            "CREATE TEMP TABLE IF NOT EXISTS {} (
+            key TEXT PRIMARY KEY,
+            value TEXT
+        )",
+            &self.session_state_table_name
+        );
+        tx.execute(&sql, [])?;
+        Ok(())
+    }
+
+    fn insert_ephemeral_session_state_table(
+        &self,
+        tx: &Transaction,
+        key: &str,
+        value: &str,
+    ) -> anyhow::Result<()> {
+        let sql = format!(
+            "INSERT OR REPLACE INTO {} (key, value) VALUES (?1, ?2)",
+            &self.session_state_table_name
+        );
+        tx.execute(&sql, params![key, value])?;
+        Ok(())
     }
 
     fn query_to_json(&self, tx: &Transaction, query: &str) -> anyhow::Result<Value> {
@@ -210,6 +264,9 @@ impl SurveilrExecution {
         let mut dbc = DbConn::new(&self.state_db_fs_path, 0)?;
         let tx = dbc.init(None)?;
 
+        self.import_env_vars(&tx)
+            .context("[shell]: importing env variables")?;
+        
         let (mut version, _) = internal_dependencies_versions();
         version.push_str(&format!("\nsurveilr: {}", env!("CARGO_PKG_VERSION")));
         let (device_id, _) = upserted_device(&tx, &common::DEVICE)?;
@@ -233,7 +290,7 @@ impl SurveilrExecution {
                         &None::<String>,
                         &None::<String>,
                         &None::<String>
-                    ], 
+                    ],
                 )
                 .context("[shell]: creating orchestration session")?;
         }
@@ -331,6 +388,8 @@ impl From<ShellArgs> for SurveilrExecution {
             state_db_fs_path: value.state_db_fs_path,
             track_execution_logs: !value.no_observability,
             output_format: value.output,
+            import_envs: value.import_env,
+            session_state_table_name: value.session_state_table_name,
         }
     }
 }
