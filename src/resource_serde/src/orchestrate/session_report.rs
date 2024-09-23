@@ -1,6 +1,6 @@
 use anyhow::anyhow;
 use common::format::as_ascii_table;
-use rusqlite::{params, Connection};
+use rusqlite::{Connection, ToSql};
 
 use super::OrchestrationNature;
 
@@ -61,15 +61,14 @@ impl SessionReport {
 
         let mut stmt = conn.prepare(&query)?;
 
-        let params = if let Some(nature) = &self.nature {
-            let nature = nature.to_string();
-            params![nature.clone()]
-        } else {
-            params![]
+        let params = match &self.nature {
+            Some(n) => vec![n.to_string()],
+            None => vec![],
         };
+        let params: Vec<&dyn ToSql> = params.iter().map(|s| s as &dyn ToSql).collect();
 
         let sessions = stmt
-            .query_map(params, |row| {
+            .query_map(&params[..], |row| {
                 Ok(OrchestrationSessionReport {
                     orchestration_session_id: row.get(0)?,
                     orchestration_nature_id: row.get(1)?,

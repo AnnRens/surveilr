@@ -67,9 +67,6 @@ impl ScriptOrchestration {
         })
     }
 
-    pub fn turn_off_script_saving(&mut self) {
-        self.save_script_content = false
-    }
 
     pub fn orchestrate(
         &self,

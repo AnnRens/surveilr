@@ -42,13 +42,13 @@ impl OrchestrationDetail {
         declare_functions(tx, device_id.clone(), None)?;
 
         let orchestration_nature_id: String = {
-            let (nature_id, nature) = match nature {
-                OrchestrationNature::Deidentification => (&nature.to_string(), DEIDENTIFICATION),
-                OrchestrationNature::TransformCsv => (&nature.to_string(), TRANSFORM_CSV),
-                OrchestrationNature::TransformHtml => (&nature.to_string(), TRANSFORM_HTML),
-                OrchestrationNature::TransformXml => (&nature.to_string(), TRANSFORM_XML),
-                OrchestrationNature::VandV => (&nature.to_string(), VERIFICATION),
-                OrchestrationNature::Notebook => (&nature.to_string(), NOTEBOOK),
+            let (nature_id, nature): (String, &str) = match &nature {
+                OrchestrationNature::Deidentification => (nature.to_string(), DEIDENTIFICATION),
+                OrchestrationNature::TransformCsv => (nature.to_string(), TRANSFORM_CSV),
+                OrchestrationNature::TransformHtml => (nature.to_string(), TRANSFORM_HTML),
+                OrchestrationNature::TransformXml => (nature.to_string(), TRANSFORM_XML),
+                OrchestrationNature::VandV => (nature.to_string(), VERIFICATION),
+                OrchestrationNature::Notebook => (nature.to_string(), NOTEBOOK),
             };
 
             let orchestration_nature_id = tx.query_row(

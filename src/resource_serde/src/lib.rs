@@ -4,3 +4,4 @@ pub mod ingest;
 pub mod models_polygenix;
 pub mod orchestrate;
 pub mod persist;
+mod functions;

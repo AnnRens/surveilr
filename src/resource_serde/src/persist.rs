@@ -27,9 +27,12 @@ use common::{
 
 use common::device::Device;
 
+use crate::functions::declare_sqlean_functions;
+
 #[autometrics]
 pub fn prepare_conn(db: &Connection) -> RusqliteResult<()> {
-    declare_ulid_function(db)
+    declare_ulid_function(db)?;
+    declare_sqlean_functions(db)
 }
 
 #[autometrics]
