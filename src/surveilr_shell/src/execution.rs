@@ -12,9 +12,7 @@ use serde_json::{json, Value};
 use tokio::io::{self, AsyncReadExt};
 
 use crate::{
-    execution_statements::ExecutionStatements,
-    script::{process_scripts, Script},
-    OutputFormat, ShellArgs,
+    execution_statements::ExecutionStatements, functions::declare_functions, script::{process_scripts, Script}, OutputFormat, ShellArgs
 };
 
 #[derive(Debug, Clone, Copy, ValueEnum, Default, Serialize, Deserialize)]
@@ -289,6 +287,8 @@ impl SurveilrExecution {
         let (mut version, _) = internal_dependencies_versions();
         version.push_str(&format!("\nsurveilr: {}", env!("CARGO_PKG_VERSION")));
         let (device_id, _) = upserted_device(&tx, &common::DEVICE)?;
+        declare_functions(&tx, device_id.clone(),None)?;
+
         let category = format!("shell-{}", self.engine_type);
 
         let mut orchestration_session_id = String::new();
