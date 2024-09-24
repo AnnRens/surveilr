@@ -1,5 +1,5 @@
 use crate::{
-    cmd::IngestFilesArgs, orchestrate::transformers::UniformResourceTransformerElaboration,
+    cmd::IngestFilesArgs, shell::transformers::UniformResourceTransformerElaboration,
 };
 use anyhow::{Context, Result};
 use autometrics::autometrics;

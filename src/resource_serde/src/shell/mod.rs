@@ -6,8 +6,10 @@ use serde::{Deserialize, Serialize};
 
 mod execution;
 mod execution_statements;
+pub mod orchestration;
 mod script;
-mod functions;
+mod functions; 
+pub mod transformers;
 
 const DEFAULT_STATEDB_FS_PATH: &str = "resource-surveillance.sqlite.db";
 

@@ -5968,6 +5968,7 @@ dependencies = [
  "ammonia",
  "anyhow",
  "assert_cmd",
+ "atty",
  "autometrics",
  "bitflags 2.6.0",
  "chrono",
@@ -7357,36 +7358,11 @@ dependencies = [
  "serde_json",
  "serde_rusqlite",
  "sqlpage",
- "surveilr_shell",
  "tokio",
  "tracing",
  "tracing-subscriber",
  "udi_pgp",
  "udi_pgp_osquery",
-]
-
-[[package]]
-name = "surveilr_shell"
-version = "0.23.0"
-dependencies = [
- "anyhow",
- "atty",
- "clap",
- "common",
- "globset",
- "globwalk",
- "hex",
- "indoc",
- "rand",
- "regex",
- "reqwest 0.12.4",
- "resource_serde",
- "rusqlite",
- "serde",
- "serde_json",
- "sha1",
- "tokio",
- "walkdir",
 ]
 
 [[package]]

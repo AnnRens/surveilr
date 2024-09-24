@@ -12,7 +12,7 @@ path = "src/bin/surveilr.rs"
 [features]
 default = ["all"]
 # deno = ["surveilr_deno_core"]
-all = ["resource_serde", "common", "resource", "udi_pgp", "udi_pgp_osquery", "surveilr_shell"]
+all = ["resource_serde", "common", "resource", "udi_pgp", "udi_pgp_osquery"]
 
 [dependencies]
 opentelemetry.workspace = true
@@ -47,7 +47,6 @@ self_update = { version = "0.41.0", features = [
 ] }
 open = "5.3.0"
 # surveilr_deno_core = { workspace = true, optional = true }
-surveilr_shell = { workspace = true, optional = true }
 
 [build-dependencies]
 cargo_metadata = "0.18.1"

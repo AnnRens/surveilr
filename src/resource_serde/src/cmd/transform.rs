@@ -2,9 +2,10 @@ use anyhow::anyhow;
 use clap::{Args, ValueEnum};
 use serde::{Deserialize, Serialize};
 
-use crate::orchestrate::transformers::{CsvTransformer, HtmlTransformer, Transformer};
-
-use super::orchestration::OrchestrationCommands;
+use crate::{
+    shell::orchestration::orchestration_args::OrchestrationCommands,
+    shell::transformers::{CsvTransformer, HtmlTransformer, Transformer},
+};
 
 /// Resource transformation utilities for CSV data stored in the RSSD.
 #[derive(Debug, Serialize, Args, Clone, Deserialize)]

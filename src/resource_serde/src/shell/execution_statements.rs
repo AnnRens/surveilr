@@ -209,40 +209,40 @@ impl ExecutionStatements {
         &self,
         conn: &Transaction,
         params: &[&dyn rusqlite::ToSql],
-    ) -> anyhow::Result<()> {
+    ) -> anyhow::Result<String> {
         let mut stmt = conn.prepare(self.orchestration_session_entry_sql)?;
-        stmt.execute(params)?;
-        Ok(())
+        let id = stmt.query_row(params, |row| row.get(0))?;
+        Ok(id)
     }
 
     pub fn execute_orchestration_session_state_sql(
         &self,
         conn: &Transaction,
         params: &[&dyn rusqlite::ToSql],
-    ) -> anyhow::Result<()> {
+    ) -> anyhow::Result<String> {
         let mut stmt = conn.prepare(self.orchestration_session_state_sql)?;
-        stmt.execute(params)?;
-        Ok(())
+        let id = stmt.query_row(params, |row| row.get(0))?;
+        Ok(id)
     }
 
     pub fn execute_orchestration_session_exec_sql(
         &self,
         conn: &Transaction,
         params: &[&dyn rusqlite::ToSql],
-    ) -> anyhow::Result<()> {
+    ) -> anyhow::Result<String> {
         let mut stmt = conn.prepare(self.orchestration_session_exec_sql)?;
-        stmt.execute(params)?;
-        Ok(())
+        let id = stmt.query_row(params, |row| row.get(0))?;
+        Ok(id)
     }
 
     pub fn execute_orchestration_session_issue_sql(
         &self,
         conn: &Transaction,
         params: &[&dyn rusqlite::ToSql],
-    ) -> anyhow::Result<()> {
+    ) -> anyhow::Result<String> {
         let mut stmt = conn.prepare(self.orchestration_session_issue_sql)?;
-        stmt.execute(params)?;
-        Ok(())
+        let id = stmt.query_row(params, |row| row.get(0))?;
+        Ok(id)
     }
 
     pub fn execute_orchestration_session_log_sql(
@@ -251,7 +251,7 @@ impl ExecutionStatements {
         params: &[&dyn rusqlite::ToSql],
     ) -> anyhow::Result<String> {
         let mut stmt = conn.prepare(self.orchestration_session_log_sql)?;
-        let id = stmt.query_row(params,  |row| row.get(0))?;
+        let id = stmt.query_row(params, |row| row.get(0))?;
         Ok(id)
     }
 

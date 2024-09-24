@@ -5,14 +5,22 @@ use atty::Stream;
 use clap::ValueEnum;
 use common::internal_dependencies_versions;
 use regex::Regex;
-use resource_serde::persist::{upserted_device, DbConn};
 use rusqlite::{params, Transaction};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use tokio::io::{self, AsyncReadExt};
 
-use crate::{
-    execution_statements::ExecutionStatements, functions::declare_functions, script::{process_scripts, Script}, OutputFormat, ShellArgs
+use crate::persist::{upserted_device, DbConn};
+
+use super::{
+    execution_statements::ExecutionStatements,
+    functions::declare_functions,
+    orchestration::{
+        orchestration_args::{OrchestrationArgs, OrchestrationCommands},
+        NotebookOrchestration, Orchestration,
+    },
+    script::{process_scripts, Script, ScriptType},
+    OutputFormat, ShellArgs,
 };
 
 #[derive(Debug, Clone, Copy, ValueEnum, Default, Serialize, Deserialize)]
@@ -51,6 +59,7 @@ pub struct SurveilrExecution {
     pub import_envs: Option<String>,
     pub session_state_table_name: String,
     pub args_json: Value,
+    pub orchestration: Option<Orchestration>,
 }
 
 impl SurveilrExecution {
@@ -84,7 +93,7 @@ impl SurveilrExecution {
         if let Some(cmd) = initial_script {
             scripts.push(Script {
                 content: cmd,
-                script_type: crate::script::ScriptType::Cmd,
+                script_type: super::script::ScriptType::Cmd,
                 url: String::from(""),
             });
         };
@@ -99,6 +108,7 @@ impl SurveilrExecution {
             import_envs: None,
             session_state_table_name: String::from("session_state_ephemeral"),
             args_json,
+            orchestration: None,
         }
     }
 
@@ -260,6 +270,28 @@ impl SurveilrExecution {
         }
     }
 
+    fn create_orchestration_nature_id(
+        &self,
+        tx: &Transaction,
+        stmts: &ExecutionStatements,
+    ) -> anyhow::Result<String> {
+        let nature = match &self.mode {
+            ExecutionMode::Shell => {
+                format!("shell-{}", &self.engine_type)
+            }
+            ExecutionMode::Orchestrate => {
+                let orchestration = &self.orchestration.clone().expect(
+                    "Orchestration details not present when executon type is orchestration",
+                );
+                orchestration.nature.to_string()
+            }
+        };
+
+        stmts
+            .execute_orchestration_nature_sql(tx, params![&nature])
+            .context("[shell]: adding execution to orchestration nature")
+    }
+
     pub async fn start(&mut self) -> anyhow::Result<()> {
         let timeout = Duration::from_millis(50);
 
@@ -267,7 +299,7 @@ impl SurveilrExecution {
             if !stdin_script.is_empty() {
                 self.scripts.push(Script {
                     content: stdin_script,
-                    script_type: crate::script::ScriptType::Stdin,
+                    script_type: ScriptType::Stdin,
                     url: String::new(),
                 })
             }
@@ -287,34 +319,60 @@ impl SurveilrExecution {
         let (mut version, _) = internal_dependencies_versions();
         version.push_str(&format!("\nsurveilr: {}", env!("CARGO_PKG_VERSION")));
         let (device_id, _) = upserted_device(&tx, &common::DEVICE)?;
-        declare_functions(&tx, device_id.clone(),None)?;
+        declare_functions(&tx, device_id.clone(), None)?;
 
-        let category = format!("shell-{}", self.engine_type);
+        let orchestration_nature_id = self.create_orchestration_nature_id(&tx, &stmts)?;
 
-        let mut orchestration_session_id = String::new();
+        let orchestration_session_id = stmts
+            .execute_orchestration_start(
+                &tx,
+                params![
+                    &device_id,
+                    &orchestration_nature_id,
+                    &version,
+                    &None::<String>,
+                    &None::<String>,
+                    &None::<String>,
+                    &None::<String>
+                ],
+            )
+            .context("[shell]: creating orchestration session")?;
 
-        if self.track_execution_logs {
-            let orchestration_nature_id = stmts
-                .execute_orchestration_nature_sql(&tx, params![&category])
-                .context("[shell]: adding execution to orchestration nature")?;
-
-            orchestration_session_id = stmts
-                .execute_orchestration_start(
-                    &tx,
-                    params![
-                        &device_id,
-                        &orchestration_nature_id,
-                        &version,
-                        &None::<String>,
-                        &None::<String>,
-                        &None::<String>,
-                        &None::<String>
-                    ],
-                )
-                .context("[shell]: creating orchestration session")?;
+        if let Some(orchestration) = &self.orchestration {
+            if let Some(nb) = &orchestration.notebook {
+                nb.create_temp_table(&tx)?;
+                nb.insert_args_into_temp_table(&tx, &orchestration_session_id)?;
+            }
         }
 
         for script in &self.scripts {
+            let orchestration_session_entry_id = stmts
+                .execute_orchestration_session_entry_sql(
+                    &tx,
+                    params![
+                        orchestration_session_id,
+                        &script.url,
+                        None::<String>,
+                        json!({"content": &script.content}).to_string()
+                    ],
+                )
+                .context("[shell]: adding a session entry")?;
+
+            let _ = stmts
+                .execute_orchestration_session_state_sql(
+                    &tx,
+                    params![
+                        orchestration_session_id,
+                        &orchestration_session_entry_id,
+                        "surveilr_orchestration_init",
+                        "surveilr_orch_progress",
+                        None::<String>,
+                        None::<String>,
+                        None::<String>
+                    ],
+                )
+                .context("[shell]: adding a start session state")?;
+
             let execution_result = match self.engine_type {
                 ExecutionEngineType::Rusqlite => match &self.mode {
                     ExecutionMode::Shell => self.shell_mode_exec(&tx, script),
@@ -344,7 +402,7 @@ impl SurveilrExecution {
                         .execute_orchestration_session_log_sql(
                             &tx,
                             params![
-                                &category,
+                                &orchestration_nature_id,
                                 None::<String>,
                                 err.to_string(),
                                 None::<String>,
@@ -354,16 +412,29 @@ impl SurveilrExecution {
                         .context("[shell]: adding errors to orchestration log table")?;
                 }
             }
+
+            let _ = stmts
+                .execute_orchestration_session_state_sql(
+                    &tx,
+                    params![
+                        orchestration_session_id,
+                        &orchestration_session_entry_id,
+                        "surveilr_orchestration_init",
+                        "surveilr_orch_completed",
+                        None::<String>,
+                        None::<String>,
+                        None::<String>
+                    ],
+                )
+                .context("[shell]: adding an end session state")?;
         }
 
-        if self.track_execution_logs {
-            stmts
-                .execute_orchestration_finish_sql(
-                    &tx,
-                    params![orchestration_session_id, None::<&String>],
-                )
-                .context("[shell]: record end of orchestration execution")?;
-        }
+        stmts
+            .execute_orchestration_finish_sql(
+                &tx,
+                params![orchestration_session_id, None::<&String>],
+            )
+            .context("[shell]: record end of orchestration execution")?;
 
         tx.commit()
             .context("[shell]: Failed to commit transaction")?;
@@ -387,6 +458,37 @@ impl SurveilrExecution {
     }
 }
 
+impl From<OrchestrationArgs> for SurveilrExecution {
+    fn from(value: OrchestrationArgs) -> Self {
+        SurveilrExecution {
+            args_json: serde_json::to_value(value.clone()).unwrap(),
+            mode: ExecutionMode::Orchestrate,
+            engine_type: ExecutionEngineType::Rusqlite,
+            scripts: vec![],
+            state_db_fs_path: value.state_db_fs_path,
+            track_execution_logs: true,
+            output_format: OutputFormat::Json,
+            import_envs: None,
+            session_state_table_name: String::from("session_state_ephemeral"),
+            orchestration: value.nature.map(|n| Orchestration {
+                nature: n.into(),
+                notebook: match value.command {
+                    Some(OrchestrationCommands::Notebooks {
+                        arg,
+                        cell,
+                        notebook,
+                    }) => Some(NotebookOrchestration {
+                        notebooks: notebook,
+                        cells: cell,
+                        args: arg,
+                    }),
+                    _ => None,
+                },
+            }),
+        }
+    }
+}
+
 impl From<ShellArgs> for SurveilrExecution {
     fn from(value: ShellArgs) -> Self {
         // println!("cmd-script==:{value:#?}");
@@ -395,7 +497,7 @@ impl From<ShellArgs> for SurveilrExecution {
         if let Some(cmd) = &value.cmd {
             scripts.push(Script {
                 content: cmd.to_string(),
-                script_type: crate::script::ScriptType::Cmd,
+                script_type: super::script::ScriptType::Cmd,
                 url: String::from(""),
             });
         };
@@ -410,6 +512,7 @@ impl From<ShellArgs> for SurveilrExecution {
             output_format: value.output,
             import_envs: value.import_env,
             session_state_table_name: value.session_state_table_name,
+            orchestration: None,
         }
     }
 }

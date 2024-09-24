@@ -3,12 +3,11 @@ use std::path::PathBuf;
 use clap::{Parser, Subcommand, ValueEnum};
 use common::DEVICE;
 use doctor::DoctorArgs;
-use resource_serde::cmd::{
-    orchestration::OrchestrationArgs, AdminArgs, CapturableExecArgs, IngestArgs, NotebooksArgs,
-    SQLPageArgs,
+use resource_serde::{
+    cmd::{AdminArgs, CapturableExecArgs, IngestArgs, NotebooksArgs, SQLPageArgs},
+    shell::{orchestration::orchestration_args::OrchestrationArgs, ShellArgs, SurveilrExecution},
 };
 use serde::Serialize;
-use surveilr_shell::{ShellArgs, SurveilrExecution};
 // #[cfg(feature = "deno")]
 // use surveilr_deno_core::DenoRunArgs;
 use udi::UdiArgs;
@@ -71,7 +70,7 @@ pub enum CliCommands {
     Doctor(DoctorArgs),
     // #[cfg(feature = "deno")]
     // Run(DenoRunArgs),
-    Shell(ShellArgs)
+    Shell(ShellArgs),
 }
 
 pub async fn execute(cli: &Cli) -> anyhow::Result<()> {
@@ -89,8 +88,7 @@ pub async fn execute(cli: &Cli) -> anyhow::Result<()> {
             let mut exec = SurveilrExecution::from(args.clone());
             exec.with_scripts(&args.scripts).await?;
             exec.start().await
-        }
-        // #[cfg(feature = "deno")]
-        // CliCommands::Run(dra) => dra.run().await,
+        } // #[cfg(feature = "deno")]
+          // CliCommands::Run(dra) => dra.run().await,
     }
 }

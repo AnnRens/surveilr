@@ -9,7 +9,7 @@ use rusqlite::{
 use serde_json::json;
 use sha1::{Digest, Sha1};
 
-use crate::execution_statements::{
+use crate::shell::execution_statements::{
     INS_ORCHESTRATION_SESSION_EXEC_SQL, INS_ORCHESTRATION_SESSION_LOG_SQL,
 };
 
