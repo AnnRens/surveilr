@@ -1,6 +1,4 @@
-use crate::{
-    cmd::IngestFilesArgs, shell::transformers::UniformResourceTransformerElaboration,
-};
+use crate::{cmd::IngestFilesArgs, shell::transformers::UniformResourceTransformerElaboration};
 use anyhow::{Context, Result};
 use autometrics::autometrics;
 use resource::{

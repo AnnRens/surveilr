@@ -1,4 +1,4 @@
-use cargo_metadata::{MetadataCommand, CargoOpt};
+use cargo_metadata::{CargoOpt, MetadataCommand};
 
 fn main() {
     let metadata = MetadataCommand::new()

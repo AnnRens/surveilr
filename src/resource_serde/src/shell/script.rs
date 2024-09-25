@@ -17,7 +17,7 @@ pub enum ScriptType {
     Stdin,
     S3,
     // denotes some sql that was passed through the `--cmd` argumument. This must be run first
-    Cmd
+    Cmd,
 }
 
 impl Display for ScriptType {
@@ -29,7 +29,7 @@ impl Display for ScriptType {
             ScriptType::RunnableRemote => f.write_str("remote executable script"),
             ScriptType::S3 => f.write_str("s3 script"),
             ScriptType::Stdin => f.write_str("stdin script"),
-            ScriptType::Cmd => f.write_str("--cmd argument sql")
+            ScriptType::Cmd => f.write_str("--cmd argument sql"),
         }
     }
 }

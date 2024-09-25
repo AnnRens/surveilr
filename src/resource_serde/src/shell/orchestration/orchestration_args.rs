@@ -153,24 +153,22 @@ impl OrchestrationArgs {
             (None, Some(command)) => {
                 match command {
                     OrchestrationCommands::TransformCsv(_) |
-                    OrchestrationCommands::TransformHtml(_) | 
+                    OrchestrationCommands::TransformHtml(_) |
                     OrchestrationCommands::TransformXml(_) => {
                         let mut transformer = command.create_transformer(
                             &self.state_db_fs_path,
                             &self.to_pretty_json()?.to_string(),
                         )?;
                         transformer.insert().context("[shell]: transforming resources")?;
-                        
                     }
                     OrchestrationCommands::Sessions => {
                         let sessions_reporting = SessionReport::new(&self.state_db_fs_path, None);
                         let sessions = sessions_reporting.fetch_orchestration_sessions()?;
                         sessions_reporting.display_orchestration_sessions(sessions);
                     }
-                    OrchestrationCommands::Notebooks { ..} => {
-                        let mut exec = SurveilrExecution::from(self.clone());
-                        println!("{exec:#?}");
-                        exec.start().await.context("[shell]: starting orchestration")?;
+                    OrchestrationCommands::Notebooks { notebook, cell, arg } => {
+                        let mut exec = SurveilrExecution::from_notebook_args(&self.state_db_fs_path, notebook, cell, arg, self.to_pretty_json()?);
+                        exec.start().await.context("[shell]: starting notebook orchestration")?;
                     }
                     _ => anyhow::bail!("Unsupported command"),
                 }

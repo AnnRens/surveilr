@@ -17,7 +17,7 @@ use super::{
     functions::declare_functions,
     orchestration::{
         orchestration_args::{OrchestrationArgs, OrchestrationCommands},
-        NotebookOrchestration, Orchestration,
+        NotebookOrchestration, Orchestration, OrchestrationNature,
     },
     script::{process_scripts, Script, ScriptType},
     OutputFormat, ShellArgs,
@@ -112,7 +112,6 @@ impl SurveilrExecution {
         }
     }
 
-
     pub async fn with_scripts(&mut self, s: &[String]) -> anyhow::Result<()> {
         let scripts = process_scripts(s)
             .await
@@ -123,6 +122,30 @@ impl SurveilrExecution {
 
     pub fn tracking_execution_logs(&mut self, track: bool) {
         self.track_execution_logs = track
+    }
+
+    pub fn from_notebook_args(
+        state_db_fs_path: &str,
+        notebooks: &[String],
+        cells: &[String],
+        args: &[String],
+        args_json: Value,
+    ) -> Self {
+        SurveilrExecution {
+            mode: ExecutionMode::Orchestrate,
+            engine_type: ExecutionEngineType::Rusqlite,
+            scripts: vec![],
+            state_db_fs_path: state_db_fs_path.to_string(),
+            track_execution_logs: true,
+            output_format: OutputFormat::Json,
+            import_envs: None,
+            session_state_table_name: String::from("session_state_ephemeral"),
+            args_json,
+            orchestration: Some(Orchestration {
+                nature: OrchestrationNature::Notebook,
+                notebook: Some(NotebookOrchestration::new(notebooks, cells, args)),
+            }),
+        }
     }
 
     fn import_env_vars(&self, tx: &Transaction) -> anyhow::Result<()> {

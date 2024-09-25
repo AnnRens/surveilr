@@ -1,7 +1,7 @@
 pub mod cmd;
 pub mod deidentify;
+mod functions;
 pub mod ingest;
 pub mod models_polygenix;
-pub mod shell;
 pub mod persist;
-mod functions;
+pub mod shell;
