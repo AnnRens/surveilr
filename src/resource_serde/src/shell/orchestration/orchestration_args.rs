@@ -6,6 +6,7 @@ use std::str::FromStr;
 use crate::cmd::transform::{TransformCsvArgs, TransformHtmlArgs, TransformXmlArgs};
 use crate::shell::{SurveilrExecution, DEFAULT_STATEDB_FS_PATH};
 
+use super::session_report::SessionReport;
 use super::OrchestrationNature;
 
 #[derive(Debug, Clone, Serialize)]
@@ -149,49 +150,46 @@ impl OrchestrationArgs {
 
     pub async fn orchestrate(&self) -> anyhow::Result<()> {
         match (&self.nature, &self.command) {
-            (None, Some(_command)) => {
-            //     match command {
-            //         OrchestrationCommands::TransformCsv(_) |
-            //         OrchestrationCommands::TransformHtml(_) | 
-            //         OrchestrationCommands::TransformXml(_) => {
-            //             let mut transformer = command.create_transformer(
-            //                 &self.state_db_fs_path,
-            //                 &self.to_pretty_json()?.to_string(),
-            //             )?;
-            //             if let Err(err) = transformer.insert() {
-            //                 eprintln!("{err}");
-            //             }
+            (None, Some(command)) => {
+                match command {
+                    OrchestrationCommands::TransformCsv(_) |
+                    OrchestrationCommands::TransformHtml(_) | 
+                    OrchestrationCommands::TransformXml(_) => {
+                        let mut transformer = command.create_transformer(
+                            &self.state_db_fs_path,
+                            &self.to_pretty_json()?.to_string(),
+                        )?;
+                        transformer.insert().context("[shell]: transforming resources")?;
                         
-            //         }
-            //         OrchestrationCommands::Sessions => {
-            //             let sessions_reporting = SessionReport::new(&self.state_db_fs_path, None);
-            //             let sessions = sessions_reporting.fetch_orchestration_sessions()?;
-            //             sessions_reporting.display_orchestration_sessions(sessions);
-            //         }
-            //         OrchestrationCommands::Notebooks { notebook, cell, arg } => {
-            //             let notebook_orchestration = NotebookOrchestration::new(&self.state_db_fs_path, notebook, cell, arg);
-            //             if let Err(err) = notebook_orchestration.orchestrate(&self.to_pretty_json()?).await {
-            //                 eprintln!("{err}");
-            //             }
-            //         }
-            //         _ => anyhow::bail!("Unsupported command"),
-            //     }
+                    }
+                    OrchestrationCommands::Sessions => {
+                        let sessions_reporting = SessionReport::new(&self.state_db_fs_path, None);
+                        let sessions = sessions_reporting.fetch_orchestration_sessions()?;
+                        sessions_reporting.display_orchestration_sessions(sessions);
+                    }
+                    OrchestrationCommands::Notebooks { ..} => {
+                        let mut exec = SurveilrExecution::from(self.clone());
+                        println!("{exec:#?}");
+                        exec.start().await.context("[shell]: starting orchestration")?;
+                    }
+                    _ => anyhow::bail!("Unsupported command"),
+                }
             }
             (Some(_nature), None) => {
                 let mut exec = SurveilrExecution::from(self.clone());
                 exec.with_scripts(&self.scripts).await?;
                 exec.start().await.context("[shell]: starting orchestration")?;
             }
-            // (Some(nature), Some(command)) => {
-            //     match command {
-            //         OrchestrationCommands::Sessions => {
-            //             let sessions_reporting = SessionReport::new(&self.state_db_fs_path, Some(nature.clone().into()));
-            //             let sessions = sessions_reporting.fetch_orchestration_sessions()?;
-            //             sessions_reporting.display_orchestration_sessions(sessions);
-            //         }
-            //         _ => anyhow::bail!("Unsupported command"),
-            //     }
-            // }
+            (Some(nature), Some(command)) => {
+                match command {
+                    OrchestrationCommands::Sessions => {
+                        let sessions_reporting = SessionReport::new(&self.state_db_fs_path, Some(nature.clone().into()));
+                        let sessions = sessions_reporting.fetch_orchestration_sessions()?;
+                        sessions_reporting.display_orchestration_sessions(sessions);
+                    }
+                    _ => anyhow::bail!("Unsupported command"),
+                }
+            }
             _ => anyhow::bail!("Use either a nature or transform to orchestrate. `surveilr orchestrate -n <nature>` or `surveilr orchestrate transform`")
         };
 

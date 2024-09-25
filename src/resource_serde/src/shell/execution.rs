@@ -112,6 +112,7 @@ impl SurveilrExecution {
         }
     }
 
+
     pub async fn with_scripts(&mut self, s: &[String]) -> anyhow::Result<()> {
         let scripts = process_scripts(s)
             .await

@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use super::execution_statements::ExecutionStatements;
 
 pub mod orchestration_args;
+pub mod session_report;
 
 #[derive(Debug, Default, Clone, Serialize, Deserialize)]
 pub enum OrchestrationNature {
