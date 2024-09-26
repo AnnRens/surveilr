@@ -50,3 +50,4 @@ rand = "0.8.5"
 hex = "0.4.3"
 reqwest.workspace = true
 atty = "0.2.14"
+duckdb = { version = "1.0.0", features = ["bundled", "modern-full"] }

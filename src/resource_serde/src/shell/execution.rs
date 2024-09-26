@@ -6,7 +6,6 @@ use regex::Regex;
 use rusqlite::{params, OptionalExtension, Transaction};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use ulid::Ulid;
 use std::{
     env,
     fmt::Display,
@@ -14,8 +13,12 @@ use std::{
     time::Duration,
 };
 use tokio::io::{self, AsyncReadExt};
+use ulid::Ulid;
 
-use crate::persist::{upserted_device, DbConn};
+use crate::{
+    persist::{upserted_device, DbConn},
+    shell::engines::DuckdbEngine,
+};
 
 use super::{
     execution_statements::ExecutionStatements,
@@ -322,28 +325,12 @@ impl SurveilrExecution {
         }
     }
 
-    fn create_orchestration_nature_id(
-        &self,
-        tx: &Transaction,
-    ) -> anyhow::Result<String> {
-        // let nature = match &self.mode {
-        //     ExecutionMode::Shell => {
-        //         format!("shell-{}", &self.engine_type)
-        //     }
-        //     ExecutionMode::Orchestrate => {
-        //         let orchestration = &self.orchestration.clone().expect(
-        //             "Orchestration details not present when executon type is orchestration",
-        //         );
-        //         orchestration.nature.to_string()
-        //     }
-        // };
-
-        // stmts
-        //     .execute_orchestration_nature_sql(tx, params![&nature])
-        //     .context("[shell]: adding execution to orchestration nature")
-
+    fn create_orchestration_nature_id(&self, tx: &Transaction) -> anyhow::Result<String> {
         let (nature_id, nature): (String, &str) = match &self.mode {
-            ExecutionMode::Shell => (Ulid::new().to_string(), &format!("shell-{}", &self.engine_type)),
+            ExecutionMode::Shell => (
+                Ulid::new().to_string(),
+                &format!("shell-{}", &self.engine_type),
+            ),
             ExecutionMode::Orchestrate => {
                 let orchestration = &self.orchestration.clone().expect(
                     "Orchestration details not present when executon type is orchestration",
@@ -471,12 +458,11 @@ impl SurveilrExecution {
                         .execute_batch(&script.content)
                         .map_err(|err| anyhow!("{err}")),
                 },
-                // .context(format!("Failed to execute Rusqlite script: {}", script.url))
                 ExecutionEngineType::Duckdb => {
-                    unimplemented!(
-                        "DuckDB script execution is not yet implemented for: {}",
-                        script.url
-                    );
+                    let engine = DuckdbEngine::start().context("[shell]: start duckdb engine")?;
+                    engine
+                        .process_script(script)
+                        .map_err(|err| anyhow!("{err}"))
                 }
                 ExecutionEngineType::Rhai => {
                     unimplemented!(
