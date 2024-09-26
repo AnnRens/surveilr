@@ -1,5 +1,3 @@
-use std::{env, fmt::Display, time::Duration};
-
 use anyhow::{anyhow, Context};
 use atty::Stream;
 use clap::ValueEnum;
@@ -8,6 +6,12 @@ use regex::Regex;
 use rusqlite::{params, Transaction};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
+use std::{
+    env,
+    fmt::Display,
+    // io::{self, IsTerminal, Write},
+    time::Duration,
+};
 use tokio::io::{self, AsyncReadExt};
 
 use crate::persist::{upserted_device, DbConn};
@@ -87,6 +91,28 @@ impl SurveilrExecution {
             _ = tokio::time::sleep(timeout) => None,
         }
     }
+
+    // fn read_stdin() -> Option<String> {
+    //     let stdin = io::stdin();
+
+    //     // Check if stdin is a terminal
+    //     if stdin.is_terminal() {
+    //         print!("> ");
+    //         io::stdout().flush().ok()?;
+    //     }
+
+    //     let mut input = String::new();
+
+    //     // Read input into the string buffer
+    //     let bytes_read = stdin.read_line(&mut input).ok()?;
+
+    //     // Return None if no input was read
+    //     if bytes_read == 0 {
+    //         return None;
+    //     }
+
+    //     Some(input.trim_end().to_string())
+    // }
 
     pub fn new(state_db_fs_path: &str, initial_script: Option<String>, args_json: Value) -> Self {
         let mut scripts = vec![];
@@ -317,10 +343,11 @@ impl SurveilrExecution {
     }
 
     pub async fn start(&mut self) -> anyhow::Result<()> {
-        let timeout = Duration::from_millis(50);
+        let timeout = Duration::from_millis(100);
 
         if let Some(stdin_script) = Self::read_stdin_with_timeout(timeout).await {
             if !stdin_script.is_empty() {
+                // println!("{stdin_script}");
                 self.scripts.push(Script {
                     content: stdin_script,
                     script_type: ScriptType::Stdin,
