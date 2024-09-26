@@ -1,10 +1,10 @@
-use std::net::ToSocketAddrs;
+use std::{fs::File, net::ToSocketAddrs};
 
 use anyhow::{anyhow, Result};
 use opentelemetry::{trace::get_active_span, KeyValue};
 use resource_serde::cmd::SQLPageArgs;
 use sqlpage::{
-    app_config::{self, AppConfig},
+    app_config::{AppConfig, Cli},
     webserver, AppState,
 };
 use tracing::debug;
@@ -21,15 +21,22 @@ impl SqlPage {
         let prefix = "sqlite://".to_owned();
         let cwd = std::env::current_dir().unwrap_or_default();
         let db_path = cwd.join(db_fs_path);
-        if let Ok(true) = db_path.try_exists() {
-            return Ok(prefix + db_path.to_str().unwrap());
-        } else {
-            Err(anyhow!("Could not build database url for: {db_fs_path}"))
+        
+        if !db_path.exists() {
+            File::create(&db_path)
+                .map_err(|e| anyhow!("Failed to create database file: {e}"))?;
         }
+        
+        Ok(prefix + db_path.to_str().unwrap())
     }
 
     async fn start(&self, args: &SQLPageArgs) -> Result<()> {
-        let mut app_config = app_config::load()?;
+        let sqlpage_cli = Cli {
+            web_root: None,
+            config_dir: None,
+            config_file: None,
+        };
+        let mut app_config = AppConfig::from_cli(&sqlpage_cli)?;
 
         let addr = format!("{}:{}", args.host, args.port)
             .to_socket_addrs()?
