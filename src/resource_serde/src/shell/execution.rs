@@ -3,9 +3,10 @@ use atty::Stream;
 use clap::ValueEnum;
 use common::internal_dependencies_versions;
 use regex::Regex;
-use rusqlite::{params, Transaction};
+use rusqlite::{params, OptionalExtension, Transaction};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
+use ulid::Ulid;
 use std::{
     env,
     fmt::Display,
@@ -24,7 +25,8 @@ use super::{
         NotebookOrchestration, Orchestration, OrchestrationNature,
     },
     script::{process_scripts, Script, ScriptType},
-    OutputFormat, ShellArgs,
+    OutputFormat, ShellArgs, DEIDENTIFICATION, NOTEBOOK, TRANSFORM_CSV, TRANSFORM_HTML,
+    TRANSFORM_XML, VERIFICATION,
 };
 
 #[derive(Debug, Clone, Copy, ValueEnum, Default, Serialize, Deserialize)]
@@ -323,23 +325,61 @@ impl SurveilrExecution {
     fn create_orchestration_nature_id(
         &self,
         tx: &Transaction,
-        stmts: &ExecutionStatements,
     ) -> anyhow::Result<String> {
-        let nature = match &self.mode {
-            ExecutionMode::Shell => {
-                format!("shell-{}", &self.engine_type)
-            }
+        // let nature = match &self.mode {
+        //     ExecutionMode::Shell => {
+        //         format!("shell-{}", &self.engine_type)
+        //     }
+        //     ExecutionMode::Orchestrate => {
+        //         let orchestration = &self.orchestration.clone().expect(
+        //             "Orchestration details not present when executon type is orchestration",
+        //         );
+        //         orchestration.nature.to_string()
+        //     }
+        // };
+
+        // stmts
+        //     .execute_orchestration_nature_sql(tx, params![&nature])
+        //     .context("[shell]: adding execution to orchestration nature")
+
+        let (nature_id, nature): (String, &str) = match &self.mode {
+            ExecutionMode::Shell => (Ulid::new().to_string(), &format!("shell-{}", &self.engine_type)),
             ExecutionMode::Orchestrate => {
                 let orchestration = &self.orchestration.clone().expect(
                     "Orchestration details not present when executon type is orchestration",
                 );
-                orchestration.nature.to_string()
+                let nature = &orchestration.nature;
+                match &nature {
+                    OrchestrationNature::Deidentification => (nature.to_string(), DEIDENTIFICATION),
+                    OrchestrationNature::TransformCsv => (nature.to_string(), TRANSFORM_CSV),
+                    OrchestrationNature::TransformHtml => (nature.to_string(), TRANSFORM_HTML),
+                    OrchestrationNature::TransformXml => (nature.to_string(), TRANSFORM_XML),
+                    OrchestrationNature::VandV => (nature.to_string(), VERIFICATION),
+                    OrchestrationNature::Notebook => (nature.to_string(), NOTEBOOK),
+                }
             }
         };
 
-        stmts
-            .execute_orchestration_nature_sql(tx, params![&nature])
-            .context("[shell]: adding execution to orchestration nature")
+        let orchestration_nature_id = tx.query_row(
+            "SELECT orchestration_nature_id FROM orchestration_nature WHERE orchestration_nature_id = ?",
+            params![nature_id],
+            |row| row.get(0),
+        ).optional()?
+        .unwrap_or_else(|| {
+            tx.execute(
+                "INSERT INTO orchestration_nature (orchestration_nature_id, nature) VALUES (?, ?)",
+                params![nature_id, nature]
+            ).unwrap();
+            nature_id.to_string()
+        });
+
+        let id: String = tx.query_row(
+            "SELECT surveilr_ensure_orchestration_nature(?, ?, ?);",
+            params![nature_id, nature, &orchestration_nature_id],
+            |row| row.get(0),
+        )?;
+
+        Ok(id)
     }
 
     pub async fn start(&mut self) -> anyhow::Result<()> {
@@ -372,7 +412,7 @@ impl SurveilrExecution {
         let (device_id, _) = upserted_device(&tx, &common::DEVICE)?;
         declare_functions(&tx, device_id.clone(), None)?;
 
-        let orchestration_nature_id = self.create_orchestration_nature_id(&tx, &stmts)?;
+        let orchestration_nature_id = self.create_orchestration_nature_id(&tx)?;
 
         let orchestration_session_id = stmts
             .execute_orchestration_start(
