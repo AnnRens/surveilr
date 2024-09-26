@@ -1511,7 +1511,6 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
           c.unique(
             "title",
             "issue_id",
-            "body",
             "state",
             "assigned_to",
           ),
@@ -1524,7 +1523,6 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
             { isIdempotent: true },
             "title",
             "issue_id",
-            "body",
             "state",
             "assigned_to",
           ),

@@ -225,10 +225,11 @@ pub const INS_UR_INGEST_SESSION_ISSUE_ACCT_PROJECT_ISSUE_SQL: &str = indoc! {"
             NULL,       
             NULL,       
             NULL
-        ) ON CONFLICT (title, issue_id, body, state, assigned_to)
+        ) ON CONFLICT (title, issue_id, state, assigned_to)
           DO UPDATE SET 
               updated_at = CURRENT_TIMESTAMP,
               url = EXCLUDED.url,
+              body = EXCLUDED.body,
               user = EXCLUDED.user,
               closed_at = EXCLUDED.closed_at
           RETURNING ur_ingest_session_plm_acct_project_issue_id"};
