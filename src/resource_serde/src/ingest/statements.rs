@@ -108,7 +108,7 @@ pub const INS_UR_INGEST_SESSION_PLM_ACCOUNT_SQL: &str = indoc! {"
         NULL,
         NULL,
         NULL
-    ) ON CONFLICT (ingest_session_id, org_name) 
+    ) ON CONFLICT (provider, org_name) 
       DO UPDATE SET 
           provider = EXCLUDED.provider, 
           updated_at = CURRENT_TIMESTAMP
@@ -145,7 +145,7 @@ pub const INS_UR_INGEST_SESSION_ISSUE_PLM_PROJECT_SQL: &str = indoc! {"
           NULL,
           NULL,
           NULL 
-      ) ON CONFLICT (ingest_session_id, name)
+      ) ON CONFLICT (name, description)
         DO UPDATE SET 
             ingest_account_id = EXCLUDED.ingest_account_id,
             parent_project_id = EXCLUDED.parent_project_id,
@@ -225,7 +225,7 @@ pub const INS_UR_INGEST_SESSION_ISSUE_ACCT_PROJECT_ISSUE_SQL: &str = indoc! {"
             NULL,       
             NULL,       
             NULL
-        ) ON CONFLICT (title, issue_id, body, state, assigned_to, issue_number)
+        ) ON CONFLICT (title, issue_id, body, state, assigned_to)
           DO UPDATE SET 
               updated_at = CURRENT_TIMESTAMP,
               url = EXCLUDED.url,
@@ -355,7 +355,7 @@ pub const INS_UR_INGEST_SESSION_PLM_USER: &str = indoc! {"
         ?,
         CURRENT_TIMESTAMP,
         'system'
-    ) ON CONFLICT (user_id, login, email, name)
+    ) ON CONFLICT (user_id, login)
       DO UPDATE SET 
           updated_at = CURRENT_TIMESTAMP
       RETURNING ur_ingest_session_plm_user_id"};

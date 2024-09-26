@@ -5,8 +5,8 @@ in consistent, high-quality manner.
 
 ## Notebook Cells for Script Storage & Execution Tracking
 
-The `code_notebook_cell` table serves as a comprehensive repository to store
-and manage SQL scripts of all kinds, including but not limited to:
+The `code_notebook_cell` table serves as a comprehensive repository to store and
+manage SQL scripts of all kinds, including but not limited to:
 
 - `SQL DDL`: For database structure modifications such as `CREATE`, `ALTER`, and
   `DROP`.

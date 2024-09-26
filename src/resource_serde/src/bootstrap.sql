@@ -621,7 +621,7 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_plm_account" (
     "deleted_by" TEXT,
     "activity_log" TEXT,
     FOREIGN KEY("ingest_session_id") REFERENCES "ur_ingest_session"("ur_ingest_session_id"),
-    UNIQUE("ingest_session_id", "org_name")
+    UNIQUE("provider", "org_name")
 );
 CREATE TABLE IF NOT EXISTS "ur_ingest_session_plm_acct_project" (
     "ur_ingest_session_plm_acct_project_id" VARCHAR PRIMARY KEY NOT NULL,
@@ -642,7 +642,7 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_plm_acct_project" (
     "activity_log" TEXT,
     FOREIGN KEY("ingest_session_id") REFERENCES "ur_ingest_session"("ur_ingest_session_id"),
     FOREIGN KEY("ingest_account_id") REFERENCES "ur_ingest_session_plm_account"("ur_ingest_session_plm_account_id"),
-    UNIQUE("ingest_session_id", "name")
+    UNIQUE("name", "description")
 );
 CREATE TABLE IF NOT EXISTS "ur_ingest_session_plm_acct_project_issue" (
     "ur_ingest_session_plm_acct_project_issue_id" VARCHAR PRIMARY KEY NOT NULL,
@@ -685,7 +685,7 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_plm_acct_project_issue" (
     FOREIGN KEY("uniform_resource_id") REFERENCES "uniform_resource"("uniform_resource_id"),
     FOREIGN KEY("user") REFERENCES "ur_ingest_session_plm_user"("ur_ingest_session_plm_user_id"),
     FOREIGN KEY("issue_type_id") REFERENCES "ur_ingest_session_plm_issue_type"("ur_ingest_session_plm_issue_type_id"),
-    UNIQUE("title", "issue_id", "body", "state", "assigned_to", "issue_number")
+    UNIQUE("title", "issue_id", "body", "state", "assigned_to")
 );
 CREATE TABLE IF NOT EXISTS "ur_ingest_session_plm_acct_label" (
     "ur_ingest_session_plm_acct_label_id" VARCHAR PRIMARY KEY NOT NULL,
@@ -757,7 +757,7 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_plm_user" (
     "deleted_at" TIMESTAMPTZ,
     "deleted_by" TEXT,
     "activity_log" TEXT,
-    UNIQUE("user_id", "login", "email", "name")
+    UNIQUE("user_id", "login")
 );
 CREATE TABLE IF NOT EXISTS "ur_ingest_session_plm_comment" (
     "ur_ingest_session_plm_comment_id" VARCHAR PRIMARY KEY NOT NULL,
@@ -985,13 +985,13 @@ CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_task__ingest_session_id" ON "u
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_imap_acct_folder__ingest_session_id__folder_name" ON "ur_ingest_session_imap_acct_folder"("ingest_session_id", "folder_name");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_imap_acct_folder_message__ingest_session_id" ON "ur_ingest_session_imap_acct_folder_message"("ingest_session_id");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_imap_account__ingest_session_id__email" ON "ur_ingest_session_imap_account"("ingest_session_id", "email");
-CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_account__ingest_session_id__org_name" ON "ur_ingest_session_plm_account"("ingest_session_id", "org_name");
-CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_acct_project__ingest_session_id__name" ON "ur_ingest_session_plm_acct_project"("ingest_session_id", "name");
-CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_acct_project_issue__ingest_session_id" ON "ur_ingest_session_plm_acct_project_issue"("ingest_session_id");
+CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_account__provider__org_name" ON "ur_ingest_session_plm_account"("provider", "org_name");
+CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_acct_project__name__description" ON "ur_ingest_session_plm_acct_project"("name", "description");
+CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_acct_project_issue__title__issue_id__body__state__assigned_to" ON "ur_ingest_session_plm_acct_project_issue"("title", "issue_id", "body", "state", "assigned_to");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_acct_label__ur_ingest_session_plm_acct_project_issue_id" ON "ur_ingest_session_plm_acct_label"("ur_ingest_session_plm_acct_project_issue_id");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_milestone__ur_ingest_session_plm_acct_project_id" ON "ur_ingest_session_plm_milestone"("ur_ingest_session_plm_acct_project_id");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_acct_relationship__ur_ingest_session_plm_acct_project_id_prime" ON "ur_ingest_session_plm_acct_relationship"("ur_ingest_session_plm_acct_project_id_prime");
-CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_user__user_id" ON "ur_ingest_session_plm_user"("user_id");
+CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_user__user_id__login" ON "ur_ingest_session_plm_user"("user_id", "login");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_comment__ur_ingest_session_plm_acct_project_issue_id" ON "ur_ingest_session_plm_comment"("ur_ingest_session_plm_acct_project_issue_id");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_reaction__ur_ingest_session_plm_reaction_id" ON "ur_ingest_session_plm_reaction"("ur_ingest_session_plm_reaction_id");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_issue_reaction__ur_ingest_session_plm_issue_reaction_id" ON "ur_ingest_session_plm_issue_reaction"("ur_ingest_session_plm_issue_reaction_id");
@@ -999,7 +999,7 @@ CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_issue_type__id" ON "ur_ing
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_attachment__uniform_resource_id__content" ON "ur_ingest_session_attachment"("uniform_resource_id", "content");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_udi_pgp_sql__ingest_session_id" ON "ur_ingest_session_udi_pgp_sql"("ingest_session_id");
 CREATE INDEX IF NOT EXISTS "idx_orchestration_nature__orchestration_nature_id__nature" ON "orchestration_nature"("orchestration_nature_id", "nature");
-', '592a02cd966c279c9c1672beb40278176b181e6f', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+', 'c8c1ad6951d3bfd048bbd14859a0d22060bf6e2b', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
             interpretable_code = EXCLUDED.interpretable_code,
             notebook_kernel_id = EXCLUDED.notebook_kernel_id,
             updated_at = CURRENT_TIMESTAMP,
@@ -1941,7 +1941,7 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_plm_account" (
     "deleted_by" TEXT,
     "activity_log" TEXT,
     FOREIGN KEY("ingest_session_id") REFERENCES "ur_ingest_session"("ur_ingest_session_id"),
-    UNIQUE("ingest_session_id", "org_name")
+    UNIQUE("provider", "org_name")
 );
 CREATE TABLE IF NOT EXISTS "ur_ingest_session_plm_acct_project" (
     "ur_ingest_session_plm_acct_project_id" VARCHAR PRIMARY KEY NOT NULL,
@@ -1962,7 +1962,7 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_plm_acct_project" (
     "activity_log" TEXT,
     FOREIGN KEY("ingest_session_id") REFERENCES "ur_ingest_session"("ur_ingest_session_id"),
     FOREIGN KEY("ingest_account_id") REFERENCES "ur_ingest_session_plm_account"("ur_ingest_session_plm_account_id"),
-    UNIQUE("ingest_session_id", "name")
+    UNIQUE("name", "description")
 );
 CREATE TABLE IF NOT EXISTS "ur_ingest_session_plm_acct_project_issue" (
     "ur_ingest_session_plm_acct_project_issue_id" VARCHAR PRIMARY KEY NOT NULL,
@@ -2005,7 +2005,7 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_plm_acct_project_issue" (
     FOREIGN KEY("uniform_resource_id") REFERENCES "uniform_resource"("uniform_resource_id"),
     FOREIGN KEY("user") REFERENCES "ur_ingest_session_plm_user"("ur_ingest_session_plm_user_id"),
     FOREIGN KEY("issue_type_id") REFERENCES "ur_ingest_session_plm_issue_type"("ur_ingest_session_plm_issue_type_id"),
-    UNIQUE("title", "issue_id", "body", "state", "assigned_to", "issue_number")
+    UNIQUE("title", "issue_id", "body", "state", "assigned_to")
 );
 CREATE TABLE IF NOT EXISTS "ur_ingest_session_plm_acct_label" (
     "ur_ingest_session_plm_acct_label_id" VARCHAR PRIMARY KEY NOT NULL,
@@ -2077,7 +2077,7 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_plm_user" (
     "deleted_at" TIMESTAMPTZ,
     "deleted_by" TEXT,
     "activity_log" TEXT,
-    UNIQUE("user_id", "login", "email", "name")
+    UNIQUE("user_id", "login")
 );
 CREATE TABLE IF NOT EXISTS "ur_ingest_session_plm_comment" (
     "ur_ingest_session_plm_comment_id" VARCHAR PRIMARY KEY NOT NULL,
@@ -2305,13 +2305,13 @@ CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_task__ingest_session_id" ON "u
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_imap_acct_folder__ingest_session_id__folder_name" ON "ur_ingest_session_imap_acct_folder"("ingest_session_id", "folder_name");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_imap_acct_folder_message__ingest_session_id" ON "ur_ingest_session_imap_acct_folder_message"("ingest_session_id");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_imap_account__ingest_session_id__email" ON "ur_ingest_session_imap_account"("ingest_session_id", "email");
-CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_account__ingest_session_id__org_name" ON "ur_ingest_session_plm_account"("ingest_session_id", "org_name");
-CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_acct_project__ingest_session_id__name" ON "ur_ingest_session_plm_acct_project"("ingest_session_id", "name");
-CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_acct_project_issue__ingest_session_id" ON "ur_ingest_session_plm_acct_project_issue"("ingest_session_id");
+CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_account__provider__org_name" ON "ur_ingest_session_plm_account"("provider", "org_name");
+CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_acct_project__name__description" ON "ur_ingest_session_plm_acct_project"("name", "description");
+CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_acct_project_issue__title__issue_id__body__state__assigned_to" ON "ur_ingest_session_plm_acct_project_issue"("title", "issue_id", "body", "state", "assigned_to");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_acct_label__ur_ingest_session_plm_acct_project_issue_id" ON "ur_ingest_session_plm_acct_label"("ur_ingest_session_plm_acct_project_issue_id");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_milestone__ur_ingest_session_plm_acct_project_id" ON "ur_ingest_session_plm_milestone"("ur_ingest_session_plm_acct_project_id");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_acct_relationship__ur_ingest_session_plm_acct_project_id_prime" ON "ur_ingest_session_plm_acct_relationship"("ur_ingest_session_plm_acct_project_id_prime");
-CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_user__user_id" ON "ur_ingest_session_plm_user"("user_id");
+CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_user__user_id__login" ON "ur_ingest_session_plm_user"("user_id", "login");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_comment__ur_ingest_session_plm_acct_project_issue_id" ON "ur_ingest_session_plm_comment"("ur_ingest_session_plm_acct_project_issue_id");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_reaction__ur_ingest_session_plm_reaction_id" ON "ur_ingest_session_plm_reaction"("ur_ingest_session_plm_reaction_id");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_issue_reaction__ur_ingest_session_plm_issue_reaction_id" ON "ur_ingest_session_plm_issue_reaction"("ur_ingest_session_plm_issue_reaction_id");
@@ -2380,7 +2380,7 @@ CREATE VIEW IF NOT EXISTS "ur_ingest_session_files_stats" AS
         device_id,
         ingest_session_finished_at,
         file_extension;
-      ', '4d47063bc724e0c6772f50bdc1efc9a285894339', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+      ', 'fa7ba1900d8ea912a8503816a64219efaeabd4c4', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
                    interpretable_code = EXCLUDED.interpretable_code,
                    notebook_kernel_id = EXCLUDED.notebook_kernel_id,
                    updated_at = CURRENT_TIMESTAMP,
