@@ -454,12 +454,14 @@ impl SurveilrExecution {
             let execution_result = match self.engine_type {
                 ExecutionEngineType::Rusqlite => match &self.mode {
                     ExecutionMode::Shell => self.shell_mode_exec(&tx, script),
-                    ExecutionMode::Orchestrate => tx
+                    ExecutionMode::Orchestrate => tx  
                         .execute_batch(&script.content)
                         .map_err(|err| anyhow!("{err}")),
                 },
                 ExecutionEngineType::Duckdb => {
-                    let engine = DuckdbEngine::start().context("[shell]: start duckdb engine")?;
+                    let engine = DuckdbEngine::start(&self.state_db_fs_path)
+                        .map_err(|err| anyhow!("{err}"))
+                        .context("[shell]: start duckdb engine")?;
                     engine
                         .process_script(script)
                         .map_err(|err| anyhow!("{err}"))
