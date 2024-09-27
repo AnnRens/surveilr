@@ -8,8 +8,7 @@ RUN apt-get update && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
-RUN ln -s /usr/bin/musl-gcc /usr/bin/musl-g++ && \
-    ln -s /usr/bin/musl-gcc /usr/bin/g++
+RUN ln -s /usr/bin/musl-gcc /usr/bin/musl-g++
 
 RUN ln -sf /usr/bin/python3 /usr/bin/python && \
     ln -sf /usr/bin/pip3 /usr/bin/pip && \
