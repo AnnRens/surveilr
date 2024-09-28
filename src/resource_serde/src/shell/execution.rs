@@ -17,7 +17,7 @@ use ulid::Ulid;
 
 use crate::{
     persist::{upserted_device, DbConn},
-    shell::engines::DuckdbEngine,
+    // shell::engines::DuckdbEngine,
 };
 
 use super::{
@@ -126,6 +126,10 @@ impl SurveilrExecution {
                 content: cmd,
                 script_type: super::script::ScriptType::Cmd,
                 url: String::from(""),
+                error: None,
+                stdout: None,
+                stderr: None,
+                status_code: 0,
             });
         };
 
@@ -379,6 +383,10 @@ impl SurveilrExecution {
                     content: stdin_script,
                     script_type: ScriptType::Stdin,
                     url: String::new(),
+                    error: None,
+                    stdout: None,
+                    stderr: None,
+                    status_code: 0,
                 })
             }
         }
@@ -424,6 +432,11 @@ impl SurveilrExecution {
         }
 
         for script in &self.scripts {
+            // println!("stdout{:#?}", script.stdout);
+            // println!("status_code{}", script.status_code);
+            // println!("error{:#?}", script.error);
+            // println!("stderr{:#?}", script.stderr);
+
             let orchestration_session_entry_id = stmts
                 .execute_orchestration_session_entry_sql(
                     &tx,
@@ -451,20 +464,45 @@ impl SurveilrExecution {
                 )
                 .context("[shell]: adding a start session state")?;
 
+            if let Some(error) = &script.error {
+                let elaboration = json!({"status_code": script.status_code});
+                let _ = stmts
+                    .execute_orchestration_session_issue_sql(
+                        &tx,
+                        params![
+                            &orchestration_session_id,
+                            &orchestration_session_entry_id,
+                            script.script_type.to_string(),
+                            error,
+                            &None::<usize>,
+                            &None::<String>,
+                            &None::<String>,
+                            script.stderr,
+                            elaboration.to_string()
+                        ],
+                    )
+                    .context("[shell]: adding entry to orchestration_issue")?;
+            };
+
             let execution_result = match self.engine_type {
                 ExecutionEngineType::Rusqlite => match &self.mode {
                     ExecutionMode::Shell => self.shell_mode_exec(&tx, script),
-                    ExecutionMode::Orchestrate => tx  
+                    ExecutionMode::Orchestrate => tx
                         .execute_batch(&script.content)
                         .map_err(|err| anyhow!("{err}")),
                 },
                 ExecutionEngineType::Duckdb => {
-                    let engine = DuckdbEngine::start(&self.state_db_fs_path)
-                        .map_err(|err| anyhow!("{err}"))
-                        .context("[shell]: start duckdb engine")?;
-                    engine
-                        .process_script(script)
-                        .map_err(|err| anyhow!("{err}"))
+                    // let engine = DuckdbEngine::start(&self.state_db_fs_path)
+                    //     .map_err(|err| anyhow!("{err}"))
+                    //     .context("[shell]: start duckdb engine")?;
+                    // engine
+                    //     .process_script(script)
+                    //     .map_err(|err| anyhow!("{err}"))
+
+                    unimplemented!(
+                        "duckdb script execution is not yet implemented for: {}",
+                        script.url
+                    );
                 }
                 ExecutionEngineType::Rhai => {
                     unimplemented!(
@@ -578,6 +616,10 @@ impl From<ShellArgs> for SurveilrExecution {
                 content: cmd.to_string(),
                 script_type: super::script::ScriptType::Cmd,
                 url: String::from(""),
+                error: None,
+                stdout: None,
+                stderr: None,
+                status_code: 0,
             });
         };
 

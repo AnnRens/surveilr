@@ -16,7 +16,6 @@ pub enum ScriptType {
     RunnableRemote,
     Stdin,
     S3,
-    // denotes some sql that was passed through the `--cmd` argumument. This must be run first
     Cmd,
 }
 
@@ -39,13 +38,17 @@ pub struct Script {
     pub content: String,
     pub script_type: ScriptType,
     pub url: String,
+    pub error: Option<String>,
+    pub stdout: Option<String>,
+    pub stderr: Option<String>,
+    pub status_code: i32,
 }
 
 impl Debug for Script {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_fmt(format_args!(
-            "Running a {} at {}",
-            self.script_type, self.url
+            "Running a {} at {}, Error: {:?}, Status Code: {}",
+            self.script_type, self.url, self.error, self.status_code
         ))
     }
 }
@@ -62,8 +65,18 @@ async fn process_glob_pattern(pattern: &str) -> Result<Vec<Script>> {
             Ok(path) => {
                 let script_path = path.into_path();
                 let script_path = script_path.to_str().unwrap();
-                let script = process_script(script_path).await?;
-                scripts.push(script);
+                match process_script(script_path).await {
+                    Ok(script) => scripts.push(script),
+                    Err(e) => scripts.push(Script {
+                        content: String::new(),
+                        script_type: ScriptType::LocalFile,
+                        url: script_path.to_string(),
+                        error: Some(format!("Error processing glob entry: {}", e)),
+                        stdout: None,
+                        stderr: None,
+                        status_code: 1,
+                    }),
+                }
             }
             Err(e) => eprintln!("Error processing glob entry: {}", e),
         }
@@ -93,9 +106,13 @@ async fn process_script(script: &str) -> Result<Script> {
                 script
             ))?;
             Ok(Script {
-                content,
+                content: content.clone(),
                 script_type: ScriptType::Remote,
                 url: script.to_string(),
+                error: None,
+                stdout: Some(content.clone()),
+                stderr: None,
+                status_code: 0,
             })
         } else {
             Err(anyhow::anyhow!(
@@ -112,9 +129,13 @@ async fn process_script(script: &str) -> Result<Script> {
                 script
             ))?;
             Ok(Script {
-                content,
+                content: content.clone(),
                 script_type: ScriptType::LocalFile,
                 url: script.to_string(),
+                error: None,
+                stdout: Some(content.clone()),
+                stderr: None,
+                status_code: 0,
             })
         } else {
             let metadata = metadata(script).context(format!(
@@ -130,12 +151,24 @@ async fn process_script(script: &str) -> Result<Script> {
                 let output = Command::new(script)
                     .output()
                     .context(format!("Failed to execute local script: {}", script))?;
+
                 let stdout = String::from_utf8(output.stdout)
                     .context("Failed to convert stdout to a valid UTF-8 string")?;
+                let stderr = String::from_utf8(output.stderr)
+                    .context("Failed to convert stderr to a valid UTF-8 string")?;
+
                 Ok(Script {
-                    content: stdout,
+                    content: stdout.clone(),
                     script_type: ScriptType::RunnableLocal,
                     url: script.to_string(),
+                    error: if output.status.success() {
+                        None
+                    } else {
+                        Some(stderr.clone())
+                    },
+                    stdout: Some(stdout),
+                    stderr: Some(stderr),
+                    status_code: output.status.code().unwrap_or(1),
                 })
             }
         }
@@ -144,12 +177,20 @@ async fn process_script(script: &str) -> Result<Script> {
             content: String::from(""),
             script_type: ScriptType::S3,
             url: script.to_string(),
+            error: None,
+            stdout: None,
+            stderr: None,
+            status_code: 0,
         })
     } else {
         Ok(Script {
             content: script.to_string(),
             script_type: ScriptType::Stdin,
             url: String::from("stdin"),
+            error: None,
+            stdout: Some(script.to_string()),
+            stderr: None,
+            status_code: 0,
         })
     }
 }
@@ -159,11 +200,31 @@ pub async fn process_scripts(scripts: &[String]) -> Result<Vec<Script>> {
 
     for script in scripts {
         if is_glob_pattern(script) {
-            let mut glob_scripts = process_glob_pattern(script).await?;
-            all_scripts.append(&mut glob_scripts);
+            match process_glob_pattern(script).await {
+                Ok(mut glob_scripts) => all_scripts.append(&mut glob_scripts),
+                Err(e) => all_scripts.push(Script {
+                    content: String::new(),
+                    script_type: ScriptType::LocalFile,
+                    url: script.to_string(),
+                    error: Some(format!("Error processing glob pattern: {}", e)),
+                    stdout: None,
+                    stderr: None,
+                    status_code: 1,
+                }),
+            }
         } else {
-            let single_script = process_script(script).await?;
-            all_scripts.push(single_script);
+            match process_script(script).await {
+                Ok(single_script) => all_scripts.push(single_script),
+                Err(e) => all_scripts.push(Script {
+                    content: String::new(),
+                    script_type: ScriptType::Stdin,
+                    url: script.to_string(),
+                    error: Some(format!("Error processing script: {}", e)),
+                    stdout: None,
+                    stderr: None,
+                    status_code: 1,
+                }),
+            }
         }
     }
 
