@@ -120,6 +120,10 @@ pub struct OrchestrationArgs {
     #[arg(long, default_value = "false")]
     pub silent: bool,
 
+    /// Emit the orchestration session ID to STDOUT
+    #[arg(long, default_value = "false")]
+    pub emit_session_id: bool,
+
     #[command(subcommand)]
     pub command: Option<OrchestrationCommands>,
 }

@@ -81,4 +81,8 @@ pub struct ShellArgs {
     /// Emit error messages to STDERR
     #[arg(long, default_value = "false")]
     pub silent: bool,
+
+    /// Emit the orchestration session ID to STDOUT
+    #[arg(long, default_value = "false")]
+    pub emit_session_id: bool,
 }

@@ -65,6 +65,7 @@ pub struct SurveilrExecution {
     pub args_json: Value,
     pub silent: bool,
     pub orchestration: Option<Orchestration>,
+    pub emit_session_id: bool,
 }
 
 impl SurveilrExecution {
@@ -119,6 +120,7 @@ impl SurveilrExecution {
             args_json,
             orchestration: None,
             silent: false,
+            emit_session_id: false,
         }
     }
 
@@ -152,6 +154,7 @@ impl SurveilrExecution {
             session_state_table_name: String::from("session_state_ephemeral"),
             args_json,
             silent: false,
+            emit_session_id: false,
             orchestration: Some(Orchestration {
                 nature: OrchestrationNature::Notebook,
                 notebook: Some(NotebookOrchestration::new(notebooks, cells, args)),
@@ -399,6 +402,9 @@ impl SurveilrExecution {
                 ],
             )
             .context("[shell]: creating orchestration session")?;
+        if self.emit_session_id {
+            println!("Orchestration Session Id: {orchestration_session_id}");
+        }
 
         if let Some(orchestration) = &self.orchestration {
             if let Some(nb) = &orchestration.notebook {
@@ -575,6 +581,7 @@ impl From<OrchestrationArgs> for SurveilrExecution {
             import_envs: None,
             silent: value.silent,
             session_state_table_name: String::from("session_state_ephemeral"),
+            emit_session_id: value.emit_session_id,
             orchestration: value.nature.map(|n| Orchestration {
                 nature: n.into(),
                 notebook: match value.command {
@@ -623,6 +630,7 @@ impl From<ShellArgs> for SurveilrExecution {
             session_state_table_name: value.session_state_table_name,
             orchestration: None,
             silent: value.silent,
+            emit_session_id: value.emit_session_id,
         }
     }
 }
