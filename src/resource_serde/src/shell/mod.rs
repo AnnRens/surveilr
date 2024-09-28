@@ -10,8 +10,8 @@ mod functions;
 mod script;
 // mod engines;
 
-pub mod transformers;
 pub mod orchestration;
+pub mod transformers;
 
 const DEFAULT_STATEDB_FS_PATH: &str = "resource-surveillance.sqlite.db";
 
@@ -77,4 +77,8 @@ pub struct ShellArgs {
     /// A Special argument to override the name of `session_state_ephemeral`.
     #[arg(long, default_value = "session_state_ephemeral")]
     session_state_table_name: String,
+
+    /// Emit error messages to STDERR
+    #[arg(long, default_value = "false")]
+    pub silent: bool,
 }

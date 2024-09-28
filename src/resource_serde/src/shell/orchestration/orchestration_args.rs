@@ -116,6 +116,10 @@ pub struct OrchestrationArgs {
     #[arg(long, default_value = "true")]
     save_script: bool,
 
+    /// Emit error messages to STDERR
+    #[arg(long, default_value = "false")]
+    pub silent: bool,
+
     #[command(subcommand)]
     pub command: Option<OrchestrationCommands>,
 }

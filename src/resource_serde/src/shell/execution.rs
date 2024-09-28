@@ -6,12 +6,7 @@ use regex::Regex;
 use rusqlite::{params, OptionalExtension, Transaction};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::{
-    env,
-    fmt::Display,
-    // io::{self, IsTerminal, Write},
-    time::Duration,
-};
+use std::{env, fmt::Display, fs::canonicalize, time::Duration};
 use tokio::io::{self, AsyncReadExt};
 use ulid::Ulid;
 
@@ -68,6 +63,7 @@ pub struct SurveilrExecution {
     pub import_envs: Option<String>,
     pub session_state_table_name: String,
     pub args_json: Value,
+    pub silent: bool,
     pub orchestration: Option<Orchestration>,
 }
 
@@ -97,28 +93,6 @@ impl SurveilrExecution {
         }
     }
 
-    // fn read_stdin() -> Option<String> {
-    //     let stdin = io::stdin();
-
-    //     // Check if stdin is a terminal
-    //     if stdin.is_terminal() {
-    //         print!("> ");
-    //         io::stdout().flush().ok()?;
-    //     }
-
-    //     let mut input = String::new();
-
-    //     // Read input into the string buffer
-    //     let bytes_read = stdin.read_line(&mut input).ok()?;
-
-    //     // Return None if no input was read
-    //     if bytes_read == 0 {
-    //         return None;
-    //     }
-
-    //     Some(input.trim_end().to_string())
-    // }
-
     pub fn new(state_db_fs_path: &str, initial_script: Option<String>, args_json: Value) -> Self {
         let mut scripts = vec![];
         if let Some(cmd) = initial_script {
@@ -144,6 +118,7 @@ impl SurveilrExecution {
             session_state_table_name: String::from("session_state_ephemeral"),
             args_json,
             orchestration: None,
+            silent: false,
         }
     }
 
@@ -176,6 +151,7 @@ impl SurveilrExecution {
             import_envs: None,
             session_state_table_name: String::from("session_state_ephemeral"),
             args_json,
+            silent: false,
             orchestration: Some(Orchestration {
                 nature: OrchestrationNature::Notebook,
                 notebook: Some(NotebookOrchestration::new(notebooks, cells, args)),
@@ -465,6 +441,17 @@ impl SurveilrExecution {
                 .context("[shell]: adding a start session state")?;
 
             if let Some(error) = &script.error {
+                if !self.silent {
+                    let url = match &script.script_type {
+                        ScriptType::LocalFile | ScriptType::RunnableLocal => {
+                            let full_path = canonicalize(&script.url)?;
+                            full_path.to_str().unwrap().to_string()
+                        }
+                        _ => script.url.to_string(),
+                    };
+                    eprintln!("Executing {url} failed with: {error}");
+                }
+
                 let elaboration = json!({"status_code": script.status_code});
                 let _ = stmts
                     .execute_orchestration_session_issue_sql(
@@ -586,6 +573,7 @@ impl From<OrchestrationArgs> for SurveilrExecution {
             track_execution_logs: true,
             output_format: OutputFormat::Json,
             import_envs: None,
+            silent: value.silent,
             session_state_table_name: String::from("session_state_ephemeral"),
             orchestration: value.nature.map(|n| Orchestration {
                 nature: n.into(),
@@ -634,6 +622,7 @@ impl From<ShellArgs> for SurveilrExecution {
             import_envs: value.import_env,
             session_state_table_name: value.session_state_table_name,
             orchestration: None,
+            silent: value.silent,
         }
     }
 }
