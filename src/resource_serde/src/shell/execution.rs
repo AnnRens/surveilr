@@ -22,7 +22,7 @@ use super::{
         orchestration_args::{OrchestrationArgs, OrchestrationCommands},
         NotebookOrchestration, Orchestration, OrchestrationNature,
     },
-    script::{process_scripts, Script, ScriptType},
+    script::{process_scripts, Script, ScriptSupplierSource},
     OutputFormat, ShellArgs, DEIDENTIFICATION, NOTEBOOK, TRANSFORM_CSV, TRANSFORM_HTML,
     TRANSFORM_XML, VERIFICATION,
 };
@@ -99,12 +99,13 @@ impl SurveilrExecution {
         if let Some(cmd) = initial_script {
             scripts.push(Script {
                 content: cmd,
-                script_type: super::script::ScriptType::Cmd,
+                source: ScriptSupplierSource::StaticCmd,
                 url: String::from(""),
                 error: None,
                 stdout: None,
                 stderr: None,
                 status_code: 0,
+                raw: None,
             });
         };
 
@@ -360,12 +361,13 @@ impl SurveilrExecution {
                 // println!("{stdin_script}");
                 self.scripts.push(Script {
                     content: stdin_script,
-                    script_type: ScriptType::Stdin,
+                    source: ScriptSupplierSource::StaticStdin,
                     url: String::new(),
                     error: None,
                     stdout: None,
                     stderr: None,
                     status_code: 0,
+                    raw: None,
                 })
             }
         }
@@ -517,7 +519,7 @@ impl SurveilrExecution {
                 .context("[shell]: adding an end session state")?;
         }
 
-        if !self.silent {
+        if !self.silent && !script_errors.is_empty() {
             let errors = serde_json::to_string_pretty(&script_errors)?;
             eprintln!("{errors}");
         }
@@ -592,12 +594,13 @@ impl From<ShellArgs> for SurveilrExecution {
         if let Some(cmd) = &value.cmd {
             scripts.push(Script {
                 content: cmd.to_string(),
-                script_type: super::script::ScriptType::Cmd,
+                source: ScriptSupplierSource::StaticCmd,
                 url: String::from(""),
                 error: None,
                 stdout: None,
                 stderr: None,
                 status_code: 0,
+                raw: None,
             });
         };
 
