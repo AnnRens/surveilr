@@ -1,12 +1,16 @@
 use anyhow::{Context, Result};
 use globwalk::glob;
 use reqwest::Client;
+use rusqlite::{params, Transaction};
 use serde::{Deserialize, Serialize};
+use serde_json::json;
 use std::fmt::{Debug, Display};
-use std::fs::{metadata, File};
+use std::fs::{canonicalize, metadata, File};
 use std::io::Read;
 use std::path::Path;
 use std::process::Command;
+
+use super::execution_statements::ExecutionStatements;
 
 #[derive(Debug, Serialize, Deserialize)]
 pub enum ScriptType {
@@ -44,12 +48,73 @@ pub struct Script {
     pub status_code: i32,
 }
 
+#[derive(Serialize, Deserialize)]
+pub struct ExecutableScriptError {
+    pub nature: String,
+    pub command: String,
+    pub result: ExecutableScriptResult,
+}
+
+#[derive(Serialize, Deserialize)]
+pub struct ExecutableScriptResult {
+    pub code: i32,
+    pub stdout: Option<String>,
+    pub stderr: Option<String>,
+}
+
 impl Debug for Script {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_fmt(format_args!(
             "Running a {} at {}, Error: {:?}, Status Code: {}",
             self.script_type, self.url, self.error, self.status_code
         ))
+    }
+}
+
+impl Script {
+    pub fn log_error(
+        &self,
+        tx: &Transaction,
+        orchestration_session_id: &str,
+        orchestration_session_entry_id: &str,
+    ) -> anyhow::Result<ExecutableScriptError> {
+        let url = match &self.script_type {
+            ScriptType::LocalFile | ScriptType::RunnableLocal => {
+                let full_path = canonicalize(&self.url)?;
+                full_path.to_str().unwrap().to_string()
+            }
+            _ => self.url.to_string(),
+        };
+
+        let script_error = ExecutableScriptError {
+            nature: String::from(""),
+            command: url,
+            result: ExecutableScriptResult {
+                code: self.status_code,
+                stderr: self.stderr.clone(),
+                stdout: self.stdout.clone(),
+            },
+        };
+
+        let stmts = ExecutionStatements::new();
+        let elaboration = json!({"status_code": self.status_code});
+        let _ = stmts
+            .execute_orchestration_session_issue_sql(
+                tx,
+                params![
+                    orchestration_session_id,
+                    orchestration_session_entry_id,
+                    self.script_type.to_string(),
+                    self.error,
+                    &None::<usize>,
+                    &None::<String>,
+                    &None::<String>,
+                    self.stderr,
+                    elaboration.to_string()
+                ],
+            )
+            .context("[shell]: adding entry to orchestration_issue")?;
+        Ok(script_error)
     }
 }
 

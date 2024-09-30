@@ -6,7 +6,7 @@ use regex::Regex;
 use rusqlite::{params, OptionalExtension, Transaction};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::{env, fmt::Display, fs::canonicalize, time::Duration};
+use std::{env, fmt::Display, time::Duration};
 use tokio::io::{self, AsyncReadExt};
 use ulid::Ulid;
 
@@ -413,12 +413,9 @@ impl SurveilrExecution {
             }
         }
 
-        for script in &self.scripts {
-            // println!("stdout{:#?}", script.stdout);
-            // println!("status_code{}", script.status_code);
-            // println!("error{:#?}", script.error);
-            // println!("stderr{:#?}", script.stderr);
+        let mut script_errors = Vec::new();
 
+        for script in &self.scripts {
             let orchestration_session_entry_id = stmts
                 .execute_orchestration_session_entry_sql(
                     &tx,
@@ -446,36 +443,17 @@ impl SurveilrExecution {
                 )
                 .context("[shell]: adding a start session state")?;
 
-            if let Some(error) = &script.error {
-                if !self.silent {
-                    let url = match &script.script_type {
-                        ScriptType::LocalFile | ScriptType::RunnableLocal => {
-                            let full_path = canonicalize(&script.url)?;
-                            full_path.to_str().unwrap().to_string()
-                        }
-                        _ => script.url.to_string(),
-                    };
-                    eprintln!("Executing {url} failed with: {error}");
-                }
-
-                let elaboration = json!({"status_code": script.status_code});
-                let _ = stmts
-                    .execute_orchestration_session_issue_sql(
-                        &tx,
-                        params![
+            if script.error.is_some() {
+                script_errors.push(
+                    script
+                        .log_error(
+                            &tx,
                             &orchestration_session_id,
                             &orchestration_session_entry_id,
-                            script.script_type.to_string(),
-                            error,
-                            &None::<usize>,
-                            &None::<String>,
-                            &None::<String>,
-                            script.stderr,
-                            elaboration.to_string()
-                        ],
-                    )
-                    .context("[shell]: adding entry to orchestration_issue")?;
-            };
+                        )
+                        .context("[shell]: logging script error")?,
+                )
+            }
 
             let execution_result = match self.engine_type {
                 ExecutionEngineType::Rusqlite => match &self.mode {
@@ -537,6 +515,11 @@ impl SurveilrExecution {
                     ],
                 )
                 .context("[shell]: adding an end session state")?;
+        }
+
+        if !self.silent {
+            let errors = serde_json::to_string_pretty(&script_errors)?;
+            eprintln!("{errors}");
         }
 
         stmts
