@@ -3,7 +3,6 @@ use globwalk::glob;
 use reqwest::Client;
 use rusqlite::{params, Transaction};
 use serde::{Deserialize, Serialize};
-use serde_json::json;
 use std::fmt::{Debug, Display};
 use std::fs::{canonicalize, metadata, File};
 use std::io::Read;
@@ -52,6 +51,7 @@ pub struct Script {
 pub struct ExecutableScriptError {
     pub nature: String,
     pub command: String,
+    #[serde(rename = "sql-supplier-spawn-result")]
     pub result: ExecutableScriptResult,
 }
 
@@ -87,7 +87,7 @@ impl Script {
         };
 
         let script_error = ExecutableScriptError {
-            nature: String::from(""),
+            nature: self.script_type.to_string(),
             command: url,
             result: ExecutableScriptResult {
                 code: self.status_code,
@@ -97,23 +97,31 @@ impl Script {
         };
 
         let stmts = ExecutionStatements::new();
-        let elaboration = json!({"status_code": self.status_code});
         let _ = stmts
-            .execute_orchestration_session_issue_sql(
+            .execute_orchestration_session_exec_sql(
                 tx,
                 params![
+                    self.script_type.to_string(),
                     orchestration_session_id,
                     orchestration_session_entry_id,
-                    self.script_type.to_string(),
+                    &None::<String>,
+                    &None::<String>,
+                    &None::<String>,
+                    &self.status_code,
+                    if self.status_code == 0 {
+                        "success"
+                    } else {
+                        "failure"
+                    },
+                    self.stdout,
                     self.error,
-                    &None::<usize>,
-                    &None::<String>,
-                    &None::<String>,
                     self.stderr,
-                    elaboration.to_string()
+                    &None::<String>,
+                    &None::<String>,
+                    serde_json::to_string_pretty(&script_error)?
                 ],
             )
-            .context("[shell]: adding entry to orchestration_issue")?;
+            .context("[shell]: adding entry to orchestration_exec")?;
         Ok(script_error)
     }
 }
