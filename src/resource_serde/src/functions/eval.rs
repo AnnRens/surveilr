@@ -1,5 +1,6 @@
-use rusqlite::{functions::FunctionFlags, Connection, Result};
+use rusqlite::{functions::FunctionFlags, types::Value, Connection, Result};
 
+#[derive(Debug)]
 struct EvalResult {
     result: String,
     separator: String,
@@ -33,11 +34,17 @@ fn eval_query(conn: &Connection, sql: &str, separator: &str) -> Result<String> {
 
     while let Some(row) = rows.next()? {
         for i in 0..column_count {
-            let value: String = row.get(i)?;
-            eval_result.append(&value);
+            let value: Value = row.get(i)?;
+            let value_str = match value {
+                Value::Null => "NULL".to_string(),
+                Value::Integer(i) => i.to_string(),
+                Value::Real(r) => r.to_string(),
+                Value::Text(ref s) => s.clone(),
+                Value::Blob(ref b) => format!("{:?}", b),
+            };
+            eval_result.append(&value_str);
         }
     }
-
     Ok(eval_result.result)
 }
 
