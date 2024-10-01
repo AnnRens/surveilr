@@ -22,9 +22,18 @@ use super::{
         orchestration_args::{OrchestrationArgs, OrchestrationCommands},
         NotebookOrchestration, Orchestration, OrchestrationNature,
     },
-    script::{process_scripts, Script, ScriptSupplierSource},
-    OutputFormat, ShellArgs, DEIDENTIFICATION, NOTEBOOK, TRANSFORM_CSV, TRANSFORM_HTML,
-    TRANSFORM_XML, VERIFICATION,
+    script::{
+        process_scripts, ExecutableScriptError, ExecutableScriptResult, Script,
+        ScriptSupplierSource,
+    },
+    OutputFormat,
+    ShellArgs,
+    DEIDENTIFICATION,
+    NOTEBOOK,
+    TRANSFORM_CSV,
+    TRANSFORM_HTML,
+    TRANSFORM_XML,
+    VERIFICATION,
 };
 
 #[derive(Debug, Clone, Copy, ValueEnum, Default, Serialize, Deserialize)]
@@ -386,7 +395,6 @@ impl SurveilrExecution {
         let (mut version, _) = internal_dependencies_versions();
         version.push_str(&format!("\nsurveilr: {}", env!("CARGO_PKG_VERSION")));
         let (device_id, _) = upserted_device(&tx, &common::DEVICE)?;
-        // declare_functions(&tx, device_id.clone(), None)?;
 
         let orchestration_nature_id = self.create_orchestration_nature_id(&tx)?;
 
@@ -452,6 +460,7 @@ impl SurveilrExecution {
                             &tx,
                             &orchestration_session_id,
                             &orchestration_session_entry_id,
+                            None,
                         )
                         .context("[shell]: logging script error")?,
                 )
@@ -486,7 +495,27 @@ impl SurveilrExecution {
             };
 
             if let Err(err) = execution_result {
-                eprintln!("{err}");
+                let issue = ExecutableScriptError {
+                    nature: script.source.to_string(),
+                    command: script.url.clone(),
+                    session_id: orchestration_session_id.clone(),
+                    result: ExecutableScriptResult {
+                        code: 1,
+                        stderr: Some(err.to_string()),
+                        stdout: script.stdout.clone(),
+                    },
+                };
+                script_errors.push(
+                    script
+                        .log_error(
+                            &tx,
+                            &orchestration_session_id,
+                            &orchestration_session_entry_id,
+                            Some(issue),
+                        )
+                        .context("[shell]: logging script error")?,
+                );
+
                 if self.track_execution_logs {
                     stmts
                         .execute_orchestration_session_log_sql(
@@ -533,6 +562,11 @@ impl SurveilrExecution {
 
         tx.commit()
             .context("[shell]: Failed to commit transaction")?;
+
+        if !script_errors.is_empty() {
+            let first_status_code = script_errors.first().unwrap().result.code;
+            std::process::exit(first_status_code);
+        }
 
         Ok(())
     }

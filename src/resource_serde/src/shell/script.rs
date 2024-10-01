@@ -52,6 +52,7 @@ pub struct ExecutableScriptError {
     pub command: String,
     #[serde(rename = "sql-supplier-spawn-result")]
     pub result: ExecutableScriptResult,
+    pub session_id: String,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -76,6 +77,7 @@ impl Script {
         tx: &Transaction,
         orchestration_session_id: &str,
         orchestration_session_entry_id: &str,
+        issue: Option<ExecutableScriptError>,
     ) -> anyhow::Result<ExecutableScriptError> {
         let url = match &self.source {
             ScriptSupplierSource::StaticLocalFsFile | ScriptSupplierSource::SpawnableLocal => {
@@ -85,13 +87,17 @@ impl Script {
             _ => self.url.to_string(),
         };
 
-        let script_error = ExecutableScriptError {
-            nature: self.source.to_string(),
-            command: url,
-            result: ExecutableScriptResult {
-                code: self.status_code,
-                stderr: self.stderr.clone(),
-                stdout: self.stdout.clone(),
+        let script_error = match issue {
+            Some(issue) => issue,
+            None => ExecutableScriptError {
+                nature: self.source.to_string(),
+                command: url,
+                session_id: orchestration_session_id.to_string(),
+                result: ExecutableScriptResult {
+                    code: self.status_code,
+                    stderr: self.stderr.clone(),
+                    stdout: self.stdout.clone(),
+                },
             },
         };
 
@@ -251,7 +257,10 @@ async fn process_script(script: &str) -> Result<Script> {
                     },
                     stdout: Some(stdout),
                     stderr: Some(stderr),
-                    status_code: output.status.code().unwrap_or(1),
+                    status_code: {
+                        let code = output.status.code();
+                        code.unwrap_or(1)
+                    },
                     raw: Some(raw_content),
                 })
             }
