@@ -17,7 +17,7 @@ use crate::{
 
 use super::{
     execution_statements::ExecutionStatements,
-    functions::declare_functions,
+    // functions::declare_functions,
     orchestration::{
         orchestration_args::{OrchestrationArgs, OrchestrationCommands},
         NotebookOrchestration, Orchestration, OrchestrationNature,
@@ -386,7 +386,7 @@ impl SurveilrExecution {
         let (mut version, _) = internal_dependencies_versions();
         version.push_str(&format!("\nsurveilr: {}", env!("CARGO_PKG_VERSION")));
         let (device_id, _) = upserted_device(&tx, &common::DEVICE)?;
-        declare_functions(&tx, device_id.clone(), None)?;
+        // declare_functions(&tx, device_id.clone(), None)?;
 
         let orchestration_nature_id = self.create_orchestration_nature_id(&tx)?;
 

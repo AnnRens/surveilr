@@ -6,7 +6,6 @@ use serde::{Deserialize, Serialize};
 
 mod execution;
 mod execution_statements;
-mod functions;
 mod script;
 // mod engines;
 
@@ -16,6 +15,7 @@ pub mod transformers;
 const DEFAULT_STATEDB_FS_PATH: &str = "resource-surveillance.sqlite.db";
 
 pub use execution::SurveilrExecution;
+pub use execution_statements::*;
 
 pub const TRANSFORM_CSV: &str = "Transform CSV";
 pub const TRANSFORM_HTML: &str = "Transform HTML";

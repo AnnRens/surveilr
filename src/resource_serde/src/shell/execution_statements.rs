@@ -170,6 +170,12 @@ pub struct ExecutionStatements {
     orchestration_nature_sql: &'static str,
 }
 
+impl Default for ExecutionStatements {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl ExecutionStatements {
     pub fn new() -> ExecutionStatements {
         ExecutionStatements {
