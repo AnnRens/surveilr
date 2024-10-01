@@ -29,8 +29,7 @@ INSERT INTO orchestration_session (
 pub const INS_ORCHESTRATION_SESSION_FINISH_SQL: &str = indoc! {"
 UPDATE orchestration_session
 SET 
-    orch_finished_at = CURRENT_TIMESTAMP,
-    elaboration = COALESCE(?, elaboration)
+    orch_finished_at = CURRENT_TIMESTAMP
 WHERE orchestration_session_id = ?;
 "};
 

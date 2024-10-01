@@ -556,7 +556,7 @@ impl SurveilrExecution {
         stmts
             .execute_orchestration_finish_sql(
                 &tx,
-                params![orchestration_session_id, None::<&String>],
+                params![orchestration_session_id],
             )
             .context("[shell]: record end of orchestration execution")?;
 
