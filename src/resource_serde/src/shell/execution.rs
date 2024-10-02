@@ -60,6 +60,22 @@ pub enum ExecutionMode {
     Shell,
 }
 
+impl Display for ExecutionMode {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            ExecutionMode::Orchestrate => f.write_str("orchestrate"),
+            ExecutionMode::Shell => f.write_str("shell"),
+        }
+    }
+}
+
+// expose a function thru sqlite call it `SELECT surveilr_shell('one.sql', 'https://two.come/abc.sql')`
+
+//common tables and views 
+// call SEELCT surveilr_shell('./customer.sql')
+//do irchestration to find issues
+
+
 /// Encompasses an execution carried out by `surveilr`
 #[derive(Debug, Serialize, Deserialize)]
 pub struct SurveilrExecution {
@@ -398,6 +414,9 @@ impl SurveilrExecution {
 
         let orchestration_nature_id = self.create_orchestration_nature_id(&tx)?;
 
+        let orchestration_elaboration =
+            json!({"cmd": self.mode.to_string(), "arguments": self.args_json.to_string()})
+                .to_string();
         let orchestration_session_id = stmts
             .execute_orchestration_start(
                 &tx,
@@ -405,7 +424,7 @@ impl SurveilrExecution {
                     &device_id,
                     &orchestration_nature_id,
                     &version,
-                    &None::<String>,
+                    &orchestration_elaboration,
                     &None::<String>,
                     &None::<String>,
                     &None::<String>
@@ -433,7 +452,7 @@ impl SurveilrExecution {
                         orchestration_session_id,
                         &script.url,
                         None::<String>,
-                        json!({"content": &script.content}).to_string()
+                        orchestration_elaboration
                     ],
                 )
                 .context("[shell]: adding a session entry")?;
@@ -499,6 +518,7 @@ impl SurveilrExecution {
                     nature: script.source.to_string(),
                     command: script.url.clone(),
                     session_id: orchestration_session_id.clone(),
+                    shebang: script.extract_shebang(),
                     result: ExecutableScriptResult {
                         code: 1,
                         stderr: Some(err.to_string()),
@@ -517,6 +537,7 @@ impl SurveilrExecution {
                 );
 
                 if self.track_execution_logs {
+                    let elaboration = json!({"url": script.url});
                     stmts
                         .execute_orchestration_session_log_sql(
                             &tx,
@@ -525,7 +546,7 @@ impl SurveilrExecution {
                                 None::<String>,
                                 err.to_string(),
                                 None::<String>,
-                                None::<String>
+                                elaboration.to_string()
                             ],
                         )
                         .context("[shell]: adding errors to orchestration log table")?;
@@ -554,10 +575,7 @@ impl SurveilrExecution {
         }
 
         stmts
-            .execute_orchestration_finish_sql(
-                &tx,
-                params![orchestration_session_id],
-            )
+            .execute_orchestration_finish_sql(&tx, params![orchestration_session_id])
             .context("[shell]: record end of orchestration execution")?;
 
         tx.commit()

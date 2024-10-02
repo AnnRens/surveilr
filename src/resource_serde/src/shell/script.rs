@@ -53,6 +53,7 @@ pub struct ExecutableScriptError {
     #[serde(rename = "sql-supplier-spawn-result")]
     pub result: ExecutableScriptResult,
     pub session_id: String,
+    pub shebang: Option<String>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -72,6 +73,32 @@ impl Debug for Script {
 }
 
 impl Script {
+    // pub fn extract_shebang(&self) -> Option<String> {
+    //     self.raw
+    //         .as_ref()?
+    //         .lines()
+    //         .next()?
+    //         .strip_prefix("#!")
+    //         .map(|_| self.raw.as_ref().unwrap().to_string())
+    // }
+
+    pub fn extract_shebang(&self) -> Option<String> {
+        match &self.raw {
+            Some(raw) => {
+                if let Some(first_line) = raw.lines().next() {
+                    if first_line.starts_with("#!") {
+                        Some(first_line.to_string())
+                    } else {
+                        None
+                    }
+                } else {
+                    None
+                }
+            }
+            None => None,
+        }
+    }
+
     pub fn log_error(
         &self,
         tx: &Transaction,
@@ -79,20 +106,13 @@ impl Script {
         orchestration_session_entry_id: &str,
         issue: Option<ExecutableScriptError>,
     ) -> anyhow::Result<ExecutableScriptError> {
-        let url = match &self.source {
-            ScriptSupplierSource::StaticLocalFsFile | ScriptSupplierSource::SpawnableLocal => {
-                let full_path = canonicalize(&self.url)?;
-                full_path.to_str().unwrap().to_string()
-            }
-            _ => self.url.to_string(),
-        };
-
         let script_error = match issue {
             Some(issue) => issue,
             None => ExecutableScriptError {
                 nature: self.source.to_string(),
-                command: url,
+                command: self.url.to_string(),
                 session_id: orchestration_session_id.to_string(),
+                shebang: self.extract_shebang(),
                 result: ExecutableScriptResult {
                     code: self.status_code,
                     stderr: self.stderr.clone(),
@@ -143,12 +163,15 @@ async fn process_glob_pattern(pattern: &str) -> Result<Vec<Script>> {
             Ok(path) => {
                 let script_path = path.into_path();
                 let script_path = script_path.to_str().unwrap();
+                let full_path = canonicalize(script_path)?;
+                let url = full_path.to_str().unwrap().to_string();
+
                 match process_script(script_path).await {
                     Ok(script) => scripts.push(script),
                     Err(e) => scripts.push(Script {
                         content: String::new(),
                         source: ScriptSupplierSource::StaticLocalFsFile,
-                        url: script_path.to_string(),
+                        url,
                         error: Some(format!("Error processing glob entry: {}", e)),
                         stdout: None,
                         stderr: None,
@@ -211,7 +234,10 @@ async fn process_script(script: &str) -> Result<Script> {
             Ok(Script {
                 content: content.clone(),
                 source: ScriptSupplierSource::StaticLocalFsFile,
-                url: script.to_string(),
+                url: {
+                    let full_path = canonicalize(script)?;
+                    full_path.to_str().unwrap().to_string()
+                },
                 error: None,
                 stdout: Some(content.clone()),
                 stderr: None,
@@ -249,7 +275,10 @@ async fn process_script(script: &str) -> Result<Script> {
                 Ok(Script {
                     content: stdout.clone(),
                     source: ScriptSupplierSource::SpawnableLocal,
-                    url: script.to_string(),
+                    url: {
+                        let full_path = canonicalize(script)?;
+                        full_path.to_str().unwrap().to_string()
+                    },
                     error: if output.status.success() {
                         None
                     } else {
@@ -289,7 +318,10 @@ pub async fn process_scripts(scripts: &[String]) -> Result<Vec<Script>> {
                 Err(e) => all_scripts.push(Script {
                     content: String::new(),
                     source: ScriptSupplierSource::StaticLocalFsFile,
-                    url: script.to_string(),
+                    url: {
+                        let full_path = canonicalize(script)?;
+                        full_path.to_str().unwrap().to_string()
+                    },
                     error: Some(format!("Error processing glob pattern: {}", e)),
                     stdout: None,
                     stderr: None,
