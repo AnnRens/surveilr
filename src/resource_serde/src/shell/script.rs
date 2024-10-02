@@ -73,15 +73,6 @@ impl Debug for Script {
 }
 
 impl Script {
-    // pub fn extract_shebang(&self) -> Option<String> {
-    //     self.raw
-    //         .as_ref()?
-    //         .lines()
-    //         .next()?
-    //         .strip_prefix("#!")
-    //         .map(|_| self.raw.as_ref().unwrap().to_string())
-    // }
-
     pub fn extract_shebang(&self) -> Option<String> {
         match &self.raw {
             Some(raw) => {

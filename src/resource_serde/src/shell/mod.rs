@@ -1,9 +1,12 @@
 use std::fmt::Display;
 
-use clap::{Args, ValueEnum};
+use anyhow::Context;
+use clap::{Args, Subcommand, ValueEnum};
+use diagnostics::SurveilrExecutionDiagnostic;
 use execution::ExecutionEngineType;
 use serde::{Deserialize, Serialize};
 
+mod diagnostics;
 mod execution;
 mod execution_statements;
 mod script;
@@ -40,6 +43,16 @@ impl Display for OutputFormat {
             OutputFormat::Table => f.write_str("table"),
         }
     }
+}
+
+#[derive(Debug, Subcommand, Clone, Serialize)]
+pub enum ShellCommands {
+    /// Provide an English-like log which explains precisely what happened for the last log entry
+    Diagnose {
+        /// specify a session id to diagnose for
+        #[arg(short, long)]
+        session_id: Option<String>,
+    },
 }
 
 /// Execute `sqlite3` and `duckdb` commands directly with unopinionated and very lightweight logging. This command is the generalized version of `orchestrate`.
@@ -85,4 +98,30 @@ pub struct ShellArgs {
     /// Emit the orchestration session ID to STDOUT
     #[arg(long, default_value = "false")]
     pub emit_session_id: bool,
+
+    #[command(subcommand)]
+    pub command: Option<ShellCommands>,
+}
+
+impl ShellArgs {
+    pub async fn parse(&self) -> anyhow::Result<()> {
+        if let Some(commands) = &self.command {
+            match commands {
+                ShellCommands::Diagnose { session_id } => {
+                    let diagnostic = SurveilrExecutionDiagnostic::new(
+                        &self.state_db_fs_path,
+                        session_id.clone(),
+                    )
+                    .context("[shell diagnostic]: create dianostic handler")?;
+                    diagnostic
+                        .diagnose()
+                        .context("[shell diagnostic]: carry out diagnosis")?;
+                }
+            }
+        };
+
+        let mut exec = SurveilrExecution::from(self.clone());
+        exec.with_scripts(&self.scripts).await?;
+        exec.start().await
+    }
 }

@@ -5,7 +5,7 @@ use common::DEVICE;
 use doctor::DoctorArgs;
 use resource_serde::{
     cmd::{AdminArgs, CapturableExecArgs, IngestArgs, NotebooksArgs, SQLPageArgs},
-    shell::{orchestration::orchestration_args::OrchestrationArgs, ShellArgs, SurveilrExecution},
+    shell::{orchestration::orchestration_args::OrchestrationArgs, ShellArgs},
 };
 use serde::Serialize;
 // #[cfg(feature = "deno")]
@@ -84,11 +84,8 @@ pub async fn execute(cli: &Cli) -> anyhow::Result<()> {
         CliCommands::Upgrade(args) => args.upgrade().await,
         CliCommands::Orchestrate(args) => args.orchestrate().await,
         CliCommands::Doctor(args) => args.external_deps(),
-        CliCommands::Shell(args) => {
-            let mut exec = SurveilrExecution::from(args.clone());
-            exec.with_scripts(&args.scripts).await?;
-            exec.start().await
-        } // #[cfg(feature = "deno")]
+        CliCommands::Shell(args) => args.parse().await 
+        // #[cfg(feature = "deno")]
           // CliCommands::Run(dra) => dra.run().await,
     }
 }

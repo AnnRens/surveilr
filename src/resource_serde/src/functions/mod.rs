@@ -1,4 +1,5 @@
 use eval::register_eval_function;
+use math::register_math_functions;
 use rand::Rng;
 use rusqlite::{functions::{ConnectionRef, FunctionFlags}, params, types::ValueRef, Connection, Result as RusqliteResult};
 use serde_json::json;
