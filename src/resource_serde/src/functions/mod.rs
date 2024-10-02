@@ -1,14 +1,17 @@
-mod eval;
 use eval::register_eval_function;
 use rand::Rng;
 use rusqlite::{functions::{ConnectionRef, FunctionFlags}, params, types::ValueRef, Connection, Result as RusqliteResult};
 use serde_json::json;
 use sha1::{Digest, Sha1};
 
+mod eval;
+mod math;
+
 use crate::{persist::upserted_device, shell::{INS_ORCHESTRATION_SESSION_EXEC_SQL, INS_ORCHESTRATION_SESSION_LOG_SQL}};
 
 pub fn declare_functions(conn: &Connection) -> RusqliteResult<()> {
     register_eval_function(conn)?;
+    register_math_functions(conn)?;
 
     conn.create_scalar_function(
         "surveilr_device_id",
