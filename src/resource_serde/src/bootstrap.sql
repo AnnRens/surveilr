@@ -1287,8 +1287,7 @@ CREATE VIEW IF NOT EXISTS "orchestration_script_summary" AS
       ose.orchestration_session_exec_id,
       ose.session_id AS orchestration_session_id,
       ose.namespace,
-      ose.exec_code AS script_url,
-      ose.exec_status,
+      ose.exec_code,
       CASE
           WHEN ose.exec_status = 0 THEN ''success''
           ELSE ''failure''
@@ -1304,7 +1303,7 @@ CREATE VIEW IF NOT EXISTS "orchestration_script_summary" AS
         orchestration_session AS os ON ose.session_id = os.orchestration_session_id
     ORDER BY
         ose.session_id, ose.namespace;
-        ', 'e4dc99dea8b08d1f0193f845553829fa544db4f9', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+        ', 'de117f0b917efb6210f765c51f084c602d306867', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
             interpretable_code = EXCLUDED.interpretable_code,
             notebook_kernel_id = EXCLUDED.notebook_kernel_id,
             updated_at = CURRENT_TIMESTAMP,

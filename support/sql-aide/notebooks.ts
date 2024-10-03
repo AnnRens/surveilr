@@ -795,8 +795,7 @@ export class ConstructionSqlNotebook<EmitContext extends SQLa.SqlEmitContext>
       ose.orchestration_session_exec_id,
       ose.session_id AS orchestration_session_id,
       ose.namespace,
-      ose.exec_code AS script_url,
-      ose.exec_status,
+      ose.exec_code,
       CASE
           WHEN ose.exec_status = 0 THEN 'success'
           ELSE 'failure'
