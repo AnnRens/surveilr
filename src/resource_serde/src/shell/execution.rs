@@ -71,10 +71,9 @@ impl Display for ExecutionMode {
 
 // expose a function thru sqlite call it `SELECT surveilr_shell('one.sql', 'https://two.come/abc.sql')`
 
-//common tables and views 
+//common tables and views
 // call SEELCT surveilr_shell('./customer.sql')
 //do irchestration to find issues
-
 
 /// Encompasses an execution carried out by `surveilr`
 #[derive(Debug, Serialize, Deserialize)]
@@ -123,9 +122,13 @@ impl SurveilrExecution {
         let mut scripts = vec![];
         if let Some(cmd) = initial_script {
             scripts.push(Script {
-                content: cmd,
+                content: cmd.clone(),
                 source: ScriptSupplierSource::StaticCmd,
-                url: String::from(""),
+                url: {
+                    let mut url = cmd;
+                    url.truncate(100);
+                    url
+                },
                 error: None,
                 stdout: None,
                 stderr: None,
@@ -385,9 +388,13 @@ impl SurveilrExecution {
             if !stdin_script.is_empty() {
                 // println!("{stdin_script}");
                 self.scripts.push(Script {
-                    content: stdin_script,
+                    content: stdin_script.clone(),
                     source: ScriptSupplierSource::StaticStdin,
-                    url: String::new(),
+                    url: {
+                        let mut url = stdin_script;
+                        url.truncate(100);
+                        format!("{url}.....")
+                    },
                     error: None,
                     stdout: None,
                     stderr: None,
@@ -647,7 +654,7 @@ impl From<ShellArgs> for SurveilrExecution {
             scripts.push(Script {
                 content: cmd.to_string(),
                 source: ScriptSupplierSource::StaticCmd,
-                url: String::from(""),
+                url: cmd.to_string(),
                 error: None,
                 stdout: None,
                 stderr: None,
