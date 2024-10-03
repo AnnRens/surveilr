@@ -209,7 +209,12 @@ impl SurveilrExecutionDiagnostic {
             "UPDATE orchestration_session SET diagnostics_json = ?1 WHERE orchestration_session_id = ?2;",
             params![diagnostics_json_str, self.session_id],
         )?;
+        conn.execute(
+            "UPDATE orchestration_session SET diagnostics_md = ?1 WHERE orchestration_session_id = ?2;",
+            params![&detailed_log, self.session_id],
+        )?;
 
+        // add detailed_log to diagnostics_md
         println!("{}", detailed_log);
 
         Ok(())
