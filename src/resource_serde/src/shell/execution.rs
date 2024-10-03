@@ -404,6 +404,14 @@ impl SurveilrExecution {
             }
         }
 
+        let rssd_start_size = {
+            let size = match std::fs::File::open(&self.state_db_fs_path) {
+                Ok(file) => file.metadata()?.len() as f64 / 1_048_576.0,
+                Err(_) => 0.00,
+            };
+            format!("{size:.2} MB")
+        };
+
         // println!("{:?}", self.scripts);
         let stmts = ExecutionStatements::new();
 
@@ -421,9 +429,6 @@ impl SurveilrExecution {
 
         let orchestration_nature_id = self.create_orchestration_nature_id(&tx)?;
 
-        let orchestration_elaboration =
-            json!({"cmd": self.mode.to_string(), "arguments": self.args_json.to_string()})
-                .to_string();
         let orchestration_session_id = stmts
             .execute_orchestration_start(
                 &tx,
@@ -431,7 +436,9 @@ impl SurveilrExecution {
                     &device_id,
                     &orchestration_nature_id,
                     &version,
-                    &orchestration_elaboration,
+                    // moved adding elaboration to the end to be able to account for final RSSD size
+                    // &orchestration_elaboration,
+                    &None::<String>,
                     &None::<String>,
                     &None::<String>,
                     &None::<String>
@@ -459,7 +466,7 @@ impl SurveilrExecution {
                         orchestration_session_id,
                         &script.url,
                         None::<String>,
-                        orchestration_elaboration
+                        json!({"cmd": self.mode.to_string(), "arguments": self.args_json.to_string()}).to_string()
                     ],
                 )
                 .context("[shell]: adding a session entry")?;
@@ -592,6 +599,25 @@ impl SurveilrExecution {
             let first_status_code = script_errors.first().unwrap().result.code;
             std::process::exit(first_status_code);
         }
+
+        let rssd_end_size = {
+            let file = std::fs::File::open(&self.state_db_fs_path)?;
+            file.sync_all()?;
+            let size = file.metadata()?.len() as f64 / 1_048_576.0;
+            format!("{size:.2} MB")
+        };
+
+        let orchestration_elaboration = json!({
+            "start_size": rssd_start_size, 
+            "final_size": rssd_end_size, 
+            "cmd": self.mode.to_string(), 
+            "arguments": serde_json::to_string_pretty(&self.args_json)?
+        });
+        
+        dbc.conn.execute(
+            "UPDATE orchestration_session SET diagnostics_json = ?1 WHERE orchestration_session_id = ?2;",
+            params![serde_json::to_string_pretty(&orchestration_elaboration)?, orchestration_session_id],
+        )?;
 
         Ok(())
     }
