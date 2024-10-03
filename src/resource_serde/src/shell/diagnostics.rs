@@ -1,5 +1,6 @@
 use rusqlite::{params, Connection};
 use serde::Deserialize;
+use serde_json::{json, Value};
 
 #[derive(Debug)]
 pub struct SurveilrExecutionDiagnostic {
@@ -46,6 +47,18 @@ impl SurveilrExecutionDiagnostic {
                 additional_details: row.get(8).ok(),
             }),
         )?;
+
+        let mut diagnostics = json!({
+            "orchestration_session_id": summary.orchestration_session_id,
+            "device_name": summary.device_name,
+            "orchestration_nature": summary.orchestration_nature,
+            "start_time": summary.start_time,
+            "end_time": summary.end_time,
+            "duration_minutes": summary.duration_minutes,
+            "orchestration_arguments": summary.orchestration_arguments,
+            "diagnostics": summary.diagnostics,
+            "additional_details": summary.additional_details,
+        });
 
         let mut detailed_log = String::new();
         detailed_log.push_str(&format!(
@@ -123,9 +136,22 @@ impl SurveilrExecutionDiagnostic {
             })
         })?;
 
+        let mut execution_logs: Vec<Value> = Vec::new();
         detailed_log.push_str("\nExecution Log Details:\n");
         for log in exec_log_rows {
             let log = log?;
+
+            execution_logs.push(json!({
+                "exec_nature": log.exec_nature,
+                "namespace": log.namespace,
+                "command": log.command,
+                "status_description": log.status_description,
+                "error_message": log.error_message,
+                "start_state": log.start_state,
+                "end_state": log.end_state,
+                "transition_time": log.transition_time,
+            }));
+
             detailed_log.push_str(&format!(
                 "\nNature: {}\nNamespace: {}\nCommand: {}\nStatus: {}\nFrom State: {}\nTo State: {}\nTransition Time: {}\n",
                 log.exec_nature, log.namespace.unwrap_or_else(|| "N/A".to_string()), log.command, log.status_description,
@@ -136,6 +162,7 @@ impl SurveilrExecutionDiagnostic {
                 detailed_log.push_str(&format!("Error Message: {}\n", error));
             }
         }
+        diagnostics["execution_logs"] = json!(execution_logs);
 
         let mut stmt = conn.prepare(
             "SELECT execution_result, script_duration_minutes, error_message, script_details 
@@ -150,9 +177,18 @@ impl SurveilrExecutionDiagnostic {
             })
         })?;
 
+        let mut script_summaries: Vec<Value> = Vec::new();
         detailed_log.push_str("\nScript Summary Details:\n");
         for summary in script_summary_rows {
             let summary = summary?;
+
+            script_summaries.push(json!({
+                "execution_result": summary.execution_result,
+                "script_duration_minutes": summary.script_duration_minutes,
+                "error_message": summary.error_message,
+                "script_details": summary.script_details,
+            }));
+
             detailed_log.push_str(&format!(
                 "\nResult: {}\nDuration: {:.2} minutes\n",
                 summary.execution_result, summary.script_duration_minutes
@@ -166,6 +202,13 @@ impl SurveilrExecutionDiagnostic {
                 detailed_log.push_str(&format!("Script Details: {}\n", details));
             }
         }
+        diagnostics["script_summaries"] = json!(script_summaries);
+
+        let diagnostics_json_str = serde_json::to_string_pretty(&diagnostics)?;
+        conn.execute(
+            "UPDATE orchestration_session SET diagnostics_json = ?1 WHERE orchestration_session_id = ?2;",
+            params![diagnostics_json_str, self.session_id],
+        )?;
 
         println!("{}", detailed_log);
 
