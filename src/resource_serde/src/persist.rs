@@ -412,22 +412,51 @@ query_sql_single!(
 /// # Examples
 ///
 /// ```
-/// # use rusqlite::{Connection, Result as SqliteResult};
-/// # use std::vec::Vec;
-/// use surveilr_static::persist::prepare_conn;
-/// use surveilr_static::persist::select_notebooks_and_cells;
+/// use rusqlite::{Connection, Result as SqliteResult};
+/// use std::vec::Vec;
+/// use resource_serde::persist::prepare_conn;
+/// use resource_serde::persist::select_notebooks_and_cells;
 ///
-/// # fn main() -> SqliteResult<()> {
-/// let conn = Connection::open("code_notebooks.db")?;
-/// prepare_conn(&conn)?; // make sure to register custom functions like ulid()
-/// let notebooks = vec!["Notebook1".to_string(), "Notebook2".to_string()];
-/// let cells = vec!["CellA".to_string(), "CellB".to_string()];
-/// let results = select_notebooks_and_cells(&conn, &notebooks, &cells)?;
-/// for (notebook_name, notebook_kernel_id, cell_name, interpretable_code) in results {
-///     println!("Notebook: {}, Kernel ID: {}, Cell: {}, Code: {}", notebook_name, notebook_kernel_id, cell_name, interpretable_code);
+/// fn main() -> SqliteResult<()> {
+///     // Create an in-memory database for testing
+///     let conn = Connection::open_in_memory()?;
+///     
+///     // Set up the required table
+///     conn.execute(
+///         "CREATE TABLE code_notebook_cell (
+///             code_notebook_cell_id TEXT PRIMARY KEY,
+///             notebook_name TEXT,
+///             notebook_kernel_id TEXT,
+///             cell_name TEXT,
+///             interpretable_code TEXT,
+///             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+///         )",
+///         [],
+///     )?;
+///     
+///     // Insert some test data
+///     conn.execute(
+///         "INSERT INTO code_notebook_cell (code_notebook_cell_id, notebook_name, notebook_kernel_id, cell_name, interpretable_code) 
+///         VALUES (?1, ?2, ?3, ?4, ?5)",
+///         ["id1", "Notebook1", "kernel1", "CellA", "print('Hello')"],
+///     )?;
+///     
+///     // Prepare the connection (required for custom functions)
+///     prepare_conn(&conn)?;
+///     
+///     // Test the function
+///     let notebooks = vec!["Notebook1".to_string()];
+///     let cells = vec!["CellA".to_string()];
+///     let results = select_notebooks_and_cells(&conn, &notebooks, &cells)?;
+///     
+///     assert_eq!(results.len(), 1);
+///     assert_eq!(results[0].0, "Notebook1"); // notebook_name
+///     assert_eq!(results[0].1, "kernel1");   // notebook_kernel_id
+///     assert_eq!(results[0].2, "CellA");     // cell_name
+///     assert_eq!(results[0].3, "print('Hello')"); // interpretable_code
+///     
+///     Ok(())
 /// }
-/// # Ok(())
-/// # }
 /// ```
 pub fn select_notebooks_and_cells(
     conn: &Connection,
