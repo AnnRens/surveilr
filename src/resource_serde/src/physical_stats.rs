@@ -17,10 +17,10 @@ struct PhysicalStatTable {
 }
 
 /// Register the "console_information_schema_table_physical" module.
-pub fn load_new_module(conn: &Connection) -> Result<()> {
+pub fn load_module(conn: &Connection) -> Result<()> {
     let aux: Option<()> = None;
     conn.create_module(
-        "console_information_schema_table_physical_2",
+        "console_information_schema_table_physical",
         eponymous_only_module::<PhysicalStatTable>(),
         aux,
     )

@@ -5,5 +5,5 @@ pub mod ingest;
 pub mod models_polygenix;
 pub mod persist;
 pub mod shell;
-mod table_stats;
+// mod table_stats;
 mod physical_stats;
