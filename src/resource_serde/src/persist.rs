@@ -28,9 +28,13 @@ use common::{
 use common::device::Device;
 
 use crate::functions::declare_functions;
+use crate::physical_stats::load_new_module;
+use crate::table_stats::load_module;
 
-#[autometrics]
+// #[autometrics]
 pub fn prepare_conn(db: &Connection) -> RusqliteResult<()> {
+    load_module(db)?;
+    load_new_module(db)?;
     declare_ulid_function(db)?;
     declare_functions(db)
 }

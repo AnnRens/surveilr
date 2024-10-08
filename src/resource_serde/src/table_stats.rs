@@ -65,7 +65,11 @@ unsafe impl VTabCursor for TableStatsTabCursor {
                 conn.query_row(&format!("SELECT COUNT(*) FROM {}", table_name), [], |row| {
                     row.get(0)
                 })?;
-            let page_count: i64 = conn.query_row("PRAGMA page_count", [], |row| row.get(0))?;
+
+            let page_count: i64 =
+                conn.query_row(&format!("PRAGMA page_count('{}')", table_name), [], |row| {
+                    row.get(0)
+                })?;
             let page_size: i64 = conn.query_row("PRAGMA page_size", [], |row| row.get(0))?;
             let size_bytes = page_count * page_size;
 
