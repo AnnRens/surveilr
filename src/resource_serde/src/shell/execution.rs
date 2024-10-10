@@ -456,131 +456,16 @@ impl SurveilrExecution {
             }
         }
 
-        let mut script_errors = Vec::new();
+        let mut script_errors: Vec<ExecutableScriptError> = Vec::new();
 
         for script in &self.scripts {
-            let orchestration_session_entry_id = stmts
-                .execute_orchestration_session_entry_sql(
-                    &tx,
-                    params![
-                        orchestration_session_id,
-                        &script.url,
-                        None::<String>,
-                        json!({"cmd": self.mode.to_string(), "arguments": self.args_json.to_string()}).to_string()
-                    ],
-                )
-                .context("[shell]: adding a session entry")?;
-
-            let _ = stmts
-                .execute_orchestration_session_state_sql(
-                    &tx,
-                    params![
-                        orchestration_session_id,
-                        &orchestration_session_entry_id,
-                        "surveilr_orchestration_init",
-                        "surveilr_orch_progress",
-                        None::<String>,
-                        None::<String>,
-                        None::<String>
-                    ],
-                )
-                .context("[shell]: adding a start session state")?;
-
-            if script.error.is_some() {
-                script_errors.push(
-                    script
-                        .log_error(
-                            &tx,
-                            &orchestration_session_id,
-                            &orchestration_session_entry_id,
-                            None,
-                        )
-                        .context("[shell]: logging script error")?,
-                )
-            }
-
-            let execution_result = match self.engine_type {
-                ExecutionEngineType::Rusqlite => match &self.mode {
-                    ExecutionMode::Shell => self.shell_mode_exec(&tx, script),
-                    ExecutionMode::Orchestrate => tx
-                        .execute_batch(&script.content)
-                        .map_err(|err| anyhow!("{err}")),
-                },
-                ExecutionEngineType::Duckdb => {
-                    // let engine = DuckdbEngine::start(&self.state_db_fs_path)
-                    //     .map_err(|err| anyhow!("{err}"))
-                    //     .context("[shell]: start duckdb engine")?;
-                    // engine
-                    //     .process_script(script)
-                    //     .map_err(|err| anyhow!("{err}"))
-
-                    unimplemented!(
-                        "duckdb script execution is not yet implemented for: {}",
-                        script.url
-                    );
-                }
-                ExecutionEngineType::Rhai => {
-                    unimplemented!(
-                        "Rhai script execution is not yet implemented for: {}",
-                        script.url
-                    );
-                }
-            };
-
-            if let Err(err) = execution_result {
-                let issue = ExecutableScriptError {
-                    nature: script.source.to_string(),
-                    command: script.url.clone(),
-                    session_id: orchestration_session_id.clone(),
-                    shebang: script.extract_shebang(),
-                    result: ExecutableScriptResult {
-                        code: 1,
-                        stderr: Some(err.to_string()),
-                        stdout: script.stdout.clone(),
-                    },
-                };
-                script_errors.push(
-                    script
-                        .log_error(
-                            &tx,
-                            &orchestration_session_id,
-                            &orchestration_session_entry_id,
-                            Some(issue),
-                        )
-                        .context("[shell]: logging script error")?,
-                );
-
-                if self.track_execution_logs {
-                    let elaboration = json!({"url": script.url});
-                    stmts
-                        .execute_orchestration_session_log_sql(
-                            &tx,
-                            params![
-                                &orchestration_nature_id,
-                                None::<String>,
-                                err.to_string(),
-                                None::<String>,
-                                elaboration.to_string()
-                            ],
-                        )
-                        .context("[shell]: adding errors to orchestration log table")?;
-                }
-            }
-
-            let _ = stmts
-                .execute_orchestration_session_state_sql(
-                    &tx,
-                    params![
-                        orchestration_session_id,
-                        &orchestration_session_entry_id,
-                        "surveilr_orchestration_init",
-                        "surveilr_orch_completed",
-                        None::<String>,
-                        None::<String>,
-                        None::<String>
-                    ],
-                )
-                .context("[shell]: adding an end session state")?;
+            self.handle_script_execution(
+                script,
+                &tx,
+                &mut script_errors,
+                &orchestration_session_id,
+                &orchestration_nature_id,
+            )?;
         }
 
         if !self.silent && !script_errors.is_empty() {
@@ -608,12 +493,12 @@ impl SurveilrExecution {
         };
 
         let orchestration_elaboration = json!({
-            "start_size": rssd_start_size, 
-            "final_size": rssd_end_size, 
-            "cmd": self.mode.to_string(), 
+            "start_size": rssd_start_size,
+            "final_size": rssd_end_size,
+            "cmd": self.mode.to_string(),
             "arguments": serde_json::to_string_pretty(&self.args_json)?
         });
-        
+
         dbc.conn.execute(
             "UPDATE orchestration_session SET diagnostics_json = ?1 WHERE orchestration_session_id = ?2;",
             params![serde_json::to_string_pretty(&orchestration_elaboration)?, orchestration_session_id],
@@ -635,6 +520,178 @@ impl SurveilrExecution {
             }
         }
         cleaned_script.trim().to_uppercase()
+    }
+
+    fn handle_script_execution(
+        &self,
+        script: &Script,
+        tx: &Transaction,
+        script_errors: &mut Vec<ExecutableScriptError>,
+        orchestration_session_id: &str,
+        orchestration_nature_id: &str,
+    ) -> anyhow::Result<()> {
+        // println!("{script:#?}");
+        let stmts = ExecutionStatements::new();
+
+        let orchestration_session_entry_id = stmts
+            .execute_orchestration_session_entry_sql(
+                tx,
+                params![
+                    orchestration_session_id,
+                    &script.url,
+                    None::<String>,
+                    json!({"cmd": self.mode.to_string(), "arguments": self.args_json.to_string()})
+                        .to_string()
+                ],
+            )
+            .context("[shell]: adding a session entry")?;
+
+        let _ = stmts
+            .execute_orchestration_session_state_sql(
+                tx,
+                params![
+                    orchestration_session_id,
+                    &orchestration_session_entry_id,
+                    "surveilr_orchestration_init",
+                    "surveilr_orch_progress",
+                    None::<String>,
+                    None::<String>,
+                    None::<String>
+                ],
+            )
+            .context("[shell]: adding a start session state")?;
+
+        if script.error.is_some() {
+            script_errors.push(
+                script
+                    .log_error(
+                        tx,
+                        orchestration_session_id,
+                        &orchestration_session_entry_id,
+                        None,
+                    )
+                    .context("[shell]: logging script error")?,
+            )
+        }
+
+        // using Option<T> to handle recursive script, if it is recursive, return Some(result) else just None
+        let execution_result: anyhow::Result<Option<String>> = match self.engine_type {
+            ExecutionEngineType::Rusqlite => {
+                if script.is_recursive() {
+                    let mut stmt = tx.prepare(&script.content)?;
+                    let res: String = stmt.query_row(params![], |row| row.get(0))?;
+
+                    Ok(Some(res))
+                } else {
+                    match &self.mode {
+                        ExecutionMode::Shell => {
+                            self.shell_mode_exec(tx, script)?;
+                        }
+                        ExecutionMode::Orchestrate => {
+                            tx.execute_batch(&script.content)
+                                .map_err(|err| anyhow!("{err}"))?;
+                        }
+                    }
+                    Ok(None::<String>)
+                }
+            }
+            ExecutionEngineType::Duckdb => {
+                unimplemented!(
+                    "duckdb script execution is not yet implemented for: {}",
+                    script.url
+                );
+            }
+            ExecutionEngineType::Rhai => {
+                unimplemented!(
+                    "Rhai script execution is not yet implemented for: {}",
+                    script.url
+                );
+            }
+        };
+
+        match execution_result {
+            Ok(res) => {
+                let _ = stmts
+                    .execute_orchestration_session_state_sql(
+                        tx,
+                        params![
+                            orchestration_session_id,
+                            &orchestration_session_entry_id,
+                            "surveilr_orchestration_init",
+                            "surveilr_orch_completed",
+                            None::<String>,
+                            None::<String>,
+                            None::<String>
+                        ],
+                    )
+                    .context("[shell]: adding an end session state")?;
+
+                if let Some(response) = res {
+                    let new_script = Script {
+                        content: response.clone(),
+                        source: ScriptSupplierSource::RecursiveSqlResult,
+                        url: {
+                            let mut url = response.clone();
+                            url.truncate(100);
+                            url
+                        },
+                        error: None,
+                        stdout: None,
+                        stderr: None,
+                        status_code: 0,
+                        raw: Some(response),
+                    };
+                    self.handle_script_execution(
+                        &new_script,
+                        tx,
+                        script_errors,
+                        orchestration_session_id,
+                        orchestration_nature_id,
+                    )?;
+                }
+            }
+            Err(err) => {
+                let issue = ExecutableScriptError {
+                    nature: script.source.to_string(),
+                    command: script.url.clone(),
+                    session_id: orchestration_session_id.to_string(),
+                    shebang: script.extract_shebang(),
+                    result: ExecutableScriptResult {
+                        code: 1,
+                        stderr: Some(err.to_string()),
+                        stdout: script.stdout.clone(),
+                    },
+                };
+                script_errors.push(
+                    script
+                        .log_error(
+                            tx,
+                            orchestration_session_id,
+                            &orchestration_session_entry_id,
+                            Some(issue),
+                        )
+                        .context("[shell]: logging script error")?,
+                );
+
+                if self.track_execution_logs {
+                    let elaboration = json!({"url": script.url});
+                    stmts
+                        .execute_orchestration_session_log_sql(
+                            tx,
+                            params![
+                                &orchestration_nature_id,
+                                None::<String>,
+                                err.to_string(),
+                                None::<String>,
+                                elaboration.to_string()
+                            ],
+                        )
+                        .context("[shell]: adding errors to orchestration log table")?;
+                }
+            }
+        };
+
+        Ok(())
     }
 }
 

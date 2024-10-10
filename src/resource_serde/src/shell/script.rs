@@ -19,6 +19,9 @@ pub enum ScriptSupplierSource {
     StaticCmd,
     SpawnableLocal,
     SpawnableRemoteUrl,
+    StaticRecursiveSql,
+    SpawnableRecursiveSql,
+    RecursiveSqlResult
 }
 
 impl Display for ScriptSupplierSource {
@@ -30,6 +33,9 @@ impl Display for ScriptSupplierSource {
             ScriptSupplierSource::SpawnableRemoteUrl => f.write_str("spawnable remote url"),
             ScriptSupplierSource::StaticStdin => f.write_str("static stdin script"),
             ScriptSupplierSource::StaticCmd => f.write_str("--cmd argument sql"),
+            ScriptSupplierSource::StaticRecursiveSql => f.write_str("recursive static SQL"),
+            ScriptSupplierSource::SpawnableRecursiveSql => f.write_str("recursive spawnable SQL"),
+            ScriptSupplierSource::RecursiveSqlResult => f.write_str("recursive SQL result"),
         }
     }
 }
@@ -140,6 +146,13 @@ impl Script {
             .context("[shell]: adding entry to orchestration_exec")?;
         Ok(script_error)
     }
+
+    pub fn is_recursive(&self) -> bool {
+        matches!(
+            self.source,
+            ScriptSupplierSource::SpawnableRecursiveSql | ScriptSupplierSource::StaticRecursiveSql
+        )
+    }
 }
 
 fn is_glob_pattern(script: &str) -> bool {
@@ -235,6 +248,27 @@ async fn process_script(script: &str) -> Result<Script> {
                 status_code: 0,
                 raw: None,
             })
+        } else if script.ends_with(".sqlr") {
+            let mut file = File::open(script)
+                .context(format!("Failed to open local script file: {}", script))?;
+            let mut content = String::new();
+            file.read_to_string(&mut content).context(format!(
+                "Failed to read script content from local file: {}",
+                script
+            ))?;
+            Ok(Script {
+                content: content.clone(),
+                source: ScriptSupplierSource::StaticRecursiveSql,
+                url: {
+                    let full_path = canonicalize(script)?;
+                    full_path.to_str().unwrap().to_string()
+                },
+                error: None,
+                stdout: Some(content.clone()),
+                stderr: None,
+                status_code: 0,
+                raw: None,
+            })
         } else {
             let mut file = File::open(script)
                 .context(format!("Failed to open local script file: {}", script))?;
@@ -265,7 +299,11 @@ async fn process_script(script: &str) -> Result<Script> {
 
                 Ok(Script {
                     content: stdout.clone(),
-                    source: ScriptSupplierSource::SpawnableLocal,
+                    source: if script.contains(".sqlr.") {
+                        ScriptSupplierSource::SpawnableRecursiveSql
+                    } else {
+                        ScriptSupplierSource::SpawnableLocal
+                    },
                     url: {
                         let full_path = canonicalize(script)?;
                         full_path.to_str().unwrap().to_string()

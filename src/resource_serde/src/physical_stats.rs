@@ -154,8 +154,7 @@ impl PhysicalStatCursor {
             )?;
     
             let freelist_count: i32 = conn.query_row("PRAGMA freelist_count", [], |row| row.get(0))?;
-            println!("freelist_count for {}: {}", table_name, freelist_count);
-    
+                
             let used_pages = page_count - freelist_count;
     
             let payload_bytes: i32 = conn.query_row(
