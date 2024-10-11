@@ -20,7 +20,7 @@ struct PhysicalStatTable {
 pub fn load_module(conn: &Connection) -> Result<()> {
     let aux: Option<()> = None;
     conn.create_module(
-        "console_information_schema_table_physical",
+        "surveilr_info_schema_table_physical_stat",
         eponymous_only_module::<PhysicalStatTable>(),
         aux,
     )
