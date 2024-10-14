@@ -2,7 +2,6 @@ use ast::register_ast_functions;
 use eval::register_eval_function;
 use math::register_math_functions;
 use rand::Rng;
-use reqwest::blocking;
 use rusqlite::{
     functions::{ConnectionRef, FunctionFlags},
     params,
@@ -22,13 +21,12 @@ use crate::{
 };
 
 fn fetch_content_from_uri(url: &str) -> RusqliteResult<String> {
-    let response = blocking::Client::new()
-        .get(url)
-        .send()
+    let response = ureq::get(url)
+        .call()
         .map_err(|err| Error::UserFunctionError(Box::new(err)))?;
 
     let content = response
-        .text()
+        .into_string()
         .map_err(|err| Error::UserFunctionError(Box::new(err)))?;
 
     Ok(content)

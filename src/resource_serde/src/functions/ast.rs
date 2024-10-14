@@ -1,6 +1,8 @@
 use rusqlite::{functions::FunctionFlags, Connection, Error, Result};
 use std::fmt;
 
+use super::fetch_content_from_uri;
+
 #[derive(Debug)]
 struct MarkdownError(String);
 
@@ -19,16 +21,32 @@ pub fn register_ast_functions(conn: &Connection) -> Result<()> {
         FunctionFlags::SQLITE_UTF8,
         move |ctx| {
             let text = ctx.get::<String>(0)?;
-            let ast = convert_md_to_json_ast(&text)?;
+            let ast = markdown_ast(&text)?;
+            Ok(ast)
+        },
+    )?;
+
+    conn.create_scalar_function(
+        "surveilr_markdown_uri_ast",
+        -1,
+        FunctionFlags::SQLITE_UTF8,
+        move |ctx| {
+            let text = ctx.get::<String>(0)?;
+            let ast = surveilr_html_as_json(&text)?;
             Ok(ast)
         },
     )
 }
 
-fn convert_md_to_json_ast(text: &str) -> Result<String> {
+fn markdown_ast(text: &str) -> Result<String> {
     let node = markdown::to_mdast(text, &markdown::ParseOptions::default())
         .map_err(|err| Error::UserFunctionError(Box::new(MarkdownError(err.to_string()))))?;
     let json_ast = serde_json::to_string_pretty(&node)
         .map_err(|err| Error::UserFunctionError(Box::new(MarkdownError(err.to_string()))))?;
     Ok(json_ast)
+}
+
+fn surveilr_html_as_json(url: &str) -> Result<String> {
+    let content = fetch_content_from_uri(url)?;
+    markdown_ast(&content)
 }
