@@ -1,18 +1,43 @@
+use ast::register_ast_functions;
 use eval::register_eval_function;
 use math::register_math_functions;
 use rand::Rng;
-use rusqlite::{functions::{ConnectionRef, FunctionFlags}, params, types::ValueRef, Connection, Result as RusqliteResult};
+use reqwest::blocking;
+use rusqlite::{
+    functions::{ConnectionRef, FunctionFlags},
+    params,
+    types::ValueRef,
+    Connection, Error, Result as RusqliteResult,
+};
 use serde_json::json;
 use sha1::{Digest, Sha1};
 
+mod ast;
 mod eval;
 mod math;
 
-use crate::{persist::upserted_device, shell::{INS_ORCHESTRATION_SESSION_EXEC_SQL, INS_ORCHESTRATION_SESSION_LOG_SQL}};
+use crate::{
+    persist::upserted_device,
+    shell::{INS_ORCHESTRATION_SESSION_EXEC_SQL, INS_ORCHESTRATION_SESSION_LOG_SQL},
+};
+
+fn fetch_content_from_uri(url: &str) -> RusqliteResult<String> {
+    let response = blocking::Client::new()
+        .get(url)
+        .send()
+        .map_err(|err| Error::UserFunctionError(Box::new(err)))?;
+
+    let content = response
+        .text()
+        .map_err(|err| Error::UserFunctionError(Box::new(err)))?;
+
+    Ok(content)
+}
 
 pub fn declare_functions(conn: &Connection) -> RusqliteResult<()> {
     register_eval_function(conn)?;
     register_math_functions(conn)?;
+    register_ast_functions(conn)?;
 
     conn.create_scalar_function(
         "surveilr_device_id",
@@ -378,11 +403,8 @@ pub fn declare_functions(conn: &Connection) -> RusqliteResult<()> {
         Ok(hex::encode(result))
     })?;
 
-
-
     Ok(())
 }
-
 
 fn surveilr_assert_tabular_object(conn: &ConnectionRef, name: &str) -> rusqlite::Result<bool> {
     let mut stmt = conn.prepare(
