@@ -1,13 +1,4 @@
-use std::fs::Permissions;
-use std::io;
 use std::net::{SocketAddr, ToSocketAddrs};
-use std::time::Duration;
-
-use tempfile::NamedTempFile;
-use tokio::fs;
-use tokio::fs::File;
-use tokio::net::TcpListener;
-use tracing::{debug, trace};
 
 use crate::remote_access::ssh::key::{SshKey, SshKeyError};
 
@@ -62,18 +53,25 @@ impl SshTunnelSession {
         self.inner.close().await
     }
 
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+    pub async fn execute_command(
+        &self,
+        _cmd: &str,
+        _args: Vec<&str>,
+    ) -> Result<String, SshTunnelError> {
+        {
+            Err(SshTunnelError::Unsupported)
+        }
+    }
+
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     pub async fn execute_command(
         &self,
         cmd: &str,
         args: Vec<&str>,
     ) -> Result<String, SshTunnelError> {
-        #[cfg(any(target_os = "linux", target_os = "macos"))]
         {
             self.inner.execute_command(cmd, args).await
-        }
-        #[cfg(not(any(target_os = "linux", target_os = "macos")))]
-        {
-            Err(SshTunnelError::Unsupported)
         }
     }
 }
@@ -133,7 +131,15 @@ mod unix_impl {
         net::{IpAddr, Ipv4Addr},
         os::unix::prelude::PermissionsExt,
     };
-
+    use std::fs::Permissions;
+    use std::io;
+    use std::time::Duration;
+    use tempfile::NamedTempFile;
+    use tokio::fs;
+    use tokio::fs::File;
+    use tokio::net::TcpListener;
+    use tracing::{debug, trace};
+    
     #[derive(Debug)]
     pub struct SshTunnelSessionImpl(pub(super) Session);
 
@@ -305,9 +311,9 @@ mod not_unix_impl {
     }
 
     pub(super) async fn create_tunnel<T>(
-        remote_addr: &T,
-        connection_str: &str,
-        keypair: &SshKey,
+        _remote_addr: &T,
+        _connection_str: &str,
+        _keypair: &SshKey,
     ) -> Result<(SshTunnelSessionImpl, SocketAddr), SshTunnelError>
     where
         T: ToSocketAddrs,
@@ -316,7 +322,7 @@ mod not_unix_impl {
     }
 
     pub(super) async fn check_ssh_host_connection(
-        connection_str: &str,
+        _connection_str: &str,
     ) -> Result<bool, SshTunnelError> {
         Err(SshTunnelError::Unsupported)
     }
