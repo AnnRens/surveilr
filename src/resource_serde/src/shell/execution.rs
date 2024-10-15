@@ -386,7 +386,6 @@ impl SurveilrExecution {
 
         if let Some(stdin_script) = Self::read_stdin_with_timeout(timeout).await {
             if !stdin_script.is_empty() {
-                // println!("{stdin_script}");
                 self.scripts.push(Script {
                     content: stdin_script.clone(),
                     source: ScriptSupplierSource::StaticStdin,
@@ -400,19 +399,24 @@ impl SurveilrExecution {
                     stderr: None,
                     status_code: 0,
                     raw: None,
-                })
+                });
             }
         }
 
         let rssd_start_size = {
             let size = match std::fs::File::open(&self.state_db_fs_path) {
                 Ok(file) => file.metadata()?.len() as f64 / 1_048_576.0,
-                Err(_) => 0.00,
+                Err(e) => {
+                    return Err(anyhow!(
+                        "Access denied when opening state_db_fs_path: {:?}",
+                        e
+                    ));
+                }
             };
             format!("{size:.2} MB")
         };
+        println!("Debug: Initial RSSD size: {rssd_start_size}");
 
-        // println!("{:?}", self.scripts);
         let stmts = ExecutionStatements::new();
 
         let mut dbc = DbConn::new(&self.state_db_fs_path, 0)?;
@@ -420,6 +424,7 @@ impl SurveilrExecution {
 
         self.import_env_vars(&tx)
             .context("[shell]: importing env variables")?;
+
         self.insert_args_into_ephemeral_session_state_table(&tx)
             .context("[shell]: inserting args into ephemeral table")?;
 
@@ -436,8 +441,6 @@ impl SurveilrExecution {
                     &device_id,
                     &orchestration_nature_id,
                     &version,
-                    // moved adding elaboration to the end to be able to account for final RSSD size
-                    // &orchestration_elaboration,
                     &None::<String>,
                     &None::<String>,
                     &None::<String>,
@@ -445,6 +448,7 @@ impl SurveilrExecution {
                 ],
             )
             .context("[shell]: creating orchestration session")?;
+
         if self.emit_session_id {
             println!("Orchestration Session Id: {orchestration_session_id}");
         }
@@ -457,7 +461,6 @@ impl SurveilrExecution {
         }
 
         let mut script_errors: Vec<ExecutableScriptError> = Vec::new();
-
         for script in &self.scripts {
             self.handle_script_execution(
                 script,
@@ -487,10 +490,11 @@ impl SurveilrExecution {
 
         let rssd_end_size = {
             let file = std::fs::File::open(&self.state_db_fs_path)?;
-            file.sync_all()?;
+            // file.sync_all()?;
             let size = file.metadata()?.len() as f64 / 1_048_576.0;
             format!("{size:.2} MB")
         };
+        println!("Debug: Final RSSD size: {rssd_end_size}");
 
         let orchestration_elaboration = json!({
             "start_size": rssd_start_size,
