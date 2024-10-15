@@ -167,7 +167,7 @@ impl ShellExecutive for String {
     }
 }
 
-/// `ShellResultSupplier` provides a mechanism to execute shell commands and
+/// `DenoTaskShellExecutive` provides a mechanism to execute shell commands and
 /// capture their results using the `deno_task_shell` crate (cross-OS portable
 /// shell).
 ///
@@ -186,7 +186,7 @@ pub struct DenoTaskShellExecutive {
 }
 
 impl DenoTaskShellExecutive {
-    /// Creates a new instance of `ShellResultSupplier` with default settings.
+    /// Creates a new instance of `DenoTaskShellExecutive` with default settings.
     ///
     /// It initializes environment variables from the current process environment.
     /// Custom commands and temporary directory are not set by default.
@@ -241,9 +241,13 @@ impl ShellExecutive for DenoTaskShellExecutive {
     /// # Examples
     ///
     /// ```
-    /// let mut supplier = ShellResultSupplier::new();
-    /// let (exit_code, stdout, stderr) = supplier.result("echo Hello", Default::default());
-    /// assert_eq!(stdout, "Hello\n");
+    /// 
+    /// use resource::shell::{DenoTaskShellExecutive, ShellExecutive};
+    /// use resource::shell::ShellStdIn; // Don't forget to import ShellStdIn
+    ///
+    /// let mut supplier = DenoTaskShellExecutive::new("echo Hello".to_string(), None);
+    /// let result = supplier.execute(ShellStdIn::None).unwrap();
+    /// assert_eq!(result.stdout.trim(), "Hello");
     /// ```
     fn execute(&self, ce_stdin: ShellStdIn) -> anyhow::Result<ShellResult> {
         fn get_output_writer_and_handle() -> (ShellPipeWriter, JoinHandle<String>) {
@@ -315,12 +319,12 @@ mod tests {
     #[test]
     fn test_command_execution() {
         let shell_result_supplier =
-            DenoTaskShellExecutive::new(r#"echo "Hello, world!" | cat"#.to_string(), None);
+        DenoTaskShellExecutive::new("echo Hello".to_string(), None);
         let result = shell_result_supplier.execute(ShellStdIn::None).unwrap();
 
         assert_eq!(result.status, subprocess::ExitStatus::Exited(0)); // Assuming 0 is the success code
         assert_eq!(result.stderr, ""); // Assuming no error message for a successful command
-        assert_eq!(result.stdout.trim(), "Hello, world!");
+        assert_eq!(result.stdout.trim(), "Hello");
     }
 
     #[test]

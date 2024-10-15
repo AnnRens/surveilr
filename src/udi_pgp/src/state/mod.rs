@@ -18,14 +18,29 @@
 //!
 //! Example of sending a configuration update:
 //!
-//! ```no_run
-//! # use tokio::sync::mpsc;
-//! # use tokio::task;
-//! # use tokio::time::Duration;
-//! # enum ConfigMessage { UpdateConfig /* ... */, ReadConfig /* ... */ }
-//! # async fn example(tx: mpsc::Sender<ConfigMessage>) {
-//! tx.send(ConfigMessage::UpdateConfig(/* ... */)).await.unwrap();
-//! # }
+//! ```
+//! use std::net::SocketAddr;
+//! use tokio::sync::mpsc;
+//! use udi_pgp::state::messages::Message;
+//!
+//! #[tokio::main]
+//! async fn main() {
+//!     let (tx, _rx) = mpsc::channel::<Message>(32);
+//!
+//!     // Parse the metrics and health URLs into SocketAddr
+//!     let metrics_addr: SocketAddr = "127.0.0.1:9090".parse().expect("Invalid metrics address");
+//!     let health_addr: SocketAddr = "127.0.0.1:8080".parse().expect("Invalid health address");
+//!
+//!     // Update core configuration with new metrics and health addresses
+//!     tx.send(Message::UpdateCore(
+//!         Some(metrics_addr),
+//!         Some(health_addr),
+//!     )).await.expect("Failed to send message");
+//!
+//!     // Read current configuration
+//!     let (response_tx, _response_rx) = tokio::sync::oneshot::channel();
+//!     tx.send(Message::ReadConfig(response_tx)).await.expect("Failed to send message");
+//! }
 //! ```
 //!
 //! For more details on each component, see the respective function documentation.

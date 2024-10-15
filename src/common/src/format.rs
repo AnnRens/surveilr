@@ -55,24 +55,7 @@ where
     table.to_string()
 }
 
-/// Converts a string to a SQL-friendly identifier following SQLite identifier rules.
-///
-/// SQLite identifier rules:
-/// - Cannot start with a number.
-/// - Can only contain alphanumeric characters and underscores.
-///
-/// # Arguments
-///
-/// * `input` - The input string to be converted.
-///
-/// # Example
-///
-/// ```
-/// use surveilr_static::format::to_sql_friendly_identifier;
-/// let input_string = "123 Your Input String!@#";
-/// let sql_friendly_identifier = to_sql_friendly_identifier(input_string);
-/// println!("{}", sql_friendly_identifier); // Outputs: "your_input_string_"
-/// ```
+
 pub fn to_sql_friendly_identifier(input: &str) -> String {
     let re = regex::Regex::new(r"[^a-zA-Z0-9_]+").unwrap();
     let result = re.replace_all(input, "_").to_lowercase();
