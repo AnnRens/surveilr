@@ -18,7 +18,7 @@ jobs:
         uses: actions/checkout@v2
         with:
           repository: surveilr/www.surveilr.com
-          token: ${{ secrets.GH_PAT }}
+          # token: ${{ secrets.GH_PAT }}
           ref: 'main'
 
       - name: Install Deno
