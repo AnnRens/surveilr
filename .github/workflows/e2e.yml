@@ -21,11 +21,15 @@ jobs:
           # token: ${{ secrets.GH_PAT }}
           ref: 'main'
 
-      - name: Install Deno
+      - name: Set up Deno
+        uses: denoland/setup-deno@v1
+        with:
+          deno-version: v1.46.3
+
+      - name: Check Deno Version
         run: |
-          curl -fsSL https://deno.land/x/install/install.sh | sh
-          echo "export PATH=\"$HOME/.deno/bin:$PATH\"" >> $GITHUB_ENV
-          echo "Deno installed"
+          echo "Checking Deno version..."
+          deno --version
 
       - name: Install eget
         run: |
