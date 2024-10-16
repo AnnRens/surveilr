@@ -31,6 +31,7 @@ jobs:
         run: |
           echo "Installing eget..."
           curl -sSL https://zyedidia.github.io/eget.sh | bash
+          sudo mv ./eget /usr/local/bin/
 
       - name: Install or Upgrade Surveilr
         run: |
