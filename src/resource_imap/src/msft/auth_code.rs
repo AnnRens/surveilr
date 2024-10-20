@@ -111,4 +111,3 @@ pub async fn init_server(oauth_client: OAuth, tx: mpsc::Sender<AccessToken>, por
     warp::serve(routes).run(([127, 0, 0, 1], port)).await;
 }
 
-

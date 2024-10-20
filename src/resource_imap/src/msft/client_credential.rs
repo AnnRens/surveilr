@@ -132,3 +132,84 @@ pub async fn init_server(config: Microsoft365Config, tx: mpsc::Sender<AccessToke
 
     warp::serve(routes).run(([127, 0, 0, 1], port)).await;
 }
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tokio::sync::mpsc;
+
+    fn create_test_config() -> Microsoft365Config {
+        Microsoft365Config {
+            client_id: "test_client_id".to_string(),
+            client_secret: "test_client_secret".to_string(),
+            tenant_id: "test_tenant".to_string(),
+            auth_server: Some(AuthServer { port: 8080 }),
+        }
+    }
+
+    #[tokio::test]
+    async fn test_handle_redirect_with_credentials() {
+        let config = create_test_config();
+        let credentials = ClientCredentialsResponse {
+            admin_consent: true,
+            tenant: "test_tenant".to_string(),
+        };
+        
+        let result = handle_redirect(Some(credentials), &config).await;
+        
+        assert!(result.is_err());
+    }
+
+    #[tokio::test]
+    async fn test_handle_redirect_without_credentials() {
+        let config = create_test_config();
+        let result = handle_redirect(None, &config).await;
+        
+        assert!(result.is_err());
+        assert_eq!(
+            result.unwrap_err().to_string(),
+            "Could not get client credential response"
+        );
+    }
+
+    #[tokio::test]
+    async fn test_request_access_token() {
+        let config = create_test_config();
+        let result = request_access_token(&config).await;
+        
+        assert!(result.is_err());
+    }
+
+    #[tokio::test]
+    async fn test_init_server() {
+        let config = create_test_config();
+        let (tx, _rx) = mpsc::channel(1);
+
+        let server_handle = tokio::spawn(init_server(config, tx));
+        
+        // Give it a moment to start up
+        tokio::time::sleep(tokio::time::Duration::from_millis(100)).await;
+        
+        server_handle.abort();
+    }
+
+    #[test]
+    fn test_client_credentials_response_struct() {
+        let response = ClientCredentialsResponse {
+            admin_consent: true,
+            tenant: "test_tenant".to_string(),
+        };
+        
+        assert!(response.admin_consent);
+        assert_eq!(response.tenant, "test_tenant");
+    }
+
+    #[test]
+    fn test_client_credentials_response_default() {
+        let response = ClientCredentialsResponse::default();
+        
+        assert!(!response.admin_consent);
+        assert_eq!(response.tenant, "");
+    }
+}
