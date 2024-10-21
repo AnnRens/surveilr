@@ -381,48 +381,6 @@ impl SurveilrExecution {
         Ok(id)
     }
 
-    // fn create_orchestration_nature_id(&self, tx: &Transaction) -> anyhow::Result<String> {
-    //     let (nature_id, nature): (String, &str) = match &self.mode {
-    //         ExecutionMode::Shell => (
-    //             Ulid::new().to_string(),
-    //             &format!("shell-{}", &self.engine_type),
-    //         ),
-    //         ExecutionMode::Orchestrate => {
-    //             let orchestration = &self.orchestration.clone().expect(
-    //                 "Orchestration details not present when executon type is orchestration",
-    //             );
-    //             let nature = &orchestration.nature;
-    //             match &nature {
-    //                 OrchestrationNature::Deidentification => (nature.to_string(), DEIDENTIFICATION),
-    //                 OrchestrationNature::TransformCsv => (nature.to_string(), TRANSFORM_CSV),
-    //                 OrchestrationNature::TransformHtml => (nature.to_string(), TRANSFORM_HTML),
-    //                 OrchestrationNature::TransformXml => (nature.to_string(), TRANSFORM_XML),
-    //                 OrchestrationNature::VandV => (nature.to_string(), VERIFICATION),
-    //                 OrchestrationNature::Notebook => (nature.to_string(), NOTEBOOK),
-    //             }
-    //         }
-    //     };
-
-    //     let orchestration_nature_id = tx.query_row(
-    //         "SELECT orchestration_nature_id FROM orchestration_nature WHERE orchestration_nature_id = ?",
-    //         params![nature_id],
-    //         |row| row.get(0),
-    //     ).optional()?
-    //     .unwrap_or_else(|| {
-    //         tx.execute(
-    //             "INSERT INTO orchestration_nature (orchestration_nature_id, nature) VALUES (?, ?)",
-    //             params![nature_id, nature]
-    //         ).unwrap();
-    //         nature_id.to_string()
-    //     });
-    //     let id: String = tx.query_row(
-    //         "SELECT surveilr_ensure_orchestration_nature(?, ?, ?);",
-    //         params![nature_id, nature, &orchestration_nature_id],
-    //         |row| row.get(0),
-    //     )?;
-
-    //     Ok(id)
-    // }
 
     pub async fn start(&mut self) -> anyhow::Result<()> {
         let timeout = Duration::from_millis(100);
@@ -453,7 +411,7 @@ impl SurveilrExecution {
             };
             format!("{size:.2} MB")
         };
-        println!("Debug: Initial RSSD size: {rssd_start_size}");
+        // println!("Debug: Initial RSSD size: {rssd_start_size}");
 
         let stmts = ExecutionStatements::new();
 
@@ -532,7 +490,7 @@ impl SurveilrExecution {
             let size = file.metadata()?.len() as f64 / 1_048_576.0;
             format!("{size:.2} MB")
         };
-        println!("Debug: Final RSSD size: {rssd_end_size}");
+        // println!("Debug: Final RSSD size: {rssd_end_size}");
 
         let orchestration_elaboration = json!({
             "start_size": rssd_start_size,
