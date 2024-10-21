@@ -1441,7 +1441,7 @@ dependencies = [
 
 [[package]]
 name = "common"
-version = "0.26.0"
+version = "0.30.1"
 dependencies = [
  "anyhow",
  "assert_cmd",
@@ -4100,11 +4100,12 @@ checksum = "3e2e65a1a2e43cfcb47a895c4c8b10d1f4a61097f9f254f183aee60cad9c651d"
 
 [[package]]
 name = "markdown"
-version = "1.0.0-alpha.18"
+version = "1.0.0-alpha.21"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4e61c5c85b392273c4d4ea546e6399ace3e3db172ab01b6de8f3d398d1dbd2ec"
+checksum = "a6491e6c702bf7e3b24e769d800746d5f2c06a6c6a2db7992612e0f429029e81"
 dependencies = [
  "log",
+ "serde",
  "unicode-id",
 ]
 
@@ -5875,7 +5876,7 @@ dependencies = [
 
 [[package]]
 name = "resource"
-version = "0.26.0"
+version = "0.30.1"
 dependencies = [
  "anyhow",
  "assert_cmd",
@@ -5917,7 +5918,7 @@ dependencies = [
 
 [[package]]
 name = "resource_imap"
-version = "0.26.0"
+version = "0.30.1"
 dependencies = [
  "anyhow",
  "async-imap",
@@ -5941,7 +5942,7 @@ dependencies = [
 
 [[package]]
 name = "resource_plm"
-version = "0.26.0"
+version = "0.30.1"
 dependencies = [
  "anyhow",
  "async-recursion",
@@ -5961,7 +5962,7 @@ dependencies = [
 
 [[package]]
 name = "resource_serde"
-version = "0.26.0"
+version = "0.30.1"
 dependencies = [
  "ammonia",
  "anyhow",
@@ -5984,6 +5985,7 @@ dependencies = [
  "indoc",
  "is_executable",
  "lazy_static",
+ "markdown",
  "opentelemetry 0.22.0",
  "pretty_assertions",
  "rand",
@@ -6006,6 +6008,7 @@ dependencies = [
  "toml 0.8.8",
  "tracing",
  "ulid",
+ "ureq",
  "vfs 0.12.0",
  "walkdir",
 ]
@@ -6264,6 +6267,7 @@ dependencies = [
  "aws-lc-rs",
  "log",
  "once_cell",
+ "ring 0.17.7",
  "rustls-pki-types",
  "rustls-webpki 0.102.6",
  "subtle",
@@ -7333,7 +7337,7 @@ checksum = "81cdd64d312baedb58e21336b31bc043b77e01cc99033ce76ef539f78e965ebc"
 
 [[package]]
 name = "surveilr"
-version = "0.26.0"
+version = "0.30.1"
 dependencies = [
  "anyhow",
  "autometrics",
@@ -8073,7 +8077,7 @@ checksum = "ed646292ffc8188ef8ea4d1e0e0150fb15a5c2e12ad9b8fc191ae7a8a7f3c4b9"
 
 [[package]]
 name = "udi_pgp"
-version = "0.26.0"
+version = "0.30.1"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -8118,7 +8122,7 @@ dependencies = [
 
 [[package]]
 name = "udi_pgp_osquery"
-version = "0.26.0"
+version = "0.30.1"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -8232,6 +8236,22 @@ name = "untrusted"
 version = "0.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8ecb6da28b8a351d773b68d5825ac39017e680750f980f3a1a85cd8dd28a47c1"
+
+[[package]]
+name = "ureq"
+version = "2.10.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b74fc6b57825be3373f7054754755f03ac3a8f5d70015ccad699ba2029956f4a"
+dependencies = [
+ "base64 0.22.1",
+ "flate2",
+ "log",
+ "once_cell",
+ "rustls 0.23.12",
+ "rustls-pki-types",
+ "url",
+ "webpki-roots 0.26.1",
+]
 
 [[package]]
 name = "url"

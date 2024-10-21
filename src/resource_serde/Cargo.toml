@@ -50,4 +50,6 @@ rand = "0.8.5"
 hex = "0.4.3"
 reqwest.workspace = true
 atty = "0.2.14"
+markdown = { version = "1.0.0-alpha.21", features = ["json"]}
+ureq = "2.10.1"
 # duckdb = { version = "1.0.0", features = ["bundled", "modern-full"] }

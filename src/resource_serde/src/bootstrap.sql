@@ -1197,6 +1197,117 @@ CREATE VIEW IF NOT EXISTS "ur_ingest_session_file_issue" AS
             notebook_kernel_id = EXCLUDED.notebook_kernel_id,
             updated_at = CURRENT_TIMESTAMP,
             activity_log = json_insert(COALESCE(activity_log, '[]'), '$[' || json_array_length(COALESCE(activity_log, '[]')) || ']', json_object('code_notebook_cell_id', code_notebook_cell_id, 'notebook_kernel_id', notebook_kernel_id, 'notebook_name', notebook_name, 'cell_name', cell_name, 'cell_governance', cell_governance, 'interpretable_code', interpretable_code, 'interpretable_code_hash', interpretable_code_hash, 'description', description, 'arguments', arguments, 'created_at', created_at, 'created_by', created_by, 'updated_at', updated_at, 'updated_by', updated_by, 'deleted_at', deleted_at, 'deleted_by', deleted_by, 'activity_log', activity_log));
+INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ((ulid()), 'SQL', 'ConstructionSqlNotebook', 'v002_orchestrationSummary', NULL, 'DROP VIEW IF EXISTS "orchestration_summary";
+CREATE VIEW IF NOT EXISTS "orchestration_summary" AS
+    SELECT
+        os.orchestration_session_id,
+        os.device_id,
+        d.name AS device_name,
+        os.orchestration_nature_id,
+        onat.nature AS orchestration_nature,
+        os.version,
+        os.orch_started_at AS start_time,
+        os.orch_finished_at AS end_time,
+        (julianday(os.orch_finished_at) - julianday(os.orch_started_at)) * 24 * 60 AS duration_minutes,
+        os.args_json AS orchestration_arguments,
+        os.diagnostics_json AS diagnostics,
+        os.elaboration AS additional_details
+    FROM
+        orchestration_session AS os
+    LEFT JOIN
+        device AS d ON os.device_id = d.device_id
+    LEFT JOIN
+        orchestration_nature AS onat ON os.orchestration_nature_id = onat.orchestration_nature_id;', '54cf60033ee6bea85caf99a305f3afc75ef65dd4', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+            interpretable_code = EXCLUDED.interpretable_code,
+            notebook_kernel_id = EXCLUDED.notebook_kernel_id,
+            updated_at = CURRENT_TIMESTAMP,
+            activity_log = json_insert(COALESCE(activity_log, '[]'), '$[' || json_array_length(COALESCE(activity_log, '[]')) || ']', json_object('code_notebook_cell_id', code_notebook_cell_id, 'notebook_kernel_id', notebook_kernel_id, 'notebook_name', notebook_name, 'cell_name', cell_name, 'cell_governance', cell_governance, 'interpretable_code', interpretable_code, 'interpretable_code_hash', interpretable_code_hash, 'description', description, 'arguments', arguments, 'created_at', created_at, 'created_by', created_by, 'updated_at', updated_at, 'updated_by', updated_by, 'deleted_at', deleted_at, 'deleted_by', deleted_by, 'activity_log', activity_log));
+INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ((ulid()), 'SQL', 'ConstructionSqlNotebook', 'v002_orchestrationErrors', NULL, 'DROP VIEW IF EXISTS "orchestration_errors";
+CREATE VIEW IF NOT EXISTS "orchestration_errors" AS
+    SELECT
+        osi.orchestration_session_issue_id,
+        osi.session_id AS orchestration_session_id,
+        ose.session_entry_id,
+        ose.exec_identity AS script_url,
+        osi.issue_type,
+        osi.issue_message,
+        osi.issue_row,
+        osi.issue_column,
+        osi.invalid_value,
+        osi.remediation,
+        osi.elaboration AS error_details,
+        oss.from_state AS error_state,
+        oss.to_state AS next_state,
+        oss.transitioned_at AS transition_time
+    FROM
+        orchestration_session_issue AS osi
+    LEFT JOIN
+        orchestration_session_exec AS ose ON osi.session_id = ose.session_id
+    LEFT JOIN
+        orchestration_session_state AS oss ON osi.session_entry_id = oss.session_entry_id;
+      ', '6e5f5649d3fbf99993dc872a86e1cb194d52c5da', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+            interpretable_code = EXCLUDED.interpretable_code,
+            notebook_kernel_id = EXCLUDED.notebook_kernel_id,
+            updated_at = CURRENT_TIMESTAMP,
+            activity_log = json_insert(COALESCE(activity_log, '[]'), '$[' || json_array_length(COALESCE(activity_log, '[]')) || ']', json_object('code_notebook_cell_id', code_notebook_cell_id, 'notebook_kernel_id', notebook_kernel_id, 'notebook_name', notebook_name, 'cell_name', cell_name, 'cell_governance', cell_governance, 'interpretable_code', interpretable_code, 'interpretable_code_hash', interpretable_code_hash, 'description', description, 'arguments', arguments, 'created_at', created_at, 'created_by', created_by, 'updated_at', updated_at, 'updated_by', updated_by, 'deleted_at', deleted_at, 'deleted_by', deleted_by, 'activity_log', activity_log));
+INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ((ulid()), 'SQL', 'ConstructionSqlNotebook', 'v002_orchestrationExecutionLog', NULL, 'DROP VIEW IF EXISTS "orchestration_execution_log";
+CREATE VIEW IF NOT EXISTS "orchestration_execution_log" AS
+     SELECT
+        ose.orchestration_session_exec_id,
+        ose.session_id AS orchestration_session_id,
+        ose.exec_nature,
+        ose.namespace,
+        ose.exec_identity,
+        ose.exec_code AS command,
+        ose.exec_status,
+        CASE
+            WHEN ose.exec_status = 0 THEN ''Success''
+            ELSE ''Failure''
+        END AS status_description,
+        ose.input_text AS command_input,
+        ose.exec_error_text AS error_message,
+        ose.output_text AS command_output,
+        ose.narrative_md AS narrative,
+        ose.elaboration AS execution_details,
+        oss.from_state AS start_state,
+        oss.to_state AS end_state,
+        oss.transitioned_at AS transition_time
+    FROM
+        orchestration_session_exec AS ose
+    LEFT JOIN
+        orchestration_session_state AS oss ON ose.session_id = oss.session_id AND ose.parent_exec_id = oss.session_entry_id;
+        ', '53a45fd26682e900b452bde1e2c7c10c2d29fd3e', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+            interpretable_code = EXCLUDED.interpretable_code,
+            notebook_kernel_id = EXCLUDED.notebook_kernel_id,
+            updated_at = CURRENT_TIMESTAMP,
+            activity_log = json_insert(COALESCE(activity_log, '[]'), '$[' || json_array_length(COALESCE(activity_log, '[]')) || ']', json_object('code_notebook_cell_id', code_notebook_cell_id, 'notebook_kernel_id', notebook_kernel_id, 'notebook_name', notebook_name, 'cell_name', cell_name, 'cell_governance', cell_governance, 'interpretable_code', interpretable_code, 'interpretable_code_hash', interpretable_code_hash, 'description', description, 'arguments', arguments, 'created_at', created_at, 'created_by', created_by, 'updated_at', updated_at, 'updated_by', updated_by, 'deleted_at', deleted_at, 'deleted_by', deleted_by, 'activity_log', activity_log));
+INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ((ulid()), 'SQL', 'ConstructionSqlNotebook', 'v002_orchestrationScriptSummary', NULL, 'DROP VIEW IF EXISTS "orchestration_script_summary";
+CREATE VIEW IF NOT EXISTS "orchestration_script_summary" AS
+      SELECT
+      ose.orchestration_session_exec_id,
+      ose.session_id AS orchestration_session_id,
+      ose.namespace,
+      ose.exec_code,
+      CASE
+          WHEN ose.exec_status = 0 THEN ''success''
+          ELSE ''failure''
+      END AS execution_result,
+      os.orch_started_at AS start_time,
+      os.orch_finished_at AS end_time,
+      (julianday(os.orch_finished_at) - julianday(os.orch_started_at)) * 24 * 60 AS script_duration_minutes,
+      ose.exec_error_text AS error_message,
+      ose.elaboration AS script_details
+    FROM
+        orchestration_session_exec AS ose
+    LEFT JOIN
+        orchestration_session AS os ON ose.session_id = os.orchestration_session_id
+    ORDER BY
+        ose.session_id, ose.namespace;
+        ', 'de117f0b917efb6210f765c51f084c602d306867', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+            interpretable_code = EXCLUDED.interpretable_code,
+            notebook_kernel_id = EXCLUDED.notebook_kernel_id,
+            updated_at = CURRENT_TIMESTAMP,
+            activity_log = json_insert(COALESCE(activity_log, '[]'), '$[' || json_array_length(COALESCE(activity_log, '[]')) || ']', json_object('code_notebook_cell_id', code_notebook_cell_id, 'notebook_kernel_id', notebook_kernel_id, 'notebook_name', notebook_name, 'cell_name', cell_name, 'cell_governance', cell_governance, 'interpretable_code', interpretable_code, 'interpretable_code_hash', interpretable_code_hash, 'description', description, 'arguments', arguments, 'created_at', created_at, 'created_by', created_by, 'updated_at', updated_at, 'updated_by', updated_by, 'deleted_at', deleted_at, 'deleted_by', deleted_by, 'activity_log', activity_log));
 INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ((ulid()), 'SQL', 'QuerySqlNotebook', 'infoSchema', NULL, 'SELECT tbl_name AS table_name,
        c.cid AS column_id,
        c.name AS column_name,

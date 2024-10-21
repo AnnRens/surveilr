@@ -1,34 +1,41 @@
 use anyhow::{Context, Result};
 use globwalk::glob;
 use reqwest::Client;
+use rusqlite::{params, Transaction};
 use serde::{Deserialize, Serialize};
 use std::fmt::{Debug, Display};
-use std::fs::{metadata, File};
+use std::fs::{canonicalize, metadata, File};
 use std::io::Read;
 use std::path::Path;
 use std::process::Command;
 
+use super::execution_statements::ExecutionStatements;
+
 #[derive(Debug, Serialize, Deserialize)]
-pub enum ScriptType {
-    LocalFile,
-    Remote,
-    RunnableLocal,
-    RunnableRemote,
-    Stdin,
-    S3,
-    Cmd,
+pub enum ScriptSupplierSource {
+    StaticLocalFsFile,
+    StaticRemoteUrl,
+    StaticStdin,
+    StaticCmd,
+    SpawnableLocal,
+    SpawnableRemoteUrl,
+    StaticRecursiveSql,
+    SpawnableRecursiveSql,
+    RecursiveSqlResult
 }
 
-impl Display for ScriptType {
+impl Display for ScriptSupplierSource {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match &self {
-            ScriptType::LocalFile => f.write_str("local script"),
-            ScriptType::Remote => f.write_str("remote script"),
-            ScriptType::RunnableLocal => f.write_str("local executable script"),
-            ScriptType::RunnableRemote => f.write_str("remote executable script"),
-            ScriptType::S3 => f.write_str("s3 script"),
-            ScriptType::Stdin => f.write_str("stdin script"),
-            ScriptType::Cmd => f.write_str("--cmd argument sql"),
+            ScriptSupplierSource::StaticLocalFsFile => f.write_str("static local file"),
+            ScriptSupplierSource::StaticRemoteUrl => f.write_str("static remote url"),
+            ScriptSupplierSource::SpawnableLocal => f.write_str("spawnable local script"),
+            ScriptSupplierSource::SpawnableRemoteUrl => f.write_str("spawnable remote url"),
+            ScriptSupplierSource::StaticStdin => f.write_str("static stdin script"),
+            ScriptSupplierSource::StaticCmd => f.write_str("--cmd argument sql"),
+            ScriptSupplierSource::StaticRecursiveSql => f.write_str("recursive static SQL"),
+            ScriptSupplierSource::SpawnableRecursiveSql => f.write_str("recursive spawnable SQL"),
+            ScriptSupplierSource::RecursiveSqlResult => f.write_str("recursive SQL result"),
         }
     }
 }
@@ -36,20 +43,115 @@ impl Display for ScriptType {
 #[derive(Serialize, Deserialize)]
 pub struct Script {
     pub content: String,
-    pub script_type: ScriptType,
+    pub source: ScriptSupplierSource,
     pub url: String,
     pub error: Option<String>,
     pub stdout: Option<String>,
     pub stderr: Option<String>,
     pub status_code: i32,
+    pub raw: Option<String>,
+}
+
+#[derive(Serialize, Deserialize)]
+pub struct ExecutableScriptError {
+    pub nature: String,
+    pub command: String,
+    #[serde(rename = "sql-supplier-spawn-result")]
+    pub result: ExecutableScriptResult,
+    pub session_id: String,
+    pub shebang: Option<String>,
+}
+
+#[derive(Serialize, Deserialize)]
+pub struct ExecutableScriptResult {
+    pub code: i32,
+    pub stdout: Option<String>,
+    pub stderr: Option<String>,
 }
 
 impl Debug for Script {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_fmt(format_args!(
             "Running a {} at {}, Error: {:?}, Status Code: {}",
-            self.script_type, self.url, self.error, self.status_code
+            self.source, self.url, self.error, self.status_code
         ))
+    }
+}
+
+impl Script {
+    pub fn extract_shebang(&self) -> Option<String> {
+        match &self.raw {
+            Some(raw) => {
+                if let Some(first_line) = raw.lines().next() {
+                    if first_line.starts_with("#!") {
+                        Some(first_line.to_string())
+                    } else {
+                        None
+                    }
+                } else {
+                    None
+                }
+            }
+            None => None,
+        }
+    }
+
+    pub fn log_error(
+        &self,
+        tx: &Transaction,
+        orchestration_session_id: &str,
+        orchestration_session_entry_id: &str,
+        issue: Option<ExecutableScriptError>,
+    ) -> anyhow::Result<ExecutableScriptError> {
+        let script_error = match issue {
+            Some(issue) => issue,
+            None => ExecutableScriptError {
+                nature: self.source.to_string(),
+                command: self.url.to_string(),
+                session_id: orchestration_session_id.to_string(),
+                shebang: self.extract_shebang(),
+                result: ExecutableScriptResult {
+                    code: self.status_code,
+                    stderr: self.stderr.clone(),
+                    stdout: self.stdout.clone(),
+                },
+            },
+        };
+
+        let stmts = ExecutionStatements::new();
+        let _ = stmts
+            .execute_orchestration_session_exec_sql(
+                tx,
+                params![
+                    self.source.to_string(),
+                    orchestration_session_id,
+                    orchestration_session_entry_id,
+                    &None::<String>,
+                    &None::<String>,
+                    &None::<String>,
+                    &self.status_code,
+                    if self.status_code == 0 {
+                        "success"
+                    } else {
+                        "failure"
+                    },
+                    self.raw,
+                    self.error,
+                    self.stderr,
+                    &None::<String>,
+                    &None::<String>,
+                    serde_json::to_string_pretty(&script_error)?
+                ],
+            )
+            .context("[shell]: adding entry to orchestration_exec")?;
+        Ok(script_error)
+    }
+
+    pub fn is_recursive(&self) -> bool {
+        matches!(
+            self.source,
+            ScriptSupplierSource::SpawnableRecursiveSql | ScriptSupplierSource::StaticRecursiveSql
+        )
     }
 }
 
@@ -65,16 +167,20 @@ async fn process_glob_pattern(pattern: &str) -> Result<Vec<Script>> {
             Ok(path) => {
                 let script_path = path.into_path();
                 let script_path = script_path.to_str().unwrap();
+                let full_path = canonicalize(script_path)?;
+                let url = full_path.to_str().unwrap().to_string();
+
                 match process_script(script_path).await {
                     Ok(script) => scripts.push(script),
                     Err(e) => scripts.push(Script {
                         content: String::new(),
-                        script_type: ScriptType::LocalFile,
-                        url: script_path.to_string(),
+                        source: ScriptSupplierSource::StaticLocalFsFile,
+                        url,
                         error: Some(format!("Error processing glob entry: {}", e)),
                         stdout: None,
                         stderr: None,
                         status_code: 1,
+                        raw: None,
                     }),
                 }
             }
@@ -107,12 +213,13 @@ async fn process_script(script: &str) -> Result<Script> {
             ))?;
             Ok(Script {
                 content: content.clone(),
-                script_type: ScriptType::Remote,
+                source: ScriptSupplierSource::StaticRemoteUrl,
                 url: script.to_string(),
                 error: None,
                 stdout: Some(content.clone()),
                 stderr: None,
                 status_code: 0,
+                raw: None,
             })
         } else {
             Err(anyhow::anyhow!(
@@ -130,14 +237,47 @@ async fn process_script(script: &str) -> Result<Script> {
             ))?;
             Ok(Script {
                 content: content.clone(),
-                script_type: ScriptType::LocalFile,
-                url: script.to_string(),
+                source: ScriptSupplierSource::StaticLocalFsFile,
+                url: {
+                    let full_path = canonicalize(script)?;
+                    full_path.to_str().unwrap().to_string()
+                },
                 error: None,
                 stdout: Some(content.clone()),
                 stderr: None,
                 status_code: 0,
+                raw: None,
+            })
+        } else if script.ends_with(".sqlr") {
+            let mut file = File::open(script)
+                .context(format!("Failed to open local script file: {}", script))?;
+            let mut content = String::new();
+            file.read_to_string(&mut content).context(format!(
+                "Failed to read script content from local file: {}",
+                script
+            ))?;
+            Ok(Script {
+                content: content.clone(),
+                source: ScriptSupplierSource::StaticRecursiveSql,
+                url: {
+                    let full_path = canonicalize(script)?;
+                    full_path.to_str().unwrap().to_string()
+                },
+                error: None,
+                stdout: Some(content.clone()),
+                stderr: None,
+                status_code: 0,
+                raw: None,
             })
         } else {
+            let mut file = File::open(script)
+                .context(format!("Failed to open local script file: {}", script))?;
+            let mut raw_content = String::new();
+            file.read_to_string(&mut raw_content).context(format!(
+                "Failed to read script content from local file: {}",
+                script
+            ))?;
+
             let metadata = metadata(script).context(format!(
                 "Failed to retrieve metadata for local script file: {}",
                 script
@@ -159,8 +299,15 @@ async fn process_script(script: &str) -> Result<Script> {
 
                 Ok(Script {
                     content: stdout.clone(),
-                    script_type: ScriptType::RunnableLocal,
-                    url: script.to_string(),
+                    source: if script.contains(".sqlr.") {
+                        ScriptSupplierSource::SpawnableRecursiveSql
+                    } else {
+                        ScriptSupplierSource::SpawnableLocal
+                    },
+                    url: {
+                        let full_path = canonicalize(script)?;
+                        full_path.to_str().unwrap().to_string()
+                    },
                     error: if output.status.success() {
                         None
                     } else {
@@ -168,29 +315,24 @@ async fn process_script(script: &str) -> Result<Script> {
                     },
                     stdout: Some(stdout),
                     stderr: Some(stderr),
-                    status_code: output.status.code().unwrap_or(1),
+                    status_code: {
+                        let code = output.status.code();
+                        code.unwrap_or(1)
+                    },
+                    raw: Some(raw_content),
                 })
             }
         }
-    } else if script.starts_with("s3") {
-        Ok(Script {
-            content: String::from(""),
-            script_type: ScriptType::S3,
-            url: script.to_string(),
-            error: None,
-            stdout: None,
-            stderr: None,
-            status_code: 0,
-        })
     } else {
         Ok(Script {
             content: script.to_string(),
-            script_type: ScriptType::Stdin,
+            source: ScriptSupplierSource::StaticStdin,
             url: String::from("stdin"),
             error: None,
             stdout: Some(script.to_string()),
             stderr: None,
             status_code: 0,
+            raw: None,
         })
     }
 }
@@ -204,12 +346,16 @@ pub async fn process_scripts(scripts: &[String]) -> Result<Vec<Script>> {
                 Ok(mut glob_scripts) => all_scripts.append(&mut glob_scripts),
                 Err(e) => all_scripts.push(Script {
                     content: String::new(),
-                    script_type: ScriptType::LocalFile,
-                    url: script.to_string(),
+                    source: ScriptSupplierSource::StaticLocalFsFile,
+                    url: {
+                        let full_path = canonicalize(script)?;
+                        full_path.to_str().unwrap().to_string()
+                    },
                     error: Some(format!("Error processing glob pattern: {}", e)),
                     stdout: None,
                     stderr: None,
                     status_code: 1,
+                    raw: None,
                 }),
             }
         } else {
@@ -217,12 +363,13 @@ pub async fn process_scripts(scripts: &[String]) -> Result<Vec<Script>> {
                 Ok(single_script) => all_scripts.push(single_script),
                 Err(e) => all_scripts.push(Script {
                     content: String::new(),
-                    script_type: ScriptType::Stdin,
+                    source: ScriptSupplierSource::StaticStdin,
                     url: script.to_string(),
                     error: Some(format!("Error processing script: {}", e)),
                     stdout: None,
                     stderr: None,
                     status_code: 1,
+                    raw: None,
                 }),
             }
         }

@@ -1,5 +1,8 @@
-use rusqlite::{functions::FunctionFlags, Connection, Result};
+use rusqlite::types::Value;
+use rusqlite::{Connection, Result};
+use rusqlite::functions::FunctionFlags;
 
+#[derive(Debug)]
 struct EvalResult {
     result: String,
     separator: String,
@@ -27,14 +30,27 @@ impl EvalResult {
 
 fn eval_query(conn: &Connection, sql: &str, separator: &str) -> Result<String> {
     let mut eval_result = EvalResult::new(separator);
-    let mut stmt = conn.prepare(sql)?;
-    let column_count = stmt.column_count();
-    let mut rows = stmt.query([])?;
+    
+    // TODO: crude and rudimental for parsing multiple statments, will fail for more complex use cases
+    let statements: Vec<&str> = sql.split(';').filter(|stmt| !stmt.trim().is_empty()).collect();
 
-    while let Some(row) = rows.next()? {
-        for i in 0..column_count {
-            let value: String = row.get(i)?;
-            eval_result.append(&value);
+    for statement in statements {
+        let mut stmt = conn.prepare(statement.trim())?;
+        let column_count = stmt.column_count();
+        let mut rows = stmt.query([])?;
+
+        while let Some(row) = rows.next()? {
+            for i in 0..column_count {
+                let value: Value = row.get(i)?;
+                let value_str = match value {
+                    Value::Null => "NULL".to_string(),
+                    Value::Integer(i) => i.to_string(),
+                    Value::Real(r) => r.to_string(),
+                    Value::Text(ref s) => s.clone(),
+                    Value::Blob(ref b) => format!("{:?}", b),
+                };
+                eval_result.append(&value_str);
+            }
         }
     }
 

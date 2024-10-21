@@ -25,7 +25,7 @@ mod processor;
 mod rssd_storage;
 mod simulations;
 mod startup;
-mod state;
+pub mod state;
 
 pub mod auth;
 pub mod config;
