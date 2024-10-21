@@ -7,3 +7,4 @@ pub mod persist;
 pub mod shell;
 // mod table_stats;
 mod physical_stats;
+mod behaviour;

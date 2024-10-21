@@ -98,6 +98,12 @@ pub struct ResourcePathRewriteRule {
     pub replace: String,
 }
 
+impl Default for ResourcePathRewriteRule {
+    fn default() -> Self {
+        Self { regex: Regex::new("").unwrap(), replace: Default::default() }
+    }
+}
+
 impl ResourcePathRewriteRule {
     pub fn _is_match(&self, text: &str) -> Option<String> {
         if let Some(caps) = self.regex.captures(text) {
@@ -125,7 +131,7 @@ const PFRE_READ_NATURE_FROM_REGEX_CAPTURE: &str = "nature";
 
 const DEFAULT_IGNORE_PATHS_REGEX_PATTERNS: [&str; 1] = [r"/(\.git|node_modules)/"];
 const DEFAULT_ACQUIRE_CONTENT_EXTNS_REGEX_PATTERNS: [&str; 1] =
-    [r"\.(?P<nature>md|mdx|html|json|jsonc|puml|txt|toml|yml|xml|tap|csv|tsv|ssv|psv|tm7)$"];
+    [r"\.(?P<nature>md|mdx|html|json|jsonc|puml|txt|toml|yml|xml|tap|csv|tsv|ssv|psv|tm7|pdf|docx|doc|pptx|ppt|xlsx|xls)$"];
 const DEFAULT_CAPTURE_EXEC_REGEX_PATTERNS: [&str; 1] = [r"surveilr\[(?P<nature>[^\]]*)\]"];
 const DEFAULT_CAPTURE_SQL_EXEC_REGEX_PATTERNS: [&str; 1] = [r"surveilr-SQL"];
 
