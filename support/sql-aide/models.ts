@@ -616,9 +616,9 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       },
       populateQS: (t, c, _, tableName) => {
         t.description = markdown`
-        Records the state of an orchestration session, computations, and results for Kernels that are stateful.
-        For example, a SQL Notebook Cell that creates tables should only be run once (meaning it's stateful).
-        Other Kernels might store results for functions and output defined in one cell can be used in later cells.`;
+          Records the state of an orchestration session, computations, and results for Kernels that are stateful.
+          For example, a SQL Notebook Cell that creates tables should only be run once (meaning it's stateful).
+          Other Kernels might store results for functions and output defined in one cell can be used in later cells.`;
         c.orchestration_session_state_id.description =
           `${tableName} primary key`;
         c.session_id.description =

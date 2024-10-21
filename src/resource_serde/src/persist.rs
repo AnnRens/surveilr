@@ -12,6 +12,7 @@ use opentelemetry::KeyValue;
 use resource::resource_type::capexec::CapturableExecutable;
 // adds path.is_executable
 use rusqlite::functions::FunctionFlags;
+use rusqlite::params;
 use rusqlite::vtab::csvtab;
 use rusqlite::{types::ValueRef, Connection, Result as RusqliteResult, ToSql};
 use serde_json::{json, Value as JsonValue};
@@ -438,7 +439,7 @@ query_sql_single!(
 ///     
 ///     // Insert some test data
 ///     conn.execute(
-///         "INSERT INTO code_notebook_cell (code_notebook_cell_id, notebook_name, notebook_kernel_id, cell_name, interpretable_code) 
+///         "INSERT INTO code_notebook_cell (code_notebook_cell_id, notebook_name, notebook_kernel_id, cell_name, interpretable_code)
 ///         VALUES (?1, ?2, ?3, ?4, ?5)",
 ///         ["id1", "Notebook1", "kernel1", "CellA", "print('Hello')"],
 ///     )?;
@@ -594,11 +595,18 @@ impl ExecutableCode {
     }
 }
 
-#[autometrics]
+// #[autometrics]
 pub fn execute_migrations(conn: &Connection, context: &str) -> RusqliteResult<()> {
     // bootstrap_ddl is idempotent and should be called at start of every session
     // because it contains notebook entries, SQL used in migrations, etc.
-    let _ = bootstrap_ddl(conn);
+    let code_notebook_cell_tables: usize = conn.query_row(
+        "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name LIKE 'code_notebook%';",
+        params![],
+        |row| row.get(0),
+    )?;
+    if code_notebook_cell_tables != 3 {
+        let _ = bootstrap_ddl(conn);
+    }
     migratable_notebook_cells_uniq_all(
         conn,
         |_index, notebook_name, cell_name, sql, _hash, id: String| {
