@@ -2,6 +2,7 @@ use ast::register_ast_functions;
 use eval::register_eval_function;
 use math::register_math_functions;
 use rand::Rng;
+use regexp::register_regexp_functions;
 use rusqlite::{
     functions::{ConnectionRef, FunctionFlags},
     params,
@@ -16,6 +17,7 @@ mod ast;
 mod eval;
 mod math;
 mod text;
+mod regexp;
 
 use crate::{
     persist::upserted_device,
@@ -39,6 +41,7 @@ pub fn declare_functions(conn: &Connection) -> RusqliteResult<()> {
     register_math_functions(conn)?;
     register_ast_functions(conn)?;
     register_text_functions(conn)?;
+    register_regexp_functions(conn)?;
 
     conn.create_scalar_function(
         "surveilr_device_id",

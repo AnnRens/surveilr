@@ -45,7 +45,7 @@ fn text_left(ctx: &Context) -> Result<String> {
     let result = if length >= 0 {
         input.chars().take(length as usize).collect()
     } else {
-        input.chars().take(input.len() - length.abs() as usize).collect()
+        input.chars().take(input.len() - length.unsigned_abs()).collect()
     };
 
     Ok(result)
@@ -59,7 +59,7 @@ fn text_right(ctx: &Context) -> Result<String> {
     let result = if length >= 0 {
         input.chars().rev().take(length as usize).collect::<String>().chars().rev().collect()
     } else {
-        input.chars().skip(length.abs() as usize).collect()
+        input.chars().skip(length.unsigned_abs()).collect()
     };
 
     Ok(result)
