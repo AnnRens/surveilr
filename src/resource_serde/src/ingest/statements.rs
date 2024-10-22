@@ -23,6 +23,7 @@ pub const INS_UR_SQL: &str = indoc! {"
                          ON CONFLICT (device_id, content_digest, uri, size_bytes) 
                            DO UPDATE SET 
                                 size_bytes = EXCLUDED.size_bytes,
+                                last_modified_at = EXCLUDED.last_modified_at,
                                 updated_at = CURRENT_TIMESTAMP,
                                 updated_by = 'UNKNOWN'
                            RETURNING uniform_resource_id"};
