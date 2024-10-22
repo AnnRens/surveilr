@@ -14,11 +14,11 @@ use std::{
     sync::Arc,
 };
 use tokio::net::TcpStream;
-use tokio_rustls::TlsConnector;
 use tokio_rustls::{
     client::TlsStream,
     rustls::{ClientConfig, RootCertStore},
 };
+use tokio_rustls::{rustls::crypto::aws_lc_rs, TlsConnector};
 
 use tracing::debug;
 
@@ -385,6 +385,11 @@ impl DefaultImapService {
 #[async_trait]
 impl ImapResource for DefaultImapService {
     async fn init(&mut self) -> anyhow::Result<()> {
+        let provider = aws_lc_rs::default_provider();
+        provider
+            .install_default()
+            .map_err(|err| anyhow!("{err:#?}"))?;
+
         let mut root_store = RootCertStore::empty();
         root_store.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
 
