@@ -286,7 +286,7 @@ impl ResourcesCollection {
                     };
                     Ok(Box::new(UniformResource::Xsv(xsv)))
                 }
-                "pdf" | "docx" | "doc" | "xlsx" | "xls" => {
+                "pdf" | "docx" | "doc" | "xlsx" | "xls" | "ppt" | "pptx" => {
                     let file_type = OfficeFileType::from(candidate_nature.to_string());
                     let file = OfficeFileResource {
                         resource: cr,
