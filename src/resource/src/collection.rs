@@ -4,8 +4,9 @@ use crate::{
     resource_type::{
         capexec::CapturableExecutable, CapturableExecResource, ContentResource, HtmlResource,
         ImageResource, JsonFormat, JsonResource, JsonableTextResource, JsonableTextSchema,
-        MarkdownResource, PlainTextResource, SourceCodeInterpreter, SourceCodeResource,
-        UniformResource, XSVResource, XmlResource, XmlSchema, XSV,
+        MarkdownResource, OfficeFileResource, OfficeFileType, PlainTextResource,
+        SourceCodeInterpreter, SourceCodeResource, UniformResource, XSVResource, XmlResource,
+        XmlSchema, XSV,
     },
     EncounterableResource, EncounterableResourceClass, EncounterableResourceFlags,
     EncounterableResourcePathClassifier, EncounterableResourceUriClassifier, EncounteredResource,
@@ -284,6 +285,14 @@ impl ResourcesCollection {
                         delimeter,
                     };
                     Ok(Box::new(UniformResource::Xsv(xsv)))
+                }
+                "pdf" | "docx" | "doc" | "xlsx" | "xls" => {
+                    let file_type = OfficeFileType::from(candidate_nature.to_string());
+                    let file = OfficeFileResource {
+                        resource: cr,
+                        file_type,
+                    };
+                    Ok(Box::new(UniformResource::OfficeFile(file)))
                 }
                 _ => Ok(Box::new(UniformResource::Unknown(cr, None))),
             }

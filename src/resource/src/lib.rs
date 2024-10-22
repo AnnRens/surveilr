@@ -1,3 +1,5 @@
+use anyhow::anyhow;
+use lopdf::{Document, Object};
 use std::error::Error;
 use std::fs;
 use std::io::Read;
@@ -100,7 +102,10 @@ pub struct ResourcePathRewriteRule {
 
 impl Default for ResourcePathRewriteRule {
     fn default() -> Self {
-        Self { regex: Regex::new("").unwrap(), replace: Default::default() }
+        Self {
+            regex: Regex::new("").unwrap(),
+            replace: Default::default(),
+        }
     }
 }
 
@@ -130,8 +135,9 @@ const PFRE_READ_NATURE_FROM_REGEX: &str = "?P<nature>";
 const PFRE_READ_NATURE_FROM_REGEX_CAPTURE: &str = "nature";
 
 const DEFAULT_IGNORE_PATHS_REGEX_PATTERNS: [&str; 1] = [r"/(\.git|node_modules)/"];
-const DEFAULT_ACQUIRE_CONTENT_EXTNS_REGEX_PATTERNS: [&str; 1] =
-    [r"\.(?P<nature>md|mdx|html|json|jsonc|puml|txt|toml|yml|xml|tap|csv|tsv|ssv|psv|tm7|pdf|docx|doc|pptx|ppt|xlsx|xls)$"];
+const DEFAULT_ACQUIRE_CONTENT_EXTNS_REGEX_PATTERNS: [&str; 1] = [
+    r"\.(?P<nature>md|mdx|html|json|jsonc|puml|txt|toml|yml|xml|tap|csv|tsv|ssv|psv|tm7|pdf|docx|doc|pptx|ppt|xlsx|xls)$",
+];
 const DEFAULT_CAPTURE_EXEC_REGEX_PATTERNS: [&str; 1] = [r"surveilr\[(?P<nature>[^\]]*)\]"];
 const DEFAULT_CAPTURE_SQL_EXEC_REGEX_PATTERNS: [&str; 1] = [r"surveilr-SQL"];
 
@@ -424,6 +430,7 @@ impl UriNatureSupplier<ContentResource> for UniformResource<ContentResource> {
             UniformResource::SourceCode(sc) => &sc.resource.uri,
             UniformResource::Xml(xml) => &xml.resource.uri,
             UniformResource::Xsv(xsv) => &xsv.resource.uri,
+            UniformResource::OfficeFile(file) => &file.resource.uri,
             UniformResource::Unknown(cr, _alternate) => &cr.uri,
         }
     }
@@ -440,6 +447,7 @@ impl UriNatureSupplier<ContentResource> for UniformResource<ContentResource> {
             UniformResource::SourceCode(sc) => &sc.resource.nature,
             UniformResource::Xml(xml) => &xml.resource.nature,
             UniformResource::Xsv(xsv) => &xsv.resource.nature,
+            UniformResource::OfficeFile(file) => &file.resource.nature,
             UniformResource::Unknown(_cr, _alternate) => &None::<String>,
         }
     }
@@ -572,6 +580,82 @@ pub struct EncounteredResourceContentSuppliers {
     pub binary: Option<BinaryContentSupplier>,
 }
 
+static IGNORE: &[&str] = &[
+    "Length",
+    "BBox",
+    "FormType",
+    "Matrix",
+    "Type",
+    "XObject",
+    "Subtype",
+    "Filter",
+    "ColorSpace",
+    "Width",
+    "Height",
+    "BitsPerComponent",
+    "Length1",
+    "Length2",
+    "Length3",
+    "PTEX.FileName",
+    "PTEX.PageNumber",
+    "PTEX.InfoDict",
+    "FontDescriptor",
+    "ExtGState",
+    "MediaBox",
+    "Annot",
+];
+
+fn filter_func(object_id: (u32, u16), object: &mut Object) -> Option<((u32, u16), Object)> {
+    if IGNORE.contains(&object.type_name().unwrap_or_default()) {
+        return None;
+    }
+    if let Ok(d) = object.as_dict_mut() {
+        d.remove(b"Producer");
+        d.remove(b"ModDate");
+        d.remove(b"Creator");
+        d.remove(b"ProcSet");
+        d.remove(b"Procset");
+        d.remove(b"XObject");
+        d.remove(b"MediaBox");
+        d.remove(b"Annots");
+        if d.is_empty() {
+            return None;
+        }
+    }
+    Some((object_id, object.to_owned()))
+}
+
+fn read_pdf_content(path: &str) -> anyhow::Result<String> {
+    let doc = Document::load_filtered(path, filter_func)?;
+    let pages: Vec<anyhow::Result<(u32, Vec<String>)>> = doc
+        .get_pages()
+        .into_iter()
+        .map(
+            |(page_num, page_id): (u32, (u32, u16))| -> anyhow::Result<(u32, Vec<String>)> {
+                let text = doc.extract_text(&[page_num]).map_err(|e| {
+                    anyhow!("Failed to extract text from page {page_num} id={page_id:?}: {e:}")
+                })?;
+                Ok((
+                    page_num,
+                    text.split('\n')
+                        .map(|s| s.trim_end().to_string())
+                        .collect::<Vec<String>>(),
+                ))
+            },
+        )
+        .collect();
+
+    let text_content: Vec<(u32, Vec<String>)> = pages.into_iter().collect::<Result<_, _>>()?;
+
+    let full_text = text_content
+        .into_iter()
+        .flat_map(|(_, text_lines)| text_lines)
+        .collect::<Vec<String>>()
+        .join("\n");
+
+    Ok(full_text)
+}
+
 impl EncounteredResourceContentSuppliers {
     pub fn from_fs_path(
         fs_path: &Path,
@@ -603,9 +687,16 @@ impl EncounteredResourceContentSuppliers {
             let path_cts = fs_path.to_string_lossy().to_string(); // Clone for the second closure
             text = Some(Box::new(
                 move || -> Result<Box<dyn TextContent>, Box<dyn Error>> {
-                    let mut text = String::new();
-                    let mut file = fs::File::open(&path_cts)?;
-                    file.read_to_string(&mut text)?;
+                    let text = {
+                        if path_cts.ends_with("pdf") {
+                            read_pdf_content(&path_cts)?
+                        } else {
+                            let mut content = String::new();
+                            let mut file = fs::File::open(&path_cts)?;
+                            file.read_to_string(&mut content)?;
+                            content
+                        }
+                    };
 
                     let hash = {
                         let mut hasher = Sha1::new();
