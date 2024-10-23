@@ -1,5 +1,3 @@
-use anyhow::anyhow;
-use lopdf::{Document, Object};
 use std::error::Error;
 use std::fs;
 use std::io::Read;
@@ -580,82 +578,6 @@ pub struct EncounteredResourceContentSuppliers {
     pub binary: Option<BinaryContentSupplier>,
 }
 
-static IGNORE: &[&str] = &[
-    "Length",
-    "BBox",
-    "FormType",
-    "Matrix",
-    "Type",
-    "XObject",
-    "Subtype",
-    "Filter",
-    "ColorSpace",
-    "Width",
-    "Height",
-    "BitsPerComponent",
-    "Length1",
-    "Length2",
-    "Length3",
-    "PTEX.FileName",
-    "PTEX.PageNumber",
-    "PTEX.InfoDict",
-    "FontDescriptor",
-    "ExtGState",
-    "MediaBox",
-    "Annot",
-];
-
-fn filter_func(object_id: (u32, u16), object: &mut Object) -> Option<((u32, u16), Object)> {
-    if IGNORE.contains(&object.type_name().unwrap_or_default()) {
-        return None;
-    }
-    if let Ok(d) = object.as_dict_mut() {
-        d.remove(b"Producer");
-        d.remove(b"ModDate");
-        d.remove(b"Creator");
-        d.remove(b"ProcSet");
-        d.remove(b"Procset");
-        d.remove(b"XObject");
-        d.remove(b"MediaBox");
-        d.remove(b"Annots");
-        if d.is_empty() {
-            return None;
-        }
-    }
-    Some((object_id, object.to_owned()))
-}
-
-fn read_pdf_content(path: &str) -> anyhow::Result<String> {
-    let doc = Document::load_filtered(path, filter_func)?;
-    let pages: Vec<anyhow::Result<(u32, Vec<String>)>> = doc
-        .get_pages()
-        .into_iter()
-        .map(
-            |(page_num, page_id): (u32, (u32, u16))| -> anyhow::Result<(u32, Vec<String>)> {
-                let text = doc.extract_text(&[page_num]).map_err(|e| {
-                    anyhow!("Failed to extract text from page {page_num} id={page_id:?}: {e:}")
-                })?;
-                Ok((
-                    page_num,
-                    text.split('\n')
-                        .map(|s| s.trim_end().to_string())
-                        .collect::<Vec<String>>(),
-                ))
-            },
-        )
-        .collect();
-
-    let text_content: Vec<(u32, Vec<String>)> = pages.into_iter().collect::<Result<_, _>>()?;
-
-    let full_text = text_content
-        .into_iter()
-        .flat_map(|(_, text_lines)| text_lines)
-        .collect::<Vec<String>>()
-        .join("\n");
-
-    Ok(full_text)
-}
-
 impl EncounteredResourceContentSuppliers {
     pub fn from_fs_path(
         fs_path: &Path,
@@ -688,14 +610,10 @@ impl EncounteredResourceContentSuppliers {
             text = Some(Box::new(
                 move || -> Result<Box<dyn TextContent>, Box<dyn Error>> {
                     let text = {
-                        if path_cts.ends_with("pdf") {
-                            read_pdf_content(&path_cts)?
-                        } else {
-                            let mut content = String::new();
-                            let mut file = fs::File::open(&path_cts)?;
-                            file.read_to_string(&mut content)?;
-                            content
-                        }
+                        let mut content = String::new();
+                        let mut file = fs::File::open(&path_cts)?;
+                        file.read_to_string(&mut content)?;
+                        content
                     };
 
                     let hash = {

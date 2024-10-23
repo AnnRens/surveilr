@@ -785,7 +785,20 @@ impl UniformResourceWriter<ContentResource> for OfficeFileResource<ContentResour
         urw_state: &mut UniformResourceWriterState<'_, '_>,
         entry: &mut UniformResourceWriterEntry,
     ) -> UniformResourceWriterResult {
-        self.insert_text(urw_state, &self.resource, entry)
+        let uri = self.resource.uri.clone();
+        match self.resource.content_binary_supplier.as_ref() {
+            Some(office_file_supplier) => match office_file_supplier() {
+                Ok(file_src) => self.insert_binary(urw_state, &self.resource, file_src, entry),
+                Err(err) => UniformResourceWriterResult {
+                    uri,
+                    action: UniformResourceWriterAction::ContentSupplierError(err),
+                },
+            },
+            None => UniformResourceWriterResult {
+                uri,
+                action: UniformResourceWriterAction::ContentUnavailable(),
+            },
+        }
     }
 }
 
