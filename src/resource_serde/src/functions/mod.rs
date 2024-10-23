@@ -1,8 +1,5 @@
 use ast::register_ast_functions;
-use eval::register_eval_function;
-use math::register_math_functions;
 use rand::Rng;
-use regexp::register_regexp_functions;
 use rusqlite::{
     functions::{ConnectionRef, FunctionFlags},
     params,
@@ -11,13 +8,14 @@ use rusqlite::{
 };
 use serde_json::json;
 use sha1::{Digest, Sha1};
-use text::register_text_functions;
+use sqlean::load_sqlean_extensions;
 
 mod ast;
-mod eval;
-mod math;
-mod text;
-mod regexp;
+mod sqlean;
+// mod eval;
+// mod math;
+// mod regexp;
+// mod text;
 
 use crate::{
     persist::upserted_device,
@@ -37,11 +35,8 @@ fn fetch_content_from_uri(url: &str) -> RusqliteResult<String> {
 }
 
 pub fn declare_functions(conn: &Connection) -> RusqliteResult<()> {
-    register_eval_function(conn)?;
-    register_math_functions(conn)?;
+    load_sqlean_extensions(conn)?;
     register_ast_functions(conn)?;
-    register_text_functions(conn)?;
-    register_regexp_functions(conn)?;
 
     conn.create_scalar_function(
         "surveilr_device_id",
