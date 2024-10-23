@@ -36,7 +36,6 @@ pub fn load_sqlean_extensions(conn: &Connection) -> Result<()> {
         let filename = format!("{}/{}{}", folder_name, extension, lib_extension);
         if let Some(file) = SQLEAN_EXTENSIONS_DIR.get_file(&filename) {
             let path = save_extension_to_temp(&filename, file.contents())?;
-            println!("Saved extension to: {:?}", path);
             let _guard = unsafe { LoadExtensionGuard::new(conn)? };
             unsafe { conn.load_extension(path.to_str().unwrap(), None)? };
         }
