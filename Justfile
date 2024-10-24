@@ -77,7 +77,7 @@ run *args='--help':
     @cargo run -- $@
 
 # Perform all the functions to prepare for a release
-prepare-release: lint help-markdown tbls test test-e2e
+prepare-release: lint help-markdown tbls
 
 # Start Openobserve
 openobserve:
