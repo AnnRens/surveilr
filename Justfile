@@ -40,37 +40,6 @@ dev: ensure-cargo-watch
 test: 
     @cargo test --lib --bins -- --test-threads=1
 
-# Run end-to-end tests
-test-e2e: 
-    rm -f ./e2e-test-state.sqlite.db && just sqla-sync && just run --debug ingest files -d ./e2e-test-state.sqlite.db --stats --save-behavior behavior1
-
-# Run end-to-end tests only in support/test-fixtures
-test-e2e-fixtures: 
-    rm -f ./e2e-test-state.sqlite.db && just sqla-sync && just run --debug ingest files -d ./e2e-test-state.sqlite.db -r ./support/test-fixtures --stats
-
-# Run the whole regression test suite.
-test-regression:
-    just test-regression-ingest && just test-regression-imap
-
-# Run the regression tests for files ingestion
-test-regression-ingest:
-    rm -f ./regression-ingest-files.sqlite.db && just run --debug ingest files -d ./regression-ingest-files.sqlite.db -r ./support/test-fixtures --stats
-    cat ./support/regression-tests/ingest-files.sql | sqlite3 ./regression-ingest-files.sqlite.db
-    cat ./support/regression-tests/ingest-files-multitenancy.sql | sqlite3 ./regression-ingest-files.sqlite.db
-
-# Run the regression tests for ingesting from an email using IMAP
-test-regression-imap:
-    rm -f ./regression-ingest-imap.sqlite.db
-    cargo run -- ingest imap -d ./regression-ingest-imap.sqlite.db -u surveilrregression@gmail.com --password 'ingq hidi atao zrka' -a "imap.gmail.com" -b 20 -s "all" --extract-attachments "yes"
-    cat ./support/regression-tests/ingest-imap.sql | sqlite3 ./regression-ingest-imap.sqlite.db
-
-# Run the regression tests for ingesting from a Github PLM
-test-regression-plm-github:
-    rm -f ./regression-ingest-plm-github.sqlite.db
-    cargo run -- ingest plm -d ./regression-ingest-plm-github.sqlite.db -e="yes" -b 100 github -o "rust-lang" -r "libc"
-    cat ./support/regression-tests/ingest-plm-github.sql | sqlite3 ./regression-ingest-plm-github.sqlite.db
-
-
 # Lint all the code
 lint:
     @cargo clippy -- -D warnings

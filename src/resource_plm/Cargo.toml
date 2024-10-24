@@ -16,7 +16,7 @@ jira_query = "1.5.0"
 # jira_query = { git = "https://github.com/opsfolio/jira_query" }
 regex.workspace = true
 sha1.workspace = true
-reqwest = { version = "0.11.16", default-features=false, features = ["json", "gzip", "blocking", "stream"] }
+reqwest.workspace = true
 gitlab = "0.1701.0"
 base64.workspace = true
 async-recursion = "1.1.1"

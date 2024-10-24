@@ -12,7 +12,7 @@ members = [
 resolver = "2"
 
 [workspace.package] 
-version = "0.33.0"
+version = "0.35.0"
 edition = "2021"
 license = "GPL-3.0"
 
@@ -87,8 +87,7 @@ tracing-subscriber = { version = "0.3.18", features = [
 uuid = { version = "1.7.0", features = ["v4", "fast-rng", "macro-diagnostics"] }
 indicatif = "0.17.8"
 async-trait = "0.1.77"
-reqwest = { version = "0.12.4", default-features=false, features = ["json", "gzip", "blocking", "stream"] }
-openssl = { version = "*", features = ["vendored"] }
+reqwest = { version = "0.12.4", default-features=false, features = ["json", "gzip", "blocking", "stream", "rustls-tls"] }
 indoc = "2.0.4"
 
 ## workspaces members
