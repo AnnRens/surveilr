@@ -95,7 +95,8 @@ async function main() {
     }
 
     // take into consideration `x86_64-unknown-linux-gnu` target
-    const targets = ["x86_64-unknown-linux-musl"];
+    // const targets = ["x86_64-unknown-linux-musl"];
+    const targets = ["x86_64-unknown-linux-gnu"];
     console.log({ targets, ghTag, ghToken });
 
     for (const rustTarget of targets) {
