@@ -43,7 +43,7 @@ RUN mkdir /openssl-static && \
     wget https://github.com/openssl/openssl/releases/download/openssl-3.3.1/openssl-3.3.1.tar.gz && \
     tar xfvz openssl-3.3.1.tar.gz && \
     cd openssl-3.3.1 && \
-    ./config --prefix=/openssl-static --openssldir=/openssl-static/ssl shared zlib && \
+    ./config --prefix=/openssl-static --openssldir=/openssl-static/ssl && \
     make test && \
     make && \
     make install && \
