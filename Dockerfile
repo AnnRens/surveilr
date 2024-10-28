@@ -24,11 +24,13 @@ FROM ubuntu:latest
 COPY --from=denoland/deno:bin-1.46.3 /deno /usr/local/bin/deno
 
 RUN apt-get update && \
-    apt-get install -y curl build-essential gcc g++ libssl-dev libglib2.0-dev pkg-config jq \
+    apt-get install -y curl build-essential gcc g++ libssl-dev libglib2.0-dev pkg-config jq zlib1g-dev checkinstall \
     cmake libclang-dev llvm-dev clang git wget mingw-w64 \
     libxml2-dev libbsd-dev python3 python3-pip python3-venv && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
+
+RUN update-ca-certificates
 
 RUN ln -sf /usr/bin/python3 /usr/bin/python && \
     ln -sf /usr/bin/pip3 /usr/bin/pip && \
