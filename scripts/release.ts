@@ -151,7 +151,7 @@ async function main() {
           await uploadFileToGithub(ghToken, ghTag, `${outputDir}/${tarName}`);
         } else if (rustTarget === "x86_64-unknown-linux-gnu") {
           $.logStep(`Packaging ${binary} for ${rustTarget}...`);
-          const tarName = `resource-surveillance-ts_${ghTag}_${rustTarget}.tar.gz`;
+          const tarName = `resource-surveillance_${ghTag}_${rustTarget}.tar.gz`;
           await $`tar -czvf ${outputDir}/${tarName} -C ${dirname(output)} ${
             basename(output)
           }`;
