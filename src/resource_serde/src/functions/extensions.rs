@@ -31,12 +31,14 @@ pub fn load_all_extensions(conn: &Connection) -> Result<()> {
         let extension_name = dir.path().file_name().unwrap().to_str().unwrap();
         let os_specific_path = Path::new(extension_name).join(os_folder);
 
-        for file in dir.get_dir(os_specific_path.to_str().unwrap()).unwrap().files() {
+        if let Some(dir) = dir.get_dir(os_specific_path.to_str().unwrap()) {
+            for file in dir.files() {
                 let filename = file.path().file_name().unwrap().to_str().unwrap();
                 let temp_path = save_extension_to_temp(filename, file.contents())?;
                 let _guard = unsafe { LoadExtensionGuard::new(conn)? };
                 unsafe { conn.load_extension(temp_path.to_str().unwrap(), None)? };
-        }
+            }
+        };
     }
 
     Ok(())
