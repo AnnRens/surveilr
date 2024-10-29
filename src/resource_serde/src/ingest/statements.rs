@@ -77,7 +77,6 @@ VALUES (
 ) 
 ON CONFLICT (message, message_id)
 DO UPDATE SET 
-    ur_ingest_session_imap_acct_folder_message_id = EXCLUDED.ur_ingest_session_imap_acct_folder_message_id, 
     ingest_session_id = EXCLUDED.ingest_session_id,
     ingest_imap_acct_folder_id = EXCLUDED.ingest_imap_acct_folder_id
 RETURNING ur_ingest_session_imap_acct_folder_message_id;

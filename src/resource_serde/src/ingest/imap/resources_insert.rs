@@ -1,4 +1,4 @@
-use anyhow::anyhow;
+use anyhow::{anyhow, Context};
 use resource::AttachmentExtraction;
 use resource_imap::{
     elaboration::{FolderElaboration, ImapElaboration},
@@ -44,7 +44,7 @@ impl InsertableResource<ImapElaboration> for Folder {
                 ],
                 |row| row.get(0),
             )
-            .map_err(|err| anyhow!("[insert plm author: {}]", err.to_string()))?;
+            .map_err(|err| anyhow!("[insert imap folder author: {}]", err.to_string())).context("[ingest imap]: adding a new folder")?;
         debug!("Account folder ID query time: {:.2?}", start.elapsed());
 
         let mut text_plain_count = 0;
@@ -92,8 +92,11 @@ impl InsertableResource<ImapElaboration> for EmailResource {
             args.expect("username is needed to insert an email resource");
         let uri = format!("smtp://{}/{}", username, &self.message_id);
 
+        // println!("acct_id{}==username={}", acct_folder_id, username);
+
         let ur_sess_message_id: String = {
             let start = Instant::now();
+            // println!("{:#?}", self.subject);
             let result = ingest_stmts
                 .ur_ingest_session_imap_acct_folder_message_stmt
                 .query_row(
@@ -115,6 +118,7 @@ impl InsertableResource<ImapElaboration> for EmailResource {
             debug!("IMAP Acct Message insert time: {:.2?}", start.elapsed());
             result
         };
+        // println!("UR Ingest Session Message ID====={ur_sess_message_id:#?}");
 
         let _: String = {
             let start = Instant::now();
@@ -210,13 +214,6 @@ impl InsertableResource<ImapElaboration> for EmailResource {
         );
 
         let start = Instant::now();
-        // 4. take out the text/html, insert it into uniform_resource, this is what csv_transform works on, so the uniform_resource_id here won't
-        // match what is on the actual message record inserted in `ur_ingest_session_imap_acct_folder_message`.
-
-        // possible way to fix this, add a field to uniform_resource pointing to the email message in `ur_ingest_session_imap_acct_folder_message`
-        // but there is already a link to the account_folder_id in uniform_resource
-        // go from ur_transform to uniform_resource, then using the acct_folder_id, go to the `ur_ingest_session_imap_acct_folder_message`
-        // question 1: wont this select all values?
         for html in &self.text_html {
             let size = html.as_bytes().len();
             let hash = {
