@@ -1,0 +1,43 @@
+use include_dir::{include_dir, Dir};
+use rusqlite::{Connection, Error, LoadExtensionGuard, Result};
+use std::env;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+static EXTENSIONS_BASE_DIR: Dir = include_dir!("$CARGO_MANIFEST_DIR/src/functions/extensions");
+
+fn save_extension_to_temp(filename: &str, data: &[u8]) -> Result<PathBuf> {
+    let temp_dir = env::temp_dir();
+    let temp_file_path = temp_dir.join(filename);
+
+    if let Some(parent_dir) = temp_file_path.parent() {
+        fs::create_dir_all(parent_dir).map_err(|err| Error::UserFunctionError(err.into()))?;
+    }
+
+    fs::write(&temp_file_path, data).map_err(|err| Error::UserFunctionError(err.into()))?;
+    Ok(temp_file_path)
+}
+
+pub fn load_all_extensions(conn: &Connection) -> Result<()> {
+    let (os_folder, _lib_extension) = if cfg!(target_os = "windows") {
+        ("windows", ".dll")
+    } else if cfg!(target_os = "macos") {
+        ("macos", ".dylib")
+    } else {
+        ("linux", ".so")
+    };
+
+    for dir in EXTENSIONS_BASE_DIR.dirs() {
+        let extension_name = dir.path().file_name().unwrap().to_str().unwrap();
+        let os_specific_path = Path::new(extension_name).join(os_folder);
+
+        for file in dir.get_dir(os_specific_path.to_str().unwrap()).unwrap().files() {
+                let filename = file.path().file_name().unwrap().to_str().unwrap();
+                let temp_path = save_extension_to_temp(filename, file.contents())?;
+                let _guard = unsafe { LoadExtensionGuard::new(conn)? };
+                unsafe { conn.load_extension(temp_path.to_str().unwrap(), None)? };
+        }
+    }
+
+    Ok(())
+}
