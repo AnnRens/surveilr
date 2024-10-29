@@ -458,7 +458,7 @@ CREATE TABLE IF NOT EXISTS "uniform_resource" (
     "device_id" VARCHAR NOT NULL,
     "ingest_session_id" VARCHAR NOT NULL,
     "ingest_fs_path_id" VARCHAR,
-    "ingest_imap_acct_folder_id" VARCHAR,
+    "ingest_session_imap_acct_folder_message" VARCHAR,
     "ingest_issue_acct_project_id" VARCHAR,
     "uri" TEXT NOT NULL,
     "content_digest" TEXT NOT NULL,
@@ -479,7 +479,7 @@ CREATE TABLE IF NOT EXISTS "uniform_resource" (
     FOREIGN KEY("device_id") REFERENCES "device"("device_id"),
     FOREIGN KEY("ingest_session_id") REFERENCES "ur_ingest_session"("ur_ingest_session_id"),
     FOREIGN KEY("ingest_fs_path_id") REFERENCES "ur_ingest_session_fs_path"("ur_ingest_session_fs_path_id"),
-    FOREIGN KEY("ingest_imap_acct_folder_id") REFERENCES "ur_ingest_session_imap_acct_folder"("ur_ingest_session_imap_acct_folder_id"),
+    FOREIGN KEY("ingest_session_imap_acct_folder_message") REFERENCES "ur_ingest_session_imap_acct_folder_message"("ur_ingest_session_imap_acct_folder_message_id"),
     FOREIGN KEY("ingest_issue_acct_project_id") REFERENCES "ur_ingest_session_plm_acct_project"("ur_ingest_session_plm_acct_project_id"),
     UNIQUE("device_id", "content_digest", "uri", "size_bytes")
 );
@@ -585,7 +585,6 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_imap_acct_folder_message" (
     "ur_ingest_session_imap_acct_folder_message_id" VARCHAR PRIMARY KEY NOT NULL,
     "ingest_session_id" VARCHAR NOT NULL,
     "ingest_imap_acct_folder_id" VARCHAR NOT NULL,
-    "uniform_resource_id" VARCHAR,
     "message" TEXT NOT NULL,
     "message_id" TEXT NOT NULL,
     "subject" TEXT NOT NULL,
@@ -604,7 +603,6 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_imap_acct_folder_message" (
     "activity_log" TEXT,
     FOREIGN KEY("ingest_session_id") REFERENCES "ur_ingest_session"("ur_ingest_session_id"),
     FOREIGN KEY("ingest_imap_acct_folder_id") REFERENCES "ur_ingest_session_imap_acct_folder"("ur_ingest_session_imap_acct_folder_id"),
-    FOREIGN KEY("uniform_resource_id") REFERENCES "uniform_resource"("uniform_resource_id"),
     UNIQUE("message", "message_id")
 );
 CREATE TABLE IF NOT EXISTS "ur_ingest_session_plm_account" (
@@ -999,7 +997,7 @@ CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_issue_type__id" ON "ur_ing
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_attachment__uniform_resource_id__content" ON "ur_ingest_session_attachment"("uniform_resource_id", "content");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_udi_pgp_sql__ingest_session_id" ON "ur_ingest_session_udi_pgp_sql"("ingest_session_id");
 CREATE INDEX IF NOT EXISTS "idx_orchestration_nature__orchestration_nature_id__nature" ON "orchestration_nature"("orchestration_nature_id", "nature");
-', '220587c76760b3d023d88730402d63c85666e771', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+', 'cc2906083838a97dd60553eb6aeafdc0b21889e3', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
             interpretable_code = EXCLUDED.interpretable_code,
             notebook_kernel_id = EXCLUDED.notebook_kernel_id,
             updated_at = CURRENT_TIMESTAMP,
@@ -1889,7 +1887,7 @@ CREATE TABLE IF NOT EXISTS "uniform_resource" (
     "device_id" VARCHAR NOT NULL,
     "ingest_session_id" VARCHAR NOT NULL,
     "ingest_fs_path_id" VARCHAR,
-    "ingest_imap_acct_folder_id" VARCHAR,
+    "ingest_session_imap_acct_folder_message" VARCHAR,
     "ingest_issue_acct_project_id" VARCHAR,
     "uri" TEXT NOT NULL,
     "content_digest" TEXT NOT NULL,
@@ -1910,7 +1908,7 @@ CREATE TABLE IF NOT EXISTS "uniform_resource" (
     FOREIGN KEY("device_id") REFERENCES "device"("device_id"),
     FOREIGN KEY("ingest_session_id") REFERENCES "ur_ingest_session"("ur_ingest_session_id"),
     FOREIGN KEY("ingest_fs_path_id") REFERENCES "ur_ingest_session_fs_path"("ur_ingest_session_fs_path_id"),
-    FOREIGN KEY("ingest_imap_acct_folder_id") REFERENCES "ur_ingest_session_imap_acct_folder"("ur_ingest_session_imap_acct_folder_id"),
+    FOREIGN KEY("ingest_session_imap_acct_folder_message") REFERENCES "ur_ingest_session_imap_acct_folder_message"("ur_ingest_session_imap_acct_folder_message_id"),
     FOREIGN KEY("ingest_issue_acct_project_id") REFERENCES "ur_ingest_session_plm_acct_project"("ur_ingest_session_plm_acct_project_id"),
     UNIQUE("device_id", "content_digest", "uri", "size_bytes")
 );
@@ -2016,7 +2014,6 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_imap_acct_folder_message" (
     "ur_ingest_session_imap_acct_folder_message_id" VARCHAR PRIMARY KEY NOT NULL,
     "ingest_session_id" VARCHAR NOT NULL,
     "ingest_imap_acct_folder_id" VARCHAR NOT NULL,
-    "uniform_resource_id" VARCHAR,
     "message" TEXT NOT NULL,
     "message_id" TEXT NOT NULL,
     "subject" TEXT NOT NULL,
@@ -2035,7 +2032,6 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_imap_acct_folder_message" (
     "activity_log" TEXT,
     FOREIGN KEY("ingest_session_id") REFERENCES "ur_ingest_session"("ur_ingest_session_id"),
     FOREIGN KEY("ingest_imap_acct_folder_id") REFERENCES "ur_ingest_session_imap_acct_folder"("ur_ingest_session_imap_acct_folder_id"),
-    FOREIGN KEY("uniform_resource_id") REFERENCES "uniform_resource"("uniform_resource_id"),
     UNIQUE("message", "message_id")
 );
 CREATE TABLE IF NOT EXISTS "ur_ingest_session_plm_account" (
@@ -2491,7 +2487,7 @@ CREATE VIEW IF NOT EXISTS "ur_ingest_session_files_stats" AS
         device_id,
         ingest_session_finished_at,
         file_extension;
-      ', 'b66e049f640771754a72b4750c51f97f49e563e7', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+      ', '05b78785c43d36571f8a1631b56ae1ddbb2e71dd', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
                    interpretable_code = EXCLUDED.interpretable_code,
                    notebook_kernel_id = EXCLUDED.notebook_kernel_id,
                    updated_at = CURRENT_TIMESTAMP,
@@ -2704,7 +2700,7 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
     * device_id: VARCHAR
     * ingest_session_id: VARCHAR
       ingest_fs_path_id: VARCHAR
-      ingest_imap_acct_folder_id: VARCHAR
+      ingest_session_imap_acct_folder_message: VARCHAR
       ingest_issue_acct_project_id: VARCHAR
     * uri: TEXT
     * content_digest: TEXT
@@ -2790,7 +2786,6 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
     --
     * ingest_session_id: VARCHAR
     * ingest_imap_acct_folder_id: VARCHAR
-      uniform_resource_id: VARCHAR
     * message: TEXT
     * message_id: TEXT
     * subject: TEXT
@@ -3119,7 +3114,7 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
   device |o..o{ uniform_resource
   ur_ingest_session |o..o{ uniform_resource
   ur_ingest_session_fs_path |o..o{ uniform_resource
-  ur_ingest_session_imap_acct_folder |o..o{ uniform_resource
+  ur_ingest_session_imap_acct_folder_message |o..o{ uniform_resource
   ur_ingest_session_plm_acct_project |o..o{ uniform_resource
   uniform_resource |o..o{ uniform_resource_transform
   ur_ingest_session |o..o{ ur_ingest_session_fs_path_entry
@@ -3132,7 +3127,6 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
   ur_ingest_session_imap_account |o..o{ ur_ingest_session_imap_acct_folder
   ur_ingest_session |o..o{ ur_ingest_session_imap_acct_folder_message
   ur_ingest_session_imap_acct_folder |o..o{ ur_ingest_session_imap_acct_folder_message
-  uniform_resource |o..o{ ur_ingest_session_imap_acct_folder_message
   ur_ingest_session |o..o{ ur_ingest_session_plm_account
   ur_ingest_session |o..o{ ur_ingest_session_plm_acct_project
   ur_ingest_session_plm_account |o..o{ ur_ingest_session_plm_acct_project
@@ -3165,7 +3159,7 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
   orchestration_session_entry |o..o{ orchestration_session_issue
   orchestration_session_issue |o..o{ orchestration_session_issue_relation
   orchestration_session_log |o..o{ orchestration_session_log
-@enduml', '858c694bc78e9fb194864a9e4983f6995d62b884', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
+@enduml', '15048301048a1ff0cc9fd3a32128a154f1b7feae', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT(notebook_name, cell_name, interpretable_code_hash) DO UPDATE SET
              interpretable_code = EXCLUDED.interpretable_code,
              notebook_kernel_id = EXCLUDED.notebook_kernel_id,
              updated_at = CURRENT_TIMESTAMP,

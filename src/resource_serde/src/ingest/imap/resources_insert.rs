@@ -92,8 +92,32 @@ impl InsertableResource<ImapElaboration> for EmailResource {
             args.expect("username is needed to insert an email resource");
         let uri = format!("smtp://{}/{}", username, &self.message_id);
 
-        let uniform_resource_id: String = {
-            let start = Instant::now(); // Start timing
+        let ur_sess_message_id: String = {
+            let start = Instant::now();
+            let result = ingest_stmts
+                .ur_ingest_session_imap_acct_folder_message_stmt
+                .query_row(
+                    params![
+                        elaboration.ingest_session_id,
+                        acct_folder_id,
+                        text,
+                        &self.message_id,
+                        &self.subject,
+                        &self.from,
+                        serde_json::to_string_pretty(&self.cc).unwrap_or("[]".to_string()),
+                        serde_json::to_string_pretty(&self.bcc).unwrap_or("[]".to_string()),
+                        serde_json::to_string_pretty(&self.references).unwrap_or("[".to_string()),
+                        serde_json::to_string_pretty(&self.status).unwrap_or("[]".to_string()),
+                        &self.date
+                    ],
+                    |row| row.get(0),
+                )?;
+            debug!("IMAP Acct Message insert time: {:.2?}", start.elapsed());
+            result
+        };
+
+        let _: String = {
+            let start = Instant::now();
             let result = ingest_stmts.ins_ur_stmt.query_row(
                 params![
                     elaboration.device_id,
@@ -111,70 +135,44 @@ impl InsertableResource<ImapElaboration> for EmailResource {
                     &self.date,
                     &None::<String>, // content_fm_body_attrs
                     &None::<String>, // frontmatter
-                    acct_folder_id,
+                    &ur_sess_message_id,
                     &None::<String>, // ur_ingest_session_issue_acct_project_id
                 ],
                 |row| row.get(0),
             )?;
-            debug!("Uniform Resource insert time: {:.2?}", start.elapsed()); // Print elapsed time
+            debug!("Uniform Resource insert time: {:.2?}", start.elapsed());
             result
         };
 
-        let ur_sess_message_id: String = {
-            let start = Instant::now();
-            let result = ingest_stmts
-                .ur_ingest_session_imap_acct_folder_message_stmt
-                .query_row(
-                    params![
-                        elaboration.ingest_session_id,
-                        acct_folder_id,
-                        uniform_resource_id,
-                        text,
-                        &self.message_id,
-                        &self.subject,
-                        &self.from,
-                        serde_json::to_string_pretty(&self.cc).unwrap_or("[]".to_string()),
-                        serde_json::to_string_pretty(&self.bcc).unwrap_or("[]".to_string()),
-                        serde_json::to_string_pretty(&self.references).unwrap_or("[".to_string()),
-                        serde_json::to_string_pretty(&self.status).unwrap_or("[]".to_string()),
-                        &self.date
-                    ],
-                    |row| row.get(0),
-                )?;
-            debug!("IMAP Acct Message insert time: {:.2?}", start.elapsed()); // Print elapsed time
-            result
+        let json = &self.raw_json;
+        let size = json.as_bytes().len();
+        let hash = {
+            let mut hasher = Sha1::new();
+            hasher.update(json.as_bytes());
+            format!("{:x}", hasher.finalize())
         };
+        let start = Instant::now();
+        // 2. insert the whole json into ur, nature is json
+        let _: String = ingest_stmts.ins_ur_stmt.query_row(
+            params![
+                elaboration.device_id,
+                elaboration.ingest_session_id,
+                &None::<String>,
+                format!("{uri}/json"),
+                "json".to_string(),
+                json,
+                hash,
+                size,
+                &self.date,
+                &None::<String>, // content_fm_body_attrs
+                &None::<String>, // frontmatter
+                &ur_sess_message_id,
+                &None::<String>, // ur_ingest_session_issue_acct_project_id
+            ],
+            |row| row.get(0),
+        )?;
+        debug!("Full email JSON insert time: {:.2?}", start.elapsed());
 
-        {
-            let json = &self.raw_json;
-            let size = json.as_bytes().len();
-            let hash = {
-                let mut hasher = Sha1::new();
-                hasher.update(json.as_bytes());
-                format!("{:x}", hasher.finalize())
-            };
-            let start = Instant::now();
-            // 2. insert the whole json into ur, nature is json
-            let _: String = ingest_stmts.ins_ur_stmt.query_row(
-                params![
-                    elaboration.device_id,
-                    elaboration.ingest_session_id,
-                    &None::<String>,
-                    format!("{uri}/json"),
-                    "json".to_string(),
-                    json,
-                    hash,
-                    size,
-                    &self.date,
-                    &None::<String>, // content_fm_body_attrs
-                    &None::<String>, // frontmatter
-                    acct_folder_id,
-                    &None::<String>, // ur_ingest_session_issue_acct_project_id
-                ],
-                |row| row.get(0),
-            )?;
-            debug!("Full email JSON insert time: {:.2?}", start.elapsed());
-        }
 
         // 3. take out all the text/plain, insert it into ur as a row, nature text
         let start = Instant::now();
@@ -199,7 +197,7 @@ impl InsertableResource<ImapElaboration> for EmailResource {
                     self.date,
                     &None::<String>, // content_fm_body_attrs
                     &None::<String>, // frontmatter
-                    acct_folder_id,
+                    &ur_sess_message_id,
                     &None::<String>, // ur_ingest_session_issue_acct_project_id
                 ],
                 |row| row.get(0),
@@ -212,7 +210,13 @@ impl InsertableResource<ImapElaboration> for EmailResource {
         );
 
         let start = Instant::now();
-        // 4. take out the text/html, insert it into uniform_resource, transform it to json and then put it in uniform_resource_transform.
+        // 4. take out the text/html, insert it into uniform_resource, this is what csv_transform works on, so the uniform_resource_id here won't
+        // match what is on the actual message record inserted in `ur_ingest_session_imap_acct_folder_message`.
+
+        // possible way to fix this, add a field to uniform_resource pointing to the email message in `ur_ingest_session_imap_acct_folder_message`
+        // but there is already a link to the account_folder_id in uniform_resource
+        // go from ur_transform to uniform_resource, then using the acct_folder_id, go to the `ur_ingest_session_imap_acct_folder_message`
+        // question 1: wont this select all values?
         for html in &self.text_html {
             let size = html.as_bytes().len();
             let hash = {
@@ -233,7 +237,7 @@ impl InsertableResource<ImapElaboration> for EmailResource {
                     self.date,
                     &None::<String>, // content_fm_body_attrs
                     &None::<String>, // frontmatter
-                    acct_folder_id,
+                    &ur_sess_message_id,
                     &None::<String>, // ur_ingest_session_issue_acct_project_id
                 ],
                 |row| row.get(0),
