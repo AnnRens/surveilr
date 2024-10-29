@@ -39,20 +39,20 @@ RUN ln -sf /usr/bin/python3 /usr/bin/python && \
 RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
 ENV PATH="/root/.cargo/bin:${PATH}"
 
-RUN mkdir /openssl-static && \
-    wget https://github.com/openssl/openssl/releases/download/openssl-3.3.1/openssl-3.3.1.tar.gz && \
-    tar xfvz openssl-3.3.1.tar.gz && \
-    cd openssl-3.3.1 && \
-    ./config --prefix=/openssl-static --openssldir=/openssl-static/ssl && \
-    make test && \
-    make && \
-    make install && \
-    cd .. && \
-    rm -rf openssl-3.3.1*
+# RUN mkdir /openssl-static && \
+#     wget https://github.com/openssl/openssl/releases/download/openssl-3.3.1/openssl-3.3.1.tar.gz && \
+#     tar xfvz openssl-3.3.1.tar.gz && \
+#     cd openssl-3.3.1 && \
+#     ./config --prefix=/openssl-static --openssldir=/openssl-static/ssl && \
+#     make test && \
+#     make && \
+#     make install && \
+#     cd .. && \
+#     rm -rf openssl-3.3.1*
 
 ENV PKG_CONFIG_ALLOW_CROSS=1
 ENV OPENSSL_STATIC=true
-ENV OPENSSL_DIR=/openssl-static
+# ENV OPENSSL_DIR=/openssl-static
 
 WORKDIR /usr/src/resource-surveillance
 

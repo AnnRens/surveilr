@@ -89,6 +89,7 @@ indicatif = "0.17.8"
 async-trait = "0.1.77"
 reqwest = { version = "0.12.4", default-features=false, features = ["json", "gzip", "blocking", "stream", "rustls-tls"] }
 indoc = "2.0.4"
+openssl = { version = "0.10", features = ["vendored"] }
 
 ## workspaces members
 surveilr_ux_cli = { path = "src/surveilr_ux_cli" }
