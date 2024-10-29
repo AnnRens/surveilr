@@ -205,7 +205,7 @@
     * device_id: VARCHAR
     * ingest_session_id: VARCHAR
       ingest_fs_path_id: VARCHAR
-      ingest_imap_acct_folder_id: VARCHAR
+      ingest_session_imap_acct_folder_message: VARCHAR
       ingest_issue_acct_project_id: VARCHAR
     * uri: TEXT
     * content_digest: TEXT
@@ -291,7 +291,6 @@
     --
     * ingest_session_id: VARCHAR
     * ingest_imap_acct_folder_id: VARCHAR
-      uniform_resource_id: VARCHAR
     * message: TEXT
     * message_id: TEXT
     * subject: TEXT
@@ -620,7 +619,7 @@
   device |o..o{ uniform_resource
   ur_ingest_session |o..o{ uniform_resource
   ur_ingest_session_fs_path |o..o{ uniform_resource
-  ur_ingest_session_imap_acct_folder |o..o{ uniform_resource
+  ur_ingest_session_imap_acct_folder_message |o..o{ uniform_resource
   ur_ingest_session_plm_acct_project |o..o{ uniform_resource
   uniform_resource |o..o{ uniform_resource_transform
   ur_ingest_session |o..o{ ur_ingest_session_fs_path_entry
@@ -633,7 +632,6 @@
   ur_ingest_session_imap_account |o..o{ ur_ingest_session_imap_acct_folder
   ur_ingest_session |o..o{ ur_ingest_session_imap_acct_folder_message
   ur_ingest_session_imap_acct_folder |o..o{ ur_ingest_session_imap_acct_folder_message
-  uniform_resource |o..o{ ur_ingest_session_imap_acct_folder_message
   ur_ingest_session |o..o{ ur_ingest_session_plm_account
   ur_ingest_session |o..o{ ur_ingest_session_plm_acct_project
   ur_ingest_session_plm_account |o..o{ ur_ingest_session_plm_acct_project

@@ -156,8 +156,7 @@ async function main() {
             basename(output)
           }`;
           await uploadFileToGithub(ghToken, ghTag, `${outputDir}/${tarName}`);
-        }
-        else if (rustTarget === "x86_64-pc-windows-gnu") {
+        } else if (rustTarget === "x86_64-pc-windows-gnu") {
           $.logStep(`Packaging ${binary} for Windows...`);
           const zipName = `resource-surveillance_${ghTag}_${rustTarget}.zip`;
           await $`zip ${outputDir}/${zipName} ${output}`;

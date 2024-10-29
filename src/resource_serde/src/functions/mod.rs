@@ -8,10 +8,10 @@ use rusqlite::{
 };
 use serde_json::json;
 use sha1::{Digest, Sha1};
-use sqlean::load_sqlean_extensions;
+use extensions::load_all_extensions;
 
 mod ast;
-mod sqlean;
+mod extensions;
 // mod eval;
 // mod math;
 // mod regexp;
@@ -35,7 +35,7 @@ fn fetch_content_from_uri(url: &str) -> RusqliteResult<String> {
 }
 
 pub fn declare_functions(conn: &Connection) -> RusqliteResult<()> {
-    load_sqlean_extensions(conn)?;
+    load_all_extensions(conn)?;
     register_ast_functions(conn)?;
 
     conn.create_scalar_function(

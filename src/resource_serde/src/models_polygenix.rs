@@ -261,7 +261,7 @@ pub struct UniformResource {
     device_id: String, // 'string' maps directly to Rust type
     ingest_session_id: String, // 'string' maps directly to Rust type
     ingest_fs_path_id: Option<String>, // 'string' maps directly to Rust type
-    ingest_imap_acct_folder_id: Option<String>, // 'string' maps directly to Rust type
+    ingest_session_imap_acct_folder_message: Option<String>, // 'string' maps directly to Rust type
     ingest_issue_acct_project_id: Option<String>, // 'string' maps directly to Rust type
     uri: String, // 'string' maps directly to Rust type
     content_digest: String, // 'string' maps directly to Rust type
@@ -350,7 +350,6 @@ pub struct UrIngestSessionImapAcctFolderMessage {
     ur_ingest_session_imap_acct_folder_message_id: String, // PRIMARY KEY ('string' maps directly to Rust type)
     ingest_session_id: String, // 'string' maps directly to Rust type
     ingest_imap_acct_folder_id: String, // 'string' maps directly to Rust type
-    uniform_resource_id: Option<String>, // 'string' maps directly to Rust type
     message: String, // 'string' maps directly to Rust type
     message_id: String, // 'string' maps directly to Rust type
     subject: String, // 'string' maps directly to Rust type
