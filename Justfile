@@ -32,6 +32,10 @@ sbom: ensure-cargo-sbom
 sqla-sync:
     @./support/sql-aide/sqlactl.ts
 
+# Use lifecycle to generate bootstrap and code notebook SQL
+models:
+    deno clean && deno run -A https://raw.githubusercontent.com/surveilr/www.surveilr.com/refs/heads/main/lib/std/lifecycle.sql.ts > ./src/resource_serde/src/bootstrap.sql
+
 # Hot reload (with `cargo watch`) on all the source files in this project
 dev: ensure-cargo-watch    
     @cargo watch -q -c -w src/ -x 'run -q'
