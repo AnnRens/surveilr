@@ -621,64 +621,68 @@ pub fn execute_migrations(conn: &Connection, context: &str) -> RusqliteResult<()
     )?;
     if code_notebook_cell_tables != 3 {
         let _ = bootstrap_ddl(conn);
-    }
-    migratable_notebook_cells_uniq_all(
-        conn,
-        |_index, notebook_name, cell_name, sql, _hash, id: String| {
-            if cell_name.contains("_once_") {
-                match execute_batch_stateful(
-                    conn,
-                    &ExecutableCode::NotebookCell {
-                        notebook_name: notebook_name.clone(),
-                        cell_name: cell_name.clone(),
-                    },
-                    "NONE",
-                    "EXECUTED",
-                    "execute_migrations",
-                ) {
-                    None => {
-                        get_active_span(|span| {
-                            span.add_event(
-                                context.to_string(),
-                                vec![KeyValue::new(
-                                    id.clone(),
-                                    format!(
-                                        "{} {} migration not required ({})",
-                                        notebook_name, cell_name, id
-                                    ),
-                                )],
-                            );
-                        });
+        migratable_notebook_cells_uniq_all(
+            conn,
+            |_index, notebook_name, cell_name, sql, _hash, id: String| {
+                if cell_name.contains("_once_") {
+                    match execute_batch_stateful(
+                        conn,
+                        &ExecutableCode::NotebookCell {
+                            notebook_name: notebook_name.clone(),
+                            cell_name: cell_name.clone(),
+                        },
+                        "NONE",
+                        "EXECUTED",
+                        "execute_migrations",
+                    ) {
+                        None => {
+                            get_active_span(|span| {
+                                span.add_event(
+                                    context.to_string(),
+                                    vec![KeyValue::new(
+                                        id.clone(),
+                                        format!(
+                                            "{} {} migration not required ({})",
+                                            notebook_name, cell_name, id
+                                        ),
+                                    )],
+                                );
+                            });
 
-                        Ok(())
+                            Ok(())
+                        }
+                        Some(_) => {
+                            get_active_span(|span| {
+                                span.add_event(
+                                    context.to_string(),
+                                    vec![KeyValue::new(
+                                        id.clone(),
+                                        format!(
+                                            "{} {} migrated ({})",
+                                            notebook_name, cell_name, id
+                                        ),
+                                    )],
+                                );
+                            });
+                            Ok(())
+                        }
                     }
-                    Some(_) => {
-                        get_active_span(|span| {
-                            span.add_event(
-                                context.to_string(),
-                                vec![KeyValue::new(
-                                    id.clone(),
-                                    format!("{} {} migrated ({})", notebook_name, cell_name, id),
-                                )],
-                            );
-                        });
-                        Ok(())
-                    }
+                } else {
+                    get_active_span(|span| {
+                        span.add_event(
+                            context.to_string(),
+                            vec![KeyValue::new(
+                                id.clone(),
+                                format!("{} {} migrated ({})", notebook_name, cell_name, id),
+                            )],
+                        );
+                    });
+                    conn.execute_batch(&sql)
                 }
-            } else {
-                get_active_span(|span| {
-                    span.add_event(
-                        context.to_string(),
-                        vec![KeyValue::new(
-                            id.clone(),
-                            format!("{} {} migrated ({})", notebook_name, cell_name, id),
-                        )],
-                    );
-                });
-                conn.execute_batch(&sql)
-            }
-        },
-    )
+            },
+        )?;
+    }
+    Ok(())
 }
 
 // #[autometrics]
