@@ -15,17 +15,17 @@ use crate::{
             ResourceElaborationType,
         },
         IngestContext,
-    },
+    }, script::Script,
 };
 
 mod resources_insert;
 
 /// Main entry point for ingesting emails from IMAP.
-pub async fn ingest_imap(args: &IngestImapArgs) -> Result<()> {
+pub async fn ingest_imap(args: &IngestImapArgs, lifecycle_sql: Option<Script>) -> Result<()> {
     let mut dbc = establish_db_connection(&args.state_db_fs_path, "imap")?;
     let db_fs_path = &dbc.db_fs_path.clone();
 
-    let tx = start_transaction(&mut dbc, &args.state_db_init_sql, "imap")?;
+    let tx = start_transaction(&mut dbc, &args.state_db_init_sql, "imap", lifecycle_sql)?;
     let (device_id, _) = upsert_device(&tx, "imap")?;
     let ingest_session_id = create_ingest_session(&tx, &device_id, "imap")?;
 

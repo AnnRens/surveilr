@@ -12,6 +12,10 @@ use ulid::Ulid;
 
 use crate::{
     persist::{upserted_device, DbConn},
+    script::{
+        process_scripts, ExecutableScriptError, ExecutableScriptResult, Script,
+        ScriptSupplierSource,
+    },
     // shell::engines::DuckdbEngine,
 };
 
@@ -21,10 +25,6 @@ use super::{
     orchestration::{
         orchestration_args::{OrchestrationArgs, OrchestrationCommands},
         NotebookOrchestration, Orchestration, OrchestrationNature,
-    },
-    script::{
-        process_scripts, ExecutableScriptError, ExecutableScriptResult, Script,
-        ScriptSupplierSource,
     },
     OutputFormat,
     ShellArgs,
@@ -258,13 +258,13 @@ impl SurveilrExecution {
 
     fn query_to_json(&self, tx: &Transaction, query: &str) -> anyhow::Result<Value> {
         let mut stmt = tx.prepare(query)?;
-    
+
         let column_names: Vec<String> = stmt
             .column_names()
             .iter()
             .map(|name| name.to_string())
             .collect();
-    
+
         let rows = stmt.query_map([], |row| {
             let mut json_row = serde_json::Map::new();
             for (i, column_name) in column_names.iter().enumerate() {
@@ -280,16 +280,16 @@ impl SurveilrExecution {
                     },
                 );
             }
-            Ok(json_row) 
+            Ok(json_row)
         })?;
-    
-        let json_rows: Vec<Value> = rows.map(|row| {
-            match row {
+
+        let json_rows: Vec<Value> = rows
+            .map(|row| match row {
                 Ok(json_row) => Ok(Value::Object(json_row)),
-                Err(e) => Err(anyhow!("Failed to convert row to JSON: {}", e))
-            }
-        }).collect::<anyhow::Result<Vec<Value>>>()?;
-    
+                Err(e) => Err(anyhow!("Failed to convert row to JSON: {}", e)),
+            })
+            .collect::<anyhow::Result<Vec<Value>>>()?;
+
         Ok(Value::Array(json_rows))
     }
 
@@ -386,8 +386,7 @@ impl SurveilrExecution {
         Ok(id)
     }
 
-
-    pub async fn start(&mut self) -> anyhow::Result<()> {
+    pub async fn start(&mut self, lifecycle_sql: Option<Script>) -> anyhow::Result<()> {
         let timeout = Duration::from_millis(100);
 
         if let Some(stdin_script) = Self::read_stdin_with_timeout(timeout).await {
@@ -421,7 +420,7 @@ impl SurveilrExecution {
         let stmts = ExecutionStatements::new();
 
         let mut dbc = DbConn::new(&self.state_db_fs_path, 0)?;
-        let tx = dbc.init(None)?;
+        let tx = dbc.init(None, lifecycle_sql)?;
 
         self.import_env_vars(&tx)
             .context("[shell]: importing env variables")?;

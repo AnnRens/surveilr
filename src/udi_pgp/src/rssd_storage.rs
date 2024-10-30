@@ -77,7 +77,7 @@ impl RSSDStorage {
     }
 
     pub fn handle_ingest_rssd_id(&mut self, res: &serde_json::Value) -> UdiPgpResult<()> {
-        let tx = self.conn.init(None).map_err(|err| {
+        let tx = self.conn.init(None, None).map_err(|err| {
             error!("{}", err);
             UdiPgpError::RSSDStorageError(format!(
                 "[udi rssd storage]: failed to start transaction at: {:#?}",
@@ -189,7 +189,7 @@ impl RSSDStorage {
         columns: &[&str],
         rows: &[Vec<Row>],
     ) -> UdiPgpResult<()> {
-        let tx = self.conn.init(None).map_err(|err| {
+        let tx = self.conn.init(None, None).map_err(|err| {
             error!("{}", err);
             UdiPgpError::RSSDStorageError(format!(
                 "[udi rssd storage]: failed to start transaction at: {:#?}",

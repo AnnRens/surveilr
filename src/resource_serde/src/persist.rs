@@ -30,6 +30,7 @@ use common::device::Device;
 
 use crate::functions::declare_functions;
 use crate::physical_stats::load_module;
+use crate::script::Script;
 
 // #[autometrics]
 pub fn prepare_conn(db: &Connection) -> RusqliteResult<()> {
@@ -97,16 +98,30 @@ impl DbConn {
         })
     }
 
-    #[autometrics]
-    pub fn init(&mut self, db_init_sql: Option<&[String]>) -> Result<rusqlite::Transaction> {
+    // #[autometrics]
+    pub fn init(
+        &mut self,
+        db_init_sql: Option<&[String]>,
+        lifecycle_script: Option<Script>,
+    ) -> Result<rusqlite::Transaction> {
         // putting everything inside a transaction improves performance significantly
         let tx = self
             .conn
             .transaction()
             .with_context(|| format!("[DbConn::new] SQLite transaction in {}", self.db_fs_path))?;
 
-        execute_migrations(&tx, "ingest")
-            .with_context(|| format!("[DbConn::new] execute_migrations in {}", self.db_fs_path))?;
+        if let Some(script) = lifecycle_script {
+            tx.execute_batch(&script.content).with_context(|| {
+                format!(
+                    "[DbConn::new] execute lifecycle_script in {}",
+                    self.db_fs_path
+                )
+            })?;
+        } else {
+            execute_migrations(&tx, "ingest").with_context(|| {
+                format!("[DbConn::new] execute_migrations in {}", self.db_fs_path)
+            })?;
+        }
 
         if let Some(state_db_init_sql) = db_init_sql {
             // TODO: add the executed files into the behaviors or other activity log!?
@@ -946,7 +961,7 @@ mod tests {
         )]);
 
         {
-            let result = db_conn.init(db_init_sql.as_deref());
+            let result = db_conn.init(db_init_sql.as_deref(), None);
             assert!(result.is_ok());
         }
 

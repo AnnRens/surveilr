@@ -4,6 +4,7 @@ use serde::Serialize;
 use std::str::FromStr;
 
 use crate::cmd::transform::{TransformCsvArgs, TransformHtmlArgs, TransformXmlArgs};
+use crate::script::Script;
 use crate::shell::{SurveilrExecution, DEFAULT_STATEDB_FS_PATH};
 
 use super::session_report::SessionReport;
@@ -156,7 +157,7 @@ impl OrchestrationArgs {
         serde_json::to_value(self).map_err(|e| anyhow!("Failed to serialize to pretty JSON: {}", e))
     }
 
-    pub async fn orchestrate(&self) -> anyhow::Result<()> {
+    pub async fn orchestrate(&self, lifecycle_sql: Option<Script>) -> anyhow::Result<()> {
         match (&self.nature, &self.command) {
             (None, Some(command)) => {
                 match command {
@@ -176,7 +177,7 @@ impl OrchestrationArgs {
                     }
                     OrchestrationCommands::Notebooks { notebook, cell, arg } => {
                         let mut exec = SurveilrExecution::from_notebook_args(&self.state_db_fs_path, notebook, cell, arg, self.to_pretty_json()?);
-                        exec.start().await.context("[shell]: starting notebook orchestration")?;
+                        exec.start(lifecycle_sql.clone()).await.context("[shell]: starting notebook orchestration")?;
                     }
                     _ => anyhow::bail!("Unsupported command"),
                 }
@@ -184,7 +185,7 @@ impl OrchestrationArgs {
             (Some(_nature), None) => {
                 let mut exec = SurveilrExecution::from(self.clone());
                 exec.with_scripts(&self.scripts).await?;
-                exec.start().await.context("[shell]: starting orchestration")?;
+                exec.start(lifecycle_sql.clone()).await.context("[shell]: starting orchestration")?;
             }
             (Some(nature), Some(command)) => {
                 match command {

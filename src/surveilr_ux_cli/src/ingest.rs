@@ -1,9 +1,9 @@
 use std::collections::HashMap;
 
-use autometrics::autometrics;
 use comfy_table::modifiers::UTF8_ROUND_CORNERS;
 use comfy_table::presets::UTF8_FULL_CONDENSED;
 use comfy_table::*;
+use resource_serde::script::Script;
 use serde_rusqlite::rusqlite;
 use tracing::info;
 
@@ -17,24 +17,24 @@ use resource_serde::{ingest, persist::*};
 pub struct Ingest {}
 
 impl Ingest {
-    #[autometrics]
-    pub async fn execute(&self, cli: &super::Cli, args: &IngestArgs) -> anyhow::Result<()> {
+    // #[autometrics]
+    pub async fn execute(&self, cli: &super::Cli, args: &IngestArgs, lifecycle_sql: Option<Script>) -> anyhow::Result<()> {
         match &args.command {
             IngestCommands::Files(ifa) => {
                 if ifa.dry_run {
                     self.files_dry_run(cli, &ifa.root_fs_path, ifa)
                 } else {
-                    self.files(cli, ifa)
+                    self.files(cli, ifa, lifecycle_sql.clone())
                 }
             }
-            IngestCommands::Tasks(ifa) => self.tasks(cli, ifa),
-            IngestCommands::Imap(ima) => ingest::ingest_imap(ima).await,
-            IngestCommands::Plm(ipa) => ingest::ingest_plm(ipa).await,
+            IngestCommands::Tasks(ifa) => self.tasks(cli, ifa, lifecycle_sql.clone()),
+            IngestCommands::Imap(ima) => ingest::ingest_imap(ima, lifecycle_sql.clone()).await,
+            IngestCommands::Plm(ipa) => ingest::ingest_plm(ipa, lifecycle_sql).await,
         }
     }
 
-    fn files(&self, cli: &super::Cli, args: &IngestFilesArgs) -> anyhow::Result<()> {
-        match ingest::ingest_files(cli.debug, args) {
+    fn files(&self, cli: &super::Cli, args: &IngestFilesArgs, lifecycle_sql: Option<Script>) -> anyhow::Result<()> {
+        match ingest::ingest_files(cli.debug, args, lifecycle_sql) {
             Ok(ingest_session_id) => {
                 if args.stats || args.stats_json {
                     // only export the path if there's more than one
@@ -79,8 +79,8 @@ impl Ingest {
         }
     }
 
-    fn tasks(&self, cli: &super::Cli, args: &IngestTasksArgs) -> anyhow::Result<()> {
-        match ingest::ingest_tasks(cli.debug, args) {
+    fn tasks(&self, cli: &super::Cli, args: &IngestTasksArgs, lifecycle_sql: Option<Script>) -> anyhow::Result<()> {
+        match ingest::ingest_tasks(cli.debug, args, lifecycle_sql) {
             Ok(ingest_session_id) => {
                 if args.stats || args.stats_json {
                     let sql = r#"
@@ -470,6 +470,7 @@ mod tests {
                 &IngestArgs {
                     command: ingest_cmd.clone(),
                 },
+                None
             )
             .await;
         assert!(res.is_ok());
@@ -508,6 +509,7 @@ mod tests {
                 &IngestArgs {
                     command: ingest_cmd.clone(),
                 },
+                None
             )
             .await;
         assert!(res.is_ok());

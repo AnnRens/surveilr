@@ -6,6 +6,8 @@ use rusqlite::params;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
+use crate::script::Script;
+
 use super::{upserted_device, DbConn, IngestContext, INS_UR_INGEST_SESSION_SQL};
 
 /// Establishes a connection to the database.
@@ -22,8 +24,9 @@ pub fn start_transaction<'a>(
     dbc: &'a mut DbConn,
     state_db_fs_path: &'a Vec<String>,
     cmd: &str,
+    lifecycle_sql: Option<Script>
 ) -> anyhow::Result<rusqlite::Transaction<'a>> {
-    dbc.init(Some(state_db_fs_path))
+    dbc.init(Some(state_db_fs_path), lifecycle_sql)
         .with_context(|| format!("[ingest_{cmd}] Failed to start a database transaction"))
 }
 

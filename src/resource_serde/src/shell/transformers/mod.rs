@@ -163,7 +163,7 @@ pub trait Transformer {
         }
 
         let tx = dbc
-            .init(None)
+            .init(None, None)
             .with_context(|| "[orchestrate] Failed to start a database transaction")?;
         {
             // let cmd = serde_json::to_value(self.cli_command())?;

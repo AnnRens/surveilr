@@ -9,17 +9,17 @@ use crate::{
         imap::ExtractAttachment,
         plm::{IngestPlmArgs, PLMProviders},
     },
-    ingest::{shared, IngestContext},
+    ingest::{shared, IngestContext}, script::Script,
 };
 use resource_plm::OpenProjectPLM;
 
 use super::shared::{InsertableResource, ResourceElaboration, ResourceElaborationType};
 
-pub async fn ingest_plm(args: &IngestPlmArgs) -> anyhow::Result<()> {
+pub async fn ingest_plm(args: &IngestPlmArgs, lifecycle_sql: Option<Script>) -> anyhow::Result<()> {
     let mut dbc = shared::establish_db_connection(&args.state_db_fs_path, "issues")?;
     let db_fs_path = &dbc.db_fs_path.clone();
 
-    let tx = shared::start_transaction(&mut dbc, &args.state_db_init_sql, "issues")?;
+    let tx = shared::start_transaction(&mut dbc, &args.state_db_init_sql, "issues", lifecycle_sql)?;
     let (device_id, _) = shared::upsert_device(&tx, "issues")?;
     let ingest_session_id = shared::create_ingest_session(&tx, &device_id, "issues")?;
 

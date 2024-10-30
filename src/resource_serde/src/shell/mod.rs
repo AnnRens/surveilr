@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 mod diagnostics;
 mod execution;
 mod execution_statements;
-mod script;
+mod executable_script;
 // mod engines;
 
 pub mod orchestration;
@@ -19,6 +19,8 @@ const DEFAULT_STATEDB_FS_PATH: &str = "resource-surveillance.sqlite.db";
 
 pub use execution::SurveilrExecution;
 pub use execution_statements::*;
+
+use crate::script::Script;
 
 pub const TRANSFORM_CSV: &str = "Transform CSV";
 pub const TRANSFORM_HTML: &str = "Transform HTML";
@@ -104,7 +106,7 @@ pub struct ShellArgs {
 }
 
 impl ShellArgs {
-    pub async fn parse(&self) -> anyhow::Result<()> {
+    pub async fn parse(&self, lifecycle_sql: Option<Script>) -> anyhow::Result<()> {
         if let Some(commands) = &self.command {
             match commands {
                 ShellCommands::Diagnose { session_id } => {
@@ -122,6 +124,6 @@ impl ShellArgs {
 
         let mut exec = SurveilrExecution::from(self.clone());
         exec.with_scripts(&self.scripts).await?;
-        exec.start().await
+        exec.start(lifecycle_sql).await
     }
 }

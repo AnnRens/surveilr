@@ -1,13 +1,10 @@
 use crate::{
-    behaviour::Behaviour,
-    cmd::IngestFilesArgs,
-    ingest::{
+    behaviour::Behaviour, cmd::IngestFilesArgs, ingest::{
         insert_uniform_resource, upserted_device, DbConn, IngestContext,
         UniformResourceWriterAction, UniformResourceWriterEntry, UniformResourceWriterState,
         DEVICE_PARTY_INS_SQL, INS_UR_INGEST_SESSION_FINISH_SQL, INS_UR_INGEST_SESSION_SQL,
         INS_UR_ISFSP_ENTRY_SQL, INS_UR_ISFSP_SQL, ORGANIZATION_INS_SQL, PARTY_INS_SQL,
-    },
-    shell::transformers::{CsvTransformer, Transformer},
+    }, script::Script, shell::transformers::{CsvTransformer, Transformer}
 };
 use anyhow::{Context, Result};
 use common::query_sql_single;
@@ -30,7 +27,7 @@ query_sql_single!(
     party_id: String
 );
 
-pub fn ingest_files(debug: u8, ingest_args: &IngestFilesArgs) -> Result<String> {
+pub fn ingest_files(debug: u8, ingest_args: &IngestFilesArgs, lifecycle_sql: Option<Script>) -> Result<String> {
     let mut dbc = DbConn::new(&ingest_args.state_db_fs_path, debug).with_context(|| {
         format!(
             "[ingest_files] SQLite transaction in {}",
@@ -44,7 +41,7 @@ pub fn ingest_files(debug: u8, ingest_args: &IngestFilesArgs) -> Result<String> 
     }
 
     // putting everything inside a transaction improves performance significantly
-    let tx = dbc.init(Some(&ingest_args.state_db_init_sql))?;
+    let tx = dbc.init(Some(&ingest_args.state_db_init_sql), lifecycle_sql)?;
     let (device_id, _device_name) = upserted_device(&tx, &common::DEVICE).with_context(|| {
         format!(
             "[ingest_files] upserted_device {} in {}",
