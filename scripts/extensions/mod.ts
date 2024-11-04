@@ -3,6 +3,7 @@ import { processHtmlAssets } from "./sqlite-html.ts";
 import { processUrlAssets } from "./sqlite-url.ts";
 import { processHttpAssets } from "./sqlite-http.ts";
 import { processLinesAssets } from "./lines.ts";
+import { processHashesAssets } from "./hashes.ts";
 
 async function main() {
   console.log("🚀 Starting the download and extraction process...");
@@ -11,6 +12,7 @@ async function main() {
   await processUrlAssets();
   await processHttpAssets();
   await processLinesAssets();
+  await processHashesAssets();
   console.log("🎉 All assets downloaded and extracted successfully.");
 }
 

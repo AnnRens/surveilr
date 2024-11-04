@@ -56,6 +56,3 @@ export async function processLinesAssets() {
     else console.warn(red(`⚠️ Asset ${asset.name} not found.`));
   }
 }
-
-processLinesAssets()
-
