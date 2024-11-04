@@ -29,7 +29,7 @@ pub fn start(cli: &Cli) -> anyhow::Result<Option<trace::Tracer>> {
     };
 
     let tracer = match &cli.command {
-        CliCommands::SQLPage(args) => {
+        Some(CliCommands::WebUi(args)) => {
             if let Some(port) = args.metrics {
                 observability::init_metrics(port)?;
             }

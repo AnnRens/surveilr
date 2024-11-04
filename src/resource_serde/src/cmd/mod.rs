@@ -357,7 +357,7 @@ pub struct WebUiArgs {
     pub url_base_path: String,
 
     /// Port to bind sqplage webserver to
-    #[arg(short = 'p', long)]
+    #[arg(short = 'p', long, default_value_t = 9000)]
     pub port: u16,
 
     /// Host to bind the server to

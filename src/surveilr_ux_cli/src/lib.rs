@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use anyhow::Context;
-use clap::{Parser, Subcommand, ValueEnum};
+use clap::{command, Parser, Subcommand, ValueEnum};
 use common::DEVICE;
 use doctor::DoctorArgs;
 use resource_serde::{
@@ -21,9 +21,9 @@ pub mod doctor;
 pub mod ingest;
 pub mod notebooks;
 pub mod service_management;
-pub mod webui;
 pub mod udi;
 pub mod upgrade;
+pub mod webui;
 
 #[derive(Debug, Clone, Copy, ValueEnum, Default, Serialize)]
 pub enum LogMode {
@@ -35,6 +35,7 @@ pub enum LogMode {
 
 #[derive(Debug, Serialize, Parser, Clone)]
 #[command(author, version, about, long_about = None)]
+#[command(args_conflicts_with_subcommands = true)]
 pub struct Cli {
     /// How to identify this device
     #[arg(long, num_args = 0..=1, default_value = DEVICE.name(), default_missing_value = "always", env="SURVEILR_DEVICE_NAME")]
@@ -45,11 +46,8 @@ pub struct Cli {
     pub lifecycle_sql: Option<String>,
 
     /// Turn debugging information on (repeat for higher levels)
-    #[arg(short, long, action = clap::ArgAction::Count, env="SURVEILR_DEBUG")]
+    #[arg(long, action = clap::ArgAction::Count, env="SURVEILR_DEBUG")]
     pub debug: u8,
-
-    #[command(subcommand)]
-    pub command: CliCommands,
 
     /// Output logs in json format.
     #[clap(long, value_enum)]
@@ -58,6 +56,12 @@ pub struct Cli {
     /// File for logs to be written to
     #[arg(long, value_parser)]
     pub log_file: Option<PathBuf>,
+
+    // #[command(flatten)]
+    // pub web_ui: Option<WebUiArgs>,
+
+    #[command(subcommand)]
+    pub command: Option<CliCommands>,
 }
 
 #[allow(clippy::large_enum_variant)]
@@ -69,18 +73,14 @@ pub enum CliCommands {
     Notebooks(NotebooksArgs),
     #[clap(name = "web-ui")]
     WebUi(WebUiArgs),
-    #[clap(name = "udi")]
     Udi(UdiArgs),
     Upgrade(UpgradeArgs),
     Orchestrate(OrchestrationArgs),
     Doctor(DoctorArgs),
-    // #[cfg(feature = "deno")]
-    // Run(DenoRunArgs),
     Shell(ShellArgs),
 }
 
 pub async fn execute(cli: &Cli) -> anyhow::Result<()> {
-
     let script = match &cli.lifecycle_sql {
         Some(lifecycle) => {
             let script = process_script(lifecycle).await.with_context(|| {
@@ -95,17 +95,33 @@ pub async fn execute(cli: &Cli) -> anyhow::Result<()> {
     };
 
     match &cli.command {
-        CliCommands::Admin(args) => admin::Admin::default().execute(args,  script.clone()),
-        CliCommands::CapturableExec(args) => capexec::CapturableExec::default().execute(cli, args),
-        CliCommands::Ingest(args) => ingest::Ingest::default().execute(cli, args, script.clone()).await,
-        CliCommands::Notebooks(args) => notebooks::Notebooks::default().execute(cli, args),
-        CliCommands::WebUi(args) => webui::WebUi::default().execute(args).await,
-        CliCommands::Udi(args) => args.execute().await,
-        CliCommands::Upgrade(args) => args.upgrade().await,
-        CliCommands::Orchestrate(args) => args.orchestrate(script.clone()).await,
-        CliCommands::Doctor(args) => args.external_deps(),
-        CliCommands::Shell(args) => args.parse(script.clone()).await,
-        // #[cfg(feature = "deno")]
-        // CliCommands::Run(dra) => dra.run().await,
+        Some(CliCommands::Admin(args)) => admin::Admin::default().execute(args, script.clone()),
+        Some(CliCommands::CapturableExec(args)) => {
+            capexec::CapturableExec::default().execute(cli, args)
+        }
+        Some(CliCommands::Ingest(args)) => {
+            ingest::Ingest::default()
+                .execute(cli, args, script.clone())
+                .await
+        }
+        Some(CliCommands::Notebooks(args)) => notebooks::Notebooks::default().execute(cli, args),
+        Some(CliCommands::WebUi(args)) => webui::WebUi::default().execute(args).await,
+        Some(CliCommands::Udi(args)) => args.execute().await,
+        Some(CliCommands::Upgrade(args)) => args.upgrade().await,
+        Some(CliCommands::Orchestrate(args)) => args.orchestrate(script.clone()).await,
+        Some(CliCommands::Doctor(args)) => args.external_deps(),
+        Some(CliCommands::Shell(args)) => args.parse(script.clone()).await,
+        None => {
+            let default_args = WebUiArgs {
+                state_db_fs_path: String::from("resource-surveillance.sqlite.db"),
+                url_base_path: String::from("/"),
+                port: 5000,
+                host: String::from("localhost"),
+                otel: None,
+                metrics: None,
+                open: true,
+            };
+            webui::WebUi::default().execute(&default_args).await
+        }
     }
 }
