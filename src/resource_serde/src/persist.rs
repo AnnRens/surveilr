@@ -7,8 +7,6 @@ use autometrics::autometrics;
 use comfy_table::*;
 use globset::Glob;
 use is_executable::IsExecutable;
-use opentelemetry::trace::get_active_span;
-use opentelemetry::KeyValue;
 use resource::resource_type::capexec::CapturableExecutable;
 // adds path.is_executable
 use rusqlite::functions::FunctionFlags;
@@ -611,7 +609,7 @@ impl ExecutableCode {
 }
 
 // #[autometrics]
-pub fn execute_migrations(conn: &Connection, context: &str) -> RusqliteResult<()> {
+pub fn execute_migrations(conn: &Connection, _context: &str) -> RusqliteResult<()> {
     // bootstrap_ddl is idempotent and should be called at start of every session
     // because it contains notebook entries, SQL used in migrations, etc.
     let code_notebook_cell_tables: usize = conn.query_row(
@@ -621,67 +619,42 @@ pub fn execute_migrations(conn: &Connection, context: &str) -> RusqliteResult<()
     )?;
     if code_notebook_cell_tables != 3 {
         let _ = bootstrap_ddl(conn);
-        migratable_notebook_cells_uniq_all(
-            conn,
-            |_index, notebook_name, cell_name, sql, _hash, id: String| {
-                if cell_name.contains("_once_") {
-                    match execute_batch_stateful(
-                        conn,
-                        &ExecutableCode::NotebookCell {
-                            notebook_name: notebook_name.clone(),
-                            cell_name: cell_name.clone(),
-                        },
-                        "NONE",
-                        "EXECUTED",
-                        "execute_migrations",
-                    ) {
-                        None => {
-                            get_active_span(|span| {
-                                span.add_event(
-                                    context.to_string(),
-                                    vec![KeyValue::new(
-                                        id.clone(),
-                                        format!(
-                                            "{} {} migration not required ({})",
-                                            notebook_name, cell_name, id
-                                        ),
-                                    )],
-                                );
-                            });
-
-                            Ok(())
-                        }
-                        Some(_) => {
-                            get_active_span(|span| {
-                                span.add_event(
-                                    context.to_string(),
-                                    vec![KeyValue::new(
-                                        id.clone(),
-                                        format!(
-                                            "{} {} migrated ({})",
-                                            notebook_name, cell_name, id
-                                        ),
-                                    )],
-                                );
-                            });
-                            Ok(())
-                        }
-                    }
-                } else {
-                    get_active_span(|span| {
-                        span.add_event(
-                            context.to_string(),
-                            vec![KeyValue::new(
-                                id.clone(),
-                                format!("{} {} migrated ({})", notebook_name, cell_name, id),
-                            )],
-                        );
-                    });
-                    conn.execute_batch(&sql)
-                }
-            },
-        )?;
     }
+
+    migratable_notebook_cells_uniq_all(
+        conn,
+        |_index, notebook_name, cell_name, sql, _hash, id: String| {
+            if cell_name.contains("_once_") {
+                match execute_batch_stateful(
+                    conn,
+                    &ExecutableCode::NotebookCell {
+                        notebook_name: notebook_name.clone(),
+                        cell_name: cell_name.clone(),
+                    },
+                    "NONE",
+                    "EXECUTED",
+                    "execute_migrations",
+                ) {
+                    None => {
+                        debug!(
+                            "{} {} migration not required ({})",
+                            notebook_name, cell_name, id
+                        );
+                        Ok(())
+                    }
+                    Some(_) => {
+                        debug!("{} {} migrated ({})", notebook_name, cell_name, id);
+                        Ok(())
+                    }
+                }
+            } else {
+                conn.execute_batch(&sql)?;
+                debug!("{} {} migrated ({})", notebook_name, cell_name, id);
+                Ok(())
+            }
+        },
+    )?;
+
     Ok(())
 }
 
