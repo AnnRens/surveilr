@@ -5,6 +5,7 @@ import { processHttpAssets } from "./sqlite-http.ts";
 import { processLinesAssets } from "./lines.ts";
 import { processHashesAssets } from "./hashes.ts";
 import { processLitejqAssets } from "./litejq.ts";
+import { processJsonschemaAssets } from "./jsonschema.ts";
 
 async function main() {
   console.log("🚀 Starting the download and extraction process...");
@@ -15,6 +16,7 @@ async function main() {
   await processLinesAssets();
   await processHashesAssets();
   await processLitejqAssets();
+  await processJsonschemaAssets();
   console.log("🎉 All assets downloaded and extracted successfully.");
 }
 
