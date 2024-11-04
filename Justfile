@@ -32,6 +32,10 @@ sbom: ensure-cargo-sbom
 sqla-sync:
     @./support/sql-aide/sqlactl.ts
 
+# Prepare all `surveilr` SQLite extensions for bundling into the binary
+extensions:
+    deno run -A ./scripts/mod.ts
+
 # Use lifecycle to generate bootstrap and code notebook SQL
 models:
     deno clean && deno run -A https://raw.githubusercontent.com/surveilr/www.surveilr.com/refs/heads/main/lib/std/lifecycle.sql.ts > ./src/resource_serde/src/bootstrap.sql
