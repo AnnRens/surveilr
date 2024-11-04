@@ -2,6 +2,7 @@ import { processSqleanAssets } from "./sqlean.ts";
 import { processHtmlAssets } from "./sqlite-html.ts";
 import { processUrlAssets } from "./sqlite-url.ts";
 import { processHttpAssets } from "./sqlite-http.ts";
+import { processLinesAssets } from "./lines.ts";
 
 async function main() {
   console.log("🚀 Starting the download and extraction process...");
@@ -9,6 +10,7 @@ async function main() {
   await processHtmlAssets();
   await processUrlAssets();
   await processHttpAssets();
+  await processLinesAssets();
   console.log("🎉 All assets downloaded and extracted successfully.");
 }
 
