@@ -3049,11 +3049,12 @@ dependencies = [
 
 [[package]]
 name = "handlebars"
-version = "6.1.0"
+version = "6.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ce25b617d1375ef96eeb920ae717e3da34a02fc979fe632c75128350f9e1f74a"
+checksum = "fd4ccde012831f9a071a637b0d4e31df31c0f6c525784b35ae76a9ac6bc1e315"
 dependencies = [
  "log",
+ "num-order",
  "pest",
  "pest_derive",
  "serde",
@@ -4504,6 +4505,21 @@ dependencies = [
  "autocfg",
  "num-integer",
  "num-traits",
+]
+
+[[package]]
+name = "num-modular"
+version = "0.6.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "17bb261bf36fa7d83f4c294f834e91256769097b3cb505d44831e0a179ac647f"
+
+[[package]]
+name = "num-order"
+version = "1.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "537b596b97c40fcf8056d153049eb22f481c17ebce72a513ec9286e4986d1bb6"
+dependencies = [
+ "num-modular",
 ]
 
 [[package]]
@@ -7000,9 +7016,9 @@ dependencies = [
 
 [[package]]
 name = "sqlpage"
-version = "0.29.0"
+version = "0.30.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3751760ebb660979fd5c76b47c66a34b8ce50c768b1565b82b444eb80bd6de92"
+checksum = "608b4b9efb5d91a28ec8377d6273b75be9e1e8ee26636393e9cca4d94c78bcd1"
 dependencies = [
  "actix-multipart",
  "actix-rt",
@@ -7022,7 +7038,7 @@ dependencies = [
  "dotenvy",
  "env_logger",
  "futures-util",
- "handlebars 6.1.0",
+ "handlebars 6.2.0",
  "include_dir",
  "libflate",
  "log",
@@ -7040,6 +7056,7 @@ dependencies = [
  "sqlx-oldapi",
  "tokio",
  "tokio-stream",
+ "tokio-util",
 ]
 
 [[package]]
@@ -7074,9 +7091,9 @@ dependencies = [
 
 [[package]]
 name = "sqlx-core-oldapi"
-version = "0.6.27"
+version = "0.6.28"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0061405769fc9f99e64fb4943e62c31ea1add5f36e560dd213cf3ab79d1dccd6"
+checksum = "560c96c2a84c74b2868c0792b6165a403380964531563abbec768c67e160cbd5"
 dependencies = [
  "ahash",
  "atoi",
@@ -7129,6 +7146,7 @@ dependencies = [
  "stringprep",
  "thiserror",
  "tokio-stream",
+ "tokio-util",
  "url",
  "uuid",
  "webpki-roots 0.26.1",
@@ -7137,9 +7155,9 @@ dependencies = [
 
 [[package]]
 name = "sqlx-macros-oldapi"
-version = "0.6.27"
+version = "0.6.28"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "187f41faa1ab00c8a149d3c66b4fe1ce609ca6f5d96d64a68dff983a13547cc4"
+checksum = "7051648e5822042e7ab30d1b9056ab3e41ec915596de693e68c689a7a1a296c0"
 dependencies = [
  "dotenvy",
  "either",
@@ -7157,9 +7175,9 @@ dependencies = [
 
 [[package]]
 name = "sqlx-oldapi"
-version = "0.6.27"
+version = "0.6.28"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bde16ee8fb2ecf823563106d6dc8aa79282e62381b0d1c9cca23a813a3cee156"
+checksum = "cdd7b4a8336728ff9c437c3add523d8f8146193427f63c7b332a12284f55850b"
 dependencies = [
  "sqlx-core-oldapi",
  "sqlx-macros-oldapi",
@@ -7167,9 +7185,9 @@ dependencies = [
 
 [[package]]
 name = "sqlx-rt-oldapi"
-version = "0.6.27"
+version = "0.6.28"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "05ba8cee9fc7c5287aacb73f8e933b50b39eef8f49e3f7f25a80bd201cccd2de"
+checksum = "720ac66a1fe1e2c07fdd604895ee57b0a7e9acb729966e46f706a0253205af5b"
 dependencies = [
  "once_cell",
  "tokio",
@@ -7782,16 +7800,16 @@ dependencies = [
 
 [[package]]
 name = "tokio-util"
-version = "0.7.10"
+version = "0.7.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5419f34732d9eb6ee4c3578b7989078579b7f039cbbb9ca2c4da015749371e15"
+checksum = "61e7c3654c13bcd040d4a03abee2c75b1d14a37b423cf5a813ceae1cc903ec6a"
 dependencies = [
  "bytes",
  "futures-core",
+ "futures-io",
  "futures-sink",
  "pin-project-lite",
  "tokio",
- "tracing",
 ]
 
 [[package]]

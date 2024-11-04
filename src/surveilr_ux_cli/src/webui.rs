@@ -2,7 +2,7 @@ use std::{fs::File, net::ToSocketAddrs};
 
 use anyhow::{anyhow, Result};
 use opentelemetry::{trace::get_active_span, KeyValue};
-use resource_serde::cmd::SQLPageArgs;
+use resource_serde::cmd::WebUiArgs;
 use sqlpage::{
     app_config::{AppConfig, Cli},
     webserver, AppState,
@@ -10,10 +10,10 @@ use sqlpage::{
 use tracing::debug;
 
 #[derive(Debug, Default)]
-pub struct SqlPage {}
+pub struct WebUi {}
 
-impl SqlPage {
-    pub async fn execute(&self, args: &SQLPageArgs) -> Result<()> {
+impl WebUi {
+    pub async fn execute(&self, args: &WebUiArgs) -> Result<()> {
         self.start(args).await
     }
 
@@ -30,7 +30,7 @@ impl SqlPage {
         Ok(prefix + db_path.to_str().unwrap())
     }
 
-    async fn start(&self, args: &SQLPageArgs) -> Result<()> {
+    async fn start(&self, args: &WebUiArgs) -> Result<()> {
         let sqlpage_cli = Cli {
             web_root: None,
             config_dir: None,

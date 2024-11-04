@@ -5,7 +5,7 @@ use clap::{Parser, Subcommand, ValueEnum};
 use common::DEVICE;
 use doctor::DoctorArgs;
 use resource_serde::{
-    cmd::{AdminArgs, CapturableExecArgs, IngestArgs, NotebooksArgs, SQLPageArgs},
+    cmd::{AdminArgs, CapturableExecArgs, IngestArgs, NotebooksArgs, WebUiArgs},
     script::process_script,
     shell::{orchestration::orchestration_args::OrchestrationArgs, ShellArgs},
 };
@@ -21,7 +21,7 @@ pub mod doctor;
 pub mod ingest;
 pub mod notebooks;
 pub mod service_management;
-pub mod sql_page;
+pub mod webui;
 pub mod udi;
 pub mod upgrade;
 
@@ -68,7 +68,7 @@ pub enum CliCommands {
     Ingest(IngestArgs),
     Notebooks(NotebooksArgs),
     #[clap(name = "web-ui")]
-    SQLPage(SQLPageArgs),
+    WebUi(WebUiArgs),
     #[clap(name = "udi")]
     Udi(UdiArgs),
     Upgrade(UpgradeArgs),
@@ -99,7 +99,7 @@ pub async fn execute(cli: &Cli) -> anyhow::Result<()> {
         CliCommands::CapturableExec(args) => capexec::CapturableExec::default().execute(cli, args),
         CliCommands::Ingest(args) => ingest::Ingest::default().execute(cli, args, script.clone()).await,
         CliCommands::Notebooks(args) => notebooks::Notebooks::default().execute(cli, args),
-        CliCommands::SQLPage(args) => sql_page::SqlPage::default().execute(args).await,
+        CliCommands::WebUi(args) => webui::WebUi::default().execute(args).await,
         CliCommands::Udi(args) => args.execute().await,
         CliCommands::Upgrade(args) => args.upgrade().await,
         CliCommands::Orchestrate(args) => args.orchestrate(script.clone()).await,
