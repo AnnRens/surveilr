@@ -254,7 +254,7 @@ INSERT INTO "code_notebook_kernel" ("code_notebook_kernel_id", "kernel_name", "d
 INSERT INTO "code_notebook_kernel" ("code_notebook_kernel_id", "kernel_name", "description", "mime_type", "file_extn", "elaboration", "governance", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('AI LLM Prompt', 'Generative AI Large Language Model Prompt', NULL, 'text/plain', '.llm-prompt.txt', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  code_notebook_kernel_id = COALESCE(EXCLUDED.code_notebook_kernel_id, code_notebook_kernel_id), kernel_name = COALESCE(EXCLUDED.kernel_name, kernel_name), description = COALESCE(EXCLUDED.description, description), mime_type = COALESCE(EXCLUDED.mime_type, mime_type), file_extn = COALESCE(EXCLUDED.file_extn, file_extn), governance = COALESCE(EXCLUDED.governance, governance), elaboration = COALESCE(EXCLUDED.elaboration, elaboration), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
 INSERT INTO "code_notebook_kernel" ("code_notebook_kernel_id", "kernel_name", "description", "mime_type", "file_extn", "elaboration", "governance", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('Text Asset (.puml)', 'Text Asset (.puml)', NULL, 'text/plain', '.puml', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  code_notebook_kernel_id = COALESCE(EXCLUDED.code_notebook_kernel_id, code_notebook_kernel_id), kernel_name = COALESCE(EXCLUDED.kernel_name, kernel_name), description = COALESCE(EXCLUDED.description, description), mime_type = COALESCE(EXCLUDED.mime_type, mime_type), file_extn = COALESCE(EXCLUDED.file_extn, file_extn), governance = COALESCE(EXCLUDED.governance, governance), elaboration = COALESCE(EXCLUDED.elaboration, elaboration), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
 INSERT INTO "code_notebook_kernel" ("code_notebook_kernel_id", "kernel_name", "description", "mime_type", "file_extn", "elaboration", "governance", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('Text Asset (.rs)', 'Text Asset (.rs)', NULL, 'text/plain', '.rs', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  code_notebook_kernel_id = COALESCE(EXCLUDED.code_notebook_kernel_id, code_notebook_kernel_id), kernel_name = COALESCE(EXCLUDED.kernel_name, kernel_name), description = COALESCE(EXCLUDED.description, description), mime_type = COALESCE(EXCLUDED.mime_type, mime_type), file_extn = COALESCE(EXCLUDED.file_extn, file_extn), governance = COALESCE(EXCLUDED.governance, governance), elaboration = COALESCE(EXCLUDED.elaboration, elaboration), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
-INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JBW09PSRDRG45AMG0RY00JTK', 'Documentation', 'rssd-init', 'Boostrap SQL', NULL, '-- code provenance: `RssdInitSqlNotebook.bootstrapDDL` (file:///home/baasit/www.surveilr.com/lib/std/lifecycle.sql.ts)
+INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JBW9HH3NKNVWXY2AA319R7ZY', 'Documentation', 'rssd-init', 'Boostrap SQL', NULL, '-- code provenance: `RssdInitSqlNotebook.bootstrapDDL` (file:///home/baasit/www.surveilr.com/lib/std/lifecycle.sql.ts)
 INSERT INTO "session_state_ephemeral" ("key", "value") VALUES (''current_user'', ''baasit'') ON CONFLICT DO UPDATE SET value = excluded.value;
 INSERT INTO "session_state_ephemeral" ("key", "value") VALUES (''current_user_name'', ''UNKNOWN'') ON CONFLICT DO UPDATE SET value = excluded.value;
 
@@ -501,7 +501,7 @@ CREATE VIEW IF NOT EXISTS "code_notebook_migration_sql" AS
                 ON c.code_notebook_cell_id = s.code_notebook_cell_id AND s.to_state = ''EXECUTED''
             ORDER BY
                 c.cell_name;', '13d7296efd55d5dff62dbc65479ec2ef41c9cf34', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
-INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JBW09PST1MJYYCBV05E32G4M', 'SQL', 'ConstructionSqlNotebook', 'v001_once_initialDDL', NULL, '-- code provenance: `RssdInitSqlNotebook.v001_once_initialDDL` (file:///home/baasit/www.surveilr.com/lib/std/lifecycle.sql.ts)
+INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JBW9HH3R4R840RA8S4717GRB', 'SQL', 'ConstructionSqlNotebook', 'v001_once_initialDDL', NULL, '-- code provenance: `RssdInitSqlNotebook.v001_once_initialDDL` (file:///home/baasit/www.surveilr.com/lib/std/lifecycle.sql.ts)
 
 CREATE TABLE IF NOT EXISTS "party_type" (
     "party_type_id" ULID PRIMARY KEY NOT NULL,
@@ -1340,11 +1340,11 @@ CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_issue_type__id" ON "ur_ing
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_attachment__uniform_resource_id__content" ON "ur_ingest_session_attachment"("uniform_resource_id", "content");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_udi_pgp_sql__ingest_session_id" ON "ur_ingest_session_udi_pgp_sql"("ingest_session_id");
 CREATE INDEX IF NOT EXISTS "idx_orchestration_nature__orchestration_nature_id__nature" ON "orchestration_nature"("orchestration_nature_id", "nature");', '4338ee003c30f80f7e8e59a3adff8742749cc0ec', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
-INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JBW09PSVY7E2MZ8KYG91T9FZ', 'SQL', 'ConstructionSqlNotebook', 'session_ephemeral_table', NULL, 'CREATE TEMP TABLE IF NOT EXISTS "session_state_ephemeral" (
+INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JBW9HH3RBNX8V3X8HQMHN9A2', 'SQL', 'ConstructionSqlNotebook', 'session_ephemeral_table', NULL, 'CREATE TEMP TABLE IF NOT EXISTS "session_state_ephemeral" (
     "key" TEXT PRIMARY KEY NOT NULL,
     "value" TEXT NOT NULL
 );', 'b739acd000cf37091bbb365085506f975345351d', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
-INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JBW09PSVQXACNF6MWKVDH87C', 'SQL', 'ConstructionSqlNotebook', 'v001_seedDML', NULL, 'INSERT INTO "ur_ingest_resource_path_match_rule" ("ur_ingest_resource_path_match_rule_id", "namespace", "regex", "flags", "nature", "priority", "description", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES (''ignore .git and node_modules paths'', ''default'', ''/(\.git|node_modules)/'', ''IGNORE_RESOURCE'', NULL, NULL, ''Ignore any entry with `/.git/` or `/node_modules/` in the path.'', NULL, (CURRENT_TIMESTAMP), NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  ur_ingest_resource_path_match_rule_id = COALESCE(EXCLUDED.ur_ingest_resource_path_match_rule_id, ur_ingest_resource_path_match_rule_id), namespace = COALESCE(EXCLUDED.namespace, namespace), regex = COALESCE(EXCLUDED.regex, regex), flags = COALESCE(EXCLUDED.flags, flags), description = COALESCE(EXCLUDED.description, description), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = ''current_user'');
+INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JBW9HH3R0F6JCFBXMTTNFG9Q', 'SQL', 'ConstructionSqlNotebook', 'v001_seedDML', NULL, 'INSERT INTO "ur_ingest_resource_path_match_rule" ("ur_ingest_resource_path_match_rule_id", "namespace", "regex", "flags", "nature", "priority", "description", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES (''ignore .git and node_modules paths'', ''default'', ''/(\.git|node_modules)/'', ''IGNORE_RESOURCE'', NULL, NULL, ''Ignore any entry with `/.git/` or `/node_modules/` in the path.'', NULL, (CURRENT_TIMESTAMP), NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  ur_ingest_resource_path_match_rule_id = COALESCE(EXCLUDED.ur_ingest_resource_path_match_rule_id, ur_ingest_resource_path_match_rule_id), namespace = COALESCE(EXCLUDED.namespace, namespace), regex = COALESCE(EXCLUDED.regex, regex), flags = COALESCE(EXCLUDED.flags, flags), description = COALESCE(EXCLUDED.description, description), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = ''current_user'');
 INSERT INTO "ur_ingest_resource_path_match_rule" ("ur_ingest_resource_path_match_rule_id", "namespace", "regex", "flags", "nature", "priority", "description", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES (''typical ingestion extensions'', ''default'', ''\.(?P<nature>md|mdx|html|json|jsonc|puml|txt|toml|yml|xml|tap|csv|tsv|ssv|psv|tm7|pdf|docx|doc|pptx|ppt|xlsx|xls)$'', ''CONTENT_ACQUIRABLE'', ''?P<nature>'', NULL, ''Ingest the content for md, mdx, html, json, jsonc, puml, txt, toml, and yml extensions. Assume the nature is the same as the extension.'', NULL, (CURRENT_TIMESTAMP), NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  ur_ingest_resource_path_match_rule_id = COALESCE(EXCLUDED.ur_ingest_resource_path_match_rule_id, ur_ingest_resource_path_match_rule_id), namespace = COALESCE(EXCLUDED.namespace, namespace), regex = COALESCE(EXCLUDED.regex, regex), flags = COALESCE(EXCLUDED.flags, flags), description = COALESCE(EXCLUDED.description, description), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = ''current_user'');
 INSERT INTO "ur_ingest_resource_path_match_rule" ("ur_ingest_resource_path_match_rule_id", "namespace", "regex", "flags", "nature", "priority", "description", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES (''surveilr-[NATURE] style capturable executable'', ''default'', ''surveilr\[(?P<nature>[^\]]*)\]'', ''CAPTURABLE_EXECUTABLE'', ''?P<nature>'', NULL, ''Any entry with `surveilr-[XYZ]` in the path will be treated as a capturable executable extracting `XYZ` as the nature'', NULL, (CURRENT_TIMESTAMP), NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  ur_ingest_resource_path_match_rule_id = COALESCE(EXCLUDED.ur_ingest_resource_path_match_rule_id, ur_ingest_resource_path_match_rule_id), namespace = COALESCE(EXCLUDED.namespace, namespace), regex = COALESCE(EXCLUDED.regex, regex), flags = COALESCE(EXCLUDED.flags, flags), description = COALESCE(EXCLUDED.description, description), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = ''current_user'');
 INSERT INTO "ur_ingest_resource_path_match_rule" ("ur_ingest_resource_path_match_rule_id", "namespace", "regex", "flags", "nature", "priority", "description", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES (''surveilr-SQL capturable executable'', ''default'', ''surveilr-SQL'', ''CAPTURABLE_EXECUTABLE | CAPTURABLE_SQL'', NULL, NULL, ''Any entry with surveilr-SQL in the path will be treated as a capturable SQL executable and allow execution of the SQL'', NULL, (CURRENT_TIMESTAMP), NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  ur_ingest_resource_path_match_rule_id = COALESCE(EXCLUDED.ur_ingest_resource_path_match_rule_id, ur_ingest_resource_path_match_rule_id), namespace = COALESCE(EXCLUDED.namespace, namespace), regex = COALESCE(EXCLUDED.regex, regex), flags = COALESCE(EXCLUDED.flags, flags), description = COALESCE(EXCLUDED.description, description), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = ''current_user'');
@@ -1359,160 +1359,7 @@ INSERT INTO "party_type" ("party_type_id", "code", "value", "created_at", "creat
 INSERT INTO "orchestration_nature" ("orchestration_nature_id", "nature", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES (''surveilr-transform-csv'', ''Transform CSV'', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO NOTHING;
 INSERT INTO "orchestration_nature" ("orchestration_nature_id", "nature", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES (''surveilr-transform-xml'', ''Transform XML'', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO NOTHING;
 INSERT INTO "orchestration_nature" ("orchestration_nature_id", "nature", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES (''surveilr-transform-html'', ''Transform HTML'', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO NOTHING;', '4ca988031754e1b1bf661f3d4ce307a067899088', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
-INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JBW09PSV2M0CB41M8KPYMAH0', 'SQL', 'ConstructionSqlNotebook', 'v002_fsContentIngestSessionFilesStatsViewDDL', NULL, 'DROP VIEW IF EXISTS "ur_ingest_session_files_stats";
-CREATE VIEW IF NOT EXISTS "ur_ingest_session_files_stats" AS
-    WITH Summary AS (
-        SELECT
-            device.device_id AS device_id,
-            ur_ingest_session.ur_ingest_session_id AS ingest_session_id,
-            ur_ingest_session.ingest_started_at AS ingest_session_started_at,
-            ur_ingest_session.ingest_finished_at AS ingest_session_finished_at,
-            COALESCE(ur_ingest_session_fs_path_entry.file_extn, '''') AS file_extension,
-            ur_ingest_session_fs_path.ur_ingest_session_fs_path_id as ingest_session_fs_path_id,
-            ur_ingest_session_fs_path.root_path AS ingest_session_root_fs_path,
-            COUNT(ur_ingest_session_fs_path_entry.uniform_resource_id) AS total_file_count,
-            SUM(CASE WHEN uniform_resource.content IS NOT NULL THEN 1 ELSE 0 END) AS file_count_with_content,
-            SUM(CASE WHEN uniform_resource.frontmatter IS NOT NULL THEN 1 ELSE 0 END) AS file_count_with_frontmatter,
-            MIN(uniform_resource.size_bytes) AS min_file_size_bytes,
-            AVG(uniform_resource.size_bytes) AS average_file_size_bytes,
-            MAX(uniform_resource.size_bytes) AS max_file_size_bytes,
-            MIN(uniform_resource.last_modified_at) AS oldest_file_last_modified_datetime,
-            MAX(uniform_resource.last_modified_at) AS youngest_file_last_modified_datetime
-        FROM
-            ur_ingest_session
-        JOIN
-            device ON ur_ingest_session.device_id = device.device_id
-        LEFT JOIN
-            ur_ingest_session_fs_path ON ur_ingest_session.ur_ingest_session_id = ur_ingest_session_fs_path.ingest_session_id
-        LEFT JOIN
-            ur_ingest_session_fs_path_entry ON ur_ingest_session_fs_path.ur_ingest_session_fs_path_id = ur_ingest_session_fs_path_entry.ingest_fs_path_id
-        LEFT JOIN
-            uniform_resource ON ur_ingest_session_fs_path_entry.uniform_resource_id = uniform_resource.uniform_resource_id
-        GROUP BY
-            device.device_id,
-            ur_ingest_session.ur_ingest_session_id,
-            ur_ingest_session.ingest_started_at,
-            ur_ingest_session.ingest_finished_at,
-            ur_ingest_session_fs_path_entry.file_extn,
-            ur_ingest_session_fs_path.root_path
-    )
-    SELECT
-        device_id,
-        ingest_session_id,
-        ingest_session_started_at,
-        ingest_session_finished_at,
-        file_extension,
-        ingest_session_fs_path_id,
-        ingest_session_root_fs_path,
-        total_file_count,
-        file_count_with_content,
-        file_count_with_frontmatter,
-        min_file_size_bytes,
-        CAST(ROUND(average_file_size_bytes) AS INTEGER) AS average_file_size_bytes,
-        max_file_size_bytes,
-        oldest_file_last_modified_datetime,
-        youngest_file_last_modified_datetime
-    FROM
-        Summary
-    ORDER BY
-        device_id,
-        ingest_session_finished_at,
-        file_extension;', '9870d0c179334958ddda85827e4966b406c86e0c', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
-INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JBW09PSV6M5JZ25B11AN7CC0', 'SQL', 'ConstructionSqlNotebook', 'v002_fsContentIngestSessionFilesStatsLatestViewDDL', NULL, 'DROP VIEW IF EXISTS "ur_ingest_session_files_stats_latest";
-CREATE VIEW IF NOT EXISTS "ur_ingest_session_files_stats_latest" AS
-    SELECT iss.*
-      FROM ur_ingest_session_files_stats AS iss
-      JOIN (  SELECT ur_ingest_session.ur_ingest_session_id AS latest_session_id
-                FROM ur_ingest_session
-            ORDER BY ur_ingest_session.ingest_finished_at DESC
-               LIMIT 1) AS latest
-        ON iss.ingest_session_id = latest.latest_session_id;', 'f7a286b3b64881e069f05950d992a3b04af5c8f3', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
-INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JBW09PSWHDJ5E69BFKQ9DRMJ', 'SQL', 'ConstructionSqlNotebook', 'v002_urIngestSessionTasksStatsViewDDL', NULL, 'DROP VIEW IF EXISTS "ur_ingest_session_tasks_stats";
-CREATE VIEW IF NOT EXISTS "ur_ingest_session_tasks_stats" AS
-      WITH Summary AS (
-          SELECT
-            device.device_id AS device_id,
-            ur_ingest_session.ur_ingest_session_id AS ingest_session_id,
-            ur_ingest_session.ingest_started_at AS ingest_session_started_at,
-            ur_ingest_session.ingest_finished_at AS ingest_session_finished_at,
-            COALESCE(ur_ingest_session_task.ur_status, ''Ok'') AS ur_status,
-            COALESCE(uniform_resource.nature, ''UNKNOWN'') AS nature,
-            COUNT(ur_ingest_session_task.uniform_resource_id) AS total_file_count,
-            SUM(CASE WHEN uniform_resource.content IS NOT NULL THEN 1 ELSE 0 END) AS file_count_with_content,
-            SUM(CASE WHEN uniform_resource.frontmatter IS NOT NULL THEN 1 ELSE 0 END) AS file_count_with_frontmatter,
-            MIN(uniform_resource.size_bytes) AS min_file_size_bytes,
-            AVG(uniform_resource.size_bytes) AS average_file_size_bytes,
-            MAX(uniform_resource.size_bytes) AS max_file_size_bytes,
-            MIN(uniform_resource.last_modified_at) AS oldest_file_last_modified_datetime,
-            MAX(uniform_resource.last_modified_at) AS youngest_file_last_modified_datetime
-        FROM
-            ur_ingest_session
-        JOIN
-            device ON ur_ingest_session.device_id = device.device_id
-        LEFT JOIN
-            ur_ingest_session_task ON ur_ingest_session.ur_ingest_session_id = ur_ingest_session_task.ingest_session_id
-        LEFT JOIN
-            uniform_resource ON ur_ingest_session_task.uniform_resource_id = uniform_resource.uniform_resource_id
-        GROUP BY
-            device.device_id,
-            ur_ingest_session.ur_ingest_session_id,
-            ur_ingest_session.ingest_started_at,
-            ur_ingest_session.ingest_finished_at,
-            ur_ingest_session_task.captured_executable
-    )
-    SELECT
-        device_id,
-        ingest_session_id,
-        ingest_session_started_at,
-        ingest_session_finished_at,
-        ur_status,
-        nature,
-        total_file_count,
-        file_count_with_content,
-        file_count_with_frontmatter,
-        min_file_size_bytes,
-        CAST(ROUND(average_file_size_bytes) AS INTEGER) AS average_file_size_bytes,
-        max_file_size_bytes,
-        oldest_file_last_modified_datetime,
-        youngest_file_last_modified_datetime
-    FROM
-        Summary
-    ORDER BY
-        device_id,
-        ingest_session_finished_at,
-        ur_status;', '1f7a7f2e454cf81922df584750d84a4d39a2381e', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
-INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JBW09PSWE041FTD39A9FBWQT', 'SQL', 'ConstructionSqlNotebook', 'v002_urIngestSessionTasksStatsLatestViewDDL', NULL, 'DROP VIEW IF EXISTS "ur_ingest_session_tasks_stats_latest";
-CREATE VIEW IF NOT EXISTS "ur_ingest_session_tasks_stats_latest" AS
-    SELECT iss.*
-      FROM ur_ingest_session_tasks_stats AS iss
-      JOIN (  SELECT ur_ingest_session.ur_ingest_session_id AS latest_session_id
-                FROM ur_ingest_session
-            ORDER BY ur_ingest_session.ingest_finished_at DESC
-               LIMIT 1) AS latest
-        ON iss.ingest_session_id = latest.latest_session_id;', '633501882d79e8bf255919bff540f9d0143489e3', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
-INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JBW09PSW419MD9GH5NE5JAXB', 'SQL', 'ConstructionSqlNotebook', 'v002_urIngestSessionFileIssueViewDDL', NULL, 'DROP VIEW IF EXISTS "ur_ingest_session_file_issue";
-CREATE VIEW IF NOT EXISTS "ur_ingest_session_file_issue" AS
-      SELECT us.device_id,
-             us.ur_ingest_session_id,
-             usp.ur_ingest_session_fs_path_id,
-             usp.root_path,
-             ufs.ur_ingest_session_fs_path_entry_id,
-             ufs.file_path_abs,
-             ufs.ur_status,
-             ufs.ur_diagnostics
-        FROM ur_ingest_session_fs_path_entry ufs
-        JOIN ur_ingest_session_fs_path usp ON ufs.ingest_fs_path_id = usp.ur_ingest_session_fs_path_id
-        JOIN ur_ingest_session us ON usp.ingest_session_id = us.ur_ingest_session_id
-       WHERE ufs.ur_status IS NOT NULL
-    GROUP BY us.device_id,
-             us.ur_ingest_session_id,
-             usp.ur_ingest_session_fs_path_id,
-             usp.root_path,
-             ufs.ur_ingest_session_fs_path_entry_id,
-             ufs.file_path_abs,
-             ufs.ur_status,
-             ufs.ur_diagnostics;', '99136e34dcf27424fa7b873b319ac5400786691e', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
-INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JBW09PSYE8TSR47ENMVVJR4Q', 'AI LLM Prompt', 'rssd-init', 'understand notebooks schema', NULL, 'Understand the following structure of an SQLite database designed to store code notebooks and execution kernels.
+INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JBW9HH3S48CCEA7KNE0DE3C1', 'AI LLM Prompt', 'rssd-init', 'understand notebooks schema', NULL, 'Understand the following structure of an SQLite database designed to store code notebooks and execution kernels.
 The database comprises three main tables: ''code_notebook_kernel'', ''code_notebook_cell'', and ''code_notebook_state''.
 
 1. ''code_notebook_kernel'': A Notebook is a group of Cells. A kernel is a computational engine that executes the code contained in a notebook cell.
@@ -1792,7 +1639,7 @@ CREATE VIEW IF NOT EXISTS "code_notebook_migration_sql" AS
                 ON c.code_notebook_cell_id = s.code_notebook_cell_id AND s.to_state = ''EXECUTED''
             ORDER BY
                 c.cell_name;', '3ee7068ee3b5f8b97abe22ee853ffe0fe97cd33f', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
-INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JBW09PT2JSFFAY418Y9SKZC3', 'AI LLM Prompt', 'rssd-init', 'understand service schema', NULL, 'Understand the following structure of an SQLite database designed to store cybersecurity and compliance data for files in a file system.
+INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JBW9HH3SXH8XTESQH3551A22', 'AI LLM Prompt', 'rssd-init', 'understand service schema', NULL, 'Understand the following structure of an SQLite database designed to store cybersecurity and compliance data for files in a file system.
 The database is designed to store devices in the ''device'' table and entities called ''resources'' stored in the immutable append-only
 ''uniform_resource'' table. Each time files are "walked" they are stored in ingestion session and link back to ''uniform_resource''. Because all
 tables are generally append only and immutable it means that the ingest_session_fs_path_entry table can be used for revision control
@@ -2655,157 +2502,9 @@ INSERT INTO "party_type" ("party_type_id", "code", "value", "created_at", "creat
 
 INSERT INTO "orchestration_nature" ("orchestration_nature_id", "nature", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES (''surveilr-transform-csv'', ''Transform CSV'', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO NOTHING;
 INSERT INTO "orchestration_nature" ("orchestration_nature_id", "nature", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES (''surveilr-transform-xml'', ''Transform XML'', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO NOTHING;
-INSERT INTO "orchestration_nature" ("orchestration_nature_id", "nature", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES (''surveilr-transform-html'', ''Transform HTML'', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO NOTHING;,DROP VIEW IF EXISTS "ur_ingest_session_files_stats";
-CREATE VIEW IF NOT EXISTS "ur_ingest_session_files_stats" AS
-    WITH Summary AS (
-        SELECT
-            device.device_id AS device_id,
-            ur_ingest_session.ur_ingest_session_id AS ingest_session_id,
-            ur_ingest_session.ingest_started_at AS ingest_session_started_at,
-            ur_ingest_session.ingest_finished_at AS ingest_session_finished_at,
-            COALESCE(ur_ingest_session_fs_path_entry.file_extn, '''') AS file_extension,
-            ur_ingest_session_fs_path.ur_ingest_session_fs_path_id as ingest_session_fs_path_id,
-            ur_ingest_session_fs_path.root_path AS ingest_session_root_fs_path,
-            COUNT(ur_ingest_session_fs_path_entry.uniform_resource_id) AS total_file_count,
-            SUM(CASE WHEN uniform_resource.content IS NOT NULL THEN 1 ELSE 0 END) AS file_count_with_content,
-            SUM(CASE WHEN uniform_resource.frontmatter IS NOT NULL THEN 1 ELSE 0 END) AS file_count_with_frontmatter,
-            MIN(uniform_resource.size_bytes) AS min_file_size_bytes,
-            AVG(uniform_resource.size_bytes) AS average_file_size_bytes,
-            MAX(uniform_resource.size_bytes) AS max_file_size_bytes,
-            MIN(uniform_resource.last_modified_at) AS oldest_file_last_modified_datetime,
-            MAX(uniform_resource.last_modified_at) AS youngest_file_last_modified_datetime
-        FROM
-            ur_ingest_session
-        JOIN
-            device ON ur_ingest_session.device_id = device.device_id
-        LEFT JOIN
-            ur_ingest_session_fs_path ON ur_ingest_session.ur_ingest_session_id = ur_ingest_session_fs_path.ingest_session_id
-        LEFT JOIN
-            ur_ingest_session_fs_path_entry ON ur_ingest_session_fs_path.ur_ingest_session_fs_path_id = ur_ingest_session_fs_path_entry.ingest_fs_path_id
-        LEFT JOIN
-            uniform_resource ON ur_ingest_session_fs_path_entry.uniform_resource_id = uniform_resource.uniform_resource_id
-        GROUP BY
-            device.device_id,
-            ur_ingest_session.ur_ingest_session_id,
-            ur_ingest_session.ingest_started_at,
-            ur_ingest_session.ingest_finished_at,
-            ur_ingest_session_fs_path_entry.file_extn,
-            ur_ingest_session_fs_path.root_path
-    )
-    SELECT
-        device_id,
-        ingest_session_id,
-        ingest_session_started_at,
-        ingest_session_finished_at,
-        file_extension,
-        ingest_session_fs_path_id,
-        ingest_session_root_fs_path,
-        total_file_count,
-        file_count_with_content,
-        file_count_with_frontmatter,
-        min_file_size_bytes,
-        CAST(ROUND(average_file_size_bytes) AS INTEGER) AS average_file_size_bytes,
-        max_file_size_bytes,
-        oldest_file_last_modified_datetime,
-        youngest_file_last_modified_datetime
-    FROM
-        Summary
-    ORDER BY
-        device_id,
-        ingest_session_finished_at,
-        file_extension;,DROP VIEW IF EXISTS "ur_ingest_session_files_stats_latest";
-CREATE VIEW IF NOT EXISTS "ur_ingest_session_files_stats_latest" AS
-    SELECT iss.*
-      FROM ur_ingest_session_files_stats AS iss
-      JOIN (  SELECT ur_ingest_session.ur_ingest_session_id AS latest_session_id
-                FROM ur_ingest_session
-            ORDER BY ur_ingest_session.ingest_finished_at DESC
-               LIMIT 1) AS latest
-        ON iss.ingest_session_id = latest.latest_session_id;,DROP VIEW IF EXISTS "ur_ingest_session_tasks_stats";
-CREATE VIEW IF NOT EXISTS "ur_ingest_session_tasks_stats" AS
-      WITH Summary AS (
-          SELECT
-            device.device_id AS device_id,
-            ur_ingest_session.ur_ingest_session_id AS ingest_session_id,
-            ur_ingest_session.ingest_started_at AS ingest_session_started_at,
-            ur_ingest_session.ingest_finished_at AS ingest_session_finished_at,
-            COALESCE(ur_ingest_session_task.ur_status, ''Ok'') AS ur_status,
-            COALESCE(uniform_resource.nature, ''UNKNOWN'') AS nature,
-            COUNT(ur_ingest_session_task.uniform_resource_id) AS total_file_count,
-            SUM(CASE WHEN uniform_resource.content IS NOT NULL THEN 1 ELSE 0 END) AS file_count_with_content,
-            SUM(CASE WHEN uniform_resource.frontmatter IS NOT NULL THEN 1 ELSE 0 END) AS file_count_with_frontmatter,
-            MIN(uniform_resource.size_bytes) AS min_file_size_bytes,
-            AVG(uniform_resource.size_bytes) AS average_file_size_bytes,
-            MAX(uniform_resource.size_bytes) AS max_file_size_bytes,
-            MIN(uniform_resource.last_modified_at) AS oldest_file_last_modified_datetime,
-            MAX(uniform_resource.last_modified_at) AS youngest_file_last_modified_datetime
-        FROM
-            ur_ingest_session
-        JOIN
-            device ON ur_ingest_session.device_id = device.device_id
-        LEFT JOIN
-            ur_ingest_session_task ON ur_ingest_session.ur_ingest_session_id = ur_ingest_session_task.ingest_session_id
-        LEFT JOIN
-            uniform_resource ON ur_ingest_session_task.uniform_resource_id = uniform_resource.uniform_resource_id
-        GROUP BY
-            device.device_id,
-            ur_ingest_session.ur_ingest_session_id,
-            ur_ingest_session.ingest_started_at,
-            ur_ingest_session.ingest_finished_at,
-            ur_ingest_session_task.captured_executable
-    )
-    SELECT
-        device_id,
-        ingest_session_id,
-        ingest_session_started_at,
-        ingest_session_finished_at,
-        ur_status,
-        nature,
-        total_file_count,
-        file_count_with_content,
-        file_count_with_frontmatter,
-        min_file_size_bytes,
-        CAST(ROUND(average_file_size_bytes) AS INTEGER) AS average_file_size_bytes,
-        max_file_size_bytes,
-        oldest_file_last_modified_datetime,
-        youngest_file_last_modified_datetime
-    FROM
-        Summary
-    ORDER BY
-        device_id,
-        ingest_session_finished_at,
-        ur_status;,DROP VIEW IF EXISTS "ur_ingest_session_tasks_stats_latest";
-CREATE VIEW IF NOT EXISTS "ur_ingest_session_tasks_stats_latest" AS
-    SELECT iss.*
-      FROM ur_ingest_session_tasks_stats AS iss
-      JOIN (  SELECT ur_ingest_session.ur_ingest_session_id AS latest_session_id
-                FROM ur_ingest_session
-            ORDER BY ur_ingest_session.ingest_finished_at DESC
-               LIMIT 1) AS latest
-        ON iss.ingest_session_id = latest.latest_session_id;,DROP VIEW IF EXISTS "ur_ingest_session_file_issue";
-CREATE VIEW IF NOT EXISTS "ur_ingest_session_file_issue" AS
-      SELECT us.device_id,
-             us.ur_ingest_session_id,
-             usp.ur_ingest_session_fs_path_id,
-             usp.root_path,
-             ufs.ur_ingest_session_fs_path_entry_id,
-             ufs.file_path_abs,
-             ufs.ur_status,
-             ufs.ur_diagnostics
-        FROM ur_ingest_session_fs_path_entry ufs
-        JOIN ur_ingest_session_fs_path usp ON ufs.ingest_fs_path_id = usp.ur_ingest_session_fs_path_id
-        JOIN ur_ingest_session us ON usp.ingest_session_id = us.ur_ingest_session_id
-       WHERE ufs.ur_status IS NOT NULL
-    GROUP BY us.device_id,
-             us.ur_ingest_session_id,
-             usp.ur_ingest_session_fs_path_id,
-             usp.root_path,
-             ufs.ur_ingest_session_fs_path_entry_id,
-             ufs.file_path_abs,
-             ufs.ur_status,
-             ufs.ur_diagnostics;
-      ', '2309b4f0b0a498f872243e9c6c91e330f5b480ae', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
-INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JBW09PT3MX31RHFJ8YQFAYS1', 'Text Asset (.puml)', 'rssd-init', 'surveilr-code-notebooks-erd.auto.puml', NULL, '@startuml surveilr-code-notebooks
+INSERT INTO "orchestration_nature" ("orchestration_nature_id", "nature", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES (''surveilr-transform-html'', ''Transform HTML'', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO NOTHING;
+      ', '99a2c908472f964fc4ebecda84b61225fa7b5f72', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
+INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JBW9HH3VMRMQZ7WSW0F0QM1R', 'Text Asset (.puml)', 'rssd-init', 'surveilr-code-notebooks-erd.auto.puml', NULL, '@startuml surveilr-code-notebooks
   hide circle
   skinparam linetype ortho
   skinparam roundcorner 20
@@ -2867,7 +2566,7 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
   code_notebook_kernel |o..o{ code_notebook_cell
   code_notebook_cell |o..o{ code_notebook_state
 @enduml', '84e0fc3aa026060b7e071785c89d02eaf87e6cbf', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
-INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JBW09PTM5BZDKYJMY10JPBRH', 'Text Asset (.puml)', 'rssd-init', 'surveilr-service-erd.auto.puml', NULL, '@startuml surveilr-state
+INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JBW9HH43GGTR0M3JS9Y5E82T', 'Text Asset (.puml)', 'rssd-init', 'surveilr-service-erd.auto.puml', NULL, '@startuml surveilr-state
   hide circle
   skinparam linetype ortho
   skinparam roundcorner 20
@@ -3534,7 +3233,7 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
   orchestration_session_issue |o..o{ orchestration_session_issue_relation
   orchestration_session_log |o..o{ orchestration_session_log
 @enduml', '15048301048a1ff0cc9fd3a32128a154f1b7feae', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
-INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JBW09PTP7JG197REM92VDC5G', 'Text Asset (.rs)', 'rssd-init', 'models_polygenix.rs', NULL, '/*
+INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JBW9HH4579VCXYAW0BDV2TTV', 'Text Asset (.rs)', 'rssd-init', 'models_polygenix.rs', NULL, '/*
 const PARTY_TYPE: &str = "party_type";
 const PARTY: &str = "party";
 const PARTY_RELATION_TYPE: &str = "party_relation_type";
@@ -4378,7 +4077,8 @@ VALUES
     ('prime', '/console', 3, '/console/sqlpage-files', '/console/sqlpage-files/', 'RSSD SQLPage Files', 'SQLPage Files', NULL, 'Explore RSSD SQLPage Files which govern the content of the web-UI', NULL),
     ('prime', '/console', 3, '/console/sqlpage-files/content.sql', '/console/sqlpage-files/content.sql', 'RSSD Data Tables Content SQLPage Files', 'Content SQLPage Files', NULL, 'Explore auto-generated RSSD SQLPage Files which display content within tables', NULL),
     ('prime', '/console', 3, '/console/sqlpage-nav', '/console/sqlpage-nav/', 'RSSD SQLPage Navigation', 'SQLPage Navigation', NULL, 'See all the navigation entries for the web-UI; TODO: need to improve this to be able to get details for each navigation entry as a table', NULL),
-    ('prime', '/console', 2, '/console/notebooks', '/console/notebooks/', 'RSSD Code Notebooks', 'Code Notebooks', NULL, 'Explore RSSD Code Notebooks which contain reusable SQL and other code blocks', NULL)
+    ('prime', '/console', 2, '/console/notebooks', '/console/notebooks/', 'RSSD Code Notebooks', 'Code Notebooks', NULL, 'Explore RSSD Code Notebooks which contain reusable SQL and other code blocks', NULL),
+    ('prime', '/console', 2, '/console/migrations', '/console/migrations/', 'RSSD Lifecycle (migrations)', 'Migrations', NULL, 'Explore RSSD Migrations to determine what was executed and not', NULL)
 ON CONFLICT (namespace, parent_path, path)
 DO UPDATE SET title = EXCLUDED.title, abbreviated_caption = EXCLUDED.abbreviated_caption, description = EXCLUDED.description, url = EXCLUDED.url, sibling_order = EXCLUDED.sibling_order;
 
@@ -4560,6 +4260,159 @@ CREATE VIEW uniform_resource_file AS
   LEFT JOIN ur_ingest_session_imap_acct_folder iaf ON iacm.ingest_imap_acct_folder_id = iaf.ur_ingest_session_imap_acct_folder_id
   LEFT JOIN ur_ingest_session_imap_account iac ON iac.ur_ingest_session_imap_account_id = iaf.ingest_account_id
   WHERE ur.ingest_session_imap_acct_folder_message IS NOT NULL;
+DROP VIEW IF EXISTS "ur_ingest_session_files_stats";
+CREATE VIEW IF NOT EXISTS "ur_ingest_session_files_stats" AS
+    WITH Summary AS (
+        SELECT
+            device.device_id AS device_id,
+            ur_ingest_session.ur_ingest_session_id AS ingest_session_id,
+            ur_ingest_session.ingest_started_at AS ingest_session_started_at,
+            ur_ingest_session.ingest_finished_at AS ingest_session_finished_at,
+            COALESCE(ur_ingest_session_fs_path_entry.file_extn, '') AS file_extension,
+            ur_ingest_session_fs_path.ur_ingest_session_fs_path_id as ingest_session_fs_path_id,
+            ur_ingest_session_fs_path.root_path AS ingest_session_root_fs_path,
+            COUNT(ur_ingest_session_fs_path_entry.uniform_resource_id) AS total_file_count,
+            SUM(CASE WHEN uniform_resource.content IS NOT NULL THEN 1 ELSE 0 END) AS file_count_with_content,
+            SUM(CASE WHEN uniform_resource.frontmatter IS NOT NULL THEN 1 ELSE 0 END) AS file_count_with_frontmatter,
+            MIN(uniform_resource.size_bytes) AS min_file_size_bytes,
+            AVG(uniform_resource.size_bytes) AS average_file_size_bytes,
+            MAX(uniform_resource.size_bytes) AS max_file_size_bytes,
+            MIN(uniform_resource.last_modified_at) AS oldest_file_last_modified_datetime,
+            MAX(uniform_resource.last_modified_at) AS youngest_file_last_modified_datetime
+        FROM
+            ur_ingest_session
+        JOIN
+            device ON ur_ingest_session.device_id = device.device_id
+        LEFT JOIN
+            ur_ingest_session_fs_path ON ur_ingest_session.ur_ingest_session_id = ur_ingest_session_fs_path.ingest_session_id
+        LEFT JOIN
+            ur_ingest_session_fs_path_entry ON ur_ingest_session_fs_path.ur_ingest_session_fs_path_id = ur_ingest_session_fs_path_entry.ingest_fs_path_id
+        LEFT JOIN
+            uniform_resource ON ur_ingest_session_fs_path_entry.uniform_resource_id = uniform_resource.uniform_resource_id
+        GROUP BY
+            device.device_id,
+            ur_ingest_session.ur_ingest_session_id,
+            ur_ingest_session.ingest_started_at,
+            ur_ingest_session.ingest_finished_at,
+            ur_ingest_session_fs_path_entry.file_extn,
+            ur_ingest_session_fs_path.root_path
+    )
+    SELECT
+        device_id,
+        ingest_session_id,
+        ingest_session_started_at,
+        ingest_session_finished_at,
+        file_extension,
+        ingest_session_fs_path_id,
+        ingest_session_root_fs_path,
+        total_file_count,
+        file_count_with_content,
+        file_count_with_frontmatter,
+        min_file_size_bytes,
+        CAST(ROUND(average_file_size_bytes) AS INTEGER) AS average_file_size_bytes,
+        max_file_size_bytes,
+        oldest_file_last_modified_datetime,
+        youngest_file_last_modified_datetime
+    FROM
+        Summary
+    ORDER BY
+        device_id,
+        ingest_session_finished_at,
+        file_extension;
+DROP VIEW IF EXISTS "ur_ingest_session_files_stats_latest";
+CREATE VIEW IF NOT EXISTS "ur_ingest_session_files_stats_latest" AS
+    SELECT iss.*
+      FROM ur_ingest_session_files_stats AS iss
+      JOIN (  SELECT ur_ingest_session.ur_ingest_session_id AS latest_session_id
+                FROM ur_ingest_session
+            ORDER BY ur_ingest_session.ingest_finished_at DESC
+               LIMIT 1) AS latest
+        ON iss.ingest_session_id = latest.latest_session_id;
+DROP VIEW IF EXISTS "ur_ingest_session_tasks_stats";
+CREATE VIEW IF NOT EXISTS "ur_ingest_session_tasks_stats" AS
+      WITH Summary AS (
+          SELECT
+            device.device_id AS device_id,
+            ur_ingest_session.ur_ingest_session_id AS ingest_session_id,
+            ur_ingest_session.ingest_started_at AS ingest_session_started_at,
+            ur_ingest_session.ingest_finished_at AS ingest_session_finished_at,
+            COALESCE(ur_ingest_session_task.ur_status, 'Ok') AS ur_status,
+            COALESCE(uniform_resource.nature, 'UNKNOWN') AS nature,
+            COUNT(ur_ingest_session_task.uniform_resource_id) AS total_file_count,
+            SUM(CASE WHEN uniform_resource.content IS NOT NULL THEN 1 ELSE 0 END) AS file_count_with_content,
+            SUM(CASE WHEN uniform_resource.frontmatter IS NOT NULL THEN 1 ELSE 0 END) AS file_count_with_frontmatter,
+            MIN(uniform_resource.size_bytes) AS min_file_size_bytes,
+            AVG(uniform_resource.size_bytes) AS average_file_size_bytes,
+            MAX(uniform_resource.size_bytes) AS max_file_size_bytes,
+            MIN(uniform_resource.last_modified_at) AS oldest_file_last_modified_datetime,
+            MAX(uniform_resource.last_modified_at) AS youngest_file_last_modified_datetime
+        FROM
+            ur_ingest_session
+        JOIN
+            device ON ur_ingest_session.device_id = device.device_id
+        LEFT JOIN
+            ur_ingest_session_task ON ur_ingest_session.ur_ingest_session_id = ur_ingest_session_task.ingest_session_id
+        LEFT JOIN
+            uniform_resource ON ur_ingest_session_task.uniform_resource_id = uniform_resource.uniform_resource_id
+        GROUP BY
+            device.device_id,
+            ur_ingest_session.ur_ingest_session_id,
+            ur_ingest_session.ingest_started_at,
+            ur_ingest_session.ingest_finished_at,
+            ur_ingest_session_task.captured_executable
+    )
+    SELECT
+        device_id,
+        ingest_session_id,
+        ingest_session_started_at,
+        ingest_session_finished_at,
+        ur_status,
+        nature,
+        total_file_count,
+        file_count_with_content,
+        file_count_with_frontmatter,
+        min_file_size_bytes,
+        CAST(ROUND(average_file_size_bytes) AS INTEGER) AS average_file_size_bytes,
+        max_file_size_bytes,
+        oldest_file_last_modified_datetime,
+        youngest_file_last_modified_datetime
+    FROM
+        Summary
+    ORDER BY
+        device_id,
+        ingest_session_finished_at,
+        ur_status;
+DROP VIEW IF EXISTS "ur_ingest_session_tasks_stats_latest";
+CREATE VIEW IF NOT EXISTS "ur_ingest_session_tasks_stats_latest" AS
+    SELECT iss.*
+      FROM ur_ingest_session_tasks_stats AS iss
+      JOIN (  SELECT ur_ingest_session.ur_ingest_session_id AS latest_session_id
+                FROM ur_ingest_session
+            ORDER BY ur_ingest_session.ingest_finished_at DESC
+               LIMIT 1) AS latest
+        ON iss.ingest_session_id = latest.latest_session_id;
+DROP VIEW IF EXISTS "ur_ingest_session_file_issue";
+CREATE VIEW IF NOT EXISTS "ur_ingest_session_file_issue" AS
+      SELECT us.device_id,
+             us.ur_ingest_session_id,
+             usp.ur_ingest_session_fs_path_id,
+             usp.root_path,
+             ufs.ur_ingest_session_fs_path_entry_id,
+             ufs.file_path_abs,
+             ufs.ur_status,
+             ufs.ur_diagnostics
+        FROM ur_ingest_session_fs_path_entry ufs
+        JOIN ur_ingest_session_fs_path usp ON ufs.ingest_fs_path_id = usp.ur_ingest_session_fs_path_id
+        JOIN ur_ingest_session us ON usp.ingest_session_id = us.ur_ingest_session_id
+       WHERE ufs.ur_status IS NOT NULL
+    GROUP BY us.device_id,
+             us.ur_ingest_session_id,
+             usp.ur_ingest_session_fs_path_id,
+             usp.root_path,
+             ufs.ur_ingest_session_fs_path_entry_id,
+             ufs.file_path_abs,
+             ufs.ur_status,
+             ufs.ur_diagnostics;
 INSERT INTO sqlpage_aide_navigation (namespace, parent_path, sibling_order, path, url, caption, abbreviated_caption, title, description,elaboration)
 VALUES
     ('prime', '/', 1, '/orchestration', '/orchestration/', 'Orchestration', NULL, NULL, 'Explore details about all orchestration', NULL),
@@ -5288,6 +5141,50 @@ SELECT $notebook || ''.'' || $cell || '' ('' || k.kernel_name ||'')'' as title,
  WHERE c.notebook_name = $notebook
    AND c.cell_name = $cell
    AND k.code_notebook_kernel_id = c.notebook_kernel_id;
+            ',
+      CURRENT_TIMESTAMP)
+  ON CONFLICT(path) DO UPDATE SET contents = EXCLUDED.contents, last_modified = CURRENT_TIMESTAMP;
+INSERT INTO sqlpage_files (path, contents, last_modified) VALUES (
+      'console/migrations/index.sql',
+      '              SELECT ''dynamic'' AS component, sqlpage.run_sql(''shell/shell.sql'') AS properties;
+              SELECT ''breadcrumb'' as component;
+WITH RECURSIVE breadcrumbs AS (
+    SELECT
+        COALESCE(abbreviated_caption, caption) AS title,
+        COALESCE(url, path) AS link,
+        parent_path, 0 AS level,
+        namespace
+    FROM sqlpage_aide_navigation
+    WHERE namespace = ''prime'' AND path = ''/console/migrations''
+    UNION ALL
+    SELECT
+        COALESCE(nav.abbreviated_caption, nav.caption) AS title,
+        COALESCE(nav.url, nav.path) AS link,
+        nav.parent_path, b.level + 1, nav.namespace
+    FROM sqlpage_aide_navigation nav
+    INNER JOIN breadcrumbs b ON nav.namespace = b.namespace AND nav.path = b.parent_path
+)
+SELECT title, link FROM breadcrumbs ORDER BY level DESC;
+              -- not including page title from sqlpage_aide_navigation
+
+              SELECT ''title'' AS component, ''Lifecycle Migrations'' AS contents;
+SELECT ''table'' as component, ''Cell'' as markdown, 1 as search, 1 as sort;
+SELECT 
+    c.notebook_name, 
+    c.cell_name,
+    c.is_idempotent,
+    s.transitioned_at AS migration_time,
+    s.transition_reason,
+    s.transition_result
+FROM 
+    code_notebook_sql_cell_migratable_state AS c
+JOIN 
+    code_notebook_state AS s
+    ON c.code_notebook_cell_id = s.code_notebook_cell_id
+WHERE 
+    s.to_state = ''EXECUTED''
+ORDER BY 
+    c.notebook_name, c.cell_name;
             ',
       CURRENT_TIMESTAMP)
   ON CONFLICT(path) DO UPDATE SET contents = EXCLUDED.contents, last_modified = CURRENT_TIMESTAMP;
