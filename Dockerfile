@@ -21,7 +21,7 @@
 
 FROM ubuntu:latest
 
-COPY --from=denoland/deno:bin-1.46.3 /deno /usr/local/bin/deno
+COPY --from=denoland/deno:bin-2.0.4 /deno /usr/local/bin/deno
 
 RUN apt-get update && \
     apt-get install -y curl build-essential gcc g++ libssl-dev libglib2.0-dev pkg-config jq zlib1g-dev checkinstall \
