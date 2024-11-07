@@ -44,7 +44,8 @@ impl InsertableResource<ImapElaboration> for Folder {
                 ],
                 |row| row.get(0),
             )
-            .map_err(|err| anyhow!("[insert imap folder author: {}]", err.to_string())).context("[ingest imap]: adding a new folder")?;
+            .map_err(|err| anyhow!("[insert imap folder author: {}]", err.to_string()))
+            .context("[ingest imap]: adding a new folder")?;
         debug!("Account folder ID query time: {:.2?}", start.elapsed());
 
         let mut text_plain_count = 0;
@@ -120,7 +121,7 @@ impl InsertableResource<ImapElaboration> for EmailResource {
         };
         // println!("UR Ingest Session Message ID====={ur_sess_message_id:#?}");
 
-        let _: String = {
+        let uniform_resource_id: String = {
             let start = Instant::now();
             let result = ingest_stmts.ins_ur_stmt.query_row(
                 params![
@@ -147,6 +148,19 @@ impl InsertableResource<ImapElaboration> for EmailResource {
             debug!("Uniform Resource insert time: {:.2?}", start.elapsed());
             result
         };
+
+        {
+            ingest_stmts
+                .ur_graph_edge_ins_stmt
+                .execute(params![
+                    "imap",
+                    "ingest_imap_message",
+                    ur_sess_message_id,
+                    uniform_resource_id,
+                    None::<&String>
+                ])
+                .with_context(|| "[ingest_imap]: create an edge for imap message")?;
+        }
 
         let json = &self.raw_json;
         let size = json.as_bytes().len();
@@ -176,7 +190,6 @@ impl InsertableResource<ImapElaboration> for EmailResource {
             |row| row.get(0),
         )?;
         debug!("Full email JSON insert time: {:.2?}", start.elapsed());
-
 
         // 3. take out all the text/plain, insert it into ur as a row, nature text
         let start = Instant::now();

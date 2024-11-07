@@ -1,10 +1,14 @@
 use crate::{
-    behaviour::Behaviour, cmd::IngestFilesArgs, ingest::{
+    behaviour::Behaviour,
+    cmd::IngestFilesArgs,
+    ingest::{
         insert_uniform_resource, upserted_device, DbConn, IngestContext,
         UniformResourceWriterAction, UniformResourceWriterEntry, UniformResourceWriterState,
         DEVICE_PARTY_INS_SQL, INS_UR_INGEST_SESSION_FINISH_SQL, INS_UR_INGEST_SESSION_SQL,
         INS_UR_ISFSP_ENTRY_SQL, INS_UR_ISFSP_SQL, ORGANIZATION_INS_SQL, PARTY_INS_SQL,
-    }, script::Script, shell::transformers::{CsvTransformer, Transformer}
+    },
+    script::Script,
+    shell::transformers::{CsvTransformer, Transformer},
 };
 use anyhow::{Context, Result};
 use common::query_sql_single;
@@ -27,7 +31,11 @@ query_sql_single!(
     party_id: String
 );
 
-pub fn ingest_files(debug: u8, ingest_args: &IngestFilesArgs, lifecycle_sql: Option<Script>) -> Result<String> {
+pub fn ingest_files(
+    debug: u8,
+    ingest_args: &IngestFilesArgs,
+    lifecycle_sql: Option<Script>,
+) -> Result<String> {
     let mut dbc = DbConn::new(&ingest_args.state_db_fs_path, debug).with_context(|| {
         format!(
             "[ingest_files] SQLite transaction in {}",
@@ -292,6 +300,25 @@ pub fn ingest_files(debug: u8, ingest_args: &IngestFilesArgs, lifecycle_sql: Opt
                             }
                             _ => None,
                         };
+
+                        if let (Some(ur_id), Some(fs_path_id)) =
+                            (uniform_resource_id, urw_state.ingest_fs_path_id)
+                        {
+                            match urw_state
+                                .ingest_stmts
+                                .ur_graph_edge_ins_stmt
+                                .execute(params![
+                                    "filesystem",
+                                    "ingest_fs_path",
+                                    fs_path_id,
+                                    ur_id,
+                                    None::<&String>
+                                ]) {
+                                Ok(_) => {}
+                                Err(err) => error!("failed to create edge: {err}"),
+                            };
+                            // .with_context(|| "[ingest_files]: create an edge for fs_path")?;
+                        }
 
                         match extract_path_info(
                             std::path::Path::new(&canonical_path),
