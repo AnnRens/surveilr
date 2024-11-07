@@ -52,6 +52,8 @@ pub struct IngestContext<'conn> {
     device_party_ins_stmt: rusqlite::Statement<'conn>,
     organization_ins_stmt: rusqlite::Statement<'conn>,
     party_ins_stmt: rusqlite::Statement<'conn>,
+    ur_graph_node_ins_stmt: rusqlite::Statement<'conn>,
+    ur_graph_edge_ins_stmt: rusqlite::Statement<'conn>
 }
 
 impl<'conn> IngestContext<'conn> {
@@ -214,6 +216,20 @@ impl<'conn> IngestContext<'conn> {
             )
         })?;
 
+        let ur_graph_edge_ins_stmt = conn.prepare(UR_GRAPH_EDGE_INS_SQL).with_context(|| {
+            format!(
+                "[IngestContext::from_conn] unable to create `ur_graph_edge_ins_stmt` SQL {} in {}",
+                UR_GRAPH_EDGE_INS_SQL, db_fs_path
+            )
+        })?;
+
+        let ur_graph_node_ins_stmt = conn.prepare(UR_GRAPH_NODE_INS_SQL).with_context(|| {
+            format!(
+                "[IngestContext::from_conn] unable to create `ur_graph_node_ins_stmt` SQL {} in {}",
+                UR_GRAPH_NODE_INS_SQL, db_fs_path
+            )
+        })?;
+
         Ok(IngestContext {
             ins_ur_isfsp_stmt,
             ins_ur_stmt,
@@ -238,6 +254,8 @@ impl<'conn> IngestContext<'conn> {
             device_party_ins_stmt,
             party_ins_stmt,
             organization_ins_stmt,
+            ur_graph_edge_ins_stmt,
+            ur_graph_node_ins_stmt
         })
     }
 }

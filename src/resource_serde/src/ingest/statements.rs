@@ -500,3 +500,31 @@ DO UPDATE SET
 updated_at = CURRENT_TIMESTAMP
 RETURNING device_party_relationship_id
 "};
+
+pub const UR_GRAPH_EDGE_INS_SQL: &str = indoc! {"
+INSERT INTO uniform_resource_edge (
+    graph_name,
+    nature,
+    node_id,
+    uniform_resource_id,
+    elaboration
+) VALUES (
+    ?, 
+    ?,
+    ?,
+    ?,
+    ?
+) ON CONFLICT (graph_name, nature, node_id, uniform_resource_id)
+    DO UPDATE SET 
+    elaboration = EXCLUDED.elaboration;
+"};
+
+pub const UR_GRAPH_NODE_INS_SQL: &str = indoc! {"
+INSERT INTO uniform_resource_graph (
+    name,
+    elaboration
+) VALUES (
+    ?,
+    ?
+);
+"};

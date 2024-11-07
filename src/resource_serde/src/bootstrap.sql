@@ -249,12 +249,72 @@ CREATE VIEW IF NOT EXISTS "code_notebook_migration_sql" AS
                 ON c.code_notebook_cell_id = s.code_notebook_cell_id AND s.to_state = 'EXECUTED'
             ORDER BY
                 c.cell_name;
+
+DROP VIEW IF EXISTS "plm_graph";
+CREATE VIEW IF NOT EXISTS "plm_graph" AS
+    SELECT
+        ure.graph_name,
+        ure.nature,
+        ur.uniform_resource_id,
+        ur.uri,
+        ur_ingest_plm.ur_ingest_session_plm_acct_project_issue_id,
+        ur_ingest_plm.issue_id,
+        ur_ingest_plm.ur_ingest_session_plm_acct_project_id as project_id,
+        ur_ingest_plm.title,
+        ur_ingest_plm.body
+    FROM
+        uniform_resource_edge ure
+    JOIN
+        uniform_resource ur ON ure.uniform_resource_id = ur.uniform_resource_id
+    JOIN
+        ur_ingest_session_plm_acct_project_issue ur_ingest_plm ON ure.node_id = ur_ingest_plm.ur_ingest_session_plm_acct_project_issue_id
+    WHERE
+        ure.graph_name = 'plm';
+          ;
+DROP VIEW IF EXISTS "imap_graph";
+CREATE VIEW IF NOT EXISTS "imap_graph" AS
+      SELECT
+        ure.graph_name,
+        ur.uniform_resource_id,
+        ur.nature,
+        ur.uri,
+        ur.content,
+        ur_ingest_imap.ur_ingest_session_imap_acct_folder_message_id,
+        ur_ingest_imap.ingest_imap_acct_folder_id,
+        ur_ingest_imap.message_id
+    FROM
+        uniform_resource_edge ure
+    JOIN
+        uniform_resource ur ON ure.uniform_resource_id = ur.uniform_resource_id
+    JOIN
+        ur_ingest_session_imap_acct_folder_message ur_ingest_imap ON ure.node_id = ur_ingest_imap.ur_ingest_session_imap_acct_folder_message_id
+    WHERE
+        ure.graph_name = 'imap';
+    ;
+DROP VIEW IF EXISTS "filesystem_graph";
+CREATE VIEW IF NOT EXISTS "filesystem_graph" AS
+    SELECT
+        ure.graph_name,
+        ur.uniform_resource_id,
+        ur.nature,
+        ur.uri,
+        ur_ingest_fs_path.ur_ingest_session_fs_path_id,
+        ur_ingest_fs_path.root_path
+    FROM
+        uniform_resource_edge ure
+    JOIN
+        uniform_resource ur ON ure.uniform_resource_id = ur.uniform_resource_id
+    JOIN
+        ur_ingest_session_fs_path ur_ingest_fs_path ON ure.node_id = ur_ingest_fs_path.ur_ingest_session_fs_path_id
+    WHERE
+        ure.graph_name = 'filesystem';
+          ;
 INSERT INTO "code_notebook_kernel" ("code_notebook_kernel_id", "kernel_name", "description", "mime_type", "file_extn", "elaboration", "governance", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('Documentation', 'Documentation', NULL, 'text/plain', '.txt', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  code_notebook_kernel_id = COALESCE(EXCLUDED.code_notebook_kernel_id, code_notebook_kernel_id), kernel_name = COALESCE(EXCLUDED.kernel_name, kernel_name), description = COALESCE(EXCLUDED.description, description), mime_type = COALESCE(EXCLUDED.mime_type, mime_type), file_extn = COALESCE(EXCLUDED.file_extn, file_extn), governance = COALESCE(EXCLUDED.governance, governance), elaboration = COALESCE(EXCLUDED.elaboration, elaboration), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
 INSERT INTO "code_notebook_kernel" ("code_notebook_kernel_id", "kernel_name", "description", "mime_type", "file_extn", "elaboration", "governance", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('SQL', 'SQLite SQL Statements', NULL, 'application/sql', '.sql', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  code_notebook_kernel_id = COALESCE(EXCLUDED.code_notebook_kernel_id, code_notebook_kernel_id), kernel_name = COALESCE(EXCLUDED.kernel_name, kernel_name), description = COALESCE(EXCLUDED.description, description), mime_type = COALESCE(EXCLUDED.mime_type, mime_type), file_extn = COALESCE(EXCLUDED.file_extn, file_extn), governance = COALESCE(EXCLUDED.governance, governance), elaboration = COALESCE(EXCLUDED.elaboration, elaboration), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
 INSERT INTO "code_notebook_kernel" ("code_notebook_kernel_id", "kernel_name", "description", "mime_type", "file_extn", "elaboration", "governance", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('AI LLM Prompt', 'Generative AI Large Language Model Prompt', NULL, 'text/plain', '.llm-prompt.txt', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  code_notebook_kernel_id = COALESCE(EXCLUDED.code_notebook_kernel_id, code_notebook_kernel_id), kernel_name = COALESCE(EXCLUDED.kernel_name, kernel_name), description = COALESCE(EXCLUDED.description, description), mime_type = COALESCE(EXCLUDED.mime_type, mime_type), file_extn = COALESCE(EXCLUDED.file_extn, file_extn), governance = COALESCE(EXCLUDED.governance, governance), elaboration = COALESCE(EXCLUDED.elaboration, elaboration), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
 INSERT INTO "code_notebook_kernel" ("code_notebook_kernel_id", "kernel_name", "description", "mime_type", "file_extn", "elaboration", "governance", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('Text Asset (.puml)', 'Text Asset (.puml)', NULL, 'text/plain', '.puml', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  code_notebook_kernel_id = COALESCE(EXCLUDED.code_notebook_kernel_id, code_notebook_kernel_id), kernel_name = COALESCE(EXCLUDED.kernel_name, kernel_name), description = COALESCE(EXCLUDED.description, description), mime_type = COALESCE(EXCLUDED.mime_type, mime_type), file_extn = COALESCE(EXCLUDED.file_extn, file_extn), governance = COALESCE(EXCLUDED.governance, governance), elaboration = COALESCE(EXCLUDED.elaboration, elaboration), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
 INSERT INTO "code_notebook_kernel" ("code_notebook_kernel_id", "kernel_name", "description", "mime_type", "file_extn", "elaboration", "governance", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('Text Asset (.rs)', 'Text Asset (.rs)', NULL, 'text/plain', '.rs', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  code_notebook_kernel_id = COALESCE(EXCLUDED.code_notebook_kernel_id, code_notebook_kernel_id), kernel_name = COALESCE(EXCLUDED.kernel_name, kernel_name), description = COALESCE(EXCLUDED.description, description), mime_type = COALESCE(EXCLUDED.mime_type, mime_type), file_extn = COALESCE(EXCLUDED.file_extn, file_extn), governance = COALESCE(EXCLUDED.governance, governance), elaboration = COALESCE(EXCLUDED.elaboration, elaboration), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
-INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JBZ8N99VGFRGXWH3RCXK6KTF', 'Documentation', 'rssd-init', 'Boostrap SQL', NULL, '-- code provenance: `RssdInitSqlNotebook.bootstrapDDL` (file:///home/baasit/www.surveilr.com/lib/std/lifecycle.sql.ts)
+INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JC44T6HDHDRJADA979MDE9SV', 'Documentation', 'rssd-init', 'Boostrap SQL', NULL, '-- code provenance: `RssdInitSqlNotebook.bootstrapDDL` (file:///home/baasit/www.surveilr.com/lib/std/lifecycle.sql.ts)
 INSERT INTO "session_state_ephemeral" ("key", "value") VALUES (''current_user'', ''baasit'') ON CONFLICT DO UPDATE SET value = excluded.value;
 INSERT INTO "session_state_ephemeral" ("key", "value") VALUES (''current_user_name'', ''UNKNOWN'') ON CONFLICT DO UPDATE SET value = excluded.value;
 
@@ -500,8 +560,68 @@ CREATE VIEW IF NOT EXISTS "code_notebook_migration_sql" AS
                 code_notebook_state s
                 ON c.code_notebook_cell_id = s.code_notebook_cell_id AND s.to_state = ''EXECUTED''
             ORDER BY
-                c.cell_name;', '13d7296efd55d5dff62dbc65479ec2ef41c9cf34', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
-INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JBZ8N9A27NWXWWGHGP8KPEJJ', 'SQL', 'ConstructionSqlNotebook', 'v001_once_initialDDL', NULL, '-- code provenance: `RssdInitSqlNotebook.v001_once_initialDDL` (file:///home/baasit/www.surveilr.com/lib/std/lifecycle.sql.ts)
+                c.cell_name;
+
+DROP VIEW IF EXISTS "plm_graph";
+CREATE VIEW IF NOT EXISTS "plm_graph" AS
+    SELECT
+        ure.graph_name,
+        ure.nature,
+        ur.uniform_resource_id,
+        ur.uri,
+        ur_ingest_plm.ur_ingest_session_plm_acct_project_issue_id,
+        ur_ingest_plm.issue_id,
+        ur_ingest_plm.ur_ingest_session_plm_acct_project_id as project_id,
+        ur_ingest_plm.title,
+        ur_ingest_plm.body
+    FROM
+        uniform_resource_edge ure
+    JOIN
+        uniform_resource ur ON ure.uniform_resource_id = ur.uniform_resource_id
+    JOIN
+        ur_ingest_session_plm_acct_project_issue ur_ingest_plm ON ure.node_id = ur_ingest_plm.ur_ingest_session_plm_acct_project_issue_id
+    WHERE
+        ure.graph_name = ''plm'';
+          ;
+DROP VIEW IF EXISTS "imap_graph";
+CREATE VIEW IF NOT EXISTS "imap_graph" AS
+      SELECT
+        ure.graph_name,
+        ur.uniform_resource_id,
+        ur.nature,
+        ur.uri,
+        ur.content,
+        ur_ingest_imap.ur_ingest_session_imap_acct_folder_message_id,
+        ur_ingest_imap.ingest_imap_acct_folder_id,
+        ur_ingest_imap.message_id
+    FROM
+        uniform_resource_edge ure
+    JOIN
+        uniform_resource ur ON ure.uniform_resource_id = ur.uniform_resource_id
+    JOIN
+        ur_ingest_session_imap_acct_folder_message ur_ingest_imap ON ure.node_id = ur_ingest_imap.ur_ingest_session_imap_acct_folder_message_id
+    WHERE
+        ure.graph_name = ''imap'';
+    ;
+DROP VIEW IF EXISTS "filesystem_graph";
+CREATE VIEW IF NOT EXISTS "filesystem_graph" AS
+    SELECT
+        ure.graph_name,
+        ur.uniform_resource_id,
+        ur.nature,
+        ur.uri,
+        ur_ingest_fs_path.ur_ingest_session_fs_path_id,
+        ur_ingest_fs_path.root_path
+    FROM
+        uniform_resource_edge ure
+    JOIN
+        uniform_resource ur ON ure.uniform_resource_id = ur.uniform_resource_id
+    JOIN
+        ur_ingest_session_fs_path ur_ingest_fs_path ON ure.node_id = ur_ingest_fs_path.ur_ingest_session_fs_path_id
+    WHERE
+        ure.graph_name = ''filesystem'';
+          ;', '911ffc875736807d0b24d8b4492a02eda7c0076a', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
+INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JC44T6HFBF1YPZBE2CD7ET9Q', 'SQL', 'ConstructionSqlNotebook', 'v001_once_initialDDL', NULL, '-- code provenance: `RssdInitSqlNotebook.v001_once_initialDDL` (file:///home/baasit/www.surveilr.com/lib/std/lifecycle.sql.ts)
 
 CREATE TABLE IF NOT EXISTS "party_type" (
     "party_type_id" ULID PRIMARY KEY NOT NULL,
@@ -1312,6 +1432,34 @@ CREATE TABLE IF NOT EXISTS "orchestration_session_log" (
     "elaboration" TEXT CHECK(json_valid(elaboration) OR elaboration IS NULL),
     FOREIGN KEY("parent_exec_id") REFERENCES "orchestration_session_log"("orchestration_session_log_id")
 );
+CREATE TABLE IF NOT EXISTS "uniform_resource_graph" (
+    "name" VARCHAR PRIMARY KEY NOT NULL,
+    "elaboration" TEXT CHECK(json_valid(elaboration) OR elaboration IS NULL)
+);
+CREATE TABLE IF NOT EXISTS "uniform_resource_edge" (
+    "graph_name" VARCHAR NOT NULL,
+    "nature" TEXT NOT NULL,
+    "node_id" TEXT NOT NULL,
+    "uniform_resource_id" VARCHAR NOT NULL,
+    "elaboration" TEXT CHECK(json_valid(elaboration) OR elaboration IS NULL),
+    FOREIGN KEY("graph_name") REFERENCES "uniform_resource_graph"("name"),
+    FOREIGN KEY("uniform_resource_id") REFERENCES "uniform_resource"("uniform_resource_id"),
+    UNIQUE("graph_name", "nature", "node_id", "uniform_resource_id")
+);
+CREATE TABLE IF NOT EXISTS "flexible_graph_edge" (
+    "source" VARCHAR,
+    "target" VARCHAR,
+    "properties" TEXT CHECK(json_valid(properties) OR properties IS NULL),
+    "uniform_resource_id" VARCHAR NOT NULL,
+    FOREIGN KEY("source") REFERENCES "flexible_graph_node"("id"),
+    FOREIGN KEY("target") REFERENCES "flexible_graph_node"("id"),
+    FOREIGN KEY("uniform_resource_id") REFERENCES "uniform_resource"("uniform_resource_id"),
+    UNIQUE("source", "target")
+);
+CREATE TABLE IF NOT EXISTS "flexible_graph_node" (
+    "id" VARCHAR PRIMARY KEY NOT NULL,
+    "body" TEXT CHECK(json_valid(body) OR body IS NULL)
+);
 
 CREATE INDEX IF NOT EXISTS "idx_party__party_type_id__party_name" ON "party"("party_type_id", "party_name");
 CREATE INDEX IF NOT EXISTS "idx_party_relation__party_id__related_party_id__relation_type_id" ON "party_relation"("party_id", "related_party_id", "relation_type_id");
@@ -1339,12 +1487,15 @@ CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_issue_reaction__ur_ingest_
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_issue_type__id" ON "ur_ingest_session_plm_issue_type"("id");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_attachment__uniform_resource_id__content" ON "ur_ingest_session_attachment"("uniform_resource_id", "content");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_udi_pgp_sql__ingest_session_id" ON "ur_ingest_session_udi_pgp_sql"("ingest_session_id");
-CREATE INDEX IF NOT EXISTS "idx_orchestration_nature__orchestration_nature_id__nature" ON "orchestration_nature"("orchestration_nature_id", "nature");', '4338ee003c30f80f7e8e59a3adff8742749cc0ec', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
-INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JBZ8N9A2S0FPAJ7EDDWAN8J1', 'SQL', 'ConstructionSqlNotebook', 'session_ephemeral_table', NULL, 'CREATE TEMP TABLE IF NOT EXISTS "session_state_ephemeral" (
+CREATE INDEX IF NOT EXISTS "idx_orchestration_nature__orchestration_nature_id__nature" ON "orchestration_nature"("orchestration_nature_id", "nature");
+CREATE INDEX IF NOT EXISTS "idx_uniform_resource_edge__uniform_resource_id" ON "uniform_resource_edge"("uniform_resource_id");
+CREATE INDEX IF NOT EXISTS "idx_flexible_graph_edge__uniform_resource_id" ON "flexible_graph_edge"("uniform_resource_id");
+CREATE INDEX IF NOT EXISTS "idx_flexible_graph_node__id" ON "flexible_graph_node"("id");', '88e19cff99abc51678fb5aaa4eb6b5b638d8495d', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
+INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JC44T6HG6AX0AGWTQYS6A1R8', 'SQL', 'ConstructionSqlNotebook', 'session_ephemeral_table', NULL, 'CREATE TEMP TABLE IF NOT EXISTS "session_state_ephemeral" (
     "key" TEXT PRIMARY KEY NOT NULL,
     "value" TEXT NOT NULL
 );', 'b739acd000cf37091bbb365085506f975345351d', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
-INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JBZ8N9A2NYT8Z1H1P9F2Z79D', 'SQL', 'ConstructionSqlNotebook', 'v001_seedDML', NULL, 'INSERT INTO "ur_ingest_resource_path_match_rule" ("ur_ingest_resource_path_match_rule_id", "namespace", "regex", "flags", "nature", "priority", "description", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES (''ignore .git and node_modules paths'', ''default'', ''/(\.git|node_modules)/'', ''IGNORE_RESOURCE'', NULL, NULL, ''Ignore any entry with `/.git/` or `/node_modules/` in the path.'', NULL, (CURRENT_TIMESTAMP), NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  ur_ingest_resource_path_match_rule_id = COALESCE(EXCLUDED.ur_ingest_resource_path_match_rule_id, ur_ingest_resource_path_match_rule_id), namespace = COALESCE(EXCLUDED.namespace, namespace), regex = COALESCE(EXCLUDED.regex, regex), flags = COALESCE(EXCLUDED.flags, flags), description = COALESCE(EXCLUDED.description, description), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = ''current_user'');
+INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JC44T6HHJ6NWQ14CRS7YT1CT', 'SQL', 'ConstructionSqlNotebook', 'v001_seedDML', NULL, 'INSERT INTO "ur_ingest_resource_path_match_rule" ("ur_ingest_resource_path_match_rule_id", "namespace", "regex", "flags", "nature", "priority", "description", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES (''ignore .git and node_modules paths'', ''default'', ''/(\.git|node_modules)/'', ''IGNORE_RESOURCE'', NULL, NULL, ''Ignore any entry with `/.git/` or `/node_modules/` in the path.'', NULL, (CURRENT_TIMESTAMP), NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  ur_ingest_resource_path_match_rule_id = COALESCE(EXCLUDED.ur_ingest_resource_path_match_rule_id, ur_ingest_resource_path_match_rule_id), namespace = COALESCE(EXCLUDED.namespace, namespace), regex = COALESCE(EXCLUDED.regex, regex), flags = COALESCE(EXCLUDED.flags, flags), description = COALESCE(EXCLUDED.description, description), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = ''current_user'');
 INSERT INTO "ur_ingest_resource_path_match_rule" ("ur_ingest_resource_path_match_rule_id", "namespace", "regex", "flags", "nature", "priority", "description", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES (''typical ingestion extensions'', ''default'', ''\.(?P<nature>md|mdx|html|json|jsonc|puml|txt|toml|yml|xml|tap|csv|tsv|ssv|psv|tm7|pdf|docx|doc|pptx|ppt|xlsx|xls)$'', ''CONTENT_ACQUIRABLE'', ''?P<nature>'', NULL, ''Ingest the content for md, mdx, html, json, jsonc, puml, txt, toml, and yml extensions. Assume the nature is the same as the extension.'', NULL, (CURRENT_TIMESTAMP), NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  ur_ingest_resource_path_match_rule_id = COALESCE(EXCLUDED.ur_ingest_resource_path_match_rule_id, ur_ingest_resource_path_match_rule_id), namespace = COALESCE(EXCLUDED.namespace, namespace), regex = COALESCE(EXCLUDED.regex, regex), flags = COALESCE(EXCLUDED.flags, flags), description = COALESCE(EXCLUDED.description, description), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = ''current_user'');
 INSERT INTO "ur_ingest_resource_path_match_rule" ("ur_ingest_resource_path_match_rule_id", "namespace", "regex", "flags", "nature", "priority", "description", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES (''surveilr-[NATURE] style capturable executable'', ''default'', ''surveilr\[(?P<nature>[^\]]*)\]'', ''CAPTURABLE_EXECUTABLE'', ''?P<nature>'', NULL, ''Any entry with `surveilr-[XYZ]` in the path will be treated as a capturable executable extracting `XYZ` as the nature'', NULL, (CURRENT_TIMESTAMP), NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  ur_ingest_resource_path_match_rule_id = COALESCE(EXCLUDED.ur_ingest_resource_path_match_rule_id, ur_ingest_resource_path_match_rule_id), namespace = COALESCE(EXCLUDED.namespace, namespace), regex = COALESCE(EXCLUDED.regex, regex), flags = COALESCE(EXCLUDED.flags, flags), description = COALESCE(EXCLUDED.description, description), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = ''current_user'');
 INSERT INTO "ur_ingest_resource_path_match_rule" ("ur_ingest_resource_path_match_rule_id", "namespace", "regex", "flags", "nature", "priority", "description", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES (''surveilr-SQL capturable executable'', ''default'', ''surveilr-SQL'', ''CAPTURABLE_EXECUTABLE | CAPTURABLE_SQL'', NULL, NULL, ''Any entry with surveilr-SQL in the path will be treated as a capturable SQL executable and allow execution of the SQL'', NULL, (CURRENT_TIMESTAMP), NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  ur_ingest_resource_path_match_rule_id = COALESCE(EXCLUDED.ur_ingest_resource_path_match_rule_id, ur_ingest_resource_path_match_rule_id), namespace = COALESCE(EXCLUDED.namespace, namespace), regex = COALESCE(EXCLUDED.regex, regex), flags = COALESCE(EXCLUDED.flags, flags), description = COALESCE(EXCLUDED.description, description), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = ''current_user'');
@@ -1358,8 +1509,12 @@ INSERT INTO "party_type" ("party_type_id", "code", "value", "created_at", "creat
 
 INSERT INTO "orchestration_nature" ("orchestration_nature_id", "nature", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES (''surveilr-transform-csv'', ''Transform CSV'', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO NOTHING;
 INSERT INTO "orchestration_nature" ("orchestration_nature_id", "nature", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES (''surveilr-transform-xml'', ''Transform XML'', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO NOTHING;
-INSERT INTO "orchestration_nature" ("orchestration_nature_id", "nature", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES (''surveilr-transform-html'', ''Transform HTML'', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO NOTHING;', '4ca988031754e1b1bf661f3d4ce307a067899088', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
-INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JBZ8N9A4ZW4AVDK8S0YXWF2C', 'AI LLM Prompt', 'rssd-init', 'understand notebooks schema', NULL, 'Understand the following structure of an SQLite database designed to store code notebooks and execution kernels.
+INSERT INTO "orchestration_nature" ("orchestration_nature_id", "nature", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES (''surveilr-transform-html'', ''Transform HTML'', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO NOTHING;
+
+INSERT INTO "uniform_resource_graph" ("name", "elaboration") VALUES (''filesystem'', ''{}'') ON CONFLICT DO NOTHING;
+INSERT INTO "uniform_resource_graph" ("name", "elaboration") VALUES (''imap'', ''{}'') ON CONFLICT DO NOTHING;
+INSERT INTO "uniform_resource_graph" ("name", "elaboration") VALUES (''plm'', ''{}'') ON CONFLICT DO NOTHING;', '7d8f175c6d1e0dd76fb695437d35d4e49e1101b8', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
+INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JC44T6HK6G0DAS494BNY68QC', 'AI LLM Prompt', 'rssd-init', 'understand notebooks schema', NULL, 'Understand the following structure of an SQLite database designed to store code notebooks and execution kernels.
 The database comprises three main tables: ''code_notebook_kernel'', ''code_notebook_cell'', and ''code_notebook_state''.
 
 1. ''code_notebook_kernel'': A Notebook is a group of Cells. A kernel is a computational engine that executes the code contained in a notebook cell.
@@ -1638,8 +1793,68 @@ CREATE VIEW IF NOT EXISTS "code_notebook_migration_sql" AS
                 code_notebook_state s
                 ON c.code_notebook_cell_id = s.code_notebook_cell_id AND s.to_state = ''EXECUTED''
             ORDER BY
-                c.cell_name;', '3ee7068ee3b5f8b97abe22ee853ffe0fe97cd33f', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
-INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JBZ8N9A6GY838Q3H0HKR6VQ0', 'AI LLM Prompt', 'rssd-init', 'understand service schema', NULL, 'Understand the following structure of an SQLite database designed to store cybersecurity and compliance data for files in a file system.
+                c.cell_name;
+
+DROP VIEW IF EXISTS "plm_graph";
+CREATE VIEW IF NOT EXISTS "plm_graph" AS
+    SELECT
+        ure.graph_name,
+        ure.nature,
+        ur.uniform_resource_id,
+        ur.uri,
+        ur_ingest_plm.ur_ingest_session_plm_acct_project_issue_id,
+        ur_ingest_plm.issue_id,
+        ur_ingest_plm.ur_ingest_session_plm_acct_project_id as project_id,
+        ur_ingest_plm.title,
+        ur_ingest_plm.body
+    FROM
+        uniform_resource_edge ure
+    JOIN
+        uniform_resource ur ON ure.uniform_resource_id = ur.uniform_resource_id
+    JOIN
+        ur_ingest_session_plm_acct_project_issue ur_ingest_plm ON ure.node_id = ur_ingest_plm.ur_ingest_session_plm_acct_project_issue_id
+    WHERE
+        ure.graph_name = ''plm'';
+          ;
+DROP VIEW IF EXISTS "imap_graph";
+CREATE VIEW IF NOT EXISTS "imap_graph" AS
+      SELECT
+        ure.graph_name,
+        ur.uniform_resource_id,
+        ur.nature,
+        ur.uri,
+        ur.content,
+        ur_ingest_imap.ur_ingest_session_imap_acct_folder_message_id,
+        ur_ingest_imap.ingest_imap_acct_folder_id,
+        ur_ingest_imap.message_id
+    FROM
+        uniform_resource_edge ure
+    JOIN
+        uniform_resource ur ON ure.uniform_resource_id = ur.uniform_resource_id
+    JOIN
+        ur_ingest_session_imap_acct_folder_message ur_ingest_imap ON ure.node_id = ur_ingest_imap.ur_ingest_session_imap_acct_folder_message_id
+    WHERE
+        ure.graph_name = ''imap'';
+    ;
+DROP VIEW IF EXISTS "filesystem_graph";
+CREATE VIEW IF NOT EXISTS "filesystem_graph" AS
+    SELECT
+        ure.graph_name,
+        ur.uniform_resource_id,
+        ur.nature,
+        ur.uri,
+        ur_ingest_fs_path.ur_ingest_session_fs_path_id,
+        ur_ingest_fs_path.root_path
+    FROM
+        uniform_resource_edge ure
+    JOIN
+        uniform_resource ur ON ure.uniform_resource_id = ur.uniform_resource_id
+    JOIN
+        ur_ingest_session_fs_path ur_ingest_fs_path ON ure.node_id = ur_ingest_fs_path.ur_ingest_session_fs_path_id
+    WHERE
+        ure.graph_name = ''filesystem'';
+          ;', 'ff7c8eee2e006762546581e64d3d00b2fbfb5ff6', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
+INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JC44T6J0KC8FDHC22V00B0KX', 'AI LLM Prompt', 'rssd-init', 'understand service schema', NULL, 'Understand the following structure of an SQLite database designed to store cybersecurity and compliance data for files in a file system.
 The database is designed to store devices in the ''device'' table and entities called ''resources'' stored in the immutable append-only
 ''uniform_resource'' table. Each time files are "walked" they are stored in ingestion session and link back to ''uniform_resource''. Because all
 tables are generally append only and immutable it means that the ingest_session_fs_path_entry table can be used for revision control
@@ -2458,6 +2673,34 @@ CREATE TABLE IF NOT EXISTS "orchestration_session_log" (
     "elaboration" TEXT CHECK(json_valid(elaboration) OR elaboration IS NULL),
     FOREIGN KEY("parent_exec_id") REFERENCES "orchestration_session_log"("orchestration_session_log_id")
 );
+CREATE TABLE IF NOT EXISTS "uniform_resource_graph" (
+    "name" VARCHAR PRIMARY KEY NOT NULL,
+    "elaboration" TEXT CHECK(json_valid(elaboration) OR elaboration IS NULL)
+);
+CREATE TABLE IF NOT EXISTS "uniform_resource_edge" (
+    "graph_name" VARCHAR NOT NULL,
+    "nature" TEXT NOT NULL,
+    "node_id" TEXT NOT NULL,
+    "uniform_resource_id" VARCHAR NOT NULL,
+    "elaboration" TEXT CHECK(json_valid(elaboration) OR elaboration IS NULL),
+    FOREIGN KEY("graph_name") REFERENCES "uniform_resource_graph"("name"),
+    FOREIGN KEY("uniform_resource_id") REFERENCES "uniform_resource"("uniform_resource_id"),
+    UNIQUE("graph_name", "nature", "node_id", "uniform_resource_id")
+);
+CREATE TABLE IF NOT EXISTS "flexible_graph_edge" (
+    "source" VARCHAR,
+    "target" VARCHAR,
+    "properties" TEXT CHECK(json_valid(properties) OR properties IS NULL),
+    "uniform_resource_id" VARCHAR NOT NULL,
+    FOREIGN KEY("source") REFERENCES "flexible_graph_node"("id"),
+    FOREIGN KEY("target") REFERENCES "flexible_graph_node"("id"),
+    FOREIGN KEY("uniform_resource_id") REFERENCES "uniform_resource"("uniform_resource_id"),
+    UNIQUE("source", "target")
+);
+CREATE TABLE IF NOT EXISTS "flexible_graph_node" (
+    "id" VARCHAR PRIMARY KEY NOT NULL,
+    "body" TEXT CHECK(json_valid(body) OR body IS NULL)
+);
 
 CREATE INDEX IF NOT EXISTS "idx_party__party_type_id__party_name" ON "party"("party_type_id", "party_name");
 CREATE INDEX IF NOT EXISTS "idx_party_relation__party_id__related_party_id__relation_type_id" ON "party_relation"("party_id", "related_party_id", "relation_type_id");
@@ -2485,7 +2728,10 @@ CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_issue_reaction__ur_ingest_
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_issue_type__id" ON "ur_ingest_session_plm_issue_type"("id");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_attachment__uniform_resource_id__content" ON "ur_ingest_session_attachment"("uniform_resource_id", "content");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_udi_pgp_sql__ingest_session_id" ON "ur_ingest_session_udi_pgp_sql"("ingest_session_id");
-CREATE INDEX IF NOT EXISTS "idx_orchestration_nature__orchestration_nature_id__nature" ON "orchestration_nature"("orchestration_nature_id", "nature");,CREATE TEMP TABLE IF NOT EXISTS "session_state_ephemeral" (
+CREATE INDEX IF NOT EXISTS "idx_orchestration_nature__orchestration_nature_id__nature" ON "orchestration_nature"("orchestration_nature_id", "nature");
+CREATE INDEX IF NOT EXISTS "idx_uniform_resource_edge__uniform_resource_id" ON "uniform_resource_edge"("uniform_resource_id");
+CREATE INDEX IF NOT EXISTS "idx_flexible_graph_edge__uniform_resource_id" ON "flexible_graph_edge"("uniform_resource_id");
+CREATE INDEX IF NOT EXISTS "idx_flexible_graph_node__id" ON "flexible_graph_node"("id");,CREATE TEMP TABLE IF NOT EXISTS "session_state_ephemeral" (
     "key" TEXT PRIMARY KEY NOT NULL,
     "value" TEXT NOT NULL
 );,INSERT INTO "ur_ingest_resource_path_match_rule" ("ur_ingest_resource_path_match_rule_id", "namespace", "regex", "flags", "nature", "priority", "description", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES (''ignore .git and node_modules paths'', ''default'', ''/(\.git|node_modules)/'', ''IGNORE_RESOURCE'', NULL, NULL, ''Ignore any entry with `/.git/` or `/node_modules/` in the path.'', NULL, (CURRENT_TIMESTAMP), NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  ur_ingest_resource_path_match_rule_id = COALESCE(EXCLUDED.ur_ingest_resource_path_match_rule_id, ur_ingest_resource_path_match_rule_id), namespace = COALESCE(EXCLUDED.namespace, namespace), regex = COALESCE(EXCLUDED.regex, regex), flags = COALESCE(EXCLUDED.flags, flags), description = COALESCE(EXCLUDED.description, description), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = ''current_user'');
@@ -2503,8 +2749,12 @@ INSERT INTO "party_type" ("party_type_id", "code", "value", "created_at", "creat
 INSERT INTO "orchestration_nature" ("orchestration_nature_id", "nature", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES (''surveilr-transform-csv'', ''Transform CSV'', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO NOTHING;
 INSERT INTO "orchestration_nature" ("orchestration_nature_id", "nature", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES (''surveilr-transform-xml'', ''Transform XML'', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO NOTHING;
 INSERT INTO "orchestration_nature" ("orchestration_nature_id", "nature", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES (''surveilr-transform-html'', ''Transform HTML'', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO NOTHING;
-      ', '99a2c908472f964fc4ebecda84b61225fa7b5f72', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
-INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JBZ8N9ABPHWVSEWCDEY2YG6P', 'Text Asset (.puml)', 'rssd-init', 'surveilr-code-notebooks-erd.auto.puml', NULL, '@startuml surveilr-code-notebooks
+
+INSERT INTO "uniform_resource_graph" ("name", "elaboration") VALUES (''filesystem'', ''{}'') ON CONFLICT DO NOTHING;
+INSERT INTO "uniform_resource_graph" ("name", "elaboration") VALUES (''imap'', ''{}'') ON CONFLICT DO NOTHING;
+INSERT INTO "uniform_resource_graph" ("name", "elaboration") VALUES (''plm'', ''{}'') ON CONFLICT DO NOTHING;
+      ', '360eea89cfa450186c53a7ac484673a216bae8ef', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
+INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JC44T6J4GNQPE1MX52AVP5A9', 'Text Asset (.puml)', 'rssd-init', 'surveilr-code-notebooks-erd.auto.puml', NULL, '@startuml surveilr-code-notebooks
   hide circle
   skinparam linetype ortho
   skinparam roundcorner 20
@@ -2566,7 +2816,7 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
   code_notebook_kernel |o..o{ code_notebook_cell
   code_notebook_cell |o..o{ code_notebook_state
 @enduml', '84e0fc3aa026060b7e071785c89d02eaf87e6cbf', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
-INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JBZ8N9B173Z7JH01S28PJTTZ', 'Text Asset (.puml)', 'rssd-init', 'surveilr-service-erd.auto.puml', NULL, '@startuml surveilr-state
+INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JC44T6JE845ZXMN9A5PZJ3RK', 'Text Asset (.puml)', 'rssd-init', 'surveilr-service-erd.auto.puml', NULL, '@startuml surveilr-state
   hide circle
   skinparam linetype ortho
   skinparam roundcorner 20
@@ -2787,6 +3037,8 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
     --
     uniformResourceTransforms: UniformResourceTransform[]
     urIngestSessionAttachments: UrIngestSessionAttachment[]
+    uniformResourceEdges: UniformResourceEdge[]
+    flexibleGraphEdges: FlexibleGraphEdge[]
   }
 
   entity "uniform_resource_transform" as uniform_resource_transform {
@@ -3166,6 +3418,38 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
       elaboration: TEXT
   }
 
+  entity "uniform_resource_graph" as uniform_resource_graph {
+    * **name**: VARCHAR
+    --
+      elaboration: TEXT
+    --
+    uniformResourceEdges: UniformResourceEdge[]
+  }
+
+  entity "uniform_resource_edge" as uniform_resource_edge {
+    * graph_name: VARCHAR
+    * nature: TEXT
+    * node_id: TEXT
+    * uniform_resource_id: VARCHAR
+      elaboration: TEXT
+  }
+
+  entity "flexible_graph_edge" as flexible_graph_edge {
+      source: VARCHAR
+      target: VARCHAR
+      properties: TEXT
+    * uniform_resource_id: VARCHAR
+  }
+
+  entity "flexible_graph_node" as flexible_graph_node {
+    * **id**: VARCHAR
+    --
+      body: TEXT
+    --
+    flexibleGraphEdges: FlexibleGraphEdge[]
+    flexibleGraphEdges: FlexibleGraphEdge[]
+  }
+
   party_type |o..o{ party
   party |o..o{ party_relation
   party |o..o{ party_relation
@@ -3232,8 +3516,13 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
   orchestration_session_entry |o..o{ orchestration_session_issue
   orchestration_session_issue |o..o{ orchestration_session_issue_relation
   orchestration_session_log |o..o{ orchestration_session_log
-@enduml', '15048301048a1ff0cc9fd3a32128a154f1b7feae', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
-INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JBZ8N9B4FY6HT1ZZCC6VXCHF', 'Text Asset (.rs)', 'rssd-init', 'models_polygenix.rs', NULL, '/*
+  uniform_resource_graph |o..o{ uniform_resource_edge
+  uniform_resource |o..o{ uniform_resource_edge
+  flexible_graph_node |o..o{ flexible_graph_edge
+  flexible_graph_node |o..o{ flexible_graph_edge
+  uniform_resource |o..o{ flexible_graph_edge
+@enduml', '1101d858fd93fb9d1807dae2e8a06b864ee0fd9d', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
+INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JC44T6JJN4627Z9KCC4NBGHA', 'Text Asset (.rs)', 'rssd-init', 'models_polygenix.rs', NULL, '/*
 const PARTY_TYPE: &str = "party_type";
 const PARTY: &str = "party";
 const PARTY_RELATION_TYPE: &str = "party_relation_type";
@@ -3280,6 +3569,10 @@ const ORCHESTRATION_SESSION_EXEC: &str = "orchestration_session_exec";
 const ORCHESTRATION_SESSION_ISSUE: &str = "orchestration_session_issue";
 const ORCHESTRATION_SESSION_ISSUE_RELATION: &str = "orchestration_session_issue_relation";
 const ORCHESTRATION_SESSION_LOG: &str = "orchestration_session_log";
+const UNIFORM_RESOURCE_GRAPH: &str = "uniform_resource_graph";
+const UNIFORM_RESOURCE_EDGE: &str = "uniform_resource_edge";
+const FLEXIBLE_GRAPH_EDGE: &str = "flexible_graph_edge";
+const FLEXIBLE_GRAPH_NODE: &str = "flexible_graph_node";
 const ASSURANCE_SCHEMA: &str = "assurance_schema";
 const CODE_NOTEBOOK_KERNEL: &str = "code_notebook_kernel";
 const CODE_NOTEBOOK_CELL: &str = "code_notebook_cell";
@@ -3509,6 +3802,8 @@ pub struct UniformResource {
     elaboration: Option<String>, // uknown type ''string::json'', mapping to String by default
     uniform_resource_transforms: Vec<UniformResourceTransform>, // `uniform_resource_transform` belongsTo collection
     ur_ingest_session_attachments: Vec<UrIngestSessionAttachment>, // `ur_ingest_session_attachment` belongsTo collection
+    uniform_resource_edges: Vec<UniformResourceEdge>, // `uniform_resource_edge` belongsTo collection
+    flexible_graph_edges: Vec<FlexibleGraphEdge>, // `flexible_graph_edge` belongsTo collection
 }
 
 // `uniform_resource_transform` table
@@ -3903,6 +4198,42 @@ pub struct OrchestrationSessionLog {
     elaboration: Option<String>, // uknown type ''string::json'', mapping to String by default
 }
 
+// `uniform_resource_graph` table
+#[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct UniformResourceGraph {
+    name: String, // PRIMARY KEY (''string'' maps directly to Rust type)
+    elaboration: Option<String>, // uknown type ''string::json'', mapping to String by default
+    uniform_resource_edges: Vec<UniformResourceEdge>, // `uniform_resource_edge` belongsTo collection
+}
+
+// `uniform_resource_edge` table
+#[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct UniformResourceEdge {
+    graph_name: String, // ''string'' maps directly to Rust type
+    nature: String, // ''string'' maps directly to Rust type
+    node_id: String, // ''string'' maps directly to Rust type
+    uniform_resource_id: String, // ''string'' maps directly to Rust type
+    elaboration: Option<String>, // uknown type ''string::json'', mapping to String by default
+}
+
+// `flexible_graph_edge` table
+#[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct FlexibleGraphEdge {
+    source: Option<String>, // ''string'' maps directly to Rust type
+    target: Option<String>, // ''string'' maps directly to Rust type
+    properties: Option<String>, // uknown type ''string::json'', mapping to String by default
+    uniform_resource_id: String, // ''string'' maps directly to Rust type
+}
+
+// `flexible_graph_node` table
+#[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct FlexibleGraphNode {
+    id: String, // PRIMARY KEY (''string'' maps directly to Rust type)
+    body: Option<String>, // uknown type ''string::json'', mapping to String by default
+    flexible_graph_edges: Vec<FlexibleGraphEdge>, // `flexible_graph_edge` belongsTo collection
+    flexible_graph_edges: Vec<FlexibleGraphEdge>, // `flexible_graph_edge` belongsTo collection
+}
+
 // `assurance_schema` table
 #[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct AssuranceSchema {
@@ -3952,7 +4283,7 @@ pub struct CodeNotebookState {
     transitioned_at: Option<String>, // uknown type ''TIMESTAMPTZ'', mapping to String by default
     elaboration: Option<String>, // uknown type ''string::json'', mapping to String by default
 }
-', 'e09450b128203300a734a8a978abb9cf7f0e41c2', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
+', '22b2e16835694c626d0670b98304c5f14dff0753', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
 -- code provenance: `TypicalSqlPageNotebook.commonDDL` (file:///home/baasit/www.surveilr.com/lib/std/notebook/sqlpage.ts)
 -- idempotently create location where SQLPage looks for its content
 CREATE TABLE IF NOT EXISTS "sqlpage_files" (
@@ -4225,7 +4556,7 @@ VALUES
     ('prime', '/', 1, '/ur', '/ur/', 'Uniform Resource', NULL, NULL, 'Explore ingested resources', NULL),
     ('prime', '/ur', 99, '/ur/info-schema.sql', '/ur/info-schema.sql', 'Uniform Resource Tables and Views', NULL, NULL, 'Information Schema documentation for ingested Uniform Resource database objects', NULL),
     ('prime', '/ur', 1, '/ur/uniform-resource-files.sql', '/ur/uniform-resource-files.sql', 'Uniform Resources (Files)', NULL, NULL, 'Files ingested into the `uniform_resource` table', NULL),
-    ('prime', '/ur', 1, '/ur/uniform-resource-imap-account.sql', '/ur/uniform-resource-imap-account.sql', 'Uniform Resources (IMAP)', NULL, NULL, 'Files ingested into the `uniform_resource` table', NULL)
+    ('prime', '/ur', 1, '/ur/uniform-resource-imap-account.sql', '/ur/uniform-resource-imap-account.sql', 'Uniform Resources (IMAP)', NULL, NULL, 'Easily access and view your emails with our Uniform Resource (IMAP) system. Ingested from various mail sources, this feature organizes and displays your messages directly in the Web UI, ensuring all your communications are available in one convenient place.', NULL)
 ON CONFLICT (namespace, parent_path, path)
 DO UPDATE SET title = EXCLUDED.title, abbreviated_caption = EXCLUDED.abbreviated_caption, description = EXCLUDED.description, url = EXCLUDED.url, sibling_order = EXCLUDED.sibling_order;
 DROP VIEW IF EXISTS uniform_resource_file;
@@ -4254,12 +4585,24 @@ CREATE VIEW uniform_resource_file AS
         iaf.ingest_account_id,
         iaf.folder_name,
         ur.size_bytes,
-        ur.nature
+        ur.nature,
+        ur.content
   FROM uniform_resource ur
   LEFT JOIN ur_ingest_session_imap_acct_folder_message iacm ON iacm.ur_ingest_session_imap_acct_folder_message_id = ur.ingest_session_imap_acct_folder_message
   LEFT JOIN ur_ingest_session_imap_acct_folder iaf ON iacm.ingest_imap_acct_folder_id = iaf.ur_ingest_session_imap_acct_folder_id
   LEFT JOIN ur_ingest_session_imap_account iac ON iac.ur_ingest_session_imap_account_id = iaf.ingest_account_id
-  WHERE ur.ingest_session_imap_acct_folder_message IS NOT NULL;
+  WHERE ur.nature = 'json' AND ur.ingest_session_imap_acct_folder_message IS NOT NULL;
+
+  DROP VIEW IF EXISTS uniform_resource_imap_content;
+  CREATE  VIEW uniform_resource_imap_content AS
+  SELECT
+      uniform_resource_id,
+      json_extract(part.value, '$.body.Html') AS html_content
+  FROM
+      uniform_resource_imap,
+      json_each(content, '$.parts') AS part
+      WHERE
+    nature = 'json';
 DROP VIEW IF EXISTS "ur_ingest_session_files_stats";
 CREATE VIEW IF NOT EXISTS "ur_ingest_session_files_stats" AS
     WITH Summary AS (
@@ -4513,6 +4856,13 @@ DROP VIEW IF EXISTS orchestration_logs_by_session;
  JOIN orchestration_session_exec ose ON os.orchestration_session_id = ose.session_id
  JOIN orchestration_session_log osl ON ose.orchestration_session_exec_id = osl.parent_exec_id
  GROUP BY os.orchestration_session_id, onature.nature, osl.category;
+INSERT INTO sqlpage_aide_navigation (namespace, parent_path, sibling_order, path, url, caption, abbreviated_caption, title, description,elaboration)
+VALUES
+    ('prime', '/', 1, '/docs', '/docs/', 'Docs', NULL, NULL, 'Explore surveilr functions and release notes', NULL),
+    ('prime', '/docs', 99, '/docs/release-notes.sql', '/docs/release-notes.sql', 'Release Notes', NULL, NULL, 'Informationon surveilr releases', NULL),
+    ('prime', '/docs', 99, '/docs/sql-functions.sql', '/docs/sql-functions.sql', 'SQL Functions', NULL, NULL, 'surveilr specific SQLite functions for extensibilty', NULL)
+ON CONFLICT (namespace, parent_path, path)
+DO UPDATE SET title = EXCLUDED.title, abbreviated_caption = EXCLUDED.abbreviated_caption, description = EXCLUDED.description, url = EXCLUDED.url, sibling_order = EXCLUDED.sibling_order;
 INSERT INTO sqlpage_files (path, contents, last_modified) VALUES (
       'shell/shell.json',
       '{
@@ -4555,6 +4905,28 @@ INSERT INTO sqlpage_files (path, contents, last_modified) VALUES (
        ''https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/languages/sql.min.js'' AS javascript,
        ''https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/languages/handlebars.min.js'' AS javascript,
        ''https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/languages/json.min.js'' AS javascript,
+       json_object(
+              ''link'', ''/docs'',
+              ''title'', ''Docs'',
+              ''submenu'', (
+                  SELECT json_group_array(
+                      json_object(
+                          ''title'', title,
+                          ''link'', link,
+                          ''description'', description
+                      )
+                  )
+                  FROM (
+                      SELECT
+                          COALESCE(abbreviated_caption, caption) as title,
+                          COALESCE(url, path) as link,
+                          description
+                      FROM sqlpage_aide_navigation
+                      WHERE namespace = ''prime'' AND parent_path = ''/docs''
+                      ORDER BY sibling_order
+                  )
+              )
+          ) as menu_item,
        json_object(
               ''link'', ''/ur'',
               ''title'', ''Uniform Resource'',
@@ -5654,8 +6026,11 @@ SELECT ''table'' AS component,
       TRUE AS search,
       TRUE AS hover,
       TRUE AS striped_rows,
-      TRUE AS small;
-SELECT subject,"from",
+      TRUE AS small,
+      ''subject'' AS markdown;;
+SELECT
+''['' || subject || ''](/ur/uniform-resource-imap-mail-detail.sql?resource_id='' || uniform_resource_id || '')'' AS "subject"
+,"from",
   CASE
     WHEN ROUND(julianday(''now'') - julianday(date)) = 0 THEN ''Today''
     WHEN ROUND(julianday(''now'') - julianday(date)) = 1 THEN ''1 day ago''
@@ -5676,6 +6051,69 @@ SELECT ''text'' AS component,
     (SELECT CASE WHEN $current_page < $total_pages THEN ''[Next](?limit='' || $limit || ''&offset='' || ($offset + $limit) ||   ''&folder_id='' || $folder_id ||  '')'' ELSE '''' END)
     AS contents_md;
             ',
+      CURRENT_TIMESTAMP)
+  ON CONFLICT(path) DO UPDATE SET contents = EXCLUDED.contents, last_modified = CURRENT_TIMESTAMP;
+INSERT INTO sqlpage_files (path, contents, last_modified) VALUES (
+      'ur/uniform-resource-imap-mail-detail.sql',
+      '             SELECT ''dynamic'' AS component, sqlpage.run_sql(''shell/shell.sql'') AS properties;
+             -- not including breadcrumbs from sqlpage_aide_navigation
+             -- not including page title from sqlpage_aide_navigation
+
+             SELECT
+''breadcrumb'' AS component;
+SELECT
+    ''Home'' AS title,
+    ''/''    AS link;
+SELECT
+    ''Uniform Resource'' AS title,
+    ''/ur'' AS link;
+SELECT
+    ''Uniform Resources (IMAP)'' AS title,
+    ''/ur/uniform-resource-imap-account.sql'' AS link;
+SELECT
+ ''Folder'' AS title,
+ "uniform-resource-imap-folder.sql?imap_account_id="|| ur_ingest_session_imap_account_id AS link
+FROM uniform_resource_imap
+WHERE uniform_resource_id=$resource_id::TEXT GROUP BY ur_ingest_session_imap_acct_folder_id;
+
+ SELECT
+ folder_name AS title,
+ "uniform-resource-imap-mail-list.sql?folder_id="|| ur_ingest_session_imap_acct_folder_id AS link
+FROM uniform_resource_imap
+WHERE uniform_resource_id=$resource_id::TEXT GROUP BY ur_ingest_session_imap_acct_folder_id;
+
+SELECT
+ subject AS title,
+ "uniform-resource-imap-mail-detail.sql?resource_id="|| uniform_resource_id AS link
+FROM uniform_resource_imap
+WHERE uniform_resource_id=$resource_id::TEXT;
+
+-- Breadcrumb ends---
+
+---back button---
+select ''button'' as component;
+select
+"<< Back"            as title,
+"/ur/uniform-resource-imap-mail-list.sql?folder_id="|| ur_ingest_session_imap_acct_folder_id as link
+FROM uniform_resource_imap
+WHERE uniform_resource_id=$resource_id::TEXT;
+
+-- Display uniform_resource table with pagination
+SELECT
+  ''datagrid'' as component;
+SELECT
+  ''From'' as title,
+  "from" as "description" FROM uniform_resource_imap where uniform_resource_id=$resource_id::TEXT;
+SELECT
+  ''To'' as title,
+  email as "description" FROM uniform_resource_imap where uniform_resource_id=$resource_id::TEXT;
+SELECT
+  ''Subject'' as title,
+  subject as "description" FROM uniform_resource_imap where uniform_resource_id=$resource_id::TEXT;
+
+SELECT ''html'' AS component;
+SELECT html_content AS html FROM uniform_resource_imap_content WHERE uniform_resource_id=$resource_id::TEXT ;
+           ',
       CURRENT_TIMESTAMP)
   ON CONFLICT(path) DO UPDATE SET contents = EXCLUDED.contents, last_modified = CURRENT_TIMESTAMP;
 INSERT INTO sqlpage_files (path, contents, last_modified) VALUES (
@@ -5762,6 +6200,319 @@ SELECT
 FROM console_information_schema_view
 WHERE view_name like ''orchestration_%''
 GROUP BY view_name;
+            ',
+      CURRENT_TIMESTAMP)
+  ON CONFLICT(path) DO UPDATE SET contents = EXCLUDED.contents, last_modified = CURRENT_TIMESTAMP;
+INSERT INTO sqlpage_files (path, contents, last_modified) VALUES (
+      'docs/index.sql',
+      '              SELECT ''dynamic'' AS component, sqlpage.run_sql(''shell/shell.sql'') AS properties;
+              SELECT ''breadcrumb'' as component;
+WITH RECURSIVE breadcrumbs AS (
+    SELECT
+        COALESCE(abbreviated_caption, caption) AS title,
+        COALESCE(url, path) AS link,
+        parent_path, 0 AS level,
+        namespace
+    FROM sqlpage_aide_navigation
+    WHERE namespace = ''prime'' AND path = ''/docs''
+    UNION ALL
+    SELECT
+        COALESCE(nav.abbreviated_caption, nav.caption) AS title,
+        COALESCE(nav.url, nav.path) AS link,
+        nav.parent_path, b.level + 1, nav.namespace
+    FROM sqlpage_aide_navigation nav
+    INNER JOIN breadcrumbs b ON nav.namespace = b.namespace AND nav.path = b.parent_path
+)
+SELECT title, link FROM breadcrumbs ORDER BY level DESC;
+              -- not including page title from sqlpage_aide_navigation
+
+              WITH navigation_cte AS (
+SELECT COALESCE(title, caption) as title, description
+    FROM sqlpage_aide_navigation
+WHERE namespace = ''prime'' AND path = ''/docs''
+)
+SELECT ''list'' AS component, title, description
+    FROM navigation_cte;
+SELECT caption as title, COALESCE(url, path) as link, description
+    FROM sqlpage_aide_navigation
+WHERE namespace = ''prime'' AND parent_path = ''/docs''
+ORDER BY sibling_order;
+            ',
+      CURRENT_TIMESTAMP)
+  ON CONFLICT(path) DO UPDATE SET contents = EXCLUDED.contents, last_modified = CURRENT_TIMESTAMP;
+INSERT INTO sqlpage_files (path, contents, last_modified) VALUES (
+      'docs/release-notes.sql',
+      '              SELECT ''dynamic'' AS component, sqlpage.run_sql(''shell/shell.sql'') AS properties;
+              SELECT ''breadcrumb'' as component;
+WITH RECURSIVE breadcrumbs AS (
+    SELECT
+        COALESCE(abbreviated_caption, caption) AS title,
+        COALESCE(url, path) AS link,
+        parent_path, 0 AS level,
+        namespace
+    FROM sqlpage_aide_navigation
+    WHERE namespace = ''prime'' AND path = ''/docs/release-notes.sql''
+    UNION ALL
+    SELECT
+        COALESCE(nav.abbreviated_caption, nav.caption) AS title,
+        COALESCE(nav.url, nav.path) AS link,
+        nav.parent_path, b.level + 1, nav.namespace
+    FROM sqlpage_aide_navigation nav
+    INNER JOIN breadcrumbs b ON nav.namespace = b.namespace AND nav.path = b.parent_path
+)
+SELECT title, link FROM breadcrumbs ORDER BY level DESC;
+              -- not including page title from sqlpage_aide_navigation
+
+              SELECT ''title'' AS component, ''Release Notes for surveilr Versions'' as contents;
+
+                    SELECT ''foldable'' as component;
+                    SELECT ''v1.1.0'' as title, ''# `surveilr` v1.1.0 Release Notes 🎉
+
+## 🚀 New Features
+
+### 1. **Integrated Documentation in Web UI**
+
+This release introduces a comprehensive update to the RSSD Web UI, allowing users to access and view all `surveilr`-related SQLite functions, release notes, and internal documentation directly within the interface. This feature enhances user experience by providing integrated, easily navigable documentation without the need to leave the web environment, ensuring that all necessary information is readily available for efficient reference and usage.
+
+### 2. **`uniform_resource` Graph Infrastructure**
+
+The foundational framework for tracking `uniform_resource` content using graph representations has been laid out in this release. This infrastructure allows users to visualize `uniform_resource` data as connected graphs in addition to the traditional relational database structure. To facilitate this, three dedicated views—`imap_graph`, `plm_graph`, and `filesystem_graph`—have been created. These views provide a structured way to observe and interact with data from different ingestion sources:
+
+- **`imap_graph`**: Represents the graphical relationships for content ingested through IMAP processes, allowing for a visual mapping of email and folder structures.
+- **`plm_graph`**: Visualizes content from PLM (Product Lifecycle Management) ingestion, showcasing project and issue-based connections.
+- **`filesystem_graph`**: Illustrates file ingestion paths and hierarchies, enabling users to track and manage file-based data more intuitively.
+
+This release marks an important step towards enhancing data tracking capabilities, providing a dual approach of relational and graphical views for better data insights and management.
+'' as description_md;
+                
+
+                    SELECT ''foldable'' as component;
+                    SELECT ''v1.0.0'' as title, ''# `surveilr` v1.0.0 Release Notes 🎉
+
+We’re thrilled to announce the release of `surveilr` v1.0, a significant milestone in our journey to deliver powerful tools for continuous security, quality and compliance evidence workflows. This release introduces a streamlined migration system and a seamless, user-friendly experience for accessing the `surveilr` Web UI.
+
+---
+
+## 🚀 New Features
+
+### 1. **Database Migration System**
+
+This release introduces a comprehensive database migration feature that allows smooth and controlled updates to the RSSD structure. Our migration system includes:
+
+- **Structured Notebooks and Cells**: A structured system organizes SQL migration scripts into modular code notebooks, making migration scripts easy to track, audit, and execute as needed.
+- **Idempotent vs. Non-Idempotent Handling**: Ensures each migration runs in an optimal and secure manner by tracking cell execution history, allowing for re-execution where safe.
+- **Automated State Tracking**: All state changes are logged for complete auditing, showing timestamps, transition details, and the results of each migration step.
+- **Transactional Execution**: All migrations run within a single transaction block for seamless rollbacks and data consistency.
+- **Dynamic Migration Scripts**: Cells marked for migration are dynamically added to the migration script, reducing manual effort and risk of errors.
+
+This system ensures safe, controlled migration of database changes, enhancing reliability and traceability for every update.
+
+### 2. **Enhanced Default Command and Web UI Launch**
+
+The surveilr executable now starts the Web UI as the default command when no specific CLI commands are passed. This feature aims to enhance accessibility and ease of use for new users and teams. Here’s what happens by default:
+
+- **Automatic Web UI Startup**: By default, running surveilr without additional commands launches the surveilr Web UI.
+- **Auto-Browser Launch**: Opens the default browser on the workstation, pointing to the Web UI’s URL and port, providing a user-friendly experience right from the first run.'' as description_md;
+            ',
+      CURRENT_TIMESTAMP)
+  ON CONFLICT(path) DO UPDATE SET contents = EXCLUDED.contents, last_modified = CURRENT_TIMESTAMP;
+INSERT INTO sqlpage_files (path, contents, last_modified) VALUES (
+      'docs/sql-functions.sql',
+      '              SELECT ''dynamic'' AS component, sqlpage.run_sql(''shell/shell.sql'') AS properties;
+              SELECT ''breadcrumb'' as component;
+WITH RECURSIVE breadcrumbs AS (
+    SELECT
+        COALESCE(abbreviated_caption, caption) AS title,
+        COALESCE(url, path) AS link,
+        parent_path, 0 AS level,
+        namespace
+    FROM sqlpage_aide_navigation
+    WHERE namespace = ''prime'' AND path = ''/docs/sql-functions.sql''
+    UNION ALL
+    SELECT
+        COALESCE(nav.abbreviated_caption, nav.caption) AS title,
+        COALESCE(nav.url, nav.path) AS link,
+        nav.parent_path, b.level + 1, nav.namespace
+    FROM sqlpage_aide_navigation nav
+    INNER JOIN breadcrumbs b ON nav.namespace = b.namespace AND nav.path = b.parent_path
+)
+SELECT title, link FROM breadcrumbs ORDER BY level DESC;
+              -- not including page title from sqlpage_aide_navigation
+
+              SELECT ''title'' as component, ''surveilr SQLite Functions'' as contents;
+SELECT ''text'' as component, 
+''Below is a comprehensive list and description of all ``surveilr`` SQLite functions exposed during any execution. This document details each function, it''''s
+parameters/arguments and the return type if any. Also included is the version number of when it was introduced in ``surveilr``.
+Usage examples for most of these functions can be found in the [assurance](https://github.com/surveilr/www.surveilr.com/tree/main/lib/assurance) section of the ``surveilr`` repository.
+'' as contents_md;
+SELECT ''card'' as component, 2 as columns;
+
+                    SELECT 
+                        ''sqlite_hashes''  as title,
+                        ''Implement SQLite hashing functions with aggregation support, including MD5, SHA1, SHA224, SHA256, SHA384, SHA512, FNV-1a, xxHash. [Read more](https://github.com/nyurik/sqlite-hashes).'' as description_md,
+                        ''green''  as color,
+                        ''v1.0.0'' as footer_md;
+                
+
+                    SELECT 
+                        ''sqlite_html''  as title,
+                        ''A SQLite extension for querying, manipulating, and creating HTML elements.
+
+- Extract HTML or text from HTML with CSS selectors, like `.querySelector()`, `.innerHTML`, and `.innerText`.
+- Generate a table of matching elements from a CSS selector, like `.querySelectorAll()`.
+- Safely create HTML elements in a query, like `.createElement()` and `.appendChild()`.
+  
+`sqlite-html` [usage](https://github.com/asg017/sqlite-html).
+'' as description_md,
+                        ''green''  as color,
+                        ''v1.0.0'' as footer_md;
+                
+
+                    SELECT 
+                        ''anonymize_email''  as title,
+                        ''Replaces the username portion of an email address while keeping the domain.'' as description_md,
+                        ''green''  as color,
+                        ''v1.0.0'' as footer_md;
+                
+
+                    SELECT 
+                        ''mask_phone''  as title,
+                        ''Masks parts of a phone number while retaining its basic structure. Example: ''''+1 (555) 123-4567'''' -> ''''+1 (555) -*''''.'' as description_md,
+                        ''green''  as color,
+                        ''v1.0.0'' as footer_md;
+                
+
+                    SELECT 
+                        ''hash''  as title,
+                        ''Generates a one-way cryptographic hash (SHA1) of the input data. '' as description_md,
+                        ''green''  as color,
+                        ''v1.0.0'' as footer_md;
+                
+
+                    SELECT 
+                        ''mask_financial''  as title,
+                        ''Conceals financial data, such as account numbers or transaction amounts.'' as description_md,
+                        ''green''  as color,
+                        ''v1.0.0'' as footer_md;
+                
+
+                    SELECT 
+                        ''mask''  as title,
+                        ''Obscures sensitive information by replacing characters with a specified delimiter (default is ''''*''''). Example: '' as description_md,
+                        ''green''  as color,
+                        ''v1.0.0'' as footer_md;
+                
+
+                    SELECT 
+                        ''sqlite_url''  as title,
+                        ''A SQLite extension for parsing and generating URLs and query strings. Based on libcurl''''s [URL API](https://curl.se/libcurl/c/libcurl-url.html). Extension usage is [here](https://github.com/asg017/sqlite-url?tab=readme-ov-file#usage).
+'' as description_md,
+                        ''green''  as color,
+                        ''v1.0.0'' as footer_md;
+                
+
+                    SELECT 
+                        ''surveilr_ensure_orchestration_nature''  as title,
+                        ''`surveilr_ensure_orchestration_nature(<nature_id>, <nature>)`: Checks if a `nature_id` and `nature` is present in the RSSD. If not, it creates it and returns a JSON response of both fields.'' as description_md,
+                        ''green''  as color,
+                        ''v1.0.0'' as footer_md;
+                
+
+                    SELECT 
+                        ''sqlite_lines''  as title,
+                        ''`sqlite-lines` is a SQLite extension for reading lines from a file or blob. Check documentation [here](https://github.com/asg017/sqlite-lines/blob/main/docs.md).'' as description_md,
+                        ''green''  as color,
+                        ''v1.0.0'' as footer_md;
+                
+
+                    SELECT 
+                        ''generalize_age''  as title,
+                        ''Modifies an age value to a broader range or category (e.g., ''''32'''' -> ''''30-35'''').'' as description_md,
+                        ''green''  as color,
+                        ''v1.0.0'' as footer_md;
+                
+
+                    SELECT 
+                        ''sqlean''  as title,
+                        ''A well-thought set of domain SQLite functions with a convenient and intuitive API. A kind of standard library for SQLite. Check [`sqlean` documentation](https://github.com/nalgeon/sqlean/tree/main).'' as description_md,
+                        ''green''  as color,
+                        ''v1.0.0'' as footer_md;
+                
+
+                    SELECT 
+                        ''surveilr_version''  as title,
+                        ''Returns the current version of `surveilr` that''''s being executed.'' as description_md,
+                        ''green''  as color,
+                        ''v1.0.0'' as footer_md;
+                
+
+                    SELECT 
+                        ''surveilr_assert_tabular_object''  as title,
+                        ''Checks if a table or view exists in the RSSD. If the assertion fails, the operation is inserted into `orchestration_session_issue`.
+e.g `surveilr_assert_tabular_object(<name-of-table-or-view>)` 
+'' as description_md,
+                        ''green''  as color,
+                        ''v1.0.0'' as footer_md;
+                
+
+                    SELECT 
+                        ''surveilr_orchestration_nature_id''  as title,
+                        ''e.g `surveilr_orchestration_nature_id(''''v&v'''')` - Returns the ID of the orchestration nature if present, else it is null.'' as description_md,
+                        ''green''  as color,
+                        ''v1.0.0'' as footer_md;
+                
+
+                    SELECT 
+                        ''surveilr_assert_tabular_column''  as title,
+                        ''`surveilr_assert_tabular_column(<name-of-table-or-view>, <a-list-of-column-names>)`: Checks the presence of a list of columns in a table or view, if assertion fails, the operation is inserted into `orchestration_session_issue` table.'' as description_md,
+                        ''green''  as color,
+                        ''v1.0.0'' as footer_md;
+                
+
+                    SELECT 
+                        ''anonymize_date''  as title,
+                        ''Alters a date value to a less specific representation.'' as description_md,
+                        ''green''  as color,
+                        ''v1.0.0'' as footer_md;
+                
+
+                    SELECT 
+                        ''surveilr_get_orchestration_session_info''  as title,
+                        ''Returns the `orchestration_session_entry_id` for the current session. `surveilr_get_orchestration_session_info(<session_id>)`'' as description_md,
+                        ''green''  as color,
+                        ''v1.0.0'' as footer_md;
+                
+
+                    SELECT 
+                        ''surveilr_orchestration_context_session_id''  as title,
+                        ''The active context, if present. It returns the ID of the current session.'' as description_md,
+                        ''green''  as color,
+                        ''v1.0.0'' as footer_md;
+                
+
+                    SELECT 
+                        ''anonymize_name''  as title,
+                        ''Replaces any name or name-like string with a randomized pseudonym.'' as description_md,
+                        ''green''  as color,
+                        ''v1.0.0'' as footer_md;
+                
+
+                    SELECT 
+                        ''sqlite_jsonschema''  as title,
+                        ''A SQLite extension for validating JSON objects with JSON Schema. Check documentation [here](https://github.com/asg017/sqlite-jsonschema/blob/main/docs.md).'' as description_md,
+                        ''green''  as color,
+                        ''v1.0.0'' as footer_md;
+                
+
+                    SELECT 
+                        ''sqlite_http''  as title,
+                        ''A SQLite [extension](https://github.com/asg017/sqlite-http) for making HTTP requests purely in SQL.
+
+- Create GET, POST, and other HTTP requests, like curl, wget, and fetch
+- Download response bodies, header, status codes, timing info
+- Set rate limits, timeouts'' as description_md,
+                        ''green''  as color,
+                        ''v1.0.0'' as footer_md;
             ',
       CURRENT_TIMESTAMP)
   ON CONFLICT(path) DO UPDATE SET contents = EXCLUDED.contents, last_modified = CURRENT_TIMESTAMP;
