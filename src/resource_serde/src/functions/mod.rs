@@ -1,4 +1,6 @@
 use ast::register_ast_functions;
+use common::internal_dependencies_versions;
+use extensions::load_all_extensions;
 use rand::Rng;
 use rusqlite::{
     functions::{ConnectionRef, FunctionFlags},
@@ -8,7 +10,6 @@ use rusqlite::{
 };
 use serde_json::json;
 use sha1::{Digest, Sha1};
-use extensions::load_all_extensions;
 
 mod ast;
 mod extensions;
@@ -56,8 +57,12 @@ pub fn declare_functions(conn: &Connection) -> RusqliteResult<()> {
         FunctionFlags::SQLITE_UTF8,
         move |ctx| {
             assert_eq!(ctx.len(), 0, "called with unexpected number of arguments");
-            let version = env!("CARGO_PKG_VERSION");
-            Ok(version.to_string())
+            let surveilr_version = env!("CARGO_PKG_VERSION");
+            let (mut version_str, mut version_json) = internal_dependencies_versions();
+            version_json["surveilr"] = json!(surveilr_version);
+            version_str.push_str(&format!("\nsurveilr: {}", surveilr_version));
+
+            Ok(serde_json::to_string_pretty(&version_json).unwrap())
         },
     )?;
 
