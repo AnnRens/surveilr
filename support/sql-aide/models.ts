@@ -616,9 +616,9 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
       },
       populateQS: (t, c, _, tableName) => {
         t.description = markdown`
-        Records the state of an orchestration session, computations, and results for Kernels that are stateful.
-        For example, a SQL Notebook Cell that creates tables should only be run once (meaning it's stateful).
-        Other Kernels might store results for functions and output defined in one cell can be used in later cells.`;
+          Records the state of an orchestration session, computations, and results for Kernels that are stateful.
+          For example, a SQL Notebook Cell that creates tables should only be run once (meaning it's stateful).
+          Other Kernels might store results for functions and output defined in one cell can be used in later cells.`;
         c.orchestration_session_state_id.description =
           `${tableName} primary key`;
         c.session_id.description =
@@ -1007,6 +1007,50 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
     },
   );
 
+  const urIngestSessionImapAcctFolderMessage = gm.textPkTable(
+    "ur_ingest_session_imap_acct_folder_message",
+    {
+      ur_ingest_session_imap_acct_folder_message_id: gm.keys
+        .varCharPrimaryKey(),
+      ingest_session_id: urIngestSession.belongsTo
+        .ur_ingest_session_id(),
+      ingest_imap_acct_folder_id: urIngestSessionImapAcctFolder.belongsTo
+        .ur_ingest_session_imap_acct_folder_id(),
+      message: gd.text(),
+      message_id: gd.text(),
+      subject: gd.text(),
+      from: gd.text(),
+      cc: gd.jsonText(),
+      bcc: gd.jsonText(),
+      status: gd.textArray,
+      date: gd.dateNullable(),
+      email_references: gd.jsonText(),
+      ...gm.housekeeping.columns,
+    },
+    {
+      isIdempotent: true,
+      constraints: (props, tableName) => {
+        const c = SQLa.tableConstraints(tableName, props);
+        return [
+          c.unique("message", "message_id"),
+        ];
+      },
+      indexes: (props, tableName) => {
+        const tif = SQLa.tableIndexesFactory(tableName, props);
+        return [
+          tif.index(
+            { isIdempotent: true },
+            "ingest_session_id",
+          ),
+        ];
+      },
+      populateQS: (t, _c, _cols, _tableName) => {
+        t.description = markdown`
+          Contains messages related in a folder that was ingested.`;
+      },
+    },
+  );
+
   const urIngestSessionPlmAccount = gm.textPkTable(
     "ur_ingest_session_plm_account",
     {
@@ -1089,8 +1133,9 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
     ingest_session_id: urIngestSession.belongsTo.ur_ingest_session_id(),
     ingest_fs_path_id: urIngestSessionFsPath.references
       .ur_ingest_session_fs_path_id().optional(),
-    ingest_imap_acct_folder_id: urIngestSessionImapAcctFolder
-      .references.ur_ingest_session_imap_acct_folder_id().optional(),
+    ingest_session_imap_acct_folder_message:
+      urIngestSessionImapAcctFolderMessage
+        .references.ur_ingest_session_imap_acct_folder_message_id().optional(),
     ingest_issue_acct_project_id: urIngestSessionPlmAccountProject
       .references.ur_ingest_session_plm_acct_project_id().optional(),
     uri: gd.text(),
@@ -1338,58 +1383,6 @@ export function serviceModels<EmitContext extends SQLa.SqlEmitContext>() {
           This method allows for a more efficient query of file version differences across
           sessions. With SQL queries, you can detect which sessions have a file added or modified,
           which sessions have a file deleted, and what the differences are in file contents
-          if they were modified across sessions.`;
-      },
-    },
-  );
-
-  const urIngestSessionImapAcctFolderMessage = gm.textPkTable(
-    "ur_ingest_session_imap_acct_folder_message",
-    {
-      ur_ingest_session_imap_acct_folder_message_id: gm.keys
-        .varCharPrimaryKey(),
-      ingest_session_id: urIngestSession.belongsTo
-        .ur_ingest_session_id(),
-      ingest_imap_acct_folder_id: urIngestSessionImapAcctFolder.belongsTo
-        .ur_ingest_session_imap_acct_folder_id(),
-      uniform_resource_id: uniformResource.references.uniform_resource_id()
-        .optional(), // if a uniform_resource was prepared for this or already existed
-      message: gd.text(),
-      message_id: gd.text(),
-      subject: gd.text(),
-      from: gd.text(),
-      cc: gd.jsonText(),
-      bcc: gd.jsonText(),
-      status: gd.textArray,
-      date: gd.dateNullable(),
-      email_references: gd.jsonText(),
-      ...gm.housekeeping.columns,
-    },
-    {
-      isIdempotent: true,
-      constraints: (props, tableName) => {
-        const c = SQLa.tableConstraints(tableName, props);
-        return [
-          c.unique("message", "message_id"),
-        ];
-      },
-      indexes: (props, tableName) => {
-        const tif = SQLa.tableIndexesFactory(tableName, props);
-        return [
-          tif.index(
-            { isIdempotent: true },
-            "ingest_session_id",
-          ),
-        ];
-      },
-      populateQS: (t, _c, _cols, tableName) => {
-        t.description = markdown`
-          Contains messages related in a folder that was ingested. On multiple executions,
-          unlike ${uniformResource.tableName}, ${tableName} rows are always inserted and
-          references the ${uniformResource.tableName} primary key of its related content.
-          This method allows for a more efficient query of message version differences across
-          sessions. With SQL queries, you can detect which sessions have a messaged added or modified,
-          which sessions have a message deleted, and what the differences are in message contents
           if they were modified across sessions.`;
       },
     },

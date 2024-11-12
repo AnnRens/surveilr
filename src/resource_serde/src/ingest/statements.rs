@@ -18,10 +18,14 @@ pub const INS_UR_ISFSP_SQL: &str = indoc! {"
 
 // in INS_UR_SQL the `DO UPDATE SET size_bytes = EXCLUDED.size_bytes` is a workaround to allow RETURNING uniform_resource_id when the row already exists
 pub const INS_UR_SQL: &str = indoc! {"
-        INSERT INTO uniform_resource (uniform_resource_id, device_id, ingest_session_id, ingest_fs_path_id, uri, nature, content, content_digest, size_bytes, last_modified_at, content_fm_body_attrs, frontmatter, ingest_imap_acct_folder_id, ingest_issue_acct_project_id)
+        INSERT INTO uniform_resource (uniform_resource_id, device_id, ingest_session_id, ingest_fs_path_id, uri, nature, content, content_digest, size_bytes, last_modified_at, content_fm_body_attrs, frontmatter, ingest_session_imap_acct_folder_message, ingest_issue_acct_project_id)
                               VALUES (ulid(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) 
                          ON CONFLICT (device_id, content_digest, uri, size_bytes) 
-                           DO UPDATE SET size_bytes = EXCLUDED.size_bytes
+                           DO UPDATE SET 
+                                size_bytes = EXCLUDED.size_bytes,
+                                last_modified_at = EXCLUDED.last_modified_at,
+                                updated_at = CURRENT_TIMESTAMP,
+                                updated_by = 'UNKNOWN'
                            RETURNING uniform_resource_id"};
 
 pub const INS_UR_TRANSFORM_SQL: &str = indoc! {"
@@ -56,7 +60,6 @@ INSERT INTO ur_ingest_session_imap_acct_folder_message (
     ur_ingest_session_imap_acct_folder_message_id, 
     ingest_session_id, 
     ingest_imap_acct_folder_id, 
-    uniform_resource_id, 
     message, 
     message_id,
     subject,
@@ -70,14 +73,12 @@ INSERT INTO ur_ingest_session_imap_acct_folder_message (
     created_by
 )
 VALUES (
-    ulid(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, 'system'
+    ulid(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, 'system'
 ) 
 ON CONFLICT (message, message_id)
 DO UPDATE SET 
-    ur_ingest_session_imap_acct_folder_message_id = EXCLUDED.ur_ingest_session_imap_acct_folder_message_id, 
     ingest_session_id = EXCLUDED.ingest_session_id,
-    ingest_imap_acct_folder_id = EXCLUDED.ingest_imap_acct_folder_id,
-    uniform_resource_id = EXCLUDED.uniform_resource_id
+    ingest_imap_acct_folder_id = EXCLUDED.ingest_imap_acct_folder_id
 RETURNING ur_ingest_session_imap_acct_folder_message_id;
 "};
 
@@ -498,4 +499,32 @@ INSERT INTO device_party_relationship (
 DO UPDATE SET 
 updated_at = CURRENT_TIMESTAMP
 RETURNING device_party_relationship_id
+"};
+
+pub const UR_GRAPH_EDGE_INS_SQL: &str = indoc! {"
+INSERT INTO uniform_resource_edge (
+    graph_name,
+    nature,
+    node_id,
+    uniform_resource_id,
+    elaboration
+) VALUES (
+    ?, 
+    ?,
+    ?,
+    ?,
+    ?
+) ON CONFLICT (graph_name, nature, node_id, uniform_resource_id)
+    DO UPDATE SET 
+    elaboration = EXCLUDED.elaboration;
+"};
+
+pub const UR_GRAPH_NODE_INS_SQL: &str = indoc! {"
+INSERT INTO uniform_resource_graph (
+    name,
+    elaboration
+) VALUES (
+    ?,
+    ?
+);
 "};

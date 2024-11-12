@@ -7,11 +7,10 @@ use autometrics::autometrics;
 use comfy_table::*;
 use globset::Glob;
 use is_executable::IsExecutable;
-use opentelemetry::trace::get_active_span;
-use opentelemetry::KeyValue;
 use resource::resource_type::capexec::CapturableExecutable;
 // adds path.is_executable
 use rusqlite::functions::FunctionFlags;
+use rusqlite::params;
 use rusqlite::vtab::csvtab;
 use rusqlite::{types::ValueRef, Connection, Result as RusqliteResult, ToSql};
 use serde_json::{json, Value as JsonValue};
@@ -29,6 +28,7 @@ use common::device::Device;
 
 use crate::functions::declare_functions;
 use crate::physical_stats::load_module;
+use crate::script::Script;
 
 // #[autometrics]
 pub fn prepare_conn(db: &Connection) -> RusqliteResult<()> {
@@ -96,16 +96,30 @@ impl DbConn {
         })
     }
 
-    #[autometrics]
-    pub fn init(&mut self, db_init_sql: Option<&[String]>) -> Result<rusqlite::Transaction> {
+    // #[autometrics]
+    pub fn init(
+        &mut self,
+        db_init_sql: Option<&[String]>,
+        lifecycle_script: Option<Script>,
+    ) -> Result<rusqlite::Transaction> {
         // putting everything inside a transaction improves performance significantly
         let tx = self
             .conn
             .transaction()
             .with_context(|| format!("[DbConn::new] SQLite transaction in {}", self.db_fs_path))?;
 
-        execute_migrations(&tx, "ingest")
-            .with_context(|| format!("[DbConn::new] execute_migrations in {}", self.db_fs_path))?;
+        if let Some(script) = lifecycle_script {
+            tx.execute_batch(&script.content).with_context(|| {
+                format!(
+                    "[DbConn::new] execute lifecycle_script in {}",
+                    self.db_fs_path
+                )
+            })?;
+        } else {
+            execute_migrations(&tx, "ingest").with_context(|| {
+                format!("[DbConn::new] execute_migrations in {}", self.db_fs_path)
+            })?;
+        }
 
         if let Some(state_db_init_sql) = db_init_sql {
             // TODO: add the executed files into the behaviors or other activity log!?
@@ -438,7 +452,7 @@ query_sql_single!(
 ///     
 ///     // Insert some test data
 ///     conn.execute(
-///         "INSERT INTO code_notebook_cell (code_notebook_cell_id, notebook_name, notebook_kernel_id, cell_name, interpretable_code) 
+///         "INSERT INTO code_notebook_cell (code_notebook_cell_id, notebook_name, notebook_kernel_id, cell_name, interpretable_code)
 ///         VALUES (?1, ?2, ?3, ?4, ?5)",
 ///         ["id1", "Notebook1", "kernel1", "CellA", "print('Hello')"],
 ///     )?;
@@ -594,11 +608,19 @@ impl ExecutableCode {
     }
 }
 
-#[autometrics]
-pub fn execute_migrations(conn: &Connection, context: &str) -> RusqliteResult<()> {
+// #[autometrics]
+pub fn execute_migrations(conn: &Connection, _context: &str) -> RusqliteResult<()> {
     // bootstrap_ddl is idempotent and should be called at start of every session
     // because it contains notebook entries, SQL used in migrations, etc.
-    let _ = bootstrap_ddl(conn);
+    let code_notebook_cell_tables: usize = conn.query_row(
+        "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name LIKE 'code_notebook%';",
+        params![],
+        |row| row.get(0),
+    )?;
+    if code_notebook_cell_tables != 3 {
+        let _ = bootstrap_ddl(conn);
+    }
+
     migratable_notebook_cells_uniq_all(
         conn,
         |_index, notebook_name, cell_name, sql, _hash, id: String| {
@@ -614,48 +636,26 @@ pub fn execute_migrations(conn: &Connection, context: &str) -> RusqliteResult<()
                     "execute_migrations",
                 ) {
                     None => {
-                        get_active_span(|span| {
-                            span.add_event(
-                                context.to_string(),
-                                vec![KeyValue::new(
-                                    id.clone(),
-                                    format!(
-                                        "{} {} migration not required ({})",
-                                        notebook_name, cell_name, id
-                                    ),
-                                )],
-                            );
-                        });
-
+                        debug!(
+                            "{} {} migration not required ({})",
+                            notebook_name, cell_name, id
+                        );
                         Ok(())
                     }
                     Some(_) => {
-                        get_active_span(|span| {
-                            span.add_event(
-                                context.to_string(),
-                                vec![KeyValue::new(
-                                    id.clone(),
-                                    format!("{} {} migrated ({})", notebook_name, cell_name, id),
-                                )],
-                            );
-                        });
+                        debug!("{} {} migrated ({})", notebook_name, cell_name, id);
                         Ok(())
                     }
                 }
             } else {
-                get_active_span(|span| {
-                    span.add_event(
-                        context.to_string(),
-                        vec![KeyValue::new(
-                            id.clone(),
-                            format!("{} {} migrated ({})", notebook_name, cell_name, id),
-                        )],
-                    );
-                });
-                conn.execute_batch(&sql)
+                conn.execute_batch(&sql)?;
+                debug!("{} {} migrated ({})", notebook_name, cell_name, id);
+                Ok(())
             }
         },
-    )
+    )?;
+
+    Ok(())
 }
 
 // #[autometrics]
@@ -938,7 +938,7 @@ mod tests {
         )]);
 
         {
-            let result = db_conn.init(db_init_sql.as_deref());
+            let result = db_conn.init(db_init_sql.as_deref(), None);
             assert!(result.is_ok());
         }
 

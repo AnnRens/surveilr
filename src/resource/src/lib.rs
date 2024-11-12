@@ -98,6 +98,15 @@ pub struct ResourcePathRewriteRule {
     pub replace: String,
 }
 
+impl Default for ResourcePathRewriteRule {
+    fn default() -> Self {
+        Self {
+            regex: Regex::new("").unwrap(),
+            replace: Default::default(),
+        }
+    }
+}
+
 impl ResourcePathRewriteRule {
     pub fn _is_match(&self, text: &str) -> Option<String> {
         if let Some(caps) = self.regex.captures(text) {
@@ -124,8 +133,9 @@ const PFRE_READ_NATURE_FROM_REGEX: &str = "?P<nature>";
 const PFRE_READ_NATURE_FROM_REGEX_CAPTURE: &str = "nature";
 
 const DEFAULT_IGNORE_PATHS_REGEX_PATTERNS: [&str; 1] = [r"/(\.git|node_modules)/"];
-const DEFAULT_ACQUIRE_CONTENT_EXTNS_REGEX_PATTERNS: [&str; 1] =
-    [r"\.(?P<nature>md|mdx|html|json|jsonc|puml|txt|toml|yml|xml|tap|csv|tsv|ssv|psv|tm7)$"];
+const DEFAULT_ACQUIRE_CONTENT_EXTNS_REGEX_PATTERNS: [&str; 1] = [
+    r"\.(?P<nature>md|mdx|html|json|jsonc|puml|txt|toml|yml|xml|tap|csv|tsv|ssv|psv|tm7|pdf|docx|doc|pptx|ppt|xlsx|xls)$",
+];
 const DEFAULT_CAPTURE_EXEC_REGEX_PATTERNS: [&str; 1] = [r"surveilr\[(?P<nature>[^\]]*)\]"];
 const DEFAULT_CAPTURE_SQL_EXEC_REGEX_PATTERNS: [&str; 1] = [r"surveilr-SQL"];
 
@@ -418,6 +428,7 @@ impl UriNatureSupplier<ContentResource> for UniformResource<ContentResource> {
             UniformResource::SourceCode(sc) => &sc.resource.uri,
             UniformResource::Xml(xml) => &xml.resource.uri,
             UniformResource::Xsv(xsv) => &xsv.resource.uri,
+            UniformResource::OfficeFile(file) => &file.resource.uri,
             UniformResource::Unknown(cr, _alternate) => &cr.uri,
         }
     }
@@ -434,6 +445,7 @@ impl UriNatureSupplier<ContentResource> for UniformResource<ContentResource> {
             UniformResource::SourceCode(sc) => &sc.resource.nature,
             UniformResource::Xml(xml) => &xml.resource.nature,
             UniformResource::Xsv(xsv) => &xsv.resource.nature,
+            UniformResource::OfficeFile(file) => &file.resource.nature,
             UniformResource::Unknown(_cr, _alternate) => &None::<String>,
         }
     }
@@ -597,9 +609,12 @@ impl EncounteredResourceContentSuppliers {
             let path_cts = fs_path.to_string_lossy().to_string(); // Clone for the second closure
             text = Some(Box::new(
                 move || -> Result<Box<dyn TextContent>, Box<dyn Error>> {
-                    let mut text = String::new();
-                    let mut file = fs::File::open(&path_cts)?;
-                    file.read_to_string(&mut text)?;
+                    let text = {
+                        let mut content = String::new();
+                        let mut file = fs::File::open(&path_cts)?;
+                        file.read_to_string(&mut content)?;
+                        content
+                    };
 
                     let hash = {
                         let mut hasher = Sha1::new();

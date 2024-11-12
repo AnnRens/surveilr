@@ -6,6 +6,7 @@ use super::{
     INS_UR_INGEST_SESSION_SQL, INS_UR_IS_TASK_SQL,
 };
 use crate::cmd::IngestTasksArgs;
+use crate::script::Script;
 use anyhow::{Context, Result};
 use resource::collection::ResourcesCollection;
 use rusqlite::params;
@@ -17,7 +18,7 @@ use crate::persist::*;
 use resource::*;
 
 // #[autometrics]
-pub fn ingest_tasks(debug: u8, ingest_args: &IngestTasksArgs) -> Result<String> {
+pub fn ingest_tasks(debug: u8, ingest_args: &IngestTasksArgs, lifecycle_sql: Option<Script>) -> Result<String> {
     let mut dbc = DbConn::new(&ingest_args.state_db_fs_path, debug).with_context(|| {
         format!(
             "[ingest_tasks] SQLite transaction in {}",
@@ -27,7 +28,7 @@ pub fn ingest_tasks(debug: u8, ingest_args: &IngestTasksArgs) -> Result<String> 
     let db_fs_path = dbc.db_fs_path.clone();
 
     // putting everything inside a transaction improves performance significantly
-    let tx = dbc.init(Some(&ingest_args.state_db_init_sql))?;
+    let tx = dbc.init(Some(&ingest_args.state_db_init_sql), lifecycle_sql)?;
     let (device_id, _device_name) = upserted_device(&tx, &common::DEVICE).with_context(|| {
         format!(
             "[ingest_tasks] upserted_device {} in {}",

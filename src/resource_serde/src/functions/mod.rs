@@ -1,6 +1,6 @@
 use ast::register_ast_functions;
-use eval::register_eval_function;
-use math::register_math_functions;
+use common::internal_dependencies_versions;
+use extensions::load_all_extensions;
 use rand::Rng;
 use rusqlite::{
     functions::{ConnectionRef, FunctionFlags},
@@ -12,8 +12,11 @@ use serde_json::json;
 use sha1::{Digest, Sha1};
 
 mod ast;
-mod eval;
-mod math;
+mod extensions;
+// mod eval;
+// mod math;
+// mod regexp;
+// mod text;
 
 use crate::{
     persist::upserted_device,
@@ -33,8 +36,7 @@ fn fetch_content_from_uri(url: &str) -> RusqliteResult<String> {
 }
 
 pub fn declare_functions(conn: &Connection) -> RusqliteResult<()> {
-    register_eval_function(conn)?;
-    register_math_functions(conn)?;
+    load_all_extensions(conn)?;
     register_ast_functions(conn)?;
 
     conn.create_scalar_function(
@@ -55,8 +57,12 @@ pub fn declare_functions(conn: &Connection) -> RusqliteResult<()> {
         FunctionFlags::SQLITE_UTF8,
         move |ctx| {
             assert_eq!(ctx.len(), 0, "called with unexpected number of arguments");
-            let version = env!("CARGO_PKG_VERSION");
-            Ok(version.to_string())
+            let surveilr_version = env!("CARGO_PKG_VERSION");
+            let (mut version_str, mut version_json) = internal_dependencies_versions();
+            version_json["surveilr"] = json!(surveilr_version);
+            version_str.push_str(&format!("\nsurveilr: {}", surveilr_version));
+
+            Ok(serde_json::to_string_pretty(&version_json).unwrap())
         },
     )?;
 

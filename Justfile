@@ -32,6 +32,14 @@ sbom: ensure-cargo-sbom
 sqla-sync:
     @./support/sql-aide/sqlactl.ts
 
+# Prepare all `surveilr` SQLite extensions for bundling into the binary
+extensions:
+    deno run -A ./scripts/mod.ts
+
+# Use lifecycle to generate bootstrap and code notebook SQL
+models:
+    deno clean && deno run -A https://raw.githubusercontent.com/surveilr/www.surveilr.com/refs/heads/main/lib/std/lifecycle.sql.ts > ./src/resource_serde/src/bootstrap.sql
+
 # Hot reload (with `cargo watch`) on all the source files in this project
 dev: ensure-cargo-watch    
     @cargo watch -q -c -w src/ -x 'run -q'
@@ -39,37 +47,6 @@ dev: ensure-cargo-watch
 # Run unit tests using cargo-nextest
 test: 
     @cargo test --lib --bins -- --test-threads=1
-
-# Run end-to-end tests
-test-e2e: 
-    rm -f ./e2e-test-state.sqlite.db && just sqla-sync && just run --debug ingest files -d ./e2e-test-state.sqlite.db --stats --save-behavior behavior1
-
-# Run end-to-end tests only in support/test-fixtures
-test-e2e-fixtures: 
-    rm -f ./e2e-test-state.sqlite.db && just sqla-sync && just run --debug ingest files -d ./e2e-test-state.sqlite.db -r ./support/test-fixtures --stats
-
-# Run the whole regression test suite.
-test-regression:
-    just test-regression-ingest && just test-regression-imap
-
-# Run the regression tests for files ingestion
-test-regression-ingest:
-    rm -f ./regression-ingest-files.sqlite.db && just run --debug ingest files -d ./regression-ingest-files.sqlite.db -r ./support/test-fixtures --stats
-    cat ./support/regression-tests/ingest-files.sql | sqlite3 ./regression-ingest-files.sqlite.db
-    cat ./support/regression-tests/ingest-files-multitenancy.sql | sqlite3 ./regression-ingest-files.sqlite.db
-
-# Run the regression tests for ingesting from an email using IMAP
-test-regression-imap:
-    rm -f ./regression-ingest-imap.sqlite.db
-    cargo run -- ingest imap -d ./regression-ingest-imap.sqlite.db -u surveilrregression@gmail.com --password 'ingq hidi atao zrka' -a "imap.gmail.com" -b 20 -s "all" --extract-attachments "yes"
-    cat ./support/regression-tests/ingest-imap.sql | sqlite3 ./regression-ingest-imap.sqlite.db
-
-# Run the regression tests for ingesting from a Github PLM
-test-regression-plm-github:
-    rm -f ./regression-ingest-plm-github.sqlite.db
-    cargo run -- ingest plm -d ./regression-ingest-plm-github.sqlite.db -e="yes" -b 100 github -o "rust-lang" -r "libc"
-    cat ./support/regression-tests/ingest-plm-github.sql | sqlite3 ./regression-ingest-plm-github.sqlite.db
-
 
 # Lint all the code
 lint:
@@ -108,7 +85,7 @@ run *args='--help':
     @cargo run -- $@
 
 # Perform all the functions to prepare for a release
-prepare-release: lint help-markdown tbls test test-e2e
+prepare-release: lint help-markdown tbls
 
 # Start Openobserve
 openobserve:

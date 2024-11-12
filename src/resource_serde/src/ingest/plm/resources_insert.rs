@@ -1,4 +1,4 @@
-use anyhow::{anyhow, Result};
+use anyhow::{anyhow, Context, Result};
 use resource_plm::{
     elaboration::PlmElaboration, PlmAuthor, PlmComment, PlmIssue, PlmIssueLabel, PlmIssueMilestone,
     PlmIssueType, PlmReaction, Project,
@@ -259,6 +259,19 @@ impl InsertableResource<PlmElaboration> for PlmIssue {
                 |row| row.get(0),
             )
             .map_err(|err| anyhow!("[insert plm issue]: {}", err.to_string()))?;
+
+            {
+                ingest_stmt
+                    .ur_graph_edge_ins_stmt
+                    .execute(params![
+                        "plm",
+                        "ingest_plm_issue",
+                        issue_id,
+                        uniform_resource_id,
+                        None::<&String>
+                    ])
+                    .with_context(|| "[ingest_plm]: create an edge for imap message")?;
+            }
 
         if let Some(milestone) = &self.milestone {
             milestone.insert(

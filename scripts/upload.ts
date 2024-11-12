@@ -192,4 +192,4 @@ export async function uploadFileToGithub(
   }
 }
 
-// await uploadFileToGithub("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", "0.13.6", "/home/baasit/resource-surveillance/surveilr_openssl_test.tar.gz");
+// await uploadFileToGithub("", "0.35.0", "/home/baasit/resource-surveillance/resource-surveillance_0.35.0_x86_64-unknown-linux-gnu.tar.gz");

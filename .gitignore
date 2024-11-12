@@ -14,7 +14,7 @@ sqlpage/
 data/
 
 regression*.sqlite.db
-.test-e2e.sql
+*.test-e2e.sql
 releases/
 admin-test/
 *.db

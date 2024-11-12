@@ -52,6 +52,8 @@ pub struct IngestContext<'conn> {
     device_party_ins_stmt: rusqlite::Statement<'conn>,
     organization_ins_stmt: rusqlite::Statement<'conn>,
     party_ins_stmt: rusqlite::Statement<'conn>,
+    ur_graph_node_ins_stmt: rusqlite::Statement<'conn>,
+    ur_graph_edge_ins_stmt: rusqlite::Statement<'conn>
 }
 
 impl<'conn> IngestContext<'conn> {
@@ -214,6 +216,20 @@ impl<'conn> IngestContext<'conn> {
             )
         })?;
 
+        let ur_graph_edge_ins_stmt = conn.prepare(UR_GRAPH_EDGE_INS_SQL).with_context(|| {
+            format!(
+                "[IngestContext::from_conn] unable to create `ur_graph_edge_ins_stmt` SQL {} in {}",
+                UR_GRAPH_EDGE_INS_SQL, db_fs_path
+            )
+        })?;
+
+        let ur_graph_node_ins_stmt = conn.prepare(UR_GRAPH_NODE_INS_SQL).with_context(|| {
+            format!(
+                "[IngestContext::from_conn] unable to create `ur_graph_node_ins_stmt` SQL {} in {}",
+                UR_GRAPH_NODE_INS_SQL, db_fs_path
+            )
+        })?;
+
         Ok(IngestContext {
             ins_ur_isfsp_stmt,
             ins_ur_stmt,
@@ -238,6 +254,8 @@ impl<'conn> IngestContext<'conn> {
             device_party_ins_stmt,
             party_ins_stmt,
             organization_ins_stmt,
+            ur_graph_edge_ins_stmt,
+            ur_graph_node_ins_stmt
         })
     }
 }
@@ -779,6 +797,29 @@ impl UniformResourceWriter<ContentResource> for XSVResource<ContentResource> {
     }
 }
 
+impl UniformResourceWriter<ContentResource> for OfficeFileResource<ContentResource> {
+    fn insert(
+        &self,
+        urw_state: &mut UniformResourceWriterState<'_, '_>,
+        entry: &mut UniformResourceWriterEntry,
+    ) -> UniformResourceWriterResult {
+        let uri = self.resource.uri.clone();
+        match self.resource.content_binary_supplier.as_ref() {
+            Some(office_file_supplier) => match office_file_supplier() {
+                Ok(file_src) => self.insert_binary(urw_state, &self.resource, file_src, entry),
+                Err(err) => UniformResourceWriterResult {
+                    uri,
+                    action: UniformResourceWriterAction::ContentSupplierError(err),
+                },
+            },
+            None => UniformResourceWriterResult {
+                uri,
+                action: UniformResourceWriterAction::ContentUnavailable(),
+            },
+        }
+    }
+}
+
 impl UniformResourceWriter<ContentResource> for XmlResource<ContentResource> {
     fn insert(
         &self,
@@ -849,6 +890,7 @@ fn insert_uniform_resource(
         UniformResource::SourceCode(sc) => sc.insert(urw_state, entry),
         UniformResource::Xml(xml) => xml.insert(urw_state, entry),
         UniformResource::Xsv(xsv) => xsv.insert(urw_state, entry),
+        UniformResource::OfficeFile(file) => file.insert(urw_state, entry),
         UniformResource::Unknown(unknown, tried_alternate_nature) => {
             if let Some(tried_alternate_nature) = tried_alternate_nature {
                 entry.tried_alternate_nature = Some(tried_alternate_nature.clone());
@@ -858,79 +900,13 @@ fn insert_uniform_resource(
     }
 }
 
-// impl UniformResource<ContentResource> {
-//     fn insert(
-//         &self,
-//         urw_state: &mut UniformResourceWriterState<'_, '_>,
-//         entry: &mut UniformResourceWriterEntry,
-//     ) -> UniformResourceWriterResult {
-//         match self {
-//             UniformResource::CapturableExec(capturable) => capturable.insert(urw_state, entry),
-//             UniformResource::Html(html) => html.insert(urw_state, entry),
-//             UniformResource::Json(json) => json.insert(urw_state, entry),
-//             UniformResource::JsonableText(jtr) => jtr.insert(urw_state, entry),
-//             UniformResource::Image(img) => img.insert(urw_state, entry),
-//             UniformResource::Markdown(md) => md.insert(urw_state, entry),
-//             UniformResource::PlainText(txt) => txt.insert(urw_state, entry),
-//             UniformResource::SourceCode(sc) => sc.insert(urw_state, entry),
-//             UniformResource::Xml(xml) => xml.insert(urw_state, entry),
-//             UniformResource::Unknown(unknown, tried_alternate_nature) => {
-//                 if let Some(tried_alternate_nature) = tried_alternate_nature {
-//                     entry.tried_alternate_nature = Some(tried_alternate_nature.clone());
-//                 }
-//                 unknown.insert(urw_state, entry)
-//             }
-//         }
-//     }
-// }
-
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, Default, Clone)]
 pub struct IngestFilesBehavior {
     pub classifier: EncounterableResourcePathClassifier,
     pub root_fs_paths: Vec<String>,
 }
 
 impl IngestFilesBehavior {
-    // #[autometrics]
-    pub fn new(
-        device_id: &String,
-        ingest_args: &IngestFilesArgs,
-        conn: &Connection,
-    ) -> anyhow::Result<(Self, Option<String>)> {
-        if let Some(behavior_name) = &ingest_args.behavior {
-            let (behavior_id, behavior_json): (String, String) = conn
-                .query_row(
-                    r#"
-                   SELECT behavior_id, behavior_conf_json 
-                     FROM behavior 
-                    WHERE device_id = ?1 AND behavior_name = ?2 
-                 ORDER BY created_at desc 
-                    LIMIT 1"#,
-                    params![device_id, behavior_name],
-                    |row| Ok((row.get(0)?, row.get(1)?)),
-                )
-                .with_context(|| {
-                    format!(
-                        "[IngestFilesBehavior.new] unable to read behavior '{}' from {} behavior table",
-                        behavior_name, ingest_args.state_db_fs_path
-                    )
-                })?;
-            let behavior = IngestFilesBehavior::from_json(&behavior_json).with_context(|| {
-                format!(
-                    "[IngestFilesBehavior.new] unable to deserialize behavior {} in {}",
-                    behavior_json, ingest_args.state_db_fs_path
-                )
-            })?;
-            Ok((behavior, Some(behavior_id)))
-        } else {
-            Ok((
-                IngestFilesBehavior::from_ingest_args(ingest_args, conn)?,
-                None,
-            ))
-        }
-    }
-
-    // #[autometrics]
     pub fn from_ingest_args(args: &IngestFilesArgs, conn: &Connection) -> anyhow::Result<Self> {
         // the names in `args` are convenient for CLI usage but the struct
         // field names in IngestBehavior should be longer and more descriptive
@@ -939,48 +915,6 @@ impl IngestFilesBehavior {
             classifier: EncounterableResourcePathClassifier::default_from_conn(conn)?,
             root_fs_paths: args.root_fs_path.clone(),
         })
-    }
-
-    #[autometrics]
-    pub fn from_json(json_text: &str) -> Result<Self, serde_json::Error> {
-        serde_json::from_str(json_text)
-    }
-
-    #[autometrics]
-    pub fn persistable_json_text(&self) -> Result<String, serde_json::Error> {
-        serde_json::to_string_pretty(self)
-    }
-
-    #[autometrics]
-    pub fn save(
-        &self,
-        conn: &Connection,
-        device_id: &String,
-        behavior_name: &String,
-    ) -> anyhow::Result<String> {
-        let behavior_id: String = conn
-            .query_row(
-                r#"
-             INSERT INTO behavior (behavior_id, device_id, behavior_name, behavior_conf_json)
-                           VALUES (ulid(), ?, ?, ?)
-             ON CONFLICT (device_id, behavior_name) DO UPDATE
-                     SET behavior_conf_json = EXCLUDED.behavior_conf_json, 
-                         updated_at = CURRENT_TIMESTAMP
-               RETURNING behavior_id"#,
-                params![
-                    device_id,
-                    behavior_name,
-                    self.persistable_json_text().unwrap() // TODO: do proper error checking, don't panic
-                ],
-                |row| row.get(0),
-            )
-            .with_context(|| {
-                format!(
-                    "[IngestFilesBehavior.save] unable to save behavior '{}'",
-                    behavior_name
-                )
-            })?;
-        Ok(behavior_id)
     }
 }
 

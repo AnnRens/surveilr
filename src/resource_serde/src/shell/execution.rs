@@ -12,6 +12,10 @@ use ulid::Ulid;
 
 use crate::{
     persist::{upserted_device, DbConn},
+    script::{
+        process_scripts, ExecutableScriptError, ExecutableScriptResult, Script,
+        ScriptSupplierSource,
+    },
     // shell::engines::DuckdbEngine,
 };
 
@@ -21,10 +25,6 @@ use super::{
     orchestration::{
         orchestration_args::{OrchestrationArgs, OrchestrationCommands},
         NotebookOrchestration, Orchestration, OrchestrationNature,
-    },
-    script::{
-        process_scripts, ExecutableScriptError, ExecutableScriptResult, Script,
-        ScriptSupplierSource,
     },
     OutputFormat,
     ShellArgs,
@@ -283,7 +283,12 @@ impl SurveilrExecution {
             Ok(json_row)
         })?;
 
-        let json_rows: Vec<Value> = rows.map(|row| row.unwrap().into()).collect();
+        let json_rows: Vec<Value> = rows
+            .map(|row| match row {
+                Ok(json_row) => Ok(Value::Object(json_row)),
+                Err(e) => Err(anyhow!("Failed to convert row to JSON: {}", e)),
+            })
+            .collect::<anyhow::Result<Vec<Value>>>()?;
 
         Ok(Value::Array(json_rows))
     }
@@ -345,7 +350,7 @@ impl SurveilrExecution {
             ),
             ExecutionMode::Orchestrate => {
                 let orchestration = &self.orchestration.clone().expect(
-                    "Orchestration details not present when executon type is orchestration",
+                    "Orchestration details not present when execution type is orchestration",
                 );
                 let nature = &orchestration.nature;
                 match &nature {
@@ -359,29 +364,29 @@ impl SurveilrExecution {
             }
         };
 
-        let orchestration_nature_id = tx.query_row(
-            "SELECT orchestration_nature_id FROM orchestration_nature WHERE orchestration_nature_id = ?",
-            params![nature_id],
-            |row| row.get(0),
-        ).optional()?
-        .unwrap_or_else(|| {
-            tx.execute(
-                "INSERT INTO orchestration_nature (orchestration_nature_id, nature) VALUES (?, ?)",
-                params![nature_id, nature]
-            ).unwrap();
-            nature_id.to_string()
-        });
+        let orchestration_nature_id: Option<String> = tx
+            .query_row(
+                "SELECT orchestration_nature_id FROM orchestration_nature WHERE nature = ?",
+                params![nature],
+                |row| row.get(0),
+            )
+            .optional()?;
 
-        let id: String = tx.query_row(
-            "SELECT surveilr_ensure_orchestration_nature(?, ?, ?);",
-            params![nature_id, nature, &orchestration_nature_id],
-            |row| row.get(0),
-        )?;
+        let id = match orchestration_nature_id {
+            Some(existing_id) => existing_id,
+            None => {
+                tx.execute(
+                    "INSERT INTO orchestration_nature (orchestration_nature_id, nature) VALUES (?, ?)",
+                    params![nature_id, nature],
+                )?;
+                nature_id.to_string()
+            }
+        };
 
         Ok(id)
     }
 
-    pub async fn start(&mut self) -> anyhow::Result<()> {
+    pub async fn start(&mut self, lifecycle_sql: Option<Script>) -> anyhow::Result<()> {
         let timeout = Duration::from_millis(100);
 
         if let Some(stdin_script) = Self::read_stdin_with_timeout(timeout).await {
@@ -406,21 +411,16 @@ impl SurveilrExecution {
         let rssd_start_size = {
             let size = match std::fs::File::open(&self.state_db_fs_path) {
                 Ok(file) => file.metadata()?.len() as f64 / 1_048_576.0,
-                Err(e) => {
-                    return Err(anyhow!(
-                        "Access denied when opening state_db_fs_path: {:?}",
-                        e
-                    ));
-                }
+                Err(_) => 0.00,
             };
             format!("{size:.2} MB")
         };
-        println!("Debug: Initial RSSD size: {rssd_start_size}");
+        // println!("Debug: Initial RSSD size: {rssd_start_size}");
 
         let stmts = ExecutionStatements::new();
 
         let mut dbc = DbConn::new(&self.state_db_fs_path, 0)?;
-        let tx = dbc.init(None)?;
+        let tx = dbc.init(None, lifecycle_sql)?;
 
         self.import_env_vars(&tx)
             .context("[shell]: importing env variables")?;
@@ -494,7 +494,7 @@ impl SurveilrExecution {
             let size = file.metadata()?.len() as f64 / 1_048_576.0;
             format!("{size:.2} MB")
         };
-        println!("Debug: Final RSSD size: {rssd_end_size}");
+        // println!("Debug: Final RSSD size: {rssd_end_size}");
 
         let orchestration_elaboration = json!({
             "start_size": rssd_start_size,
@@ -534,7 +534,7 @@ impl SurveilrExecution {
         orchestration_session_id: &str,
         orchestration_nature_id: &str,
     ) -> anyhow::Result<()> {
-        // println!("{script:#?}");
+        // println!("{orchestration_session_id}==={orchestration_nature_id}");
         let stmts = ExecutionStatements::new();
 
         let orchestration_session_entry_id = stmts

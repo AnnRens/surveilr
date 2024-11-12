@@ -4,7 +4,7 @@ use anyhow::{Context, Result};
 use resource::AttachmentExtraction;
 use resource_imap::{elaboration::ImapElaboration, imap, ImapConfig};
 use rusqlite::params;
-use tracing::{debug, error};
+use tracing::debug;
 
 use crate::{
     cmd::imap::{ExtractAttachment, IngestImapArgs},
@@ -14,18 +14,18 @@ use crate::{
             start_transaction, upsert_device, InsertableResource, ResourceElaboration,
             ResourceElaborationType,
         },
-        IngestContext, INS_UR_INGEST_SESSION_FINISH_SQL,
-    },
+        IngestContext,
+    }, script::Script,
 };
 
 mod resources_insert;
 
 /// Main entry point for ingesting emails from IMAP.
-pub async fn ingest_imap(args: &IngestImapArgs) -> Result<()> {
+pub async fn ingest_imap(args: &IngestImapArgs, lifecycle_sql: Option<Script>) -> Result<()> {
     let mut dbc = establish_db_connection(&args.state_db_fs_path, "imap")?;
     let db_fs_path = &dbc.db_fs_path.clone();
 
-    let tx = start_transaction(&mut dbc, &args.state_db_init_sql, "imap")?;
+    let tx = start_transaction(&mut dbc, &args.state_db_init_sql, "imap", lifecycle_sql)?;
     let (device_id, _) = upsert_device(&tx, "imap")?;
     let ingest_session_id = create_ingest_session(&tx, &device_id, "imap")?;
 
@@ -91,7 +91,10 @@ pub async fn ingest_imap(args: &IngestImapArgs) -> Result<()> {
     }
 
     match tx.execute(
-        INS_UR_INGEST_SESSION_FINISH_SQL,
+        "UPDATE ur_ingest_session
+SET ingest_finished_at = CURRENT_TIMESTAMP,
+    elaboration = COALESCE(?2, NULL)
+WHERE ur_ingest_session_id = ?1;",
         params![
             ingest_session_id,
             serde_json::to_string_pretty(&resource_elaboration.elaboration)?
@@ -99,9 +102,9 @@ pub async fn ingest_imap(args: &IngestImapArgs) -> Result<()> {
     ) {
         Ok(_) => {}
         Err(err) => {
-            error!(
-                "[ingest_files] unable to execute SQL {} in {}: {}",
-                INS_UR_INGEST_SESSION_FINISH_SQL, db_fs_path, err
+            eprintln!(
+                "[ingest_imap] unable to execute ingest session end time: {}",
+                err
             )
         }
     }

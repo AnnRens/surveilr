@@ -137,6 +137,37 @@ impl From<String> for XSV {
     }
 }
 
+pub struct OfficeFileResource<Resource> {
+    pub resource: Resource,
+    pub file_type: OfficeFileType,
+}
+
+pub enum OfficeFileType {
+    Pdf,
+    Xls,
+    Xlsx,
+    Docx,
+    Doc,
+    Ppt,
+    Pptx,
+    Unknown,
+}
+
+impl From<String> for OfficeFileType {
+    fn from(value: String) -> Self {
+        match value.as_str() {
+            "pdf" => OfficeFileType::Pdf,
+            "xls" => OfficeFileType::Xls,
+            "xlsx" => OfficeFileType::Xlsx,
+            "docx" => OfficeFileType::Docx,
+            "doc" => OfficeFileType::Doc,
+            "ppt" => OfficeFileType::Ppt,
+            "pptx" => OfficeFileType::Pptx,
+            _ => OfficeFileType::Unknown,
+        }
+    }
+}
+
 pub enum UniformResource<Resource> {
     CapturableExec(CapturableExecResource<Resource>),
     Html(HtmlResource<Resource>),
@@ -148,5 +179,6 @@ pub enum UniformResource<Resource> {
     SourceCode(SourceCodeResource<Resource>),
     Xml(XmlResource<Resource>),
     Xsv(XSVResource<Resource>),
+    OfficeFile(OfficeFileResource<Resource>),
     Unknown(Resource, Option<String>),
 }

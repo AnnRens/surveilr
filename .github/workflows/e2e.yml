@@ -24,7 +24,7 @@ jobs:
       - name: Set up Deno
         uses: denoland/setup-deno@v1
         with:
-          deno-version: v1.46.3
+          deno-version: v2.0.4
 
       - name: Check Deno Version
         run: |
@@ -49,4 +49,4 @@ jobs:
           fi
 
       - name: Run Deno Tests
-        run: deno test -A ./lib/assurance/ --fail-fast
+        run: deno test -A ./lib/assurance/admin_test.ts && deno test -A ./lib/assurance/functions_test.ts && deno test -A ./lib/assurance/imap_test.ts && deno test -A ./lib/assurance/orchestration_test.ts

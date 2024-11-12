@@ -342,7 +342,7 @@ pub enum NotebooksCommands {
 
 /// Configuration to start the SQLPage webserver
 #[derive(Debug, Serialize, Args, Clone)]
-pub struct SQLPageArgs {
+pub struct WebUiArgs {
     /// target SQLite database
     #[arg(short='d', long, default_value = DEFAULT_STATEDB_FS_PATH, default_missing_value = "always", env="SURVEILR_STATEDB_FS_PATH")]
     pub state_db_fs_path: String,
@@ -357,7 +357,7 @@ pub struct SQLPageArgs {
     pub url_base_path: String,
 
     /// Port to bind sqplage webserver to
-    #[arg(short = 'p', long)]
+    #[arg(short = 'p', long, default_value_t = 9000)]
     pub port: u16,
 
     /// Host to bind the server to

@@ -95,7 +95,8 @@ async function main() {
     }
 
     // take into consideration `x86_64-unknown-linux-gnu` target
-    const targets = ["x86_64-unknown-linux-musl"];
+    // const targets = ["x86_64-unknown-linux-musl"];
+    const targets = ["x86_64-unknown-linux-gnu"];
     console.log({ targets, ghTag, ghToken });
 
     for (const rustTarget of targets) {
@@ -122,7 +123,7 @@ async function main() {
 
       for (const binary of binaries) {
         $.logStep(`Building ${binary}...`);
-        const features = `--features=all${rustTarget === 'x86_64-unknown-linux-gnu' ? ',deno' : ''}`;
+        const features = `--features=all`;
         await $`RUST_BACKTRACE=1 PKG_CONFIG_PATH=/usr/lib/pkgconfig LIBSQLITE3_FLAGS="-DSQLITE_ENABLE_MATH_FUNCTIONS" CARGO_TARGET_DIR="./target" cargo build ${features} --release --target ${rustTarget} --bin ${binary}`;
         const output =
           await $`find target/${rustTarget}/release/ -maxdepth 1 -type f -executable \\( -name "${binary}" -o -name "${binary}.*" \\)`
@@ -150,13 +151,12 @@ async function main() {
           await uploadFileToGithub(ghToken, ghTag, `${outputDir}/${tarName}`);
         } else if (rustTarget === "x86_64-unknown-linux-gnu") {
           $.logStep(`Packaging ${binary} for ${rustTarget}...`);
-          const tarName = `resource-surveillance-ts_${ghTag}_${rustTarget}.tar.gz`;
-          await $`sudo tar -czvf ${outputDir}/${tarName} -C ${dirname(output)} ${
+          const tarName = `resource-surveillance_${ghTag}_${rustTarget}.tar.gz`;
+          await $`tar -czvf ${outputDir}/${tarName} -C ${dirname(output)} ${
             basename(output)
           }`;
           await uploadFileToGithub(ghToken, ghTag, `${outputDir}/${tarName}`);
-        }
-        else if (rustTarget === "x86_64-pc-windows-gnu") {
+        } else if (rustTarget === "x86_64-pc-windows-gnu") {
           $.logStep(`Packaging ${binary} for Windows...`);
           const zipName = `resource-surveillance_${ghTag}_${rustTarget}.zip`;
           await $`zip ${outputDir}/${zipName} ${output}`;
