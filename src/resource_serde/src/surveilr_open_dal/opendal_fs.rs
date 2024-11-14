@@ -21,9 +21,20 @@ struct SurveilrDalFsTable {
 #[repr(C)]
 struct SurveilrDalFsCursor {
     base: ffi::sqlite3_vtab_cursor,
-    files: Vec<(String, String, Option<String>, Option<Vec<u8>>, u64)>, // (name, path, last_modified, content, size)
+    files: Vec<FileMetadata>,
     current_row: usize,
     operator: Rc<Operator>,
+}
+
+#[derive(Debug)]
+struct FileMetadata {
+    name: String,
+    path: String,
+    last_modified: Option<String>,
+    content: Option<Vec<u8>>,
+    size: u64,
+    content_type: Option<String>,
+    digest: Option<String>,
 }
 
 unsafe impl VTabCursor for SurveilrDalFsCursor {
@@ -40,7 +51,6 @@ unsafe impl VTabCursor for SurveilrDalFsCursor {
         }
 
         let base_path: String = args.get::<String>(0)?.to_string();
-        println!("{base_path}");
         let operator = self.files_operator()?;
         self.files =
             list_files(&operator, &base_path).map_err(|err| Error::ModuleError(err.to_string()))?;
@@ -60,11 +70,13 @@ unsafe impl VTabCursor for SurveilrDalFsCursor {
     fn column(&self, ctx: &mut vtab::Context, i: c_int) -> Result<()> {
         let row = &self.files[self.current_row];
         match i {
-            0 => ctx.set_result(&row.0),
-            1 => ctx.set_result(&row.1),
-            2 => ctx.set_result(&row.2),
-            3 => ctx.set_result(&row.3.clone()),
-            4 => ctx.set_result(&row.4),
+            0 => ctx.set_result(&row.name),
+            1 => ctx.set_result(&row.path),
+            2 => ctx.set_result(&row.last_modified),
+            3 => ctx.set_result(&row.content),
+            4 => ctx.set_result(&row.size),
+            5 => ctx.set_result(&row.content_type),
+            6 => ctx.set_result(&row.digest),
             _ => Err(Error::ModuleError("Invalid column index".to_string())),
         }
     }
@@ -92,10 +104,7 @@ impl SurveilrDalFsCursor {
 /// List all files under the given path, recursively for directories.
 /// Returns a vector of tuples containing file details:
 /// (name, path, last_modified, content (optional), size)
-pub fn list_files(
-    operator: &BlockingOperator,
-    path: &str,
-) -> OpenDalResult<Vec<(String, String, Option<String>, Option<Vec<u8>>, u64)>> {
+fn list_files(operator: &BlockingOperator, path: &str) -> OpenDalResult<Vec<FileMetadata>> {
     let mut results = Vec::new();
 
     let lister = operator
@@ -124,12 +133,34 @@ pub fn list_files(
                 let metadata = operator.stat(entry.path())?;
                 let size = metadata.content_length();
                 let last_modified = metadata.last_modified().map(|dt| dt.to_string());
+                let content_type = Path::new(&full_path)
+                    .extension()
+                    .and_then(|ext| ext.to_str())
+                    .map(|ext| ext.to_string());
+                let digest = metadata.content_md5().map(|md5| md5.to_string());
 
-                results.push((name, full_path, last_modified, content, size));
+                results.push(FileMetadata {
+                    name,
+                    path: full_path,
+                    last_modified,
+                    content,
+                    size,
+                    content_type,
+                    digest,
+                });
             }
             EntryMode::DIR => {
                 let sub_path = entry.path();
-                let sub_lister = operator.lister(sub_path)?;
+                let sub_lister = operator
+                    .lister_with(sub_path)
+                    .metakey(
+                        Metakey::ContentLength
+                            | Metakey::ContentMd5
+                            | Metakey::ContentType
+                            | Metakey::Mode
+                            | Metakey::LastModified,
+                    )
+                    .call()?;
 
                 for sub_entry in sub_lister {
                     let sub_entry = sub_entry?;
@@ -142,11 +173,24 @@ pub fn list_files(
                         let full_path = sub_entry.path().to_string();
                         let content = operator.read(&full_path).ok().map(|c| c.to_vec());
 
-                        let metadata = operator.stat(sub_entry.path())?;
+                        let metadata = operator.stat_with(sub_entry.path()).call()?;
                         let size = metadata.content_length();
                         let last_modified = metadata.last_modified().map(|dt| dt.to_string());
+                        let content_type = Path::new(&full_path)
+                            .extension()
+                            .and_then(|ext| ext.to_str())
+                            .map(|ext| ext.to_string());
+                        let digest = metadata.content_md5().map(|md5| md5.to_string());
 
-                        results.push((name, full_path, last_modified, content, size));
+                        results.push(FileMetadata {
+                            name,
+                            path: full_path,
+                            last_modified,
+                            content,
+                            size,
+                            content_type,
+                            digest,
+                        });
                     }
                 }
             }
@@ -177,9 +221,19 @@ unsafe impl<'vtab> VTab<'vtab> for SurveilrDalFsTable {
             .map_err(|err| Error::UserFunctionError(Box::new(err)))?
             .finish();
 
-        // Define schema with a hidden "path" column
-        let schema =
-            "CREATE TABLE x(name TEXT, path TEXT, last_modified TEXT, content BLOB, size INTEGER, arg_path HIDDEN)";
+        // the hidden field is what is used to denote the arg that will be passed to filter coupled with best_index
+        let schema = "
+            CREATE TABLE x(
+                name TEXT, 
+                path TEXT, 
+                last_modified TEXT, 
+                content BLOB, 
+                size INTEGER, 
+                content_type TEXT, 
+                digest TEXT, 
+                arg_path HIDDEN
+            )
+        ";
         Ok((
             schema.to_owned(),
             SurveilrDalFsTable {
@@ -194,7 +248,7 @@ unsafe impl<'vtab> VTab<'vtab> for SurveilrDalFsTable {
             .constraints()
             .enumerate()
             .filter_map(|(i, constraint)| {
-                if constraint.column() == 5
+                if constraint.column() == 7
                     && constraint.is_usable()
                     && constraint.operator() == IndexConstraintOp::SQLITE_INDEX_CONSTRAINT_EQ
                 {

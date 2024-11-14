@@ -19,6 +19,7 @@ mod extensions;
 // mod text;
 
 use crate::{
+    ingest::INS_UR_INGEST_SESSION_SQL,
     persist::upserted_device,
     shell::{INS_ORCHESTRATION_SESSION_EXEC_SQL, INS_ORCHESTRATION_SESSION_LOG_SQL},
 };
@@ -73,6 +74,38 @@ pub fn declare_functions(conn: &Connection) -> RusqliteResult<()> {
         move |ctx| {
             assert_eq!(ctx.len(), 0, "called with unexpected number of arguments");
             Ok(None::<String>)
+        },
+    )?;
+
+    conn.create_scalar_function(
+        "surveilr_ingest_session_id",
+        0,
+        FunctionFlags::SQLITE_UTF8,
+        move |ctx| {
+            assert_eq!(ctx.len(), 0, "called with unexpected number of arguments");
+            let session_agent = json!({
+                "agent": "surveilr",
+                "version": env!("CARGO_PKG_VERSION")
+            });
+
+            let conn = unsafe { ctx.get_connection()? };
+            // let (device_id, _) = upserted_device(&conn, &common::DEVICE)?;
+            let device_id: String =
+                conn.query_row("SELECT surveilr_device_id()", params![], |row| row.get(0))?;
+            println!("{device_id}");
+
+            let mut stmt = conn.prepare(INS_UR_INGEST_SESSION_SQL)?;
+            let id: String = stmt.query_row(
+                params![
+                    device_id,
+                    None::<String>,
+                    None::<String>,
+                    session_agent.to_string()
+                ],
+                |row| row.get(0),
+            )?;
+
+            Ok(id)
         },
     )?;
 
