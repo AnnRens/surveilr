@@ -83,19 +83,37 @@ pub fn declare_functions(conn: &Connection) -> RusqliteResult<()> {
         FunctionFlags::SQLITE_UTF8,
         move |ctx| {
             assert_eq!(ctx.len(), 0, "called with unexpected number of arguments");
+
             let session_agent = json!({
                 "agent": "surveilr",
                 "version": env!("CARGO_PKG_VERSION")
             });
 
             let conn = unsafe { ctx.get_connection()? };
-            // let (device_id, _) = upserted_device(&conn, &common::DEVICE)?;
             let device_id: String =
                 conn.query_row("SELECT surveilr_device_id()", params![], |row| row.get(0))?;
-            println!("{device_id}");
+
+            let existing_session_id: Option<String> = conn
+                .query_row(
+                    "
+                SELECT ur_ingest_session_id
+                FROM ur_ingest_session
+                WHERE device_id = ?1
+                  AND session_agent = ?2
+                ORDER BY ingest_started_at DESC
+                LIMIT 1
+                ",
+                    params![device_id, session_agent.to_string()],
+                    |row| row.get(0),
+                )
+                .ok();
+
+            if let Some(session_id) = existing_session_id {
+                return Ok(session_id);
+            }
 
             let mut stmt = conn.prepare(INS_UR_INGEST_SESSION_SQL)?;
-            let id: String = stmt.query_row(
+            let new_session_id: String = stmt.query_row(
                 params![
                     device_id,
                     None::<String>,
@@ -105,7 +123,7 @@ pub fn declare_functions(conn: &Connection) -> RusqliteResult<()> {
                 |row| row.get(0),
             )?;
 
-            Ok(id)
+            Ok(new_session_id)
         },
     )?;
 
