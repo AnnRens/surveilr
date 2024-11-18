@@ -48,7 +48,6 @@ RUN apt-get update && \
     gcc \
     g++ \
     zlib1g-dev \
-    libssl-dev \
     libglib2.0-dev \
     pkg-config \
     jq \
@@ -70,9 +69,19 @@ RUN update-ca-certificates && \
 RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
 ENV PATH="/root/.cargo/bin:${PATH}"
 
+RUN wget https://www.openssl.org/source/openssl-1.1.1.tar.gz && \
+    tar -xvzf openssl-1.1.1.tar.gz && \
+    cd openssl-1.1.1 && \
+    ./config no-shared --prefix=/usr/local/openssl --openssldir=/usr/local/openssl && \
+    make -j$(nproc) && \
+    make install && \
+    cd .. && \
+    rm -rf openssl-1.1.1.tar.gz openssl-1.1.1
+
 ENV OPENSSL_STATIC=true
-ENV OPENSSL_DIR=/usr
-ENV PKG_CONFIG_PATH=/usr/lib/x86_64-linux-gnu/pkgconfig
+ENV OPENSSL_DIR=/usr/local/openssl
+ENV PKG_CONFIG_PATH=/usr/local/openssl/lib/pkgconfig
+ENV RUSTFLAGS="-L /usr/local/openssl/lib"
 
 WORKDIR /usr/src/resource-surveillance
 
