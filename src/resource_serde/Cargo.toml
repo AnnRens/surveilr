@@ -53,5 +53,6 @@ atty = "0.2.14"
 markdown = { version = "1.0.0-alpha.21", features = ["json"]}
 ureq = "2.10.1"
 include_dir = "0.7.3"
-opendal = { version = "0.50.2", features = ["default", "services-fs"] }
+futures-util = "0.3.30"
+opendal = { version = "0.50.2", features = ["default", "services-fs", "services-http", "services-s3"] }
 # duckdb = { version = "1.0.0", features = ["bundled", "modern-full"] }
