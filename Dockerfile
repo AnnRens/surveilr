@@ -52,7 +52,6 @@ RUN apt-get update && \
     pkg-config \
     jq \
     zlib1g-dev \
-    checkinstall \
     cmake \
     libclang-dev \
     llvm-dev \
