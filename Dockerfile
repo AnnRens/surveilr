@@ -37,7 +37,7 @@
 
 # CMD ["deno", "run", "-A", "./scripts/release.ts"]
 
-FROM ubuntu:18.04 AS build
+FROM debian:10-slim AS build
 
 COPY --from=denoland/deno:bin-2.0.4 /deno /usr/local/bin/deno
 
