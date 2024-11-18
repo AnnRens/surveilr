@@ -37,7 +37,7 @@
 
 # CMD ["deno", "run", "-A", "./scripts/release.ts"]
 
-FROM debian:10-slim AS build
+FROM ubuntu:18.04 AS build
 
 COPY --from=denoland/deno:bin-2.0.4 /deno /usr/local/bin/deno
 
@@ -47,20 +47,15 @@ RUN apt-get update && \
     build-essential \
     gcc \
     g++ \
+    zlib1g-dev \
     libssl-dev \
     libglib2.0-dev \
     pkg-config \
     jq \
-    zlib1g-dev \
     cmake \
-    libclang-dev \
-    llvm-dev \
     clang \
     git \
     wget \
-    mingw-w64 \
-    libxml2-dev \
-    libbsd-dev \
     python3 \
     python3-pip \
     python3-venv && \
@@ -74,6 +69,10 @@ RUN update-ca-certificates && \
 
 RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
 ENV PATH="/root/.cargo/bin:${PATH}"
+
+ENV OPENSSL_STATIC=true
+ENV OPENSSL_DIR=/usr
+ENV PKG_CONFIG_PATH=/usr/lib/x86_64-linux-gnu/pkgconfig
 
 WORKDIR /usr/src/resource-surveillance
 
