@@ -15,6 +15,8 @@ RUN apt-get update && \
     cmake \
     clang \
     git \
+    sqlite3 \
+    libsqlite3-dev \
     wget \
     python3 \
     python3-pip \
@@ -48,4 +50,15 @@ WORKDIR /usr/src/resource-surveillance
 
 COPY . .
 
+# Rebuild the Linux extensions
+RUN find ./src/resource_serde/src/functions/extensions -path "*/linux/*.so" -exec sh -c \
+    'for ext; do \
+        echo "Rebuilding $ext"; \
+        gcc -shared -fPIC -o "$ext" "${ext%.*}.c" -lsqlite3; \
+    done' _ {} +
+
+# Verify that the Linux extensions were rebuilt
+RUN find ./src/functions/extensions -path "*/linux/*.so" -exec file {} \;
+
+# Command to run the Deno application
 CMD ["deno", "run", "-A", "./scripts/release.ts"]
