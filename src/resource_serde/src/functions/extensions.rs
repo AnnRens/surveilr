@@ -35,7 +35,9 @@ pub fn load_all_extensions(conn: &Connection) -> Result<()> {
             for file in dir.files() {
                 let filename = file.path().file_name().unwrap().to_str().unwrap();
                 println!("filename=={filename:#?}");
-                let temp_path = save_extension_to_temp(filename, file.contents())?;
+                let sanitized_filename = filename.trim_end_matches(".so").to_string();
+                println!("sanitized_filename=={sanitized_filename:#?}");
+                let temp_path = save_extension_to_temp(&sanitized_filename, file.contents())?;
                 println!("tem_path=={temp_path:#?}");
                 let _guard = unsafe { LoadExtensionGuard::new(conn)? };
                 unsafe { conn.load_extension(temp_path.to_str().unwrap(), None)? };
