@@ -32,9 +32,6 @@ RUN update-ca-certificates && \
 RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
 ENV PATH="/root/.cargo/bin:${PATH}"
 
-RUN cargo install just
-RUN just extensions
-
 RUN wget https://www.openssl.org/source/openssl-1.1.1.tar.gz && \
     tar -xvzf openssl-1.1.1.tar.gz && \
     cd openssl-1.1.1 && \
@@ -53,15 +50,8 @@ WORKDIR /usr/src/resource-surveillance
 
 COPY . .
 
-# Rebuild the Linux extensions
-RUN find ./src/resource_serde/src/functions/extensions -path "*/linux/*.so" -exec sh -c \
-    'for ext; do \
-        echo "Rebuilding $ext"; \
-        gcc -shared -fPIC -o "$ext" "${ext%.*}.c" -lsqlite3; \
-    done' _ {} +
-
-# Verify that the Linux extensions were rebuilt
-RUN find ./src/functions/extensions -path "*/linux/*.so" -exec file {} \;
+RUN cargo install just
+RUN just extensions
 
 # Command to run the Deno application
 CMD ["deno", "run", "-A", "./scripts/release.ts"]
