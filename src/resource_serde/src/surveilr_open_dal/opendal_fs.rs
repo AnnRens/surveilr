@@ -12,6 +12,8 @@ use rusqlite::{
     Connection, Error, Result,
 };
 
+use super::FileMetadata;
+
 #[repr(C)]
 struct SurveilrDalFsTable {
     base: ffi::sqlite3_vtab,
@@ -24,17 +26,6 @@ struct SurveilrDalFsCursor {
     files: Vec<FileMetadata>,
     current_row: usize,
     operator: Rc<Operator>,
-}
-
-#[derive(Debug)]
-struct FileMetadata {
-    name: String,
-    path: String,
-    last_modified: Option<String>,
-    content: Option<Vec<u8>>,
-    size: u64,
-    content_type: Option<String>,
-    digest: Option<String>,
 }
 
 unsafe impl VTabCursor for SurveilrDalFsCursor {

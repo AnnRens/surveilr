@@ -3,7 +3,7 @@ import { processHtmlAssets } from "./sqlite-html.ts";
 import { processUrlAssets } from "./sqlite-url.ts";
 import { processHttpAssets } from "./sqlite-http.ts";
 import { processLinesAssets } from "./lines.ts";
-import { processHashesAssets } from "./hashes.ts";
+// import { processHashesAssets } from "./hashes.ts";
 import { processLitejqAssets } from "./litejq.ts";
 import { processJsonschemaAssets } from "./jsonschema.ts";
 
@@ -14,7 +14,7 @@ async function main() {
   await processUrlAssets();
   await processHttpAssets();
   await processLinesAssets();
-  await processHashesAssets();
+  // await processHashesAssets();
   await processLitejqAssets();
   await processJsonschemaAssets();
   console.log("🎉 All assets downloaded and extracted successfully.");
