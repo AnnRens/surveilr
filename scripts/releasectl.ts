@@ -16,6 +16,7 @@ if (!Deno.env.get("GH_TOKEN")) {
   $.logError("GH_TOKEN env is not set.");
 }
 
+await $`sudo just extensions`;
 await $`sudo --preserve-env=GH_TOKEN,GH_TAG just release`;
 
 function surveilrReleaseAction(
