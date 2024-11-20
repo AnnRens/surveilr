@@ -24,14 +24,15 @@ RUN apt-get update && \
     python3 \
     python3-pip \
     python3-venv && \
-    apt-get clean && \
-    rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
-
-RUN add-apt-repository ppa:ubuntu-toolchain-r/test && \
+    add-apt-repository ppa:ubuntu-toolchain-r/test && \
     apt-get update && \
     apt-get install -y gcc-9 g++-9 && \
     update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-9 60 && \
-    update-alternatives --install /usr/
+    update-alternatives --install /usr/bin/g++ g++ /usr/bin/g++-9 60 && \
+    update-alternatives --set gcc /usr/bin/gcc-9 && \
+    update-alternatives --set g++ /usr/bin/g++-9 && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
 RUN update-ca-certificates && \
     ln -sf /usr/bin/python3 /usr/bin/python && \
