@@ -12,18 +12,38 @@ error_handler() {
 # Trap errors and call the error handler
 trap 'error_handler $LINENO' ERR
 
-# Check if the base directory is passed as an argument
-if [ "$#" -ne 1 ]; then
-    echo "Usage: $0 <base_directory>"
-    echo "Example: $0 /path/to/resource-surveillance"
+# Validate input arguments
+if [ "$#" -ne 2 ]; then
+    echo "Usage: $0 <extension_type> <base_directory>"
+    echo "extension_type: 'sqlean' or 'jsonschema'"
+    echo "base_directory: Path to the resource-surveillance directory"
     exit 1
 fi
 
-# Get the base directory from the first argument
-BASE_DIR="$1"
+EXTENSION_TYPE="$1"
+BASE_DIR="$2"
 
-# Define the destination directory
-DEST_DIR="${BASE_DIR}/src/resource_serde/src/functions/extensions/sqlean/linux"
+# Define variables for Sqlean
+if [ "$EXTENSION_TYPE" == "sqlean" ]; then
+    REPO_URL="https://github.com/nalgeon/sqlean.git"
+    CLONE_DIR="/tmp/surveilr-extension/sqlean"
+    DEST_DIR="${BASE_DIR}/src/resource_serde/src/functions/extensions/sqlean/linux"
+    BUILD_CMD="make compile-linux-x86"
+    BUILD_DIR="dist/x86"
+
+# Define variables for Jsonschema
+elif [ "$EXTENSION_TYPE" == "jsonschema" ]; then
+    REPO_URL="https://github.com/asg017/sqlite-jsonschema.git"
+    CLONE_DIR="/tmp/surveilr-extension/jsonschema"
+    DEST_DIR="${BASE_DIR}/src/resource_serde/src/functions/extensions/sqlite-jsonschema/linux"
+    BUILD_CMD="make loadable-release"
+    BUILD_DIR="dist/release"
+
+else
+    echo "Invalid extension type: $EXTENSION_TYPE"
+    echo "Supported types: 'sqlean' or 'jsonschema'"
+    exit 1
+fi
 
 # Ensure the destination directory exists
 if [ -d "$DEST_DIR" ]; then
@@ -33,39 +53,41 @@ else
     mkdir -p "$DEST_DIR"
 fi
 
-# Define variables
-REPO_URL="https://github.com/nalgeon/sqlean.git"
-CLONE_DIR="/tmp/surveilr-extensions/sqlean"
-
 # Step 1: Clone the repository
 if [ -d "$CLONE_DIR" ]; then
     echo "🗑️ Cleaning up existing clone directory..."
     rm -rf "$CLONE_DIR"
 fi
-echo "📥 Cloning Sqlean repository..."
+echo "📥 Cloning $EXTENSION_TYPE repository..."
 git clone "$REPO_URL" "$CLONE_DIR"
 
 # Step 2: Change into the repository directory
 cd "$CLONE_DIR"
 
-# Step 3: Prepare the source
-echo "🔄 Downloading SQLite amalgamation..."
-make prepare-dist download-sqlite download-external
+# Step 3: Prepare for building
+if [ "$EXTENSION_TYPE" == "sqlean" ]; then
+    echo "🔄 Downloading dependencies for Sqlean..."
+    make prepare-dist download-sqlite download-external
+fi
 
-# Step 4: Compile the extensions
-echo "⚙️ Compiling Sqlean extensions for Linux..."
-make compile-linux-x86
+# Step 4: Build the extensions
+echo "⚙️ Building $EXTENSION_TYPE extensions..."
+eval "$BUILD_CMD"
 
-# Step 5: Copy compiled extensions to the destination
-echo "📤 Copying compiled extensions to $DEST_DIR..."
-cp dist/x86/*.so "$DEST_DIR"
+# Step 5: Copy the built extensions to the destination
+echo "📤 Copying built extensions to $DEST_DIR..."
+if [ "$EXTENSION_TYPE" == "sqlean" ]; then
+    cp "$BUILD_DIR"/*.so "$DEST_DIR"
+else
+    cp "$BUILD_DIR"/jsonschema0.so "$DEST_DIR"
+fi
 
 # Step 6: Clean up
 echo "🗑️ Cleaning up temporary files..."
 rm -rf "$CLONE_DIR"
 
 # Step 7: Verify the extensions
-echo "✅ Verifying the compiled extensions in $DEST_DIR..."
+echo "✅ Verifying the built extensions in $DEST_DIR..."
 ls -l "$DEST_DIR"
 
 echo "🎉 All done!"
