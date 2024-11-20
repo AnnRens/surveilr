@@ -4,6 +4,7 @@ COPY --from=denoland/deno:bin-2.0.4 /deno /usr/local/bin/deno
 
 RUN apt-get update && \
     apt-get install -y \
+    software-properties-common \
     curl \
     build-essential \
     gcc \
@@ -17,19 +18,20 @@ RUN apt-get update && \
     git \
     sqlite3 \
     libsqlite3-dev \
-    zip\
-    unzip\ 
+    zip \
+    unzip \
     wget \
     python3 \
     python3-pip \
     python3-venv && \
-    add-apt-repository ppa:ubuntu-toolchain-r/test && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
+
+RUN add-apt-repository ppa:ubuntu-toolchain-r/test && \
     apt-get update && \
     apt-get install -y gcc-9 g++-9 && \
     update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-9 60 && \
-    update-alternatives --install /usr/bin/g++ g++ /usr/bin/g++-9 60 && \
-    apt-get clean && \
-    rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
+    update-alternatives --install /usr/
 
 RUN update-ca-certificates && \
     ln -sf /usr/bin/python3 /usr/bin/python && \
