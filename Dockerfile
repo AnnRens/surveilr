@@ -17,6 +17,8 @@ RUN apt-get update && \
     git \
     sqlite3 \
     libsqlite3-dev \
+    zip\
+    unzip\ 
     wget \
     python3 \
     python3-pip \
