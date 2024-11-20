@@ -32,6 +32,9 @@ RUN update-ca-certificates && \
 RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
 ENV PATH="/root/.cargo/bin:${PATH}"
 
+RUN cargo install just
+RUN just extensions
+
 RUN wget https://www.openssl.org/source/openssl-1.1.1.tar.gz && \
     tar -xvzf openssl-1.1.1.tar.gz && \
     cd openssl-1.1.1 && \
