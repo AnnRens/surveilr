@@ -29,10 +29,12 @@ use common::device::Device;
 use crate::functions::declare_functions;
 use crate::physical_stats::load_module;
 use crate::script::Script;
+use crate::surveilr_open_dal::load_opendal_functions;
 
 // #[autometrics]
 pub fn prepare_conn(db: &Connection) -> RusqliteResult<()> {
     load_module(db)?;
+    load_opendal_functions(db)?;
     declare_ulid_function(db)?;
     declare_functions(db)
 }
