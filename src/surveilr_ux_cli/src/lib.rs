@@ -10,8 +10,8 @@ use resource_serde::{
     shell::{orchestration::orchestration_args::OrchestrationArgs, ShellArgs},
 };
 use serde::Serialize;
-// #[cfg(feature = "deno")]
-// use surveilr_deno_core::DenoRunArgs;
+#[cfg(feature = "deno")]
+use surveilr_deno_core::DenoRunArgs;
 use udi::UdiArgs;
 use upgrade::UpgradeArgs;
 
@@ -78,6 +78,8 @@ pub enum CliCommands {
     Orchestrate(OrchestrationArgs),
     Doctor(DoctorArgs),
     Shell(ShellArgs),
+    #[cfg(feature = "deno")]
+    Deno(DenoRunArgs)
 }
 
 pub async fn execute(cli: &Cli) -> anyhow::Result<()> {
@@ -95,6 +97,8 @@ pub async fn execute(cli: &Cli) -> anyhow::Result<()> {
     };
 
     match &cli.command {
+        #[cfg(feature = "deno")]
+        Some(CliCommands::Deno(args)) => args.run().await,
         Some(CliCommands::Admin(args)) => admin::Admin::default().execute(args, script.clone()),
         Some(CliCommands::CapturableExec(args)) => {
             capexec::CapturableExec::default().execute(cli, args)

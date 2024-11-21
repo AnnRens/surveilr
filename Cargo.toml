@@ -50,15 +50,15 @@ ulid = { version = "1.1.0", features = ["rand", "std", "serde", "uuid"] }
 walkdir = "2.4.0"
 tracing = "0.1.40"
 tracing-log = "0.2.0"
-opentelemetry_sdk = { version = "0.22.1", features = [
+opentelemetry_sdk = { version = "0.27.0", features = [
   "opentelemetry-http",
   "trace",
   "metrics",
   "logs",
   "rt-tokio",
 ] }
-opentelemetry = { version = "0.22.0", features = ["trace"] }
-opentelemetry-otlp = { version = "0.15.0", features = [
+opentelemetry = { version = "0.27.0", features = ["trace"] }
+opentelemetry-otlp = { version = "0.27.0", features = [
     "tokio",
     "http",
     "reqwest-client",
@@ -66,8 +66,9 @@ opentelemetry-otlp = { version = "0.15.0", features = [
     "http-proto",
     "tls",
     "logs",
+    "trace"
 ] }
-autometrics = { version = "1.0.0", features = [
+autometrics = { version = "2.0.0", features = [
   "otel-push-exporter-http",
   "otel-push-exporter-grpc",
   "otel-push-exporter-tokio-current-thread",
@@ -98,7 +99,7 @@ udi_pgp = { path = "src/udi_pgp" }
 udi_pgp_osquery = { path = "src/udi_pgp_osquery" }
 resource_imap = { path = "src/resource_imap" }
 resource_plm = { path = "src/resource_plm" }
-# surveilr_deno_core = { path = "src/surveilr_deno_core" }
+surveilr_deno_core = { path = "src/surveilr_deno_core" }
 
 [profile.release]
 lto = true

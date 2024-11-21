@@ -5,13 +5,9 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
-deno_core = "0.307.0"
+rustyscript = { git = "https://github.com/rscarson/rustyscript.git", features = ["all_extensions"]}
 clap.workspace = true
 tokio.workspace = true
 anyhow.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-# i am using a lesser version here until the deno_runtime crate upgrades their deno_ast dep to the latest one
-deno_ast = { version = "0.41.2", features = ["transpiling"] }
-deno_runtime = "0.177.0"
-directories-next = "2.0"
