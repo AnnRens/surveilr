@@ -34,7 +34,7 @@ sqla-sync:
 
 # Prepare all `surveilr` SQLite extensions for bundling into the binary
 extensions:
-    deno run -A ./scripts/mod.ts
+    deno run -A ./scripts/extensions/mod.ts
 
 # Use lifecycle to generate bootstrap and code notebook SQL
 models:

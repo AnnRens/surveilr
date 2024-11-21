@@ -53,4 +53,5 @@ atty = "0.2.14"
 markdown = { version = "1.0.0-alpha.21", features = ["json"]}
 ureq = "2.10.1"
 include_dir = "0.7.3"
+sqlite-hashes = "0.7.6"
 # duckdb = { version = "1.0.0", features = ["bundled", "modern-full"] }

@@ -8,6 +8,7 @@ use rusqlite::{
     types::ValueRef,
     Connection, Error, Result as RusqliteResult,
 };
+use sqlite_hashes;
 use serde_json::json;
 use sha1::{Digest, Sha1};
 
@@ -38,6 +39,8 @@ fn fetch_content_from_uri(url: &str) -> RusqliteResult<String> {
 pub fn declare_functions(conn: &Connection) -> RusqliteResult<()> {
     load_all_extensions(conn)?;
     register_ast_functions(conn)?;
+
+    sqlite_hashes::register_hash_functions(conn)?;
 
     conn.create_scalar_function(
         "surveilr_device_id",
