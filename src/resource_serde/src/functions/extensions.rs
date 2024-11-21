@@ -34,7 +34,15 @@ pub fn load_all_extensions(conn: &Connection) -> Result<()> {
         if let Some(dir) = dir.get_dir(os_specific_path.to_str().unwrap()) {
             for file in dir.files() {
                 let filename = file.path().file_name().unwrap().to_str().unwrap();
-                let sanitized_filename = filename.trim_end_matches(".so").to_string();
+                // html0 breaks: https://github.com/asg017/sqlite-html/issues/15
+                if filename == "html0.dll" || filename == "http0.dll" {
+                    continue;
+                }
+                let sanitized_filename = if filename.ends_with(".so") {
+                    filename.trim_end_matches(".so").to_string()
+                } else {
+                    filename.trim_end_matches(".dll").to_string()
+                };
                 let temp_path = save_extension_to_temp(&sanitized_filename, file.contents())?;
                 let _guard = unsafe { LoadExtensionGuard::new(conn)? };
                 unsafe { conn.load_extension(temp_path.to_str().unwrap(), None)? };
