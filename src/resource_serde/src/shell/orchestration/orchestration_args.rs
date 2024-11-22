@@ -109,6 +109,10 @@ pub struct OrchestrationArgs {
     #[arg(short='d', long, default_value = DEFAULT_STATEDB_FS_PATH, default_missing_value = "always", env="SURVEILR_STATEDB_FS_PATH")]
     pub state_db_fs_path: String,
 
+    /// pass dynamic SQLite extensions, one or more --sqlite-dyn-extn in the CLI
+    #[arg(long, env = "SURVEILR_SQLITE_DYN_EXTNS")]
+    pub sqlite_dyn_extn: Vec<String>,
+
     /// Nature of the orchestration
     #[arg(short, long, value_enum)]
     pub nature: Option<OrchNature>,
