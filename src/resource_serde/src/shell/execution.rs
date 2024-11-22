@@ -90,6 +90,7 @@ pub struct SurveilrExecution {
     pub silent: bool,
     pub orchestration: Option<Orchestration>,
     pub emit_session_id: bool,
+    pub sqlite_dyn_extn: Option<Vec<String>>,
 }
 
 impl SurveilrExecution {
@@ -150,6 +151,7 @@ impl SurveilrExecution {
             orchestration: None,
             silent: false,
             emit_session_id: false,
+            sqlite_dyn_extn: None,
         }
     }
 
@@ -188,6 +190,7 @@ impl SurveilrExecution {
                 nature: OrchestrationNature::Notebook,
                 notebook: Some(NotebookOrchestration::new(notebooks, cells, args)),
             }),
+            sqlite_dyn_extn: None,
         }
     }
 
@@ -419,7 +422,7 @@ impl SurveilrExecution {
 
         let stmts = ExecutionStatements::new();
 
-        let mut dbc = DbConn::new(&self.state_db_fs_path, 0)?;
+        let mut dbc = DbConn::new(&self.state_db_fs_path, 0, self.sqlite_dyn_extn.clone())?;
         let tx = dbc.init(None, lifecycle_sql)?;
 
         self.import_env_vars(&tx)
@@ -713,6 +716,7 @@ impl From<OrchestrationArgs> for SurveilrExecution {
             silent: value.silent,
             session_state_table_name: String::from("session_state_ephemeral"),
             emit_session_id: value.emit_session_id,
+            sqlite_dyn_extn: Some(value.sqlite_dyn_extn),
             orchestration: value.nature.map(|n| Orchestration {
                 nature: n.into(),
                 notebook: match value.command {
@@ -763,6 +767,7 @@ impl From<ShellArgs> for SurveilrExecution {
             orchestration: None,
             silent: value.silent,
             emit_session_id: value.emit_session_id,
+            sqlite_dyn_extn: Some(value.sqlite_dyn_extn),
         }
     }
 }

@@ -226,6 +226,10 @@ pub struct IngestFilesArgs {
     #[arg(short='d', long, default_value = DEFAULT_STATEDB_FS_PATH, default_missing_value = "always", env="SURVEILR_STATEDB_FS_PATH")]
     pub state_db_fs_path: String,
 
+    /// pass dynamic SQLite extensions, one or more --sqlite-dyn-extn in the CLI
+    #[arg(long, env = "SURVEILR_SQLITE_DYN_EXTNS")]
+    pub sqlite_dyn_extn: Vec<String>,
+
     /// one or more globs to match as SQL files and batch execute them in alpha order
     #[arg(short = 'I', long)]
     pub state_db_init_sql: Vec<String>,

@@ -50,7 +50,7 @@ fn format_schema_query(query: &str) -> String {
         .split(';')
         .next()
         .map(|segment| segment.replace('`', "").replace("HIDDEN", ""))
-        .unwrap_or_else(|| "".to_string())
+        .unwrap_or_default()
 }
 
 pub fn get_schema(

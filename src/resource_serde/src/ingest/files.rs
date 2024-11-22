@@ -35,8 +35,9 @@ pub fn ingest_files(
     debug: u8,
     ingest_args: &IngestFilesArgs,
     lifecycle_sql: Option<Script>,
+    extns: Vec<String>
 ) -> Result<String> {
-    let mut dbc = DbConn::new(&ingest_args.state_db_fs_path, debug).with_context(|| {
+    let mut dbc = DbConn::new(&ingest_args.state_db_fs_path, debug, Some(extns)).with_context(|| {
         format!(
             "[ingest_files] SQLite transaction in {}",
             ingest_args.state_db_fs_path

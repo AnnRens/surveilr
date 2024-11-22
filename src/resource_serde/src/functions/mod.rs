@@ -1,6 +1,5 @@
 use ast::register_ast_functions;
 use common::internal_dependencies_versions;
-use extensions::load_all_extensions;
 use rand::Rng;
 use rusqlite::{
     functions::{ConnectionRef, FunctionFlags},
@@ -13,6 +12,7 @@ use sha1::{Digest, Sha1};
 
 mod ast;
 mod extensions;
+pub use extensions::load_extensions;
 // mod eval;
 // mod math;
 // mod regexp;
@@ -37,7 +37,6 @@ fn fetch_content_from_uri(url: &str) -> RusqliteResult<String> {
 }
 
 pub fn declare_functions(conn: &Connection) -> RusqliteResult<()> {
-    load_all_extensions(conn)?;
     register_ast_functions(conn)?;
 
     conn.create_scalar_function(

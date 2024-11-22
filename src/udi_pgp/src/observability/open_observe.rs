@@ -129,6 +129,8 @@ pub fn init_tracer(config: &OpenObserveConfig) -> Tracer {
         .clone()
         .unwrap_or("http://localhost:5081".to_string());
 
+    opentelemetry_otlp::
+
     opentelemetry_otlp::new_pipeline()
         .tracing()
         .with_trace_config(

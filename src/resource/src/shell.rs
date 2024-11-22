@@ -143,11 +143,8 @@ pub fn execute_subprocess(
     popen.stdout.take().unwrap().read_to_string(&mut output)?;
 
     let mut error_output = String::new();
-    match &mut popen.stderr.take() {
-        Some(stderr) => {
-            stderr.read_to_string(&mut error_output)?;
-        }
-        None => {}
+    if let Some(stderr) = &mut popen.stderr.take() {
+        stderr.read_to_string(&mut error_output)?;
     }
 
     Ok(ShellResult {
