@@ -35,4 +35,4 @@ async function watchDirectory() {
   }
 }
 
-watchDirectory();
+export default watchDirectory();

@@ -7949,6 +7949,7 @@ dependencies = [
  "indoc",
  "is_executable",
  "lazy_static",
+ "libsqlite3-sys",
  "markdown",
  "opendal",
  "opentelemetry 0.27.0",
@@ -9620,7 +9621,7 @@ dependencies = [
 
 [[package]]
 name = "surveilr_deno_core"
-version = "1.3.1"
+version = "1.3.2"
 dependencies = [
  "anyhow",
  "clap",

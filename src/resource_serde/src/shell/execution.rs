@@ -419,7 +419,7 @@ impl SurveilrExecution {
 
         let stmts = ExecutionStatements::new();
 
-        let mut dbc = DbConn::new(&self.state_db_fs_path, 0)?;
+        let mut dbc = DbConn::new(&self.state_db_fs_path, 0, None)?;
         let tx = dbc.init(None, lifecycle_sql)?;
 
         self.import_env_vars(&tx)

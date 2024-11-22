@@ -64,7 +64,7 @@ impl Admin {
             }
         }
 
-        let mut dbc = DbConn::new(db_fs_path, 0)
+        let mut dbc = DbConn::new(db_fs_path, 0, None)
             .with_context(|| format!("[AdminCommands::init] SQLite database {}", db_fs_path))?;
 
         // Disable foreign keys
@@ -374,7 +374,7 @@ impl AdminTest {
             return Ok(());
         }
 
-        let mut dbc = DbConn::new(state_db_fs_path, 0)?;
+        let mut dbc = DbConn::new(state_db_fs_path, 0, None)?;
         let tx = dbc.init(Some(state_db_init_sql), lifecycle_sql)?;
         tx.commit()?; // in case the database was created
 

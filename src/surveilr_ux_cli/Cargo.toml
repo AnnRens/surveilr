@@ -10,7 +10,7 @@ name = "surveilr"
 path = "src/bin/surveilr.rs"
 
 [features]
-default = ["all", "deno"]
+default = ["all"]
 deno = ["surveilr_deno_core"]
 all = ["resource_serde", "common", "resource", "udi_pgp", "udi_pgp_osquery"]
 

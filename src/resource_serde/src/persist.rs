@@ -26,7 +26,7 @@ use common::{
 
 use common::device::Device;
 
-use crate::functions::declare_functions;
+use crate::functions::{declare_functions, load_extensions};
 use crate::physical_stats::load_module;
 use crate::script::Script;
 use crate::surveilr_open_dal::load_opendal_functions;
@@ -57,7 +57,11 @@ pub struct DbConn {
 impl DbConn {
     // open an existing database or create a new one if it doesn't exist
     #[autometrics]
-    pub fn new<P: AsRef<Path>>(db_fs_path: P, vebose_level: u8) -> Result<DbConn> {
+    pub fn new<P: AsRef<Path>>(
+        db_fs_path: P,
+        vebose_level: u8,
+        extensions: Option<Vec<String>>,
+    ) -> Result<DbConn> {
         let db_path = db_fs_path
             .as_ref()
             .to_str()
@@ -72,6 +76,15 @@ impl DbConn {
 
         prepare_conn(&conn)
             .with_context(|| format!("[DbConn::new] prepare SQLite connection for {}", db_path))?;
+
+        if let Some(extns) = extensions {
+            load_extensions(&conn, extns).with_context(|| {
+                format!(
+                    "[DbConn::new] load provided dynamic exteniosn for {}",
+                    db_path
+                )
+            })?;
+        }
 
         debug!("RSSD: {}", db_path);
 
@@ -893,7 +906,7 @@ mod tests {
         let db_fs_path = ":memory:";
         let vebose_level = 1;
 
-        let conn = DbConn::new(db_fs_path, vebose_level).expect("Failed to initialize connecttion");
+        let conn = DbConn::new(db_fs_path, vebose_level, None).expect("Failed to initialize connecttion");
         assert_eq!(conn.db_fs_path, db_fs_path);
     }
 
@@ -903,7 +916,7 @@ mod tests {
         db_path.push("test_query_result_as_formatted_table.db");
         ingest_fixtures(&db_path)?;
 
-        let conn = DbConn::new(&db_path, 0)?;
+        let conn = DbConn::new(&db_path, 0, None)?;
         let table = conn.query_result_as_formatted_table("SELECT ingest_session_id, COUNT(*) AS file_count FROM ur_ingest_session_fs_path_entry GROUP BY ingest_session_id;", &[])?;
 
         assert_eq!(table.row_count(), 1);
@@ -918,7 +931,7 @@ mod tests {
         db_path.push("test_query_result_as_json_value.db");
         ingest_fixtures(&db_path)?;
 
-        let conn = DbConn::new(&db_path, 0)?;
+        let conn = DbConn::new(&db_path, 0, None)?;
         let json = conn.query_result_as_json_value("SELECT ingest_session_id, COUNT(*) AS file_count FROM ur_ingest_session_fs_path_entry GROUP BY ingest_session_id;", &[])?;
 
         assert!(json.as_array().is_some());
@@ -933,7 +946,7 @@ mod tests {
         db_path.push("test_dbconn_init.db");
         let vebose_level = 1;
         let mut db_conn =
-            DbConn::new(&db_path, vebose_level).expect("Failed to initialize connecttion");
+            DbConn::new(&db_path, vebose_level, None).expect("Failed to initialize connecttion");
 
         let db_init_sql = Some(vec![String::from(
             "CREATE TABLE test (id INTEGER PRIMARY KEY);",

@@ -19,7 +19,7 @@ use resource::*;
 
 // #[autometrics]
 pub fn ingest_tasks(debug: u8, ingest_args: &IngestTasksArgs, lifecycle_sql: Option<Script>) -> Result<String> {
-    let mut dbc = DbConn::new(&ingest_args.state_db_fs_path, debug).with_context(|| {
+    let mut dbc = DbConn::new(&ingest_args.state_db_fs_path, debug, None).with_context(|| {
         format!(
             "[ingest_tasks] SQLite transaction in {}",
             ingest_args.state_db_fs_path

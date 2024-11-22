@@ -62,7 +62,7 @@ pub struct RSSDStorage {
 
 impl RSSDStorage {
     pub fn new(config: RSSDStorageConfig) -> UdiPgpResult<Self> {
-        let connection = DbConn::new(&config.state_db_fs_path, 0).map_err(|err| {
+        let connection = DbConn::new(&config.state_db_fs_path, 0, None).map_err(|err| {
             error!("{}", err);
             UdiPgpError::RSSDStorageError(format!(
                 "[udi rssd storage]: failed to open database at: {:#?}",

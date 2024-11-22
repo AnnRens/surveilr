@@ -155,7 +155,7 @@ pub trait Transformer {
     /// Inserts the transformed resource into `uniform_resource_transform`
     fn insert(&mut self) -> anyhow::Result<()> {
         let db_path = self.db_path();
-        let mut dbc = DbConn::new(&db_path, 0)
+        let mut dbc = DbConn::new(&db_path, 0, None)
             .with_context(|| format!("[orchestrate] SQLite transaction in {}", db_path))?;
 
         if self.nature() == "csv" {
