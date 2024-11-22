@@ -9,3 +9,4 @@ pub mod shell;
 mod physical_stats;
 mod behaviour;
 pub mod script;
+pub mod surveilr_open_dal;
