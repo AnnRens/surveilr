@@ -8,7 +8,6 @@ use tokio::sync::{mpsc, oneshot};
 use tracing::field::{Field, Visit};
 use tracing::subscriber::set_global_default;
 use tracing::{debug, error, span, Event, Id, Level, Subscriber};
-use tracing_opentelemetry::{MetricsLayer, OpenTelemetryLayer};
 use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::registry::LookupSpan;
 use tracing_subscriber::{fmt, EnvFilter, Layer, Registry};
@@ -18,11 +17,10 @@ use crate::error::{UdiPgpError, UdiPgpResult};
 use crate::state::messages::{Message, UpdateLogEntry};
 
 use self::log_entry::QueryLogEntry;
-use self::open_observe::{init_meter_provider, init_tracer};
 pub mod log_entry;
 pub type QueryLogEntryMap = HashMap<Id, QueryLogEntry>;
 
-mod open_observe;
+// mod open_observe;
 
 pub struct StringVisitor<'a> {
     string: &'a mut String,
@@ -166,14 +164,14 @@ pub fn init(state_tx: &mpsc::Sender<Message>, config: &UdiPgpConfig) -> anyhow::
     let env_filter = EnvFilter::new(level.to_string());
 
     match &config.open_observe {
-        Some(open_observe_config) => {
+        Some(_open_observe_config) => {
             let fmt_layer = fmt::layer().compact().with_line_number(true);
-            let meter_provider = init_meter_provider(open_observe_config);
+            // let meter_provider = init_meter_provider(open_observe_config);
             let subscriber = Registry::default()
                 .with(env_filter)
                 .with(UdiPgpTracingLayer::new(state_tx.clone()))
-                .with(MetricsLayer::new(meter_provider.clone()))
-                .with(OpenTelemetryLayer::new(init_tracer(open_observe_config))) // Assuming UdiPgpTracingLayer is your custom layer
+                // .with(MetricsLayer::new(meter_provider.clone()))
+                // .with(OpenTelemetryLayer::new(init_tracer(open_observe_config))) 
                 .with(fmt_layer);
             set_global_default(subscriber)?;
         }

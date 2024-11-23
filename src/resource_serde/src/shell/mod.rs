@@ -7,9 +7,9 @@ use execution::ExecutionEngineType;
 use serde::{Deserialize, Serialize};
 
 mod diagnostics;
+mod executable_script;
 mod execution;
 mod execution_statements;
-mod executable_script;
 // mod engines;
 
 pub mod orchestration;
@@ -63,6 +63,10 @@ pub struct ShellArgs {
     /// target SQLite database
     #[arg(short='d', long, default_value = DEFAULT_STATEDB_FS_PATH, default_missing_value = "always", env="SURVEILR_STATEDB_FS_PATH")]
     pub state_db_fs_path: String,
+
+    /// pass dynamic SQLite extensions, one or more --sqlite-dyn-extn in the CLI
+    #[arg(long, env = "SURVEILR_SQLITE_DYN_EXTNS")]
+    pub sqlite_dyn_extn: Vec<String>,
 
     /// Perform all SQL executions with this shell. Defaults to `rusqlite`(which is also sqlite3).
     #[arg(long, default_value_t = ExecutionEngineType::Rusqlite)]

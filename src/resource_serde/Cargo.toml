@@ -55,5 +55,6 @@ ureq = "2.10.1"
 include_dir = "0.7.3"
 sqlite-hashes = "0.7.6"
 futures-util = "0.3.30"
+libsqlite3-sys = "0.30.1"
 opendal = { version = "0.50.2", features = ["default", "services-fs", "services-http", "services-s3"] }
 # duckdb = { version = "1.0.0", features = ["bundled", "modern-full"] }

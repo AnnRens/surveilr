@@ -34,7 +34,7 @@ impl Ingest {
     }
 
     fn files(&self, cli: &super::Cli, args: &IngestFilesArgs, lifecycle_sql: Option<Script>) -> anyhow::Result<()> {
-        match ingest::ingest_files(cli.debug, args, lifecycle_sql) {
+        match ingest::ingest_files(cli.debug, args, lifecycle_sql, args.sqlite_dyn_extn.clone()) {
             Ok(ingest_session_id) => {
                 if args.stats || args.stats_json {
                     // only export the path if there's more than one
@@ -455,6 +455,7 @@ mod tests {
             tenant_id: None,
             tenant_name: None,
             csv_transform_auto: false,
+            sqlite_dyn_extn: vec![]
         };
 
         let cli = build_cli(
@@ -494,6 +495,7 @@ mod tests {
             tenant_id: None,
             tenant_name: None,
             csv_transform_auto: false,
+            sqlite_dyn_extn: vec![]
         };
 
         let cli = build_cli(

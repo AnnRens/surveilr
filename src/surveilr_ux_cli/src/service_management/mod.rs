@@ -1,5 +1,6 @@
 use crate::{Cli, CliCommands, LogMode};
-use opentelemetry_sdk::trace::{self};
+use opentelemetry_sdk::trace::TracerProvider;
+use tracing::instrument::WithDispatch;
 
 pub mod logger;
 mod observability;
@@ -14,7 +15,7 @@ impl From<LogMode> for logger::LoggingMode {
     }
 }
 
-pub fn start(cli: &Cli) -> anyhow::Result<Option<trace::Tracer>> {
+pub fn start(cli: &Cli) -> anyhow::Result<Option<WithDispatch<TracerProvider>>> {
     match (&cli.log_mode, &cli.debug, &cli.log_file) {
         (_, _, Some(file)) => logger::log(
             cli.debug.into(),
@@ -37,7 +38,7 @@ pub fn start(cli: &Cli) -> anyhow::Result<Option<trace::Tracer>> {
                 None => None,
                 Some(port) => {
                     let tracer = observability::init_tracing(port)?;
-                    Some(tracer.inner().clone())
+                    Some(tracer.clone())
                 }
             }
         }
