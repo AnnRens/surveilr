@@ -97,7 +97,6 @@ pub fn fetch_dynamic_extensions(
     let mut merged_extensions = Vec::new();
 
     for extn in sqlite_dyn_extn {
-        println!("from sqlite_dyn_extn {extn:#?}");
         if seen.insert(extn.clone()) {
             merged_extensions.push(extn);
         }
