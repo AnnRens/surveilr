@@ -1,7 +1,7 @@
 use anyhow::{anyhow, Context};
 use atty::Stream;
 use clap::ValueEnum;
-use common::internal_dependencies_versions;
+use common::{fetch_dynamic_extensions, internal_dependencies_versions};
 use regex::Regex;
 use rusqlite::{params, OptionalExtension, Transaction};
 use serde::{Deserialize, Serialize};
@@ -704,6 +704,12 @@ impl SurveilrExecution {
 
 impl From<OrchestrationArgs> for SurveilrExecution {
     fn from(value: OrchestrationArgs) -> Self {
+        let extensions = fetch_dynamic_extensions(
+            value.sqlite_dyn_extn.clone(),
+            value.sqlpkg_home.clone(),
+            value.no_sqlpkg,
+        );
+
         SurveilrExecution {
             args_json: serde_json::to_value(value.clone()).unwrap(),
             mode: ExecutionMode::Orchestrate,
@@ -716,7 +722,7 @@ impl From<OrchestrationArgs> for SurveilrExecution {
             silent: value.silent,
             session_state_table_name: String::from("session_state_ephemeral"),
             emit_session_id: value.emit_session_id,
-            sqlite_dyn_extn: Some(value.sqlite_dyn_extn),
+            sqlite_dyn_extn: extensions,
             orchestration: value.nature.map(|n| Orchestration {
                 nature: n.into(),
                 notebook: match value.command {
@@ -754,6 +760,11 @@ impl From<ShellArgs> for SurveilrExecution {
             });
         };
 
+        let extensions = fetch_dynamic_extensions(
+            value.sqlite_dyn_extn.clone(),
+            value.sqlpkg_home.clone(),
+            value.no_sqlpkg,
+        );
         SurveilrExecution {
             args_json: serde_json::to_value(value.clone()).unwrap(),
             mode: ExecutionMode::Shell,
@@ -767,7 +778,7 @@ impl From<ShellArgs> for SurveilrExecution {
             orchestration: None,
             silent: value.silent,
             emit_session_id: value.emit_session_id,
-            sqlite_dyn_extn: Some(value.sqlite_dyn_extn),
+            sqlite_dyn_extn: extensions,
         }
     }
 }

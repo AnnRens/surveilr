@@ -56,7 +56,6 @@ use std::path::Path;
 
 pub fn load_extensions(conn: &Connection, extns: Vec<String>) -> Result<()> {
     for extn in extns {
-        // Check if the extension matches known problematic ones
         if Path::new(&extn)
             .file_name()
             .map(|f| f == "html0.dll" || f == "http0.dll")
@@ -65,7 +64,6 @@ pub fn load_extensions(conn: &Connection, extns: Vec<String>) -> Result<()> {
             continue;
         }
 
-        // Load the extension into SQLite
         let _guard = unsafe { LoadExtensionGuard::new(conn)? };
         unsafe {
             conn.load_extension(extn.as_str(), None)?;

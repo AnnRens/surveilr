@@ -78,12 +78,14 @@ impl DbConn {
             .with_context(|| format!("[DbConn::new] prepare SQLite connection for {}", db_path))?;
 
         if let Some(extns) = extensions {
-            load_extensions(&conn, extns).with_context(|| {
-                format!(
-                    "[DbConn::new] load provided dynamic exteniosn for {}",
-                    db_path
-                )
-            })?;
+            if !extns.is_empty() {
+                load_extensions(&conn, extns).with_context(|| {
+                    format!(
+                        "[DbConn::new] load provided dynamic exteniosn for {}",
+                        db_path
+                    )
+                })?;
+            }
         }
 
         debug!("RSSD: {}", db_path);
@@ -906,7 +908,8 @@ mod tests {
         let db_fs_path = ":memory:";
         let vebose_level = 1;
 
-        let conn = DbConn::new(db_fs_path, vebose_level, None).expect("Failed to initialize connecttion");
+        let conn =
+            DbConn::new(db_fs_path, vebose_level, None).expect("Failed to initialize connecttion");
         assert_eq!(conn.db_fs_path, db_fs_path);
     }
 

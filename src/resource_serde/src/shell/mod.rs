@@ -68,6 +68,14 @@ pub struct ShellArgs {
     #[arg(long, env = "SURVEILR_SQLITE_DYN_EXTNS")]
     pub sqlite_dyn_extn: Vec<String>,
 
+    /// Load extensions from installed on device by [sqlpkg](https://sqlpkg.org/)
+    #[arg(long, default_value = "false")]
+    pub no_sqlpkg: bool,
+
+    /// Path to sqlpkg's extensions
+    #[arg(long)]
+    pub sqlpkg_home: Option<String>,
+
     /// Perform all SQL executions with this shell. Defaults to `rusqlite`(which is also sqlite3).
     #[arg(long, default_value_t = ExecutionEngineType::Rusqlite)]
     pub engine: ExecutionEngineType,
