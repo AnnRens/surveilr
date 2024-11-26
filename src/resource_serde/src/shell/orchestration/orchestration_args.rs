@@ -122,7 +122,7 @@ pub struct OrchestrationArgs {
     // pub sqlpkg_home: Option<String>,
     /// Use sqlpkg's default directory or specify a custom path for extensions
     /// Use sqlpkg's default directory or specify a custom path for extensions
-    #[arg(long, num_args(0..=1), default_missing_value = "default")]
+    #[arg(long, num_args(0..=1), default_missing_value = "default", env = "SURVEILR_SQLPKG")]
     pub sqlpkg: Option<String>,
 
     /// Nature of the orchestration
