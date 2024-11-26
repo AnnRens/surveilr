@@ -706,8 +706,7 @@ impl From<OrchestrationArgs> for SurveilrExecution {
     fn from(value: OrchestrationArgs) -> Self {
         let extensions = fetch_dynamic_extensions(
             value.sqlite_dyn_extn.clone(),
-            value.sqlpkg_home.clone(),
-            value.no_sqlpkg,
+            value.sqlpkg.clone(),
         );
 
         SurveilrExecution {
@@ -762,8 +761,7 @@ impl From<ShellArgs> for SurveilrExecution {
 
         let extensions = fetch_dynamic_extensions(
             value.sqlite_dyn_extn.clone(),
-            value.sqlpkg_home.clone(),
-            value.no_sqlpkg,
+            value.sqlpkg.clone(),
         );
         SurveilrExecution {
             args_json: serde_json::to_value(value.clone()).unwrap(),

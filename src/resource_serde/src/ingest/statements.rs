@@ -240,7 +240,7 @@ pub const INS_UR_INGEST_SESSION_PLM_ACCT_LABEL_SQL: &str = indoc! {"
         ur_ingest_session_plm_acct_label_id,
         ur_ingest_session_plm_acct_project_id,
         ur_ingest_session_plm_acct_project_issue_id,
-        lebel,
+        label,
         elaboration,
         created_at,
         created_by,

@@ -1,8 +1,8 @@
 use crate::device::Device;
 use serde_json::{json, Value};
-use walkdir::WalkDir;
 use std::env;
 use std::path::PathBuf;
+use walkdir::WalkDir;
 
 #[macro_use]
 extern crate lazy_static;
@@ -47,26 +47,23 @@ pub fn internal_dependencies_versions() -> (String, Value) {
     (result_string.trim_end().to_string(), result_json)
 }
 
-// find all extensions in sqlpkg_home recursively, on mac it will end with .dylib on windows, .dll
-// on linux .so
-// then merge it with sqlite_dyn_extn, if the names of the file conflict, keep the one sqlite_dyn_extn and
-// leave out the one from sqlpkg_home. The default for sqlpkg_home is $HOME/.sqlpkg make sure to translate
-// that into an actual path
 pub fn fetch_dynamic_extensions(
     sqlite_dyn_extn: Vec<String>,
     sqlpkg_home: Option<String>,
-    no_sqlpkg: bool,
 ) -> Option<Vec<String>> {
-    if no_sqlpkg {
-        return None;
-    }
-
     // get sqlpkg_home
-    let home_dir = env::var("HOME").ok()?;
-    let default_sqlpkg_home = PathBuf::from(home_dir).join(".sqlpkg");
-    let sqlpkg_home_path = sqlpkg_home
-        .map(PathBuf::from)
-        .unwrap_or(default_sqlpkg_home);
+    let sqlpkg_home_path = match sqlpkg_home.as_deref() {
+        None => {
+            return Some(sqlite_dyn_extn);
+        }
+        Some("default") => {
+            let home_dir = env::var("HOME").ok()?;
+            PathBuf::from(home_dir).join(".sqlpkg")
+        }
+        Some(custom_path) => {
+            PathBuf::from(custom_path)
+        }
+    };
 
     if !sqlpkg_home_path.exists() {
         eprintln!("sqlpkg_home directory does not exist: {sqlpkg_home_path:#?}");
@@ -81,7 +78,10 @@ pub fn fetch_dynamic_extensions(
     };
 
     let mut sqlpkg_extensions = Vec::new();
-    for entry in WalkDir::new(sqlpkg_home_path).into_iter().filter_map(|e| e.ok()) {
+    for entry in WalkDir::new(sqlpkg_home_path)
+        .into_iter()
+        .filter_map(|e| e.ok())
+    {
         let path = entry.path();
         if path.is_file()
             && path.extension().and_then(|ext| ext.to_str()) == Some(dynamic_lib_extension)
