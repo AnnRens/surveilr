@@ -54,7 +54,7 @@ use std::path::Path;
 //     Ok(())
 // }
 
-pub fn load_extensions(conn: &Connection, extns: Vec<String>) -> Result<()> {
+pub fn load_dynamic_extensions(conn: &Connection, extns: Vec<String>) -> Result<()> {
     for extn in extns {
         if Path::new(&extn)
             .file_name()
