@@ -30,5 +30,5 @@
 -- SELECT name,size,content_type FROM surveilr_udi_dal_fs('/Users/mac/Downloads/resource-surveillance/support/test-fixtures');
 
 -- SELECT name, size, content_type 
--- FROM surveilr_udi_dal_s3('bucketname','endpoint','region','accesskey','secretkey');
+-- FROM surveilr_udi_dal_s3('mukbs','endpoint','region','accesskey','secretkey');
 
