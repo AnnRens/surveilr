@@ -16,6 +16,7 @@ use rusqlite::{types::ValueRef, Connection, Result as RusqliteResult, ToSql};
 use serde_json::{json, Value as JsonValue};
 use tracing::{debug, error, info};
 use ulid::Ulid;
+use surveilr_extensions;
 
 extern crate globwalk;
 
@@ -26,7 +27,7 @@ use common::{
 
 use common::device::Device;
 
-use crate::functions::{declare_functions, load_extensions};
+use crate::functions::{declare_functions, load_dynamic_extensions};
 use crate::physical_stats::load_module;
 use crate::script::Script;
 use crate::surveilr_open_dal::load_opendal_functions;
@@ -67,6 +68,7 @@ impl DbConn {
             .to_str()
             .ok_or_else(|| anyhow!("Failed to convert database path to string"))?;
 
+        surveilr_extensions::init();
         let conn = Connection::open(&db_fs_path)
             .with_context(|| format!("[DbConn::new] SQLite database {}", db_path))?;
 
@@ -78,12 +80,14 @@ impl DbConn {
             .with_context(|| format!("[DbConn::new] prepare SQLite connection for {}", db_path))?;
 
         if let Some(extns) = extensions {
-            load_extensions(&conn, extns).with_context(|| {
-                format!(
-                    "[DbConn::new] load provided dynamic exteniosn for {}",
-                    db_path
-                )
-            })?;
+            if !extns.is_empty() {
+                load_dynamic_extensions(&conn, extns).with_context(|| {
+                    format!(
+                        "[DbConn::new] load provided dynamic exteniosn for {}",
+                        db_path
+                    )
+                })?;
+            }
         }
 
         debug!("RSSD: {}", db_path);
@@ -906,7 +910,8 @@ mod tests {
         let db_fs_path = ":memory:";
         let vebose_level = 1;
 
-        let conn = DbConn::new(db_fs_path, vebose_level, None).expect("Failed to initialize connecttion");
+        let conn =
+            DbConn::new(db_fs_path, vebose_level, None).expect("Failed to initialize connecttion");
         assert_eq!(conn.db_fs_path, db_fs_path);
     }
 

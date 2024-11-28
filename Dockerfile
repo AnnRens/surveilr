@@ -60,8 +60,8 @@ WORKDIR /usr/src/resource-surveillance
 
 COPY . .
 
-RUN cargo install just
-RUN just extensions
+# RUN cargo install just
+# RUN just extensions
 
 # Command to run the Deno application
 CMD ["deno", "run", "-A", "./scripts/release.ts"]

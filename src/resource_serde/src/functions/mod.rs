@@ -12,7 +12,7 @@ use sha1::{Digest, Sha1};
 
 mod ast;
 mod extensions;
-pub use extensions::load_extensions;
+pub use extensions::load_dynamic_extensions;
 // mod eval;
 // mod math;
 // mod regexp;

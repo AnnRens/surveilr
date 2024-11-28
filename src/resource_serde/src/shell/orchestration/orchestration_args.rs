@@ -113,6 +113,18 @@ pub struct OrchestrationArgs {
     #[arg(long, env = "SURVEILR_SQLITE_DYN_EXTNS")]
     pub sqlite_dyn_extn: Vec<String>,
 
+    // /// Load extensions from installed on device by [sqlpkg](https://sqlpkg.org/)
+    // #[arg(long, default_value = "false")]
+    // pub no_sqlpkg: bool,
+
+    // /// Path to sqlpkg's extensions
+    // #[arg(long)]
+    // pub sqlpkg_home: Option<String>,
+    /// Use sqlpkg's default directory or specify a custom path for extensions
+    /// Use sqlpkg's default directory or specify a custom path for extensions
+    #[arg(long, num_args(0..=1), default_missing_value = "default", env = "SURVEILR_SQLPKG")]
+    pub sqlpkg: Option<String>,
+
     /// Nature of the orchestration
     #[arg(short, long, value_enum)]
     pub nature: Option<OrchNature>,

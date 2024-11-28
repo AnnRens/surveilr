@@ -1,7 +1,8 @@
 use anyhow::{anyhow, Result};
 use clap::Args;
+use common::fetch_dynamic_extensions;
 use serde::Serialize;
-use std::process::Command;
+use std::{process::Command, path::PathBuf};
 
 /// Print out the versions of external dependencies that `surveilr` uses on the current host.
 #[derive(Debug, Args, Clone, Serialize)]
@@ -18,6 +19,15 @@ impl DoctorArgs {
         println!("Deno version: {}", deno_version);
         println!("Rust version: {}", rustc_version);
         println!("SQLite3 version: {}", sqlite_version);
+        println!("Extensions Enabled:\n");
+
+        if let Some(extensions) = fetch_dynamic_extensions(vec![], Some("default".to_string())) {
+            for ext in extensions {
+                let path = PathBuf::from(&ext);
+                let name = path.file_name().unwrap().to_str().unwrap();
+                println!("{name}\n");
+            }
+        };
 
         Ok(())
     }
