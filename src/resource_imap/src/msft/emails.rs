@@ -295,3 +295,140 @@ impl MsftGraphApiEmail {
         Ok(emails)
     }
 }
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use graph_rs_sdk::oauth::AccessToken;
+
+    // Helper function to create a sample Message
+    fn create_sample_message() -> Message {
+        Message {
+            id: "1".to_string(),
+            created_date_time: "2023-01-01T00:00:00Z".to_string(),
+            last_modified_date_time: "2023-01-01T01:00:00Z".to_string(),
+            subject: "Test Subject".to_string(),
+            body_preview: "Test body preview".to_string(),
+            sender: Sender {
+                email_address: EmailAddress {
+                    name: "Sender Name".to_string(),
+                    address: "sender@example.com".to_string(),
+                },
+            },
+            has_attachments: false,
+            internet_message_id: "<test@example.com>".to_string(),
+            from: Sender {
+                email_address: EmailAddress {
+                    name: "From Name".to_string(),
+                    address: "from@example.com".to_string(),
+                },
+            },
+            to_recipients: vec![Sender {
+                email_address: EmailAddress {
+                    name: "To Name".to_string(),
+                    address: "to@example.com".to_string(),
+                },
+            }],
+            cc_recipients: vec![],
+            bcc_recipients: vec![],
+            body: Body {
+                content_type: "text/html".to_string(),
+                content: "<p>Test content</p>".to_string(),
+            },
+        }
+    }
+
+    #[test]
+    fn test_try_from_message() {
+        let message = create_sample_message();
+        let email_resource = EmailResource::try_from(message).unwrap();
+
+        assert_eq!(email_resource.subject, "Test Subject");
+        assert_eq!(email_resource.from, "from@example.com");
+        assert_eq!(email_resource.to, vec!["To Name"]);
+        assert_eq!(email_resource.cc, Vec::<String>::new());
+        assert_eq!(email_resource.bcc, Vec::<String>::new());
+        assert_eq!(email_resource.message_id, "<test@example.com>");
+        assert_eq!(email_resource.date, "2023-01-01T01:00:00Z");
+        assert_eq!(email_resource.text_html, vec!["<p>Test content</p>"]);
+        assert_eq!(email_resource.raw_text, "Test body preview");
+        assert!(email_resource.attachments.is_none());
+    }
+
+    #[test]
+    fn test_msft_graph_api_email_new() {
+        let token = AccessToken::new("Bearer", 3600, "https://test.com", "dummy_token");
+        let client = MsftGraphApiEmail::new(&token, true);
+
+        assert!(client.extract_attachments);
+        // We can't easily test the graph_client internals in this case
+    }
+
+    #[tokio::test]
+    async fn test_folders_empty() {
+        let token = AccessToken::new("Bearer", 3600, "https://test.com", "dummy_token");
+        let client = MsftGraphApiEmail::new(&token, false);
+
+        // This test will fail because it tries to make a real API call
+        // In a real scenario, you'd mock the API response
+        let result = client.folders().await;
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn test_specified_folders_filtering() {
+        let folders = vec![
+            MailFolder {
+                id: "1".to_string(),
+                display_name: "Inbox".to_string(),
+                parent_folder_id: "0".to_string(),
+                child_folder_count: 0,
+                unread_item_count: 10,
+                total_item_count: 100,
+                size_in_bytes: 1000,
+                is_hidden: false,
+            },
+            MailFolder {
+                id: "2".to_string(),
+                display_name: "Sent Items".to_string(),
+                parent_folder_id: "0".to_string(),
+                child_folder_count: 0,
+                unread_item_count: 0,
+                total_item_count: 50,
+                size_in_bytes: 500,
+                is_hidden: false,
+            },
+            MailFolder {
+                id: "3".to_string(),
+                display_name: "Deleted Items".to_string(),
+                parent_folder_id: "0".to_string(),
+                child_folder_count: 0,
+                unread_item_count: 5,
+                total_item_count: 20,
+                size_in_bytes: 200,
+                is_hidden: false,
+            },
+        ];
+
+        let filtered = folders
+            .into_iter()
+            .filter_map(|m| {
+                if m.total_item_count > 0
+                    && m.display_name != "Deleted Items"
+                    && m.display_name.to_lowercase().contains("in")
+                {
+                    let mut folder = Folder::from(m.display_name.clone());
+                    folder.metadata(serde_json::to_value(&m).unwrap());
+                    Some((m.display_name, folder))
+                } else {
+                    None
+                }
+            })
+            .collect::<Vec<_>>();
+
+        assert_eq!(filtered.len(), 1);
+        assert_eq!(filtered[0].0, "Inbox");
+    }
+    // Add more tests for other methods as needed
+}

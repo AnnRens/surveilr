@@ -6027,6 +6027,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "noncrypto-digests"
+version = "0.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3f69de4f1f8ec114a91b5a4ced1424074578db8d7cc4e4e0b01987804b78bb5b"
+dependencies = [
+ "digest",
+ "fnv",
+ "xxhash-rust",
+]
+
+[[package]]
 name = "ntapi"
 version = "0.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -7967,6 +7978,7 @@ dependencies = [
  "serde_regex",
  "serde_yaml",
  "sha1",
+ "sqlite-hashes",
  "subprocess",
  "surveilr_extensions",
  "sysinfo",
@@ -9189,6 +9201,22 @@ checksum = "f895e3734318cc55f1fe66258926c9b910c124d47520339efecbb6c59cec7c1f"
 dependencies = [
  "nom 7.1.3",
  "unicode_categories",
+]
+
+[[package]]
+name = "sqlite-hashes"
+version = "0.7.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b780e3dfa3f6de81934a7d5e60bfbf6c797faf97dc152a24a913c044a93f8b25"
+dependencies = [
+ "digest",
+ "hex",
+ "log",
+ "md-5",
+ "noncrypto-digests",
+ "rusqlite",
+ "sha1",
+ "sha2",
 ]
 
 [[package]]
@@ -11983,6 +12011,12 @@ dependencies = [
  "serde",
  "serde_json",
 ]
+
+[[package]]
+name = "xxhash-rust"
+version = "0.8.12"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6a5cbf750400958819fb6178eaa83bee5cd9c29a26a40cc241df8c70fdd46984"
 
 [[package]]
 name = "yaml-rust"

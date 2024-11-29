@@ -39,6 +39,8 @@ fn fetch_content_from_uri(url: &str) -> RusqliteResult<String> {
 pub fn declare_functions(conn: &Connection) -> RusqliteResult<()> {
     register_ast_functions(conn)?;
 
+    sqlite_hashes::register_hash_functions(conn)?;
+
     conn.create_scalar_function(
         "surveilr_device_id",
         0,
