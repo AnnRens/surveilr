@@ -69,6 +69,7 @@ impl DbConn {
             .ok_or_else(|| anyhow!("Failed to convert database path to string"))?;
 
         surveilr_extensions::initialize_sqlean_extensions();
+        #[cfg(not(windows))]
         surveilr_extensions::initialize_sqite_lines_extensions();
         let conn = Connection::open(&db_fs_path)
             .with_context(|| format!("[DbConn::new] SQLite database {}", db_path))?;
