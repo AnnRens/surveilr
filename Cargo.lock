@@ -5325,7 +5325,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0c2a198fb6b0eada2a8df47933734e6d35d350665a33a3593d7164fa52c75c19"
 dependencies = [
  "cfg-if",
- "windows-targets 0.52.6",
+ "windows-targets 0.48.5",
 ]
 
 [[package]]
@@ -9634,11 +9634,15 @@ dependencies = [
 
 [[package]]
 name = "surveilr_extensions"
-version = "0.1.0"
-source = "git+https://github.com/surveilr/surveilr-extensions.git#1315bee50469d0dd13b484f4a8da0c407cf2b690"
+version = "0.1.2"
+source = "git+https://github.com/surveilr/surveilr-extensions.git#ed30508ea2b8e5bf6a74ec0fb2f6f4c56ec8249f"
 dependencies = [
  "cc",
+ "chrono",
  "libsqlite3-sys",
+ "percent-encoding",
+ "rusqlite",
+ "url",
 ]
 
 [[package]]

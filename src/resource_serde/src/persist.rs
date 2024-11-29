@@ -14,9 +14,9 @@ use rusqlite::params;
 use rusqlite::vtab::csvtab;
 use rusqlite::{types::ValueRef, Connection, Result as RusqliteResult, ToSql};
 use serde_json::{json, Value as JsonValue};
+use surveilr_extensions;
 use tracing::{debug, error, info};
 use ulid::Ulid;
-use surveilr_extensions;
 
 extern crate globwalk;
 
@@ -68,7 +68,8 @@ impl DbConn {
             .to_str()
             .ok_or_else(|| anyhow!("Failed to convert database path to string"))?;
 
-        surveilr_extensions::init();
+        surveilr_extensions::initialize_sqlean_extensions();
+        surveilr_extensions::initialize_sqite_lines_extensions();
         let conn = Connection::open(&db_fs_path)
             .with_context(|| format!("[DbConn::new] SQLite database {}", db_path))?;
 
@@ -78,6 +79,8 @@ impl DbConn {
 
         prepare_conn(&conn)
             .with_context(|| format!("[DbConn::new] prepare SQLite connection for {}", db_path))?;
+
+        surveilr_extensions::register_sqlite_url_functions(&conn)?;
 
         if let Some(extns) = extensions {
             if !extns.is_empty() {
