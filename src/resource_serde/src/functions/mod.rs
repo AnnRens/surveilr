@@ -1,9 +1,10 @@
 use ast::register_ast_functions;
 use common::internal_dependencies_versions;
 use generate_docs_macro_derive::generate_docs;
+use std::fmt;
 use rand::Rng;
 use rusqlite::{
-    functions::{ConnectionRef, FunctionFlags},
+    functions::{ConnectionRef, Context, FunctionFlags},
     params,
     types::ValueRef,
     Connection, Error, Result as RusqliteResult,
@@ -53,12 +54,7 @@ pub fn declare_functions(conn: &Connection) -> RusqliteResult<()> {
         "surveilr_device_id",
         0,
         FunctionFlags::SQLITE_UTF8,
-        move |ctx| {
-            assert_eq!(ctx.len(), 0, "called with unexpected number of arguments");
-            let conn = unsafe { ctx.get_connection()? };
-            let (device_id, _) = upserted_device(&conn, &common::DEVICE)?;
-            Ok(device_id)
-        },
+        surveilr_device_id
     )?;
 
     conn.create_scalar_function(
@@ -467,7 +463,118 @@ pub fn declare_functions(conn: &Connection) -> RusqliteResult<()> {
         Ok(hex::encode(result))
     })?;
 
+    conn.create_scalar_function(
+        "surveilr_ensure_function",
+        -1,
+        FunctionFlags::SQLITE_UTF8,
+        surveilr_ensure_function,
+    )?;
+
+    conn.create_scalar_function(
+        "surveilr_ensure_extension",
+        -1,
+        FunctionFlags::SQLITE_UTF8,
+        surveilr_ensure_extension,
+    )?;
+
     Ok(())
+}
+
+#[derive(Debug)]
+struct UserFunctionError(String);
+
+impl fmt::Display for UserFunctionError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", self.0)
+    }
+}
+
+impl std::error::Error for UserFunctionError {}
+
+/// Checks if specific SQLite functions are registered and returns error messages if not found.
+/// # Parameters
+/// - `func`: Name of the first function to check.
+/// - `msg`: Message to return if the first function is not found.
+/// - `func2`: (Optional) Name of the second function to check.
+/// - `msg2`: (Optional) Message to return if the second function is not found.
+/// # Returns
+/// - `Ok(true)` if all functions are present.
+/// - `Err` if any function is missing with the provided message.
+fn surveilr_ensure_function(ctx: &Context) -> RusqliteResult<bool> {
+    assert!(
+        ctx.len() == 2 || ctx.len() == 4,
+        "Expected 2 or 4 arguments, got {}",
+        ctx.len()
+    );
+
+    let conn = unsafe { ctx.get_connection()? };
+
+    fn check_function(conn: &ConnectionRef, func_name: &str) -> bool {
+        let query = "SELECT COUNT(*) FROM pragma_function_list WHERE name = ?1";
+        conn.query_row(query, [func_name], |row| row.get::<_, i32>(0))
+            .unwrap_or(0)
+            > 0
+    }
+
+    let func1 = ctx.get::<String>(0)?;
+    let msg1 = ctx.get::<String>(1)?;
+    if !check_function(&conn, &func1) {
+        return Err(Error::UserFunctionError(Box::new(UserFunctionError(msg1))));
+    }
+
+    if ctx.len() == 4 {
+        let func2 = ctx.get::<String>(2)?;
+        let msg2 = ctx.get::<String>(3)?;
+        if !check_function(&conn, &func2) {
+            return Err(Error::UserFunctionError(Box::new(UserFunctionError(msg2))));
+        }
+    }
+
+    Ok(true)
+}
+
+/// Ensures that specified SQLite extensions are loaded into the current connection.
+/// Dynamically loads extensions if not already available.
+/// # Parameters
+/// - `ext1`: The name or path of the first extension.
+/// - `ext2` (optional): The name or path of the second extension.
+/// # Returns
+/// - `true` if all extensions are loaded successfully.
+/// - Returns an error if loading any extension fails.
+fn surveilr_ensure_extension(ctx: &Context) -> RusqliteResult<bool> {
+    assert!(
+        ctx.len() >= 1,
+        "Expected at least 1 argument, got {}",
+        ctx.len()
+    );
+
+    let conn = unsafe { ctx.get_connection()? };
+
+    // Helper function to check if an extension is already loaded
+    fn is_extension_loaded(conn: &Connection, extension_name: &str) -> bool {
+        conn.query_row(
+            "SELECT COUNT(*) FROM pragma_compile_options WHERE compile_options LIKE ?1",
+            [format!("%{}%", extension_name)],
+            |row| row.get::<_, i32>(0),
+        )
+        .unwrap_or(0)
+            > 0
+    }
+
+    // Attempt to load an extension if it is not already loaded
+    fn load_extension(conn: &Connection, extension_path: &str) -> RusqliteResult<()> {
+        unsafe { conn.load_extension(extension_path, None) }
+    }
+
+    // Iterate through each provided extension argument
+    for i in 0..ctx.len() {
+        let extension_path = ctx.get::<String>(i)?;
+        if !is_extension_loaded(&conn, &extension_path) {
+            load_extension(&conn, &extension_path)?;
+        }
+    }
+
+    Ok(true)
 }
 
 fn surveilr_assert_tabular_object(conn: &ConnectionRef, name: &str) -> rusqlite::Result<bool> {
