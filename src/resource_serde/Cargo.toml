@@ -59,4 +59,5 @@ libsqlite3-sys = "0.30.1"
 opendal = { version = "0.50.2", features = ["default", "services-fs", "services-http", "services-s3"] }
 # cargo update -p surveilr_extensions
 surveilr_extensions = { git = "https://github.com/surveilr/surveilr-extensions.git" }
+generate_docs_macro_derive.workspace = true
 # duckdb = { version = "1.0.0", features = ["bundled", "modern-full"] }

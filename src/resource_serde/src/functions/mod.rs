@@ -1,5 +1,6 @@
 use ast::register_ast_functions;
 use common::internal_dependencies_versions;
+use generate_docs_macro_derive::generate_docs;
 use rand::Rng;
 use rusqlite::{
     functions::{ConnectionRef, FunctionFlags},
@@ -13,10 +14,6 @@ use sha1::{Digest, Sha1};
 mod ast;
 mod extensions;
 pub use extensions::load_dynamic_extensions;
-// mod eval;
-// mod math;
-// mod regexp;
-// mod text;
 
 use crate::{
     ingest::INS_UR_INGEST_SESSION_SQL,
@@ -34,6 +31,17 @@ fn fetch_content_from_uri(url: &str) -> RusqliteResult<String> {
         .map_err(|err| Error::UserFunctionError(Box::new(err)))?;
 
     Ok(content)
+}
+
+#[generate_docs]
+/// Generates a unique device ID for the system.
+/// # Returns
+/// - A unique device ID as a `String`.
+fn surveilr_device_id(ctx: &rusqlite::functions::Context) -> RusqliteResult<String> {
+    assert_eq!(ctx.len(), 0, "called with unexpected number of arguments");
+    let conn = unsafe { ctx.get_connection()? };
+    let (device_id, _) = upserted_device(&conn, &common::DEVICE)?;
+    Ok(device_id)
 }
 
 pub fn declare_functions(conn: &Connection) -> RusqliteResult<()> {
