@@ -33,9 +33,8 @@ fn fetch_content_from_uri(url: &str) -> RusqliteResult<String> {
 
     Ok(content)
 }
-
-#[generate_docs]
-/// Generates a unique device ID for the system.
+#[generate_docs] 
+///Generates a unique device ID for the system.
 /// # Returns
 /// - A unique device ID as a `String`.
 fn surveilr_device_id(ctx: &rusqlite::functions::Context) -> RusqliteResult<String> {
