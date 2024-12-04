@@ -27,11 +27,11 @@ pub fn generate_docs(_attr: TokenStream, item: TokenStream) -> TokenStream {
         .collect::<Vec<_>>()
         .join("\n");
 
-    let debug_info = format!(
-        "Function: {}\nAttributes:\n{:?}\nExtracted Docs:\n{}\n",
-        func_name, input.attrs, docs
-    );
-    std::fs::write("debug.log", debug_info).ok();
+    // let debug_info = format!(
+    //     "Function: {}\nAttributes:\n{:?}\nExtracted Docs:\n{}\n",
+    //     func_name, input.attrs, docs
+    // );
+    // std::fs::write("debug.log", debug_info).ok();
 
     let output_dir = std::path::Path::new("support/docs/surveilr-functions");
     let output_file = output_dir.join(format!("{}.md", func_name));
