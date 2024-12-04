@@ -33,7 +33,7 @@ pub fn generate_docs(_attr: TokenStream, item: TokenStream) -> TokenStream {
     );
     std::fs::write("debug.log", debug_info).ok();
 
-    let output_dir = std::path::Path::new("docs");
+    let output_dir = std::path::Path::new("support/docs/surveilr-functions");
     let output_file = output_dir.join(format!("{}.md", func_name));
 
     if !output_dir.exists() {
