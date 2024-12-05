@@ -6,7 +6,7 @@ use anyhow::{anyhow, Context};
 use async_recursion::async_recursion;
 use async_trait::async_trait;
 use indicatif::ProgressBar;
-use serde_json::Value;
+use serde_json::{json, Value};
 
 #[derive(Debug, Clone)]
 pub struct OpenProjectPLM {
@@ -59,6 +59,22 @@ impl OpenProjectPLM {
                     )
                 })?;
         PlmIssueType::try_from_open_project(work_package_type)
+    }
+
+    async fn get_work_package_version(&self, href: &str) -> anyhow::Result<Value> {
+        println!("Fetching the version of the work package...");
+        let version_id = self.extract_id_from_href(href, "version link")?;
+        let client = self.get_client()?;
+        let work_package_version = client
+            .get_work_package_version(&version_id)
+            .await
+            .with_context(|| {
+                format!(
+                    "[open_project_plm]: Failed to get work package version: {} for project: {}",
+                    href, self.project
+                )
+            })?;
+        Ok(work_package_version)
     }
 
     async fn get_work_package_activities_and_comments(
@@ -142,9 +158,11 @@ impl OpenProjectPLM {
         issues: &mut Vec<PlmIssue>,
     ) -> anyhow::Result<()> {
         let links = &raw_work_package["_links"];
+
         issue.state = self
             .get_status(links["status"]["href"].as_str().unwrap_or_default())
             .await?;
+
         if let Some(assignee_href) = links["assignee"]["href"].as_str() {
             issue.assigned_to = Some(self.get_user(assignee_href).await?);
         }
@@ -161,6 +179,11 @@ impl OpenProjectPLM {
         if let Some(href) = links["activities"]["href"].as_str() {
             issue.comments_url = Some(href.to_string());
             issue.comments = self.get_work_package_activities_and_comments(href).await?;
+        }
+
+        if let Some(version_href) = links["version"]["href"].as_str() {
+            let versions = self.get_work_package_version(version_href).await?;
+            issue.elaboration["version"] = json!(versions);
         }
 
         issues.push(issue.clone());

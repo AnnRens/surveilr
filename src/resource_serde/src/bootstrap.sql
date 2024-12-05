@@ -314,7 +314,7 @@ INSERT INTO "code_notebook_kernel" ("code_notebook_kernel_id", "kernel_name", "d
 INSERT INTO "code_notebook_kernel" ("code_notebook_kernel_id", "kernel_name", "description", "mime_type", "file_extn", "elaboration", "governance", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('AI LLM Prompt', 'Generative AI Large Language Model Prompt', NULL, 'text/plain', '.llm-prompt.txt', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  code_notebook_kernel_id = COALESCE(EXCLUDED.code_notebook_kernel_id, code_notebook_kernel_id), kernel_name = COALESCE(EXCLUDED.kernel_name, kernel_name), description = COALESCE(EXCLUDED.description, description), mime_type = COALESCE(EXCLUDED.mime_type, mime_type), file_extn = COALESCE(EXCLUDED.file_extn, file_extn), governance = COALESCE(EXCLUDED.governance, governance), elaboration = COALESCE(EXCLUDED.elaboration, elaboration), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
 INSERT INTO "code_notebook_kernel" ("code_notebook_kernel_id", "kernel_name", "description", "mime_type", "file_extn", "elaboration", "governance", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('Text Asset (.puml)', 'Text Asset (.puml)', NULL, 'text/plain', '.puml', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  code_notebook_kernel_id = COALESCE(EXCLUDED.code_notebook_kernel_id, code_notebook_kernel_id), kernel_name = COALESCE(EXCLUDED.kernel_name, kernel_name), description = COALESCE(EXCLUDED.description, description), mime_type = COALESCE(EXCLUDED.mime_type, mime_type), file_extn = COALESCE(EXCLUDED.file_extn, file_extn), governance = COALESCE(EXCLUDED.governance, governance), elaboration = COALESCE(EXCLUDED.elaboration, elaboration), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
 INSERT INTO "code_notebook_kernel" ("code_notebook_kernel_id", "kernel_name", "description", "mime_type", "file_extn", "elaboration", "governance", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('Text Asset (.rs)', 'Text Asset (.rs)', NULL, 'text/plain', '.rs', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  code_notebook_kernel_id = COALESCE(EXCLUDED.code_notebook_kernel_id, code_notebook_kernel_id), kernel_name = COALESCE(EXCLUDED.kernel_name, kernel_name), description = COALESCE(EXCLUDED.description, description), mime_type = COALESCE(EXCLUDED.mime_type, mime_type), file_extn = COALESCE(EXCLUDED.file_extn, file_extn), governance = COALESCE(EXCLUDED.governance, governance), elaboration = COALESCE(EXCLUDED.elaboration, elaboration), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
-INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JDKQ54K5FWK6G5S66JSR0WJB', 'Documentation', 'rssd-init', 'Boostrap SQL', NULL, '-- code provenance: `RssdInitSqlNotebook.bootstrapDDL` (file:///home/baasit/www.surveilr.com/lib/std/lifecycle.sql.ts)
+INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JEB7ASP4G1NR6MC42FB50P7D', 'Documentation', 'rssd-init', 'Boostrap SQL', NULL, '-- code provenance: `RssdInitSqlNotebook.bootstrapDDL` (file:///home/baasit/www.surveilr.com/lib/std/lifecycle.sql.ts)
 INSERT INTO "session_state_ephemeral" ("key", "value") VALUES (''current_user'', ''baasit'') ON CONFLICT DO UPDATE SET value = excluded.value;
 INSERT INTO "session_state_ephemeral" ("key", "value") VALUES (''current_user_name'', ''UNKNOWN'') ON CONFLICT DO UPDATE SET value = excluded.value;
 
@@ -621,7 +621,7 @@ CREATE VIEW IF NOT EXISTS "filesystem_graph" AS
     WHERE
         ure.graph_name = ''filesystem'';
           ;', '911ffc875736807d0b24d8b4492a02eda7c0076a', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
-INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JDKQ54KWXXK7Z9TK42PS4XDT', 'SQL', 'ConstructionSqlNotebook', 'v001_once_initialDDL', NULL, '-- code provenance: `RssdInitSqlNotebook.v001_once_initialDDL` (file:///home/baasit/www.surveilr.com/lib/std/lifecycle.sql.ts)
+INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JEB7ASPAPZRAC8T4HQ8VZV20', 'SQL', 'ConstructionSqlNotebook', 'v001_once_initialDDL', NULL, '-- code provenance: `RssdInitSqlNotebook.v001_once_initialDDL` (file:///home/baasit/www.surveilr.com/lib/std/lifecycle.sql.ts)
 
 CREATE TABLE IF NOT EXISTS "party_type" (
     "party_type_id" ULID PRIMARY KEY NOT NULL,
@@ -1134,6 +1134,7 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_plm_acct_project_issue" (
     "total_progress" INTEGER,
     "resolution_name" TEXT,
     "resolution_date" TEXT,
+    "elaboration" TEXT CHECK(json_valid(elaboration) OR elaboration IS NULL),
     "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     "created_by" TEXT DEFAULT ''UNKNOWN'',
     "updated_at" TIMESTAMPTZ,
@@ -1474,12 +1475,12 @@ CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_plm_issue_type__id" ON "ur_ing
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_attachment__uniform_resource_id__content" ON "ur_ingest_session_attachment"("uniform_resource_id", "content");
 CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_udi_pgp_sql__ingest_session_id" ON "ur_ingest_session_udi_pgp_sql"("ingest_session_id");
 CREATE INDEX IF NOT EXISTS "idx_orchestration_nature__orchestration_nature_id__nature" ON "orchestration_nature"("orchestration_nature_id", "nature");
-CREATE INDEX IF NOT EXISTS "idx_uniform_resource_edge__uniform_resource_id" ON "uniform_resource_edge"("uniform_resource_id");', 'da8557bdf6fe89d9e489e0b498ba136053b4bf3a', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
-INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JDKQ54KX969861TTP9DGWZ27', 'SQL', 'ConstructionSqlNotebook', 'session_ephemeral_table', NULL, 'CREATE TEMP TABLE IF NOT EXISTS "session_state_ephemeral" (
+CREATE INDEX IF NOT EXISTS "idx_uniform_resource_edge__uniform_resource_id" ON "uniform_resource_edge"("uniform_resource_id");', 'c2c0ebe93c6799d6f1570841d13bbc0fc06ea224', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
+INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JEB7ASPA21XKWMQ7WBF00Z0P', 'SQL', 'ConstructionSqlNotebook', 'session_ephemeral_table', NULL, 'CREATE TEMP TABLE IF NOT EXISTS "session_state_ephemeral" (
     "key" TEXT PRIMARY KEY NOT NULL,
     "value" TEXT NOT NULL
 );', 'b739acd000cf37091bbb365085506f975345351d', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
-INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JDKQ54KXFTHEHK3NJ3S887RQ', 'SQL', 'ConstructionSqlNotebook', 'v001_seedDML', NULL, 'INSERT INTO "ur_ingest_resource_path_match_rule" ("ur_ingest_resource_path_match_rule_id", "namespace", "regex", "flags", "nature", "priority", "description", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES (''ignore .git and node_modules paths'', ''default'', ''/(\.git|node_modules)/'', ''IGNORE_RESOURCE'', NULL, NULL, ''Ignore any entry with `/.git/` or `/node_modules/` in the path.'', NULL, (CURRENT_TIMESTAMP), NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  ur_ingest_resource_path_match_rule_id = COALESCE(EXCLUDED.ur_ingest_resource_path_match_rule_id, ur_ingest_resource_path_match_rule_id), namespace = COALESCE(EXCLUDED.namespace, namespace), regex = COALESCE(EXCLUDED.regex, regex), flags = COALESCE(EXCLUDED.flags, flags), description = COALESCE(EXCLUDED.description, description), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = ''current_user'');
+INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JEB7ASPB4HZZT4P5M46A0N3X', 'SQL', 'ConstructionSqlNotebook', 'v001_seedDML', NULL, 'INSERT INTO "ur_ingest_resource_path_match_rule" ("ur_ingest_resource_path_match_rule_id", "namespace", "regex", "flags", "nature", "priority", "description", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES (''ignore .git and node_modules paths'', ''default'', ''/(\.git|node_modules)/'', ''IGNORE_RESOURCE'', NULL, NULL, ''Ignore any entry with `/.git/` or `/node_modules/` in the path.'', NULL, (CURRENT_TIMESTAMP), NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  ur_ingest_resource_path_match_rule_id = COALESCE(EXCLUDED.ur_ingest_resource_path_match_rule_id, ur_ingest_resource_path_match_rule_id), namespace = COALESCE(EXCLUDED.namespace, namespace), regex = COALESCE(EXCLUDED.regex, regex), flags = COALESCE(EXCLUDED.flags, flags), description = COALESCE(EXCLUDED.description, description), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = ''current_user'');
 INSERT INTO "ur_ingest_resource_path_match_rule" ("ur_ingest_resource_path_match_rule_id", "namespace", "regex", "flags", "nature", "priority", "description", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES (''typical ingestion extensions'', ''default'', ''\.(?P<nature>md|mdx|html|json|jsonc|puml|txt|toml|yml|xml|tap|csv|tsv|ssv|psv|tm7|pdf|docx|doc|pptx|ppt|xlsx|xls)$'', ''CONTENT_ACQUIRABLE'', ''?P<nature>'', NULL, ''Ingest the content for md, mdx, html, json, jsonc, puml, txt, toml, and yml extensions. Assume the nature is the same as the extension.'', NULL, (CURRENT_TIMESTAMP), NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  ur_ingest_resource_path_match_rule_id = COALESCE(EXCLUDED.ur_ingest_resource_path_match_rule_id, ur_ingest_resource_path_match_rule_id), namespace = COALESCE(EXCLUDED.namespace, namespace), regex = COALESCE(EXCLUDED.regex, regex), flags = COALESCE(EXCLUDED.flags, flags), description = COALESCE(EXCLUDED.description, description), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = ''current_user'');
 INSERT INTO "ur_ingest_resource_path_match_rule" ("ur_ingest_resource_path_match_rule_id", "namespace", "regex", "flags", "nature", "priority", "description", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES (''surveilr-[NATURE] style capturable executable'', ''default'', ''surveilr\[(?P<nature>[^\]]*)\]'', ''CAPTURABLE_EXECUTABLE'', ''?P<nature>'', NULL, ''Any entry with `surveilr-[XYZ]` in the path will be treated as a capturable executable extracting `XYZ` as the nature'', NULL, (CURRENT_TIMESTAMP), NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  ur_ingest_resource_path_match_rule_id = COALESCE(EXCLUDED.ur_ingest_resource_path_match_rule_id, ur_ingest_resource_path_match_rule_id), namespace = COALESCE(EXCLUDED.namespace, namespace), regex = COALESCE(EXCLUDED.regex, regex), flags = COALESCE(EXCLUDED.flags, flags), description = COALESCE(EXCLUDED.description, description), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = ''current_user'');
 INSERT INTO "ur_ingest_resource_path_match_rule" ("ur_ingest_resource_path_match_rule_id", "namespace", "regex", "flags", "nature", "priority", "description", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES (''surveilr-SQL capturable executable'', ''default'', ''surveilr-SQL'', ''CAPTURABLE_EXECUTABLE | CAPTURABLE_SQL'', NULL, NULL, ''Any entry with surveilr-SQL in the path will be treated as a capturable SQL executable and allow execution of the SQL'', NULL, (CURRENT_TIMESTAMP), NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  ur_ingest_resource_path_match_rule_id = COALESCE(EXCLUDED.ur_ingest_resource_path_match_rule_id, ur_ingest_resource_path_match_rule_id), namespace = COALESCE(EXCLUDED.namespace, namespace), regex = COALESCE(EXCLUDED.regex, regex), flags = COALESCE(EXCLUDED.flags, flags), description = COALESCE(EXCLUDED.description, description), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = ''current_user'');
@@ -1498,7 +1499,7 @@ INSERT INTO "orchestration_nature" ("orchestration_nature_id", "nature", "elabor
 INSERT INTO "uniform_resource_graph" ("name", "elaboration") VALUES (''filesystem'', ''{}'') ON CONFLICT DO NOTHING;
 INSERT INTO "uniform_resource_graph" ("name", "elaboration") VALUES (''imap'', ''{}'') ON CONFLICT DO NOTHING;
 INSERT INTO "uniform_resource_graph" ("name", "elaboration") VALUES (''plm'', ''{}'') ON CONFLICT DO NOTHING;', '7d8f175c6d1e0dd76fb695437d35d4e49e1101b8', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
-INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JDKQ54M0P92TFTPATJD5NEYZ', 'AI LLM Prompt', 'rssd-init', 'understand notebooks schema', NULL, 'Understand the following structure of an SQLite database designed to store code notebooks and execution kernels.
+INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JEB7ASPDKWEFG64WQCXZ2P94', 'AI LLM Prompt', 'rssd-init', 'understand notebooks schema', NULL, 'Understand the following structure of an SQLite database designed to store code notebooks and execution kernels.
 The database comprises three main tables: ''code_notebook_kernel'', ''code_notebook_cell'', and ''code_notebook_state''.
 
 1. ''code_notebook_kernel'': A Notebook is a group of Cells. A kernel is a computational engine that executes the code contained in a notebook cell.
@@ -1838,7 +1839,7 @@ CREATE VIEW IF NOT EXISTS "filesystem_graph" AS
     WHERE
         ure.graph_name = ''filesystem'';
           ;', 'ff7c8eee2e006762546581e64d3d00b2fbfb5ff6', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
-INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JDKQ54M2CNQN3WVC0EQ5W9K6', 'AI LLM Prompt', 'rssd-init', 'understand service schema', NULL, 'Understand the following structure of an SQLite database designed to store cybersecurity and compliance data for files in a file system.
+INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JEB7ASPEKK6AW98PTDKMECC3', 'AI LLM Prompt', 'rssd-init', 'understand service schema', NULL, 'Understand the following structure of an SQLite database designed to store cybersecurity and compliance data for files in a file system.
 The database is designed to store devices in the ''device'' table and entities called ''resources'' stored in the immutable append-only
 ''uniform_resource'' table. Each time files are "walked" they are stored in ingestion session and link back to ''uniform_resource''. Because all
 tables are generally append only and immutable it means that the ingest_session_fs_path_entry table can be used for revision control
@@ -2359,6 +2360,7 @@ CREATE TABLE IF NOT EXISTS "ur_ingest_session_plm_acct_project_issue" (
     "total_progress" INTEGER,
     "resolution_name" TEXT,
     "resolution_date" TEXT,
+    "elaboration" TEXT CHECK(json_valid(elaboration) OR elaboration IS NULL),
     "created_at" TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     "created_by" TEXT DEFAULT ''UNKNOWN'',
     "updated_at" TIMESTAMPTZ,
@@ -2721,8 +2723,8 @@ INSERT INTO "orchestration_nature" ("orchestration_nature_id", "nature", "elabor
 INSERT INTO "uniform_resource_graph" ("name", "elaboration") VALUES (''filesystem'', ''{}'') ON CONFLICT DO NOTHING;
 INSERT INTO "uniform_resource_graph" ("name", "elaboration") VALUES (''imap'', ''{}'') ON CONFLICT DO NOTHING;
 INSERT INTO "uniform_resource_graph" ("name", "elaboration") VALUES (''plm'', ''{}'') ON CONFLICT DO NOTHING;
-      ', '8f43ed8ad3a34023bbf3552cd827cd23940ced7b', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
-INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JDKQ54M67X2GF4KHHPA2CVN5', 'Text Asset (.puml)', 'rssd-init', 'surveilr-code-notebooks-erd.auto.puml', NULL, '@startuml surveilr-code-notebooks
+      ', 'e6310e15a296f095ca1ea44012e84e4eff800880', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
+INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JEB7ASPJ65E4G1WCX0C319AF', 'Text Asset (.puml)', 'rssd-init', 'surveilr-code-notebooks-erd.auto.puml', NULL, '@startuml surveilr-code-notebooks
   hide circle
   skinparam linetype ortho
   skinparam roundcorner 20
@@ -2784,7 +2786,7 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
   code_notebook_kernel |o..o{ code_notebook_cell
   code_notebook_cell |o..o{ code_notebook_state
 @enduml', '84e0fc3aa026060b7e071785c89d02eaf87e6cbf', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
-INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JDKQ54MH107VBD6GWSGG93AS', 'Text Asset (.puml)', 'rssd-init', 'surveilr-service-erd.auto.puml', NULL, '@startuml surveilr-state
+INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JEB7ASQ0KW4ZBPYWNPC4TTM5', 'Text Asset (.puml)', 'rssd-init', 'surveilr-service-erd.auto.puml', NULL, '@startuml surveilr-state
   hide circle
   skinparam linetype ortho
   skinparam roundcorner 20
@@ -3148,6 +3150,7 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
       total_progress: INTEGER
       resolution_name: TEXT
       resolution_date: TEXT
+      elaboration: TEXT
     --
     urIngestSessionPlmAcctLabels: UrIngestSessionPlmAcctLabel[]
     urIngestSessionPlmAcctRelationships: UrIngestSessionPlmAcctRelationship[]
@@ -3469,8 +3472,8 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
   orchestration_session_log |o..o{ orchestration_session_log
   uniform_resource_graph |o..o{ uniform_resource_edge
   uniform_resource |o..o{ uniform_resource_edge
-@enduml', '9a08980579eeefc159f7254fa5c45328990edfbf', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
-INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JDKQ54MPD90G1JRBGZXT2JWX', 'Text Asset (.rs)', 'rssd-init', 'models_polygenix.rs', NULL, '/*
+@enduml', '30af406a0fdf40bddff26e002065f7b5f777a244', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
+INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JEB7ASQDCAXQHAGN2RJAN2M3', 'Text Asset (.rs)', 'rssd-init', 'models_polygenix.rs', NULL, '/*
 const PARTY_TYPE: &str = "party_type";
 const PARTY: &str = "party";
 const PARTY_RELATION_TYPE: &str = "party_relation_type";
@@ -3896,6 +3899,7 @@ pub struct UrIngestSessionPlmAcctProjectIssue {
     total_progress: Option<i64>, // ''integer'' maps directly to Rust type
     resolution_name: Option<String>, // ''string'' maps directly to Rust type
     resolution_date: Option<String>, // ''string'' maps directly to Rust type
+    elaboration: Option<String>, // uknown type ''string::json'', mapping to String by default
     ur_ingest_session_plm_acct_labels: Vec<UrIngestSessionPlmAcctLabel>, // `ur_ingest_session_plm_acct_label` belongsTo collection
     ur_ingest_session_plm_acct_relationships: Vec<UrIngestSessionPlmAcctRelationship>, // `ur_ingest_session_plm_acct_relationship` belongsTo collection
     ur_ingest_session_plm_comments: Vec<UrIngestSessionPlmComment>, // `ur_ingest_session_plm_comment` belongsTo collection
@@ -4210,7 +4214,7 @@ pub struct CodeNotebookState {
     transitioned_at: Option<String>, // uknown type ''TIMESTAMPTZ'', mapping to String by default
     elaboration: Option<String>, // uknown type ''string::json'', mapping to String by default
 }
-', '9923aa58598e83cf852de66ed437096ee0cf25b3', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
+', '5ef6dfcadbf369fa5a50a877edf98d9e9736daef', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
 -- code provenance: `TypicalSqlPageNotebook.commonDDL` (file:///home/baasit/www.surveilr.com/lib/std/notebook/sqlpage.ts)
 -- idempotently create location where SQLPage looks for its content
 CREATE TABLE IF NOT EXISTS "sqlpage_files" (
@@ -4222,9 +4226,10 @@ CREATE TABLE IF NOT EXISTS "sqlpage_files" (
 
 -- console_information_schema_* are convenience views
 -- to make it easier to work than pragma_table_info.
-
+-- select 'test' into absolute_url;
 DROP VIEW IF EXISTS console_information_schema_table;
 CREATE VIEW console_information_schema_table AS
+
 SELECT
     tbl.name AS table_name,
     col.name AS column_name,
@@ -4233,11 +4238,11 @@ SELECT
     CASE WHEN col."notnull" = 1 THEN 'Yes' ELSE 'No' END AS is_not_null,
     col.dflt_value AS default_value,
     '/console/info-schema/table.sql?name=' || tbl.name || '&stats=yes' as info_schema_web_ui_path,
-    '[Content](/console/info-schema/table.sql?name=' || tbl.name || '&stats=yes)' as info_schema_link_abbrev_md,
-    '[' || tbl.name || ' (table) Schema](/console/info-schema/table.sql?name=' || tbl.name || '&stats=yes)' as info_schema_link_full_md,
+    '[Content](console/info-schema/table.sql?name=' || tbl.name || '&stats=yes)' as info_schema_link_abbrev_md,
+    '[' || tbl.name || ' (table) Schema](console/info-schema/table.sql?name=' || tbl.name || '&stats=yes)' as info_schema_link_full_md,
     '/console/content/table/' || tbl.name || '.sql?stats=yes' as content_web_ui_path,
-    '[Content](/console/content/table/' || tbl.name || '.sql?stats=yes)' as content_web_ui_link_abbrev_md,
-    '[' || tbl.name || ' (table) Content](/console/content/table/' || tbl.name || '.sql?stats=yes)' as content_web_ui_link_full_md,          
+    '[Content](console/content/table/' || tbl.name || '.sql?stats=yes)' as content_web_ui_link_abbrev_md,
+    '[' || tbl.name || ' (table) Content](console/content/table/' || tbl.name || '.sql?stats=yes)' as content_web_ui_link_full_md,
     tbl.sql as sql_ddl
 FROM sqlite_master tbl
 JOIN pragma_table_info(tbl.name) col
@@ -4251,11 +4256,11 @@ SELECT
     col.name AS column_name,
     col.type AS data_type,
     '/console/info-schema/view.sql?name=' || vw.name || '&stats=yes' as info_schema_web_ui_path,
-    '[Content](/console/info-schema/view.sql?name=' || vw.name || '&stats=yes)' as info_schema_link_abbrev_md,
-    '[' || vw.name || ' (view) Schema](/console/info-schema/view.sql?name=' || vw.name || '&stats=yes)' as info_schema_link_full_md,
+    '[Content](console/info-schema/view.sql?name=' || vw.name || '&stats=yes)' as info_schema_link_abbrev_md,
+    '[' || vw.name || ' (view) Schema](console/info-schema/view.sql?name=' || vw.name || '&stats=yes)' as info_schema_link_full_md,
     '/console/content/view/' || vw.name || '.sql?stats=yes' as content_web_ui_path,
-    '[Content](/console/content/view/' || vw.name || '.sql?stats=yes)' as content_web_ui_link_abbrev_md,
-    '[' || vw.name || ' (view) Content](/console/content/view/' || vw.name || '.sql?stats=yes)' as content_web_ui_link_full_md,
+    '[Content](console/content/view/' || vw.name || '.sql?stats=yes)' as content_web_ui_link_abbrev_md,
+    '[' || vw.name || ' (view) Content](console/content/view/' || vw.name || '.sql?stats=yes)' as content_web_ui_link_full_md,
     vw.sql as sql_ddl
 FROM sqlite_master vw
 JOIN pragma_table_info(vw.name) col
@@ -4323,20 +4328,20 @@ CREATE TABLE IF NOT EXISTS sqlpage_aide_navigation (
     -- CONSTRAINT fk_parent_path FOREIGN KEY (namespace, parent_path) REFERENCES sqlpage_aide_navigation(namespace, path),
     CONSTRAINT unq_ns_path UNIQUE (namespace, parent_path, path)
 );
-DELETE FROM sqlpage_aide_navigation WHERE path LIKE '/console/%';
+DELETE FROM sqlpage_aide_navigation WHERE path LIKE 'console/%';
 DELETE FROM sqlpage_aide_navigation WHERE path LIKE 'index.sql';
 
 -- all @navigation decorated entries are automatically added to this.navigation
 INSERT INTO sqlpage_aide_navigation (namespace, parent_path, sibling_order, path, url, caption, abbreviated_caption, title, description,elaboration)
 VALUES
     ('prime', NULL, 1, 'index.sql', 'index.sql', 'Home', NULL, 'Resource Surveillance State Database (RSSD)', 'Welcome to Resource Surveillance State Database (RSSD)', NULL),
-    ('prime', '/', 999, 'console/index.sql', 'console/index.sql', 'RSSD Console', 'Console', 'Resource Surveillance State Database (RSSD) Console', 'Explore RSSD information schema, code notebooks, and SQLPage files', NULL),
-    ('prime', '/console', 1, 'console/info-schema/index.sql', 'console/info-schema/index.sql', 'RSSD Information Schema', 'Info Schema', NULL, 'Explore RSSD tables, columns, views, and other information schema documentation', NULL),
-    ('prime', '/console', 3, 'console/sqlpage-files/index.sql', 'console/sqlpage-files/index.sql', 'RSSD SQLPage Files', 'SQLPage Files', NULL, 'Explore RSSD SQLPage Files which govern the content of the web-UI', NULL),
-    ('prime', '/console', 3, 'console/sqlpage-files/content.sql', 'console/sqlpage-files/content.sql', 'RSSD Data Tables Content SQLPage Files', 'Content SQLPage Files', NULL, 'Explore auto-generated RSSD SQLPage Files which display content within tables', NULL),
-    ('prime', '/console', 3, 'console/sqlpage-nav/index.sql', 'console/sqlpage-nav/index.sql', 'RSSD SQLPage Navigation', 'SQLPage Navigation', NULL, 'See all the navigation entries for the web-UI; TODO: need to improve this to be able to get details for each navigation entry as a table', NULL),
-    ('prime', '/console', 2, 'console/notebooks/index.sql', 'console/notebooks/index.sql', 'RSSD Code Notebooks', 'Code Notebooks', NULL, 'Explore RSSD Code Notebooks which contain reusable SQL and other code blocks', NULL),
-    ('prime', '/console', 2, 'console/migrations/index.sql', 'console/migrations/index.sql', 'RSSD Lifecycle (migrations)', 'Migrations', NULL, 'Explore RSSD Migrations to determine what was executed and not', NULL)
+    ('prime', 'index.sql', 999, 'console/index.sql', 'console/index.sql', 'RSSD Console', 'Console', 'Resource Surveillance State Database (RSSD) Console', 'Explore RSSD information schema, code notebooks, and SQLPage files', NULL),
+    ('prime', 'console/index.sql', 1, 'console/info-schema/index.sql', 'console/info-schema/index.sql', 'RSSD Information Schema', 'Info Schema', NULL, 'Explore RSSD tables, columns, views, and other information schema documentation', NULL),
+    ('prime', 'console/index.sql', 3, 'console/sqlpage-files/index.sql', 'console/sqlpage-files/index.sql', 'RSSD SQLPage Files', 'SQLPage Files', NULL, 'Explore RSSD SQLPage Files which govern the content of the web-UI', NULL),
+    ('prime', 'console/index.sql', 3, 'console/sqlpage-files/content.sql', 'console/sqlpage-files/content.sql', 'RSSD Data Tables Content SQLPage Files', 'Content SQLPage Files', NULL, 'Explore auto-generated RSSD SQLPage Files which display content within tables', NULL),
+    ('prime', 'console/index.sql', 3, 'console/sqlpage-nav/index.sql', 'console/sqlpage-nav/index.sql', 'RSSD SQLPage Navigation', 'SQLPage Navigation', NULL, 'See all the navigation entries for the web-UI; TODO: need to improve this to be able to get details for each navigation entry as a table', NULL),
+    ('prime', 'console/index.sql', 2, 'console/notebooks/index.sql', 'console/notebooks/index.sql', 'RSSD Code Notebooks', 'Code Notebooks', NULL, 'Explore RSSD Code Notebooks which contain reusable SQL and other code blocks', NULL),
+    ('prime', 'console/index.sql', 2, 'console/migrations/index.sql', 'console/migrations/index.sql', 'RSSD Lifecycle (migrations)', 'Migrations', NULL, 'Explore RSSD Migrations to determine what was executed and not', NULL)
 ON CONFLICT (namespace, parent_path, path)
 DO UPDATE SET title = EXCLUDED.title, abbreviated_caption = EXCLUDED.abbreviated_caption, description = EXCLUDED.description, url = EXCLUDED.url, sibling_order = EXCLUDED.sibling_order;
 
@@ -4480,10 +4485,10 @@ INSERT OR REPLACE INTO code_notebook_cell (notebook_kernel_id, code_notebook_cel
 DELETE FROM sqlpage_aide_navigation WHERE path like 'ur%';
 INSERT INTO sqlpage_aide_navigation (namespace, parent_path, sibling_order, path, url, caption, abbreviated_caption, title, description,elaboration)
 VALUES
-    ('prime', '/', 1, 'ur/index.sql', 'ur/index.sql', 'Uniform Resource', NULL, NULL, 'Explore ingested resources', NULL),
-    ('prime', '/ur', 99, 'ur/info-schema.sql', 'ur/info-schema.sql', 'Uniform Resource Tables and Views', NULL, NULL, 'Information Schema documentation for ingested Uniform Resource database objects', NULL),
-    ('prime', '/ur', 1, 'ur/uniform-resource-files.sql', 'ur/uniform-resource-files.sql', 'Uniform Resources (Files)', NULL, NULL, 'Files ingested into the `uniform_resource` table', NULL),
-    ('prime', '/ur', 1, 'ur/uniform-resource-imap-account.sql', 'ur/uniform-resource-imap-account.sql', 'Uniform Resources (IMAP)', NULL, NULL, 'Easily access and view your emails with our Uniform Resource (IMAP) system. Ingested from various mail sources, this feature organizes and displays your messages directly in the Web UI, ensuring all your communications are available in one convenient place.', NULL)
+    ('prime', 'index.sql', 1, 'ur/index.sql', 'ur/index.sql', 'Uniform Resource', NULL, NULL, 'Explore ingested resources', NULL),
+    ('prime', 'ur/index.sql', 99, 'ur/info-schema.sql', 'ur/info-schema.sql', 'Uniform Resource Tables and Views', NULL, NULL, 'Information Schema documentation for ingested Uniform Resource database objects', NULL),
+    ('prime', 'ur/index.sql', 1, 'ur/uniform-resource-files.sql', 'ur/uniform-resource-files.sql', 'Uniform Resources (Files)', NULL, NULL, 'Files ingested into the `uniform_resource` table', NULL),
+    ('prime', 'ur/index.sql', 1, 'ur/uniform-resource-imap-account.sql', 'ur/uniform-resource-imap-account.sql', 'Uniform Resources (IMAP)', NULL, NULL, 'Easily access and view your emails with our Uniform Resource (IMAP) system. Ingested from various mail sources, this feature organizes and displays your messages directly in the Web UI, ensuring all your communications are available in one convenient place.', NULL)
 ON CONFLICT (namespace, parent_path, path)
 DO UPDATE SET title = EXCLUDED.title, abbreviated_caption = EXCLUDED.abbreviated_caption, description = EXCLUDED.description, url = EXCLUDED.url, sibling_order = EXCLUDED.sibling_order;
 DROP VIEW IF EXISTS uniform_resource_file;
@@ -4696,8 +4701,8 @@ CREATE VIEW IF NOT EXISTS "ur_ingest_session_file_issue" AS
              ufs.ur_diagnostics;
 INSERT INTO sqlpage_aide_navigation (namespace, parent_path, sibling_order, path, url, caption, abbreviated_caption, title, description,elaboration)
 VALUES
-    ('prime', '/', 1, 'orchestration/index.sql', 'orchestration/index.sql', 'Orchestration', NULL, NULL, 'Explore details about all orchestration', NULL),
-    ('prime', '/orchestration', 99, 'orchestration/info-schema.sql', 'orchestration/info-schema.sql', 'Orchestration Tables and Views', NULL, NULL, 'Information Schema documentation for orchestrated objects', NULL)
+    ('prime', 'index.sql', 1, 'orchestration/index.sql', 'orchestration/index.sql', 'Orchestration', NULL, NULL, 'Explore details about all orchestration', NULL),
+    ('prime', 'orchestration/index.sql', 99, 'orchestration/info-schema.sql', 'orchestration/info-schema.sql', 'Orchestration Tables and Views', NULL, NULL, 'Information Schema documentation for orchestrated objects', NULL)
 ON CONFLICT (namespace, parent_path, path)
 DO UPDATE SET title = EXCLUDED.title, abbreviated_caption = EXCLUDED.abbreviated_caption, description = EXCLUDED.description, url = EXCLUDED.url, sibling_order = EXCLUDED.sibling_order;
  DROP VIEW IF EXISTS orchestration_session_by_device;
@@ -4796,9 +4801,9 @@ DROP VIEW IF EXISTS orchestration_logs_by_session;
  GROUP BY os.orchestration_session_id, onature.nature, osl.category;
 INSERT INTO sqlpage_aide_navigation (namespace, parent_path, sibling_order, path, url, caption, abbreviated_caption, title, description,elaboration)
 VALUES
-    ('prime', '/', 1, 'docs/index.sql', 'docs/index.sql', 'Docs', NULL, NULL, 'Explore surveilr functions and release notes', NULL),
-    ('prime', '/docs', 99, 'docs/release-notes.sql', 'docs/release-notes.sql', 'Release Notes', NULL, NULL, 'surveilr releases details', NULL),
-    ('prime', '/docs', 99, 'docs/sql-functions.sql', 'docs/sql-functions.sql', 'SQL Functions', NULL, NULL, 'surveilr specific SQLite functions for extensibilty', NULL)
+    ('prime', 'index.sql', 1, 'docs/index.sql', 'docs/index.sql', 'Docs', NULL, NULL, 'Explore surveilr functions and release notes', NULL),
+    ('prime', 'docs/index.sql', 99, 'docs/release-notes.sql', 'docs/release-notes.sql', 'Release Notes', NULL, NULL, 'surveilr releases details', NULL),
+    ('prime', 'docs/index.sql', 99, 'docs/sql-functions.sql', 'docs/sql-functions.sql', 'SQL Functions', NULL, NULL, 'surveilr specific SQLite functions for extensibilty', NULL)
 ON CONFLICT (namespace, parent_path, path)
 DO UPDATE SET title = EXCLUDED.title, abbreviated_caption = EXCLUDED.abbreviated_caption, description = EXCLUDED.description, url = EXCLUDED.url, sibling_order = EXCLUDED.sibling_order;
 INSERT INTO sqlpage_files (path, contents, last_modified) VALUES (
@@ -4807,7 +4812,7 @@ INSERT INTO sqlpage_files (path, contents, last_modified) VALUES (
   "component": "shell",
   "title": "Resource Surveillance State Database (RSSD)",
   "icon": "",
-  "favicon": "https://www.surveilr.com/favicon.ico",
+  "favicon": "https://www.surveilr.com/assets/brand/favicon.ico",
   "image": "https://www.surveilr.com/assets/brand/surveilr-icon.png",
   "layout": "fluid",
   "fixed_top_menu": true,
@@ -4833,7 +4838,7 @@ INSERT INTO sqlpage_files (path, contents, last_modified) VALUES (
       'SELECT ''shell'' AS component,
        ''Resource Surveillance State Database (RSSD)'' AS title,
        NULL AS icon,
-       ''https://www.surveilr.com/favicon.ico'' AS favicon,
+       ''https://www.surveilr.com/assets/brand/favicon.ico'' AS favicon,
        ''https://www.surveilr.com/assets/brand/surveilr-icon.png'' AS image,
        ''fluid'' AS layout,
        true AS fixed_top_menu,
@@ -4844,13 +4849,13 @@ INSERT INTO sqlpage_files (path, contents, last_modified) VALUES (
        ''https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/languages/handlebars.min.js'' AS javascript,
        ''https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/languages/json.min.js'' AS javascript,
        json_object(
-              ''link'', sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''''||''/docs/index.sql'',
+              ''link'', sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''''||''/docs/index.sql'',
               ''title'', ''Docs'',
               ''submenu'', (
                   SELECT json_group_array(
                       json_object(
                           ''title'', title,
-                          ''link'', sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/''||link,
+                          ''link'', sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/''||link,
                           ''description'', description
                       )
                   )
@@ -4860,19 +4865,19 @@ INSERT INTO sqlpage_files (path, contents, last_modified) VALUES (
                           COALESCE(url, path) as link,
                           description
                       FROM sqlpage_aide_navigation
-                      WHERE namespace = ''prime'' AND parent_path = ''/docs/index.sql''
+                      WHERE namespace = ''prime'' AND parent_path = ''/docs/index.sql/index.sql''
                       ORDER BY sibling_order
                   )
               )
           ) as menu_item,
        json_object(
-              ''link'', sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''''||''/ur'',
+              ''link'', sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''''||''ur'',
               ''title'', ''Uniform Resource'',
               ''submenu'', (
                   SELECT json_group_array(
                       json_object(
                           ''title'', title,
-                          ''link'', sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/''||link,
+                          ''link'', sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/''||link,
                           ''description'', description
                       )
                   )
@@ -4882,19 +4887,19 @@ INSERT INTO sqlpage_files (path, contents, last_modified) VALUES (
                           COALESCE(url, path) as link,
                           description
                       FROM sqlpage_aide_navigation
-                      WHERE namespace = ''prime'' AND parent_path = ''/ur''
+                      WHERE namespace = ''prime'' AND parent_path = ''ur/index.sql''
                       ORDER BY sibling_order
                   )
               )
           ) as menu_item,
        json_object(
-              ''link'', sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''''||''/console'',
+              ''link'', sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''''||''console'',
               ''title'', ''Console'',
               ''submenu'', (
                   SELECT json_group_array(
                       json_object(
                           ''title'', title,
-                          ''link'', sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/''||link,
+                          ''link'', sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/''||link,
                           ''description'', description
                       )
                   )
@@ -4904,19 +4909,19 @@ INSERT INTO sqlpage_files (path, contents, last_modified) VALUES (
                           COALESCE(url, path) as link,
                           description
                       FROM sqlpage_aide_navigation
-                      WHERE namespace = ''prime'' AND parent_path = ''/console''
+                      WHERE namespace = ''prime'' AND parent_path = ''console/index.sql''
                       ORDER BY sibling_order
                   )
               )
           ) as menu_item,
        json_object(
-              ''link'', sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''''||''/orchestration'',
+              ''link'', sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''''||''orchestration'',
               ''title'', ''Orchestration'',
               ''submenu'', (
                   SELECT json_group_array(
                       json_object(
                           ''title'', title,
-                          ''link'', sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/''||link,
+                          ''link'', sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/''||link,
                           ''description'', description
                       )
                   )
@@ -4926,12 +4931,12 @@ INSERT INTO sqlpage_files (path, contents, last_modified) VALUES (
                           COALESCE(url, path) as link,
                           description
                       FROM sqlpage_aide_navigation
-                      WHERE namespace = ''prime'' AND parent_path = ''/orchestration''
+                      WHERE namespace = ''prime'' AND parent_path = ''orchestration/index.sql''
                       ORDER BY sibling_order
                   )
               )
           ) as menu_item,
-       ''Resource Surveillance Web UI (v'' || sqlpage.version() || '') '' || ''📄 ['' || substr(sqlpage.path(), 2) || '']('' || sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/console/sqlpage-files/sqlpage-file.sql?path='' || substr(sqlpage.path(), 2) || '')'' as footer;',
+       ''Resource Surveillance Web UI (v'' || sqlpage.version() || '') '' || ''📄 ['' || substr(sqlpage.path(), 2) || '']('' || sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/console/sqlpage-files/sqlpage-file.sql?path='' || substr(sqlpage.path(), 2) || '')'' as footer;',
       CURRENT_TIMESTAMP)
   ON CONFLICT(path) DO UPDATE SET contents = EXCLUDED.contents, last_modified = CURRENT_TIMESTAMP;
 INSERT INTO sqlpage_files (path, contents, last_modified) VALUES (
@@ -4943,7 +4948,7 @@ INSERT INTO sqlpage_files (path, contents, last_modified) VALUES (
               SELECT ''list'' AS component;
 SELECT caption as title, COALESCE(url, path) as link, description
   FROM sqlpage_aide_navigation
- WHERE namespace = ''prime'' AND parent_path = ''/''
+ WHERE namespace = ''prime'' AND parent_path = ''index.sql''
  ORDER BY sibling_order;
             ',
       CURRENT_TIMESTAMP)
@@ -4959,7 +4964,7 @@ WITH RECURSIVE breadcrumbs AS (
         parent_path, 0 AS level,
         namespace
     FROM sqlpage_aide_navigation
-    WHERE namespace = ''prime'' AND path = ''console/index.sql''
+    WHERE namespace = ''prime'' AND path=''console/index.sql''
     UNION ALL
     SELECT
         COALESCE(nav.abbreviated_caption, nav.caption) AS title,
@@ -4968,11 +4973,8 @@ WITH RECURSIVE breadcrumbs AS (
     FROM sqlpage_aide_navigation nav
     INNER JOIN breadcrumbs b ON nav.namespace = b.namespace AND nav.path = b.parent_path
 )
-SELECT title,
-case when link=''/'' THEN sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/'' 
-else 
-replace(link,rtrim(link,replace(link,''/'','''')),'''')
-END AS link
+SELECT title ,      
+sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/''||link as link        
 FROM breadcrumbs ORDER BY level DESC;
               -- not including page title from sqlpage_aide_navigation
 
@@ -4983,9 +4985,9 @@ FROM breadcrumbs ORDER BY level DESC;
 )
 SELECT ''list'' AS component, title, description
   FROM console_navigation_cte;
-SELECT caption as title, COALESCE(REPLACE(url, ''console/'', ''''), REPLACE(path, ''console/'', '''')) as link, description
+SELECT caption as title, sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/'' || COALESCE(url, path) as link, description
   FROM sqlpage_aide_navigation
- WHERE namespace = ''prime'' AND parent_path = ''/console''
+ WHERE namespace = ''prime'' AND parent_path = ''console''||''/index.sql''
  ORDER BY sibling_order;
             ',
       CURRENT_TIMESTAMP)
@@ -5001,7 +5003,7 @@ WITH RECURSIVE breadcrumbs AS (
         parent_path, 0 AS level,
         namespace
     FROM sqlpage_aide_navigation
-    WHERE namespace = ''prime'' AND path = ''console/info-schema/index.sql''
+    WHERE namespace = ''prime'' AND path=''console/info-schema/index.sql''
     UNION ALL
     SELECT
         COALESCE(nav.abbreviated_caption, nav.caption) AS title,
@@ -5010,11 +5012,8 @@ WITH RECURSIVE breadcrumbs AS (
     FROM sqlpage_aide_navigation nav
     INNER JOIN breadcrumbs b ON nav.namespace = b.namespace AND nav.path = b.parent_path
 )
-SELECT title,
-case when link=''/'' THEN sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/'' 
-else 
-replace(link,rtrim(link,replace(link,''/'','''')),'''')
-END AS link
+SELECT title ,      
+sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/''||link as link        
 FROM breadcrumbs ORDER BY level DESC;
               -- not including page title from sqlpage_aide_navigation
 
@@ -5072,7 +5071,7 @@ WITH RECURSIVE breadcrumbs AS (
         parent_path, 0 AS level,
         namespace
     FROM sqlpage_aide_navigation
-    WHERE namespace = ''prime'' AND path = ''/console/info-schema''
+    WHERE namespace = ''prime'' AND path=''console/info-schema/index.sql''
     UNION ALL
     SELECT
         COALESCE(nav.abbreviated_caption, nav.caption) AS title,
@@ -5081,11 +5080,8 @@ WITH RECURSIVE breadcrumbs AS (
     FROM sqlpage_aide_navigation nav
     INNER JOIN breadcrumbs b ON nav.namespace = b.namespace AND nav.path = b.parent_path
 )
-SELECT title,
-case when link=''/'' THEN sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/'' 
-else 
-replace(link,rtrim(link,replace(link,''/'','''')),'''')
-END AS link
+SELECT title ,      
+sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/''||link as link        
 FROM breadcrumbs ORDER BY level DESC;
 SELECT $name || '' Table'' AS title, ''#'' AS link;
 
@@ -5136,7 +5132,7 @@ WITH RECURSIVE breadcrumbs AS (
         parent_path, 0 AS level,
         namespace
     FROM sqlpage_aide_navigation
-    WHERE namespace = ''prime'' AND path = ''/console/info-schema''
+    WHERE namespace = ''prime'' AND path=''console/info-schema/index.sql''
     UNION ALL
     SELECT
         COALESCE(nav.abbreviated_caption, nav.caption) AS title,
@@ -5145,11 +5141,8 @@ WITH RECURSIVE breadcrumbs AS (
     FROM sqlpage_aide_navigation nav
     INNER JOIN breadcrumbs b ON nav.namespace = b.namespace AND nav.path = b.parent_path
 )
-SELECT title,
-case when link=''/'' THEN sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/'' 
-else 
-replace(link,rtrim(link,replace(link,''/'','''')),'''')
-END AS link
+SELECT title ,      
+sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/''||link as link        
 FROM breadcrumbs ORDER BY level DESC;
 SELECT $name || '' View'' AS title, ''#'' AS link;
 
@@ -5178,7 +5171,7 @@ WITH RECURSIVE breadcrumbs AS (
         parent_path, 0 AS level,
         namespace
     FROM sqlpage_aide_navigation
-    WHERE namespace = ''prime'' AND path = ''console/sqlpage-files/index.sql''
+    WHERE namespace = ''prime'' AND path=''console/sqlpage-files/index.sql''
     UNION ALL
     SELECT
         COALESCE(nav.abbreviated_caption, nav.caption) AS title,
@@ -5187,11 +5180,8 @@ WITH RECURSIVE breadcrumbs AS (
     FROM sqlpage_aide_navigation nav
     INNER JOIN breadcrumbs b ON nav.namespace = b.namespace AND nav.path = b.parent_path
 )
-SELECT title,
-case when link=''/'' THEN sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/'' 
-else 
-replace(link,rtrim(link,replace(link,''/'','''')),'''')
-END AS link
+SELECT title ,      
+sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/''||link as link        
 FROM breadcrumbs ORDER BY level DESC;
               -- not including page title from sqlpage_aide_navigation
 
@@ -5202,7 +5192,7 @@ SELECT ''table'' AS component,
       TRUE as sort,
       TRUE as search;     
    SELECT
-  ''[🚀]('' || sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/'' || path || '') [📄 '' || path || ''](sqlpage-file.sql?path='' || path || '')'' AS "Path",
+  ''[🚀]('' || sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/'' || path || '') [📄 '' || path || ''](sqlpage-file.sql?path='' || path || '')'' AS "Path",
    LENGTH(contents) as "Size", last_modified
 FROM sqlpage_files
 ORDER BY path;
@@ -5224,7 +5214,7 @@ WITH RECURSIVE breadcrumbs AS (
         parent_path, 0 AS level,
         namespace
     FROM sqlpage_aide_navigation
-    WHERE namespace = ''prime'' AND path = ''/console/sqlpage-files''
+    WHERE namespace = ''prime'' AND path=''console/sqlpage-files/index.sql''
     UNION ALL
     SELECT
         COALESCE(nav.abbreviated_caption, nav.caption) AS title,
@@ -5233,11 +5223,8 @@ WITH RECURSIVE breadcrumbs AS (
     FROM sqlpage_aide_navigation nav
     INNER JOIN breadcrumbs b ON nav.namespace = b.namespace AND nav.path = b.parent_path
 )
-SELECT title,
-case when link=''/'' THEN sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/'' 
-else 
-replace(link,rtrim(link,replace(link,''/'','''')),'''')
-END AS link
+SELECT title ,      
+sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/''||link as link        
 FROM breadcrumbs ORDER BY level DESC;
 SELECT $path || '' Path'' AS title, ''#'' AS link;
 
@@ -5260,7 +5247,7 @@ WITH RECURSIVE breadcrumbs AS (
         parent_path, 0 AS level,
         namespace
     FROM sqlpage_aide_navigation
-    WHERE namespace = ''prime'' AND path = ''console/sqlpage-files/content.sql''
+    WHERE namespace = ''prime'' AND path=''console/sqlpage-files/content.sql''
     UNION ALL
     SELECT
         COALESCE(nav.abbreviated_caption, nav.caption) AS title,
@@ -5269,11 +5256,8 @@ WITH RECURSIVE breadcrumbs AS (
     FROM sqlpage_aide_navigation nav
     INNER JOIN breadcrumbs b ON nav.namespace = b.namespace AND nav.path = b.parent_path
 )
-SELECT title,
-case when link=''/'' THEN sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/'' 
-else 
-replace(link,rtrim(link,replace(link,''/'','''')),'''')
-END AS link
+SELECT title ,      
+sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/''||link as link        
 FROM breadcrumbs ORDER BY level DESC;
               -- not including page title from sqlpage_aide_navigation
 
@@ -5281,11 +5265,11 @@ FROM breadcrumbs ORDER BY level DESC;
 SELECT ''text'' AS component, ''
   - `*.auto.sql` pages are auto-generated "default" content pages for each table and view defined in the database.
   - The `*.sql` companions may be auto-generated redirects to their `*.auto.sql` pair or an app/service might override the `*.sql` to not redirect and supply custom content for any table or view.
-  - [View regenerate-auto.sql]('' || sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/console/sqlpage-files/sqlpage-file.sql?path=console/content/action/regenerate-auto.sql'' || '')
+  - [View regenerate-auto.sql]('' || sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/console/sqlpage-files/sqlpage-file.sql?path=console/content/action/regenerate-auto.sql'' || '')
   '' AS contents_md;
 
 SELECT ''button'' AS component, ''center'' AS justify;
-SELECT sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/console/content/action/regenerate-auto.sql'' AS link, ''info'' AS color, ''Regenerate all "default" table/view content pages'' AS title;
+SELECT sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/console/content/action/regenerate-auto.sql'' AS link, ''info'' AS color, ''Regenerate all "default" table/view content pages'' AS title;
 
 SELECT ''title'' AS component, ''Redirected or overriden content pages'' as contents;
 SELECT ''table'' AS component,
@@ -5294,7 +5278,7 @@ SELECT ''table'' AS component,
       TRUE as sort,
       TRUE as search;  
       SELECT
-  ''[🚀](''||sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/'' || path || '') [📄 '' || path || ''](sqlpage-file.sql?path='' || path || '')'' AS "Path",   
+  ''[🚀]('' || sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/'' || path || '')[📄 '' || path || ''](sqlpage-file.sql?path='' || path || '')'' AS "Path",
 
   LENGTH(contents) as "Size", last_modified
 FROM sqlpage_files
@@ -5310,7 +5294,7 @@ SELECT ''table'' AS component,
       TRUE as sort,
       TRUE as search;
     SELECT
-      ''[🚀]('' || sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/'' || path || '') [📄 '' || path || ''](sqlpage-file.sql?path='' || path || '')'' AS "Path",
+      ''[🚀]('' || sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/'' || path || '') [📄 '' || path || ''](sqlpage-file.sql?path='' || path || '')'' AS "Path",
   
   LENGTH(contents) as "Size", last_modified
 FROM sqlpage_files
@@ -5387,7 +5371,7 @@ INSERT INTO sqlpage_files (path, contents, last_modified) VALUES (
       -- TODO: add ${this.upsertNavSQL(...)} if we want each of the above to be navigable through DB rows
 
 -- code provenance: `ConsoleSqlPages.console/content/action/regenerate-auto.sql` (file:///home/baasit/www.surveilr.com/lib/std/web-ui-content/console.ts)
-SELECT ''redirect'' AS component, sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/console/sqlpage-files/content.sql'' as link WHERE $redirect is NULL;
+SELECT ''redirect'' AS component, sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/console/sqlpage-files/content.sql'' as link WHERE $redirect is NULL;
 SELECT ''redirect'' AS component, $redirect as link WHERE $redirect is NOT NULL;',
       CURRENT_TIMESTAMP)
   ON CONFLICT(path) DO UPDATE SET contents = EXCLUDED.contents, last_modified = CURRENT_TIMESTAMP;
@@ -5402,7 +5386,7 @@ WITH RECURSIVE breadcrumbs AS (
         parent_path, 0 AS level,
         namespace
     FROM sqlpage_aide_navigation
-    WHERE namespace = ''prime'' AND path = ''console/sqlpage-nav/index.sql''
+    WHERE namespace = ''prime'' AND path=''console/sqlpage-nav/index.sql''
     UNION ALL
     SELECT
         COALESCE(nav.abbreviated_caption, nav.caption) AS title,
@@ -5411,11 +5395,8 @@ WITH RECURSIVE breadcrumbs AS (
     FROM sqlpage_aide_navigation nav
     INNER JOIN breadcrumbs b ON nav.namespace = b.namespace AND nav.path = b.parent_path
 )
-SELECT title,
-case when link=''/'' THEN sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/'' 
-else 
-replace(link,rtrim(link,replace(link,''/'','''')),'''')
-END AS link
+SELECT title ,      
+sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/''||link as link        
 FROM breadcrumbs ORDER BY level DESC;
               -- not including page title from sqlpage_aide_navigation
 
@@ -5436,7 +5417,7 @@ WITH RECURSIVE breadcrumbs AS (
         parent_path, 0 AS level,
         namespace
     FROM sqlpage_aide_navigation
-    WHERE namespace = ''prime'' AND path = ''console/notebooks/index.sql''
+    WHERE namespace = ''prime'' AND path=''console/notebooks/index.sql''
     UNION ALL
     SELECT
         COALESCE(nav.abbreviated_caption, nav.caption) AS title,
@@ -5445,11 +5426,8 @@ WITH RECURSIVE breadcrumbs AS (
     FROM sqlpage_aide_navigation nav
     INNER JOIN breadcrumbs b ON nav.namespace = b.namespace AND nav.path = b.parent_path
 )
-SELECT title,
-case when link=''/'' THEN sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/'' 
-else 
-replace(link,rtrim(link,replace(link,''/'','''')),'''')
-END AS link
+SELECT title ,      
+sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/''||link as link        
 FROM breadcrumbs ORDER BY level DESC;
               -- not including page title from sqlpage_aide_navigation
 
@@ -5457,7 +5435,7 @@ FROM breadcrumbs ORDER BY level DESC;
 SELECT ''table'' as component, ''Cell'' as markdown, 1 as search, 1 as sort;
 SELECT c.notebook_name,
     ''['' || c.cell_name || '']('' ||
-    sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/console/notebooks/notebook-cell.sql?notebook='' || 
+    sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/console/notebooks/notebook-cell.sql?notebook='' || 
     replace(c.notebook_name, '' '', ''%20'') || 
     ''&cell='' || 
     replace(c.cell_name, '' '', ''%20'') || 
@@ -5483,7 +5461,7 @@ WITH RECURSIVE breadcrumbs AS (
         parent_path, 0 AS level,
         namespace
     FROM sqlpage_aide_navigation
-    WHERE namespace = ''prime'' AND path = ''/console/notebooks''
+    WHERE namespace = ''prime'' AND path=''console/notebooks/index.sql''
     UNION ALL
     SELECT
         COALESCE(nav.abbreviated_caption, nav.caption) AS title,
@@ -5492,11 +5470,8 @@ WITH RECURSIVE breadcrumbs AS (
     FROM sqlpage_aide_navigation nav
     INNER JOIN breadcrumbs b ON nav.namespace = b.namespace AND nav.path = b.parent_path
 )
-SELECT title,
-case when link=''/'' THEN sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/'' 
-else 
-replace(link,rtrim(link,replace(link,''/'','''')),'''')
-END AS link
+SELECT title ,      
+sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/''||link as link        
 FROM breadcrumbs ORDER BY level DESC;
 SELECT ''Notebook '' || $notebook || '' Cell'' || $cell AS title, ''#'' AS link;
 
@@ -5522,7 +5497,7 @@ WITH RECURSIVE breadcrumbs AS (
         parent_path, 0 AS level,
         namespace
     FROM sqlpage_aide_navigation
-    WHERE namespace = ''prime'' AND path = ''console/migrations/index.sql''
+    WHERE namespace = ''prime'' AND path=''console/migrations/index.sql''
     UNION ALL
     SELECT
         COALESCE(nav.abbreviated_caption, nav.caption) AS title,
@@ -5531,11 +5506,8 @@ WITH RECURSIVE breadcrumbs AS (
     FROM sqlpage_aide_navigation nav
     INNER JOIN breadcrumbs b ON nav.namespace = b.namespace AND nav.path = b.parent_path
 )
-SELECT title,
-case when link=''/'' THEN sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/'' 
-else 
-replace(link,rtrim(link,replace(link,''/'','''')),'''')
-END AS link
+SELECT title ,      
+sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/''||link as link        
 FROM breadcrumbs ORDER BY level DESC;
               -- not including page title from sqlpage_aide_navigation
 
@@ -5707,7 +5679,7 @@ SELECT
         c.code_notebook_cell_id,
         c.notebook_name,
         c.cell_name,
-        ''['' || c.cell_name || ''](''||sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/console/notebooks/notebook-cell.sql?notebook='' || replace(c.notebook_name, '' '', ''%20'') || ''&cell='' || replace(c.cell_name, '' '', ''%20'') || '')'' as Cell,
+        ''['' || c.cell_name || ''](''||sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/console/notebooks/notebook-cell.sql?notebook='' || replace(c.notebook_name, '' '', ''%20'') || ''&cell='' || replace(c.cell_name, '' '', ''%20'') || '')'' as Cell,
         c.interpretable_code_hash,
         c.is_idempotent,
         c.version_timestamp
@@ -5719,7 +5691,7 @@ SELECT
 -- All Migrations
 SELECT ''button'' as component;
 SELECT 
-    sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/console/notebooks'' as link,
+    sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/console/notebooks'' as link,
     ''See all notebook entries'' as title;
             ',
       CURRENT_TIMESTAMP)
@@ -5738,7 +5710,7 @@ WITH RECURSIVE breadcrumbs AS (
         parent_path, 0 AS level,
         namespace
     FROM sqlpage_aide_navigation
-    WHERE namespace = ''prime'' AND path = ''/console/migrations''
+    WHERE namespace = ''prime'' AND path=''console/migrations/index.sql''
     UNION ALL
     SELECT
         COALESCE(nav.abbreviated_caption, nav.caption) AS title,
@@ -5747,11 +5719,8 @@ WITH RECURSIVE breadcrumbs AS (
     FROM sqlpage_aide_navigation nav
     INNER JOIN breadcrumbs b ON nav.namespace = b.namespace AND nav.path = b.parent_path
 )
-SELECT title,
-case when link=''/'' THEN sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/'' 
-else 
-replace(link,rtrim(link,replace(link,''/'','''')),'''')
-END AS link
+SELECT title ,      
+sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/''||link as link        
 FROM breadcrumbs ORDER BY level DESC;
 SELECT ''Notebook '' || $notebook || '' Cell'' || $cell AS title, ''#'' AS link;
 
@@ -5777,7 +5746,7 @@ WITH RECURSIVE breadcrumbs AS (
         parent_path, 0 AS level,
         namespace
     FROM sqlpage_aide_navigation
-    WHERE namespace = ''prime'' AND path = ''ur/index.sql''
+    WHERE namespace = ''prime'' AND path=''ur/index.sql''
     UNION ALL
     SELECT
         COALESCE(nav.abbreviated_caption, nav.caption) AS title,
@@ -5786,11 +5755,8 @@ WITH RECURSIVE breadcrumbs AS (
     FROM sqlpage_aide_navigation nav
     INNER JOIN breadcrumbs b ON nav.namespace = b.namespace AND nav.path = b.parent_path
 )
-SELECT title,
-case when link=''/'' THEN sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/'' 
-else 
-replace(link,rtrim(link,replace(link,''/'','''')),'''')
-END AS link
+SELECT title ,      
+sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/''||link as link        
 FROM breadcrumbs ORDER BY level DESC;
               -- not including page title from sqlpage_aide_navigation
 
@@ -5801,9 +5767,9 @@ FROM breadcrumbs ORDER BY level DESC;
 )
 SELECT ''list'' AS component, title, description
   FROM navigation_cte;
-SELECT caption as title, COALESCE(REPLACE(url, ''ur/'', ''''), REPLACE(path, ''ur/'', '''')) as link, description
+SELECT caption as title, sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/'' || COALESCE(url, path) as link, description
   FROM sqlpage_aide_navigation
- WHERE namespace = ''prime'' AND parent_path = ''/ur''
+ WHERE namespace = ''prime'' AND parent_path = ''ur''||''/index.sql''
  ORDER BY sibling_order;
             ',
       CURRENT_TIMESTAMP)
@@ -5819,7 +5785,7 @@ WITH RECURSIVE breadcrumbs AS (
         parent_path, 0 AS level,
         namespace
     FROM sqlpage_aide_navigation
-    WHERE namespace = ''prime'' AND path = ''ur/info-schema.sql''
+    WHERE namespace = ''prime'' AND path=''ur/info-schema.sql''
     UNION ALL
     SELECT
         COALESCE(nav.abbreviated_caption, nav.caption) AS title,
@@ -5828,11 +5794,8 @@ WITH RECURSIVE breadcrumbs AS (
     FROM sqlpage_aide_navigation nav
     INNER JOIN breadcrumbs b ON nav.namespace = b.namespace AND nav.path = b.parent_path
 )
-SELECT title,
-case when link=''/'' THEN sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/'' 
-else 
-replace(link,rtrim(link,replace(link,''/'','''')),'''')
-END AS link
+SELECT title ,      
+sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/''||link as link        
 FROM breadcrumbs ORDER BY level DESC;
               -- not including page title from sqlpage_aide_navigation
 
@@ -5845,7 +5808,7 @@ FROM breadcrumbs ORDER BY level DESC;
 
 SELECT
 ''Table'' as "Type",
-  ''['' || table_name || '']('' || sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/console/info-schema/table.sql?name='' || table_name || '')'' AS "Name",
+  ''['' || table_name || '']('' || sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/console/info-schema/table.sql?name='' || table_name || '')'' AS "Name",
     COUNT(column_name) AS "Column Count"
   FROM console_information_schema_table
   WHERE table_name = ''uniform_resource'' OR table_name like ''ur_%''
@@ -5855,7 +5818,7 @@ SELECT
 
 SELECT
 ''View'' as "Type",
-  ''['' || view_name || '']('' || sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/console/info-schema/view.sql?name='' || view_name || '')'' AS "Name",
+  ''['' || view_name || '']('' || sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/console/info-schema/view.sql?name='' || view_name || '')'' AS "Name",
     COUNT(column_name) AS "Column Count"
   FROM console_information_schema_view
   WHERE view_name like ''ur_%''
@@ -5866,12 +5829,31 @@ SELECT
 INSERT INTO sqlpage_files (path, contents, last_modified) VALUES (
       'ur/uniform-resource-files.sql',
       '              SELECT ''dynamic'' AS component, sqlpage.run_sql(''shell/shell.sql'') AS properties;
-              -- not including breadcrumbs from sqlpage_aide_navigation
+              SELECT ''breadcrumb'' as component;
+WITH RECURSIVE breadcrumbs AS (
+    SELECT
+        COALESCE(abbreviated_caption, caption) AS title,
+        COALESCE(url, path) AS link,
+        parent_path, 0 AS level,
+        namespace
+    FROM sqlpage_aide_navigation
+    WHERE namespace = ''prime'' AND path=''ur/uniform-resource-files.sql''
+    UNION ALL
+    SELECT
+        COALESCE(nav.abbreviated_caption, nav.caption) AS title,
+        COALESCE(nav.url, nav.path) AS link,
+        nav.parent_path, b.level + 1, nav.namespace
+    FROM sqlpage_aide_navigation nav
+    INNER JOIN breadcrumbs b ON nav.namespace = b.namespace AND nav.path = b.parent_path
+)
+SELECT title ,      
+sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/''||link as link        
+FROM breadcrumbs ORDER BY level DESC;
               -- not including page title from sqlpage_aide_navigation
 
                 SELECT ''title'' AS component, (SELECT COALESCE(title, caption)
     FROM sqlpage_aide_navigation
-   WHERE namespace = ''prime'' AND path = ''/ur/uniform-resource-files.sql'') as contents;
+   WHERE namespace = ''prime'' AND path = ''ur/uniform-resource-files.sql/index.sql'') as contents;
     ;
 
 -- sets up $limit, $offset, and other variables (use pagination.debugVars() to see values in web-ui)
@@ -5913,7 +5895,7 @@ WITH RECURSIVE breadcrumbs AS (
         parent_path, 0 AS level,
         namespace
     FROM sqlpage_aide_navigation
-    WHERE namespace = ''prime'' AND path = ''ur/uniform-resource-imap-account.sql''
+    WHERE namespace = ''prime'' AND path=''ur/uniform-resource-imap-account.sql''
     UNION ALL
     SELECT
         COALESCE(nav.abbreviated_caption, nav.caption) AS title,
@@ -5922,17 +5904,14 @@ WITH RECURSIVE breadcrumbs AS (
     FROM sqlpage_aide_navigation nav
     INNER JOIN breadcrumbs b ON nav.namespace = b.namespace AND nav.path = b.parent_path
 )
-SELECT title,
-case when link=''/'' THEN sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/'' 
-else 
-replace(link,rtrim(link,replace(link,''/'','''')),'''')
-END AS link
+SELECT title ,      
+sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/''||link as link        
 FROM breadcrumbs ORDER BY level DESC;
               -- not including page title from sqlpage_aide_navigation
 
                 SELECT ''title'' AS component, (SELECT COALESCE(title, caption)
     FROM sqlpage_aide_navigation
-   WHERE namespace = ''prime'' AND path = ''/ur/uniform-resource-imap-account.sql'') as contents;
+   WHERE namespace = ''prime'' AND path = ''ur/uniform-resource-imap-account.sql/index.sql'') as contents;
     ;
 
 select
@@ -5949,7 +5928,7 @@ select
             TRUE AS small,
               ''email'' AS markdown;
 SELECT    
-''['' || email || '']('' || sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/ur/uniform-resource-imap-folder.sql?imap_account_id='' || ur_ingest_session_imap_account_id || '')'' AS "email"
+''['' || email || '']('' || sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/ur/uniform-resource-imap-folder.sql?imap_account_id='' || ur_ingest_session_imap_account_id || '')'' AS "email"
       FROM uniform_resource_imap
       GROUP BY ur_ingest_session_imap_account_id
       ORDER BY uniform_resource_id;
@@ -5965,16 +5944,16 @@ INSERT INTO sqlpage_files (path, contents, last_modified) VALUES (
                 SELECT ''breadcrumb'' as component;
 SELECT
    ''Home'' as title,
-   sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/'' as link;
+   sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/'' as link;
 SELECT
   ''Uniform Resource'' as title,
-  sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/ur/index.sql'' as link;
+  sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/ur/index.sql'' as link;
 SELECT
   ''Uniform Resources (IMAP)'' as title,
-  sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/ur/uniform-resource-imap-account.sql'' as link;
+  sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/ur/uniform-resource-imap-account.sql'' as link;
 SELECT
   ''Folder'' as title,
-  sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/ur/uniform-resource-imap-folder.sql?imap_account_id='' || $imap_account_id:: TEXT as link;
+  sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/ur/uniform-resource-imap-folder.sql?imap_account_id='' || $imap_account_id:: TEXT as link;
 SELECT
   ''title'' as component,
   (SELECT email FROM uniform_resource_imap WHERE ur_ingest_session_imap_account_id = $imap_account_id::TEXT) as contents;
@@ -5989,7 +5968,7 @@ SELECT
           TRUE AS striped_rows,
             TRUE AS small,
               ''folder'' AS markdown;
-  SELECT ''['' || folder_name || '']('' || sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/ur/uniform-resource-imap-mail-list.sql?folder_id='' || ur_ingest_session_imap_acct_folder_id || '')'' AS "folder"
+  SELECT ''['' || folder_name || '']('' || sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/ur/uniform-resource-imap-mail-list.sql?folder_id='' || ur_ingest_session_imap_acct_folder_id || '')'' AS "folder"
     FROM uniform_resource_imap
     WHERE ur_ingest_session_imap_account_id = $imap_account_id:: TEXT
     GROUP BY ur_ingest_session_imap_acct_folder_id
@@ -6007,22 +5986,22 @@ INSERT INTO sqlpage_files (path, contents, last_modified) VALUES (
 ''breadcrumb'' AS component;
 SELECT
 ''Home'' AS title,
-  sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/''
+  sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/''
 SELECT
   ''Uniform Resource'' AS title,
-  sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/ur/index.sql'' as link;
+  sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/ur/index.sql'' as link;
 SELECT
   ''Uniform Resources (IMAP)'' AS title,
-  sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/ur/uniform-resource-imap-account.sql'' AS link;
+  sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/ur/uniform-resource-imap-account.sql'' AS link;
 SELECT
   ''Folder'' AS title,
-  sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/ur/uniform-resource-imap-folder.sql?imap_account_id=''|| ur_ingest_session_imap_account_id AS link
+  sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/ur/uniform-resource-imap-folder.sql?imap_account_id=''|| ur_ingest_session_imap_account_id AS link
   FROM uniform_resource_imap
   WHERE ur_ingest_session_imap_acct_folder_id = $folder_id::TEXT GROUP BY ur_ingest_session_imap_acct_folder_id;
 
 SELECT
   folder_name AS title,
-  sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/ur/uniform-resource-imap-mail-list.sql?folder_id='' || ur_ingest_session_imap_acct_folder_id AS link
+  sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/ur/uniform-resource-imap-mail-list.sql?folder_id='' || ur_ingest_session_imap_acct_folder_id AS link
   FROM uniform_resource_imap
   WHERE ur_ingest_session_imap_acct_folder_id=$folder_id::TEXT GROUP BY ur_ingest_session_imap_acct_folder_id;
 
@@ -6082,28 +6061,28 @@ INSERT INTO sqlpage_files (path, contents, last_modified) VALUES (
 ''breadcrumb'' AS component;
 SELECT
 ''Home'' AS title,
-  sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/''AS link;
+  sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/''AS link;
 SELECT
  ''Uniform Resource'' AS title,
-  sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/ur/index.sql'' AS link;
+  sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/ur/index.sql'' AS link;
 SELECT
   ''Uniform Resources (IMAP)'' AS title,
-  sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/ur/uniform-resource-imap-account.sql'' AS link;
+  sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/ur/uniform-resource-imap-account.sql'' AS link;
 SELECT
 ''Folder'' AS title,
-  sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/ur/uniform-resource-imap-folder.sql?imap_account_id='' || ur_ingest_session_imap_account_id AS link
+  sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/ur/uniform-resource-imap-folder.sql?imap_account_id='' || ur_ingest_session_imap_account_id AS link
   FROM uniform_resource_imap
   WHERE uniform_resource_id = $resource_id::TEXT GROUP BY ur_ingest_session_imap_acct_folder_id;
 
 SELECT
    folder_name AS title,
-  sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/ur/uniform-resource-imap-mail-list.sql?folder_id='' || ur_ingest_session_imap_acct_folder_id AS link
+  sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/ur/uniform-resource-imap-mail-list.sql?folder_id='' || ur_ingest_session_imap_acct_folder_id AS link
   FROM uniform_resource_imap
   WHERE uniform_resource_id=$resource_id::TEXT GROUP BY ur_ingest_session_imap_acct_folder_id;
 
 SELECT
    subject AS title,
-  sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/ur/uniform-resource-imap-mail-detail.sql?resource_id='' || uniform_resource_id AS link
+  sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/ur/uniform-resource-imap-mail-detail.sql?resource_id='' || uniform_resource_id AS link
   FROM uniform_resource_imap
   WHERE uniform_resource_id = $resource_id:: TEXT;
 
@@ -6113,7 +6092,7 @@ SELECT
     select ''button'' as component;
 select
 "<< Back" as title,
-  sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/ur/uniform-resource-imap-mail-list.sql?folder_id='' || ur_ingest_session_imap_acct_folder_id as link
+  sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/ur/uniform-resource-imap-mail-list.sql?folder_id='' || ur_ingest_session_imap_acct_folder_id as link
   FROM uniform_resource_imap
   WHERE uniform_resource_id = $resource_id:: TEXT;
 
@@ -6146,7 +6125,7 @@ WITH RECURSIVE breadcrumbs AS (
         parent_path, 0 AS level,
         namespace
     FROM sqlpage_aide_navigation
-    WHERE namespace = ''prime'' AND path = ''orchestration/index.sql''
+    WHERE namespace = ''prime'' AND path=''orchestration/index.sql''
     UNION ALL
     SELECT
         COALESCE(nav.abbreviated_caption, nav.caption) AS title,
@@ -6155,11 +6134,8 @@ WITH RECURSIVE breadcrumbs AS (
     FROM sqlpage_aide_navigation nav
     INNER JOIN breadcrumbs b ON nav.namespace = b.namespace AND nav.path = b.parent_path
 )
-SELECT title,
-case when link=''/'' THEN sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/'' 
-else 
-replace(link,rtrim(link,replace(link,''/'','''')),'''')
-END AS link
+SELECT title ,      
+sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/''||link as link        
 FROM breadcrumbs ORDER BY level DESC;
               -- not including page title from sqlpage_aide_navigation
 
@@ -6170,9 +6146,9 @@ WHERE namespace = ''prime'' AND path = ''orchestration''||''/index.sql''
 )
 SELECT ''list'' AS component, title, description
     FROM navigation_cte;
-SELECT caption as title, COALESCE(REPLACE(url, ''orchestration/'', ''''), REPLACE(path, ''orchestration/'', '''')) as link, description
+SELECT caption as title, sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/'' || COALESCE(url, path) as link, description
     FROM sqlpage_aide_navigation
-WHERE namespace = ''prime'' AND parent_path = ''/orchestration''
+WHERE namespace = ''prime'' AND parent_path =  ''orchestration''||''/index.sql''
 ORDER BY sibling_order;
             ',
       CURRENT_TIMESTAMP)
@@ -6188,7 +6164,7 @@ WITH RECURSIVE breadcrumbs AS (
         parent_path, 0 AS level,
         namespace
     FROM sqlpage_aide_navigation
-    WHERE namespace = ''prime'' AND path = ''orchestration/info-schema.sql''
+    WHERE namespace = ''prime'' AND path=''orchestration/info-schema.sql''
     UNION ALL
     SELECT
         COALESCE(nav.abbreviated_caption, nav.caption) AS title,
@@ -6197,11 +6173,8 @@ WITH RECURSIVE breadcrumbs AS (
     FROM sqlpage_aide_navigation nav
     INNER JOIN breadcrumbs b ON nav.namespace = b.namespace AND nav.path = b.parent_path
 )
-SELECT title,
-case when link=''/'' THEN sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/'' 
-else 
-replace(link,rtrim(link,replace(link,''/'','''')),'''')
-END AS link
+SELECT title ,      
+sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/''||link as link        
 FROM breadcrumbs ORDER BY level DESC;
               -- not including page title from sqlpage_aide_navigation
 
@@ -6214,7 +6187,7 @@ SELECT ''table'' AS component,
 
 SELECT
     ''Table'' as "Type",
-     ''['' || table_name || '']('' || sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/console/info-schema/table.sql?name='' || table_name || '')'' AS "Name",
+     ''['' || table_name || '']('' || sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/console/info-schema/table.sql?name='' || table_name || '')'' AS "Name",
     COUNT(column_name) AS "Column Count"
 FROM console_information_schema_table
 WHERE table_name = ''orchestration_session'' OR table_name like ''orchestration_%''
@@ -6224,7 +6197,7 @@ UNION ALL
 
 SELECT
     ''View'' as "Type",
-     ''['' || view_name || '']('' || sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/console/info-schema/view.sql?name='' || view_name || '')'' AS "Name",
+     ''['' || view_name || '']('' || sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/console/info-schema/view.sql?name='' || view_name || '')'' AS "Name",
     COUNT(column_name) AS "Column Count"
 FROM console_information_schema_view
 WHERE view_name like ''orchestration_%''
@@ -6243,7 +6216,7 @@ WITH RECURSIVE breadcrumbs AS (
         parent_path, 0 AS level,
         namespace
     FROM sqlpage_aide_navigation
-    WHERE namespace = ''prime'' AND path = ''docs/index.sql''
+    WHERE namespace = ''prime'' AND path=''docs/index.sql''
     UNION ALL
     SELECT
         COALESCE(nav.abbreviated_caption, nav.caption) AS title,
@@ -6252,11 +6225,8 @@ WITH RECURSIVE breadcrumbs AS (
     FROM sqlpage_aide_navigation nav
     INNER JOIN breadcrumbs b ON nav.namespace = b.namespace AND nav.path = b.parent_path
 )
-SELECT title,
-case when link=''/'' THEN sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/'' 
-else 
-replace(link,rtrim(link,replace(link,''/'','''')),'''')
-END AS link
+SELECT title ,      
+sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/''||link as link        
 FROM breadcrumbs ORDER BY level DESC;
               -- not including page title from sqlpage_aide_navigation
 
@@ -6267,9 +6237,9 @@ WHERE namespace = ''prime'' AND path = ''docs''||''/index.sql''
 )
 SELECT ''list'' AS component, title, description
     FROM navigation_cte;
-SELECT caption as title, COALESCE(REPLACE(url, ''docs/'', ''''), REPLACE(path, ''docs/'', '''')) as link, description
+SELECT caption as title, sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/'' || COALESCE(url, path) as link, description
     FROM sqlpage_aide_navigation
-WHERE namespace = ''prime'' AND parent_path = ''/docs''
+WHERE namespace = ''prime'' AND parent_path =  ''docs''||''/index.sql''
 ORDER BY sibling_order;
             ',
       CURRENT_TIMESTAMP)
@@ -6285,7 +6255,7 @@ WITH RECURSIVE breadcrumbs AS (
         parent_path, 0 AS level,
         namespace
     FROM sqlpage_aide_navigation
-    WHERE namespace = ''prime'' AND path = ''docs/release-notes.sql''
+    WHERE namespace = ''prime'' AND path=''docs/release-notes.sql''
     UNION ALL
     SELECT
         COALESCE(nav.abbreviated_caption, nav.caption) AS title,
@@ -6294,15 +6264,38 @@ WITH RECURSIVE breadcrumbs AS (
     FROM sqlpage_aide_navigation nav
     INNER JOIN breadcrumbs b ON nav.namespace = b.namespace AND nav.path = b.parent_path
 )
-SELECT title,
-case when link=''/'' THEN sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/'' 
-else 
-replace(link,rtrim(link,replace(link,''/'','''')),'''')
-END AS link
+SELECT title ,      
+sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/''||link as link        
 FROM breadcrumbs ORDER BY level DESC;
               -- not including page title from sqlpage_aide_navigation
 
               SELECT ''title'' AS component, ''Release Notes for surveilr Versions'' as contents;
+
+                    SELECT ''foldable'' as component;
+                    SELECT ''v1.5.2'' as title, ''# `surveilr` v1.5.2 Release Notes 🎉
+
+---
+
+## 🚀 What''''s New
+
+### 1. **`surveilr` SQLite Extensions**
+`surveilr` extensions are now statically linked, resolving all extensions and function usage issues. The following extensions are included by default in `surveilr`, with additional ones planned for future releases:
+- [`sqlean`](https://github.com/nalgeon/sqlean)
+- [`sqlite-url`](https://github.com/asg017/sqlite-url)
+- [`sqlite-hashes`](https://github.com/nyurik/sqlite-hashes)
+- [`sqlite-lines`](https://github.com/asg017/sqlite-lines)'' as description_md;
+                
+
+                    SELECT ''foldable'' as component;
+                    SELECT ''v1.4.3'' as title, ''# `surveilr` v1.4.2 Release Notes 🎉
+
+---
+
+## 🚀 What''''s New
+
+### 1. Utilizing Custom Extensions with `surveilr`
+In the previous release, we introduced the feature of automatically loading extensions from the default `sqlpkg` location. However, this posed a security risk, and we have since disabled that feature. To use extensions installed by `sqlpkg`, simply pass `--sqlpkg`, and the default location will be utilized. If you wish to change the directory from which extensions are loaded, use `--sqlpkg /path/to/extensions`, or specify the directory with the new `SURVEILR_SQLPKG` environment variable.'' as description_md;
+                
 
                     SELECT ''foldable'' as component;
                     SELECT ''v1.4.2'' as title, ''# `surveilr` v1.4.2 Release Notes 🎉
@@ -6350,38 +6343,6 @@ SQLPage has been updated to version 0.31.0, aligning with the latest releases.''
                 
 
                     SELECT ''foldable'' as component;
-                    SELECT ''v1.1.0'' as title, ''# `surveilr` v1.1.0 Release Notes 🎉
-
-## 🚀 New Features
-
-### 1. **Integrated Documentation in Web UI**
-
-This release introduces a comprehensive update to the RSSD Web UI, allowing users to access and view all `surveilr`-related SQLite functions, release notes, and internal documentation directly within the interface. This feature enhances user experience by providing integrated, easily navigable documentation without the need to leave the web environment, ensuring that all necessary information is readily available for efficient reference and usage.
-
-### 2. **`uniform_resource` Graph Infrastructure**
-
-The foundational framework for tracking `uniform_resource` content using graph representations has been laid out in this release. This infrastructure allows users to visualize `uniform_resource` data as connected graphs in addition to the traditional relational database structure. To facilitate this, three dedicated views—`imap_graph`, `plm_graph`, and `filesystem_graph`—have been created. These views provide a structured way to observe and interact with data from different ingestion sources:
-
-- **`imap_graph`**: Represents the graphical relationships for content ingested through IMAP processes, allowing for a visual mapping of email and folder structures.
-- **`plm_graph`**: Visualizes content from PLM (Product Lifecycle Management) ingestion, showcasing project and issue-based connections.
-- **`filesystem_graph`**: Illustrates file ingestion paths and hierarchies, enabling users to track and manage file-based data more intuitively.
-
-This release marks an important step towards enhancing data tracking capabilities, providing a dual approach of relational and graphical views for better data insights and management.
-'' as description_md;
-                
-
-                    SELECT ''foldable'' as component;
-                    SELECT ''v1.3.1'' as title, ''# `surveilr` v1.3.1 Release Notes 🎉
-
----
-
-## 🚀 Bug Fixes
-
-### 1. **`surveilr` SQLite Extensions**
-This release fixes the `glibc` compatibility error that occured with `surveilr` while registering function extensions.'' as description_md;
-                
-
-                    SELECT ''foldable'' as component;
                     SELECT ''v1.4.1'' as title, ''# `surveilr` v1.4.1 Release Notes 🎉
 
 ---
@@ -6397,6 +6358,28 @@ For instance, to utilize the `text` functions:
   ```bash
   surveilr shell --cmd "select text_substring(''''hello world'''', 7, 5);" --sqlite-dyn-extn ./text.so
   ```'' as description_md;
+                
+
+                    SELECT ''foldable'' as component;
+                    SELECT ''v1.3.1'' as title, ''# `surveilr` v1.3.1 Release Notes 🎉
+
+---
+
+## 🚀 Bug Fixes
+
+### 1. **`surveilr` SQLite Extensions**
+This release fixes the `glibc` compatibility error that occured with `surveilr` while registering function extensions.'' as description_md;
+                
+
+                    SELECT ''foldable'' as component;
+                    SELECT ''v1.3.0'' as title, ''# `surveilr` Release Announcement: Now Fully Compatible Across All Distros 🎉
+
+We are thrilled to announce that `surveilr` is now fully compatible with all major Linux distributions, resolving the longstanding issue related to OpenSSL compatibility! 🚀
+
+## What''''s New?
+- **Universal Compatibility**: `surveilr` now works seamlessly on **Ubuntu**, **Debian**, **Kali Linux**, and other Linux distributions, across various versions and architectures. Whether you''''re using Ubuntu 18.04, Debian 10, or the latest Kali Linux, `surveilr` is ready to perform without any hiccups.
+- **Resolved OpenSSL Bug**: We’ve fixed the recurring OpenSSL-related issue that caused headaches for users on older and varied systems. With this update, you no longer need to worry about OpenSSL version mismatches or missing libraries.
+'' as description_md;
                 
 
                     SELECT ''foldable'' as component;
@@ -6421,6 +6404,27 @@ The `surveilr_udi_dal_fs` virtual table function provides seamless access to fil
 - Query file metadata, such as names, paths, sizes, and timestamps.
 - Retrieve file content and calculate digests for integrity checks.
 - Traverse directories recursively to handle large and nested file systems effortlessly.
+'' as description_md;
+                
+
+                    SELECT ''foldable'' as component;
+                    SELECT ''v1.1.0'' as title, ''# `surveilr` v1.1.0 Release Notes 🎉
+
+## 🚀 New Features
+
+### 1. **Integrated Documentation in Web UI**
+
+This release introduces a comprehensive update to the RSSD Web UI, allowing users to access and view all `surveilr`-related SQLite functions, release notes, and internal documentation directly within the interface. This feature enhances user experience by providing integrated, easily navigable documentation without the need to leave the web environment, ensuring that all necessary information is readily available for efficient reference and usage.
+
+### 2. **`uniform_resource` Graph Infrastructure**
+
+The foundational framework for tracking `uniform_resource` content using graph representations has been laid out in this release. This infrastructure allows users to visualize `uniform_resource` data as connected graphs in addition to the traditional relational database structure. To facilitate this, three dedicated views—`imap_graph`, `plm_graph`, and `filesystem_graph`—have been created. These views provide a structured way to observe and interact with data from different ingestion sources:
+
+- **`imap_graph`**: Represents the graphical relationships for content ingested through IMAP processes, allowing for a visual mapping of email and folder structures.
+- **`plm_graph`**: Visualizes content from PLM (Product Lifecycle Management) ingestion, showcasing project and issue-based connections.
+- **`filesystem_graph`**: Illustrates file ingestion paths and hierarchies, enabling users to track and manage file-based data more intuitively.
+
+This release marks an important step towards enhancing data tracking capabilities, providing a dual approach of relational and graphical views for better data insights and management.
 '' as description_md;
                 
 
@@ -6451,17 +6455,6 @@ The surveilr executable now starts the Web UI as the default command when no spe
 
 - **Automatic Web UI Startup**: By default, running surveilr without additional commands launches the surveilr Web UI.
 - **Auto-Browser Launch**: Opens the default browser on the workstation, pointing to the Web UI’s URL and port, providing a user-friendly experience right from the first run.'' as description_md;
-                
-
-                    SELECT ''foldable'' as component;
-                    SELECT ''v1.3.0'' as title, ''# `surveilr` Release Announcement: Now Fully Compatible Across All Distros 🎉
-
-We are thrilled to announce that `surveilr` is now fully compatible with all major Linux distributions, resolving the longstanding issue related to OpenSSL compatibility! 🚀
-
-## What''''s New?
-- **Universal Compatibility**: `surveilr` now works seamlessly on **Ubuntu**, **Debian**, **Kali Linux**, and other Linux distributions, across various versions and architectures. Whether you''''re using Ubuntu 18.04, Debian 10, or the latest Kali Linux, `surveilr` is ready to perform without any hiccups.
-- **Resolved OpenSSL Bug**: We’ve fixed the recurring OpenSSL-related issue that caused headaches for users on older and varied systems. With this update, you no longer need to worry about OpenSSL version mismatches or missing libraries.
-'' as description_md;
             ',
       CURRENT_TIMESTAMP)
   ON CONFLICT(path) DO UPDATE SET contents = EXCLUDED.contents, last_modified = CURRENT_TIMESTAMP;
@@ -6476,7 +6469,7 @@ WITH RECURSIVE breadcrumbs AS (
         parent_path, 0 AS level,
         namespace
     FROM sqlpage_aide_navigation
-    WHERE namespace = ''prime'' AND path = ''docs/sql-functions.sql''
+    WHERE namespace = ''prime'' AND path=''docs/sql-functions.sql''
     UNION ALL
     SELECT
         COALESCE(nav.abbreviated_caption, nav.caption) AS title,
@@ -6485,11 +6478,8 @@ WITH RECURSIVE breadcrumbs AS (
     FROM sqlpage_aide_navigation nav
     INNER JOIN breadcrumbs b ON nav.namespace = b.namespace AND nav.path = b.parent_path
 )
-SELECT title,
-case when link=''/'' THEN sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'')||''/'' 
-else 
-replace(link,rtrim(link,replace(link,''/'','''')),'''')
-END AS link
+SELECT title ,      
+sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/''||link as link        
 FROM breadcrumbs ORDER BY level DESC;
               -- not including page title from sqlpage_aide_navigation
 

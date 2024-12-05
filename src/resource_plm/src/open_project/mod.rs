@@ -126,6 +126,12 @@ impl OpenProjectClient {
             .await
     }
 
+    async fn get_work_package_version(&self, version_id: &str) -> anyhow::Result<Value> {
+        let url = format!("{}/versions/{}", self.rest_url, version_id);
+        self.get_request(url, "[OpenProjectClient]: version request")
+            .await
+    }
+
     async fn work_packages(&self, project_id: &str, batch_size: u64) -> anyhow::Result<Vec<Value>> {
         let url = format!(
             "{}/projects/{}/work_packages?pageSize={}",

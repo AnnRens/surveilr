@@ -254,7 +254,8 @@ impl InsertableResource<PlmElaboration> for PlmIssue {
                     &self.total_progress,
                     &self.resolution_name,
                     &self.resolution_date,
-                    &self.parent_issue_id
+                    &self.parent_issue_id,
+                    &self.elaboration
                 ],
                 |row| row.get(0),
             )

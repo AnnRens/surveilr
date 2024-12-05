@@ -2,7 +2,7 @@ use anyhow::anyhow;
 use async_trait::async_trait;
 use resource::Attachment;
 use serde::Serialize;
-use serde_json::Value;
+use serde_json::{json, Value};
 
 mod github_plm;
 mod gitlab_plm;
@@ -306,6 +306,7 @@ pub struct PlmIssue {
     pub resolution_date: Option<String>,
     pub parent_issue_id: Option<String>,
     pub attachments: Vec<Attachment>,
+    pub elaboration: serde_json::Value
 }
 
 impl PlmIssue {
@@ -400,6 +401,7 @@ impl PlmIssue {
             resolution_date: None,
             parent_issue_id: None,
             attachments: vec![],
+            elaboration: serde_json::Value::Null
         };
         Ok(issue)
     }
@@ -445,7 +447,7 @@ impl PlmIssue {
             .unwrap();
 
         let issue = PlmIssue {
-            issue_id: id,
+            issue_id: id.clone(),
             state: String::from(""),
             comments_url: None,
             issue_number: None,
@@ -478,6 +480,7 @@ impl PlmIssue {
             resolution_date: None,
             parent_issue_id: None,
             attachments: vec![],
+            elaboration: json!({"issue_id": id})
         };
 
         Ok(issue)
