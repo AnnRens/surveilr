@@ -9,4 +9,4 @@
  ## Returns
  `bool` - Returns `true` if all functions are present, otherwise throws an error.
  ## Version
- `1.0.0`
+ `1.5.3`

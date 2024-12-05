@@ -82,7 +82,7 @@ fn surveilr_version(ctx: &rusqlite::functions::Context) -> RusqliteResult<String
 /// ## Returns
 /// `bool` - Returns `true` if all functions are present, otherwise throws an error.
 /// ## Version
-/// `1.0.0`
+/// `1.5.3`
 fn surveilr_ensure_function(ctx: &rusqlite::functions::Context) -> RusqliteResult<bool> {
     assert!(
         ctx.len() == 2 || ctx.len() == 4,
@@ -126,7 +126,7 @@ fn surveilr_ensure_function(ctx: &rusqlite::functions::Context) -> RusqliteResul
 /// ## Returns
 /// `bool` - Returns `true` if all extensions are successfully loaded.
 /// ## Version
-/// `1.0.0`
+/// `1.5.3`
 fn surveilr_ensure_extension(ctx: &rusqlite::functions::Context) -> RusqliteResult<bool> {
     assert!(
         !ctx.is_empty(),

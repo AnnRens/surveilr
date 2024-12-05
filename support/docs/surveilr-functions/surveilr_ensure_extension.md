@@ -8,4 +8,4 @@
  ## Returns
  `bool` - Returns `true` if all extensions are successfully loaded.
  ## Version
- `1.0.0`
+ `1.5.3`
