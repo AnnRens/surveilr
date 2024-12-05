@@ -65,7 +65,7 @@ impl OpenProjectPLM {
         println!("Fetching the version of the work package...");
         let version_id = self.extract_id_from_href(href, "version link")?;
         let client = self.get_client()?;
-        let work_package_version = client
+        client
             .get_work_package_version(&version_id)
             .await
             .with_context(|| {
@@ -73,8 +73,26 @@ impl OpenProjectPLM {
                     "[open_project_plm]: Failed to get work package version: {} for project: {}",
                     href, self.project
                 )
-            })?;
-        Ok(work_package_version)
+            })
+    }
+
+    async fn get_work_package_relations(
+        &self,
+        href: &str,
+    ) -> anyhow::Result<Vec<Value>> {
+        println!("Fetching the relation of the work package...");
+        let  work_package_id = self.extract_id_from_href(href, "relations link")?;
+
+        let client = self.get_client()?;
+        client
+            .work_package_relations(&work_package_id)
+            .await
+            .with_context(|| {
+                format!(
+                    "[open_project_plm]: Failed to get work package relations: {} for project: {}",
+                    work_package_id, self.project
+                )
+            })
     }
 
     async fn get_work_package_activities_and_comments(
@@ -184,6 +202,11 @@ impl OpenProjectPLM {
         if let Some(version_href) = links["version"]["href"].as_str() {
             let versions = self.get_work_package_version(version_href).await?;
             issue.elaboration["version"] = json!(versions);
+        }
+
+        if let Some(relation_href) = links["relations"]["href"].as_str() {
+            let relations = self.get_work_package_relations(relation_href).await?;
+            issue.elaboration["relations"] = json!(relations);
         }
 
         issues.push(issue.clone());

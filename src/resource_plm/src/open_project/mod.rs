@@ -147,6 +147,23 @@ impl OpenProjectClient {
             .ok_or_else(|| anyhow!("Failed to fetch work packages. Please check the query"))
     }
 
+    async fn work_package_relations(&self, work_package_id: &str) -> anyhow::Result<Vec<Value>> {
+        let url = format!(
+            "{}/work_packages/{}/relations",
+            self.rest_url, work_package_id
+        );
+        let response = self
+            .get_request(url, "[OpenProjectClient]: work_package relations request")
+            .await?;
+
+            response["_embedded"]["elements"]
+            .as_array()
+            .cloned()
+            .ok_or_else(|| {
+                anyhow!("Failed to fetch work package relations. Please check the query")
+            })
+    }
+
     /// For open project, a comment is also an activity and it is the same API for both.
     /// The only difference is that a comment has _type: Activity::Comment and comment field is not null.
     async fn work_package_activities(&self, work_package_id: &str) -> anyhow::Result<Vec<Value>> {
