@@ -14,6 +14,7 @@ use std::fmt;
 
 mod ast;
 mod extensions;
+mod surveilr_function_docs;
 pub use extensions::load_dynamic_extensions;
 
 use crate::{
@@ -39,7 +40,6 @@ fn fetch_content_from_uri(url: &str) -> RusqliteResult<String> {
 /// ## Description
 /// Generates a unique device ID for the system.
 /// ## Parameters
-/// - None
 /// ## Returns
 /// `String` - A unique device ID.
 /// ## Version
@@ -56,7 +56,6 @@ fn surveilr_device_id(ctx: &rusqlite::functions::Context) -> RusqliteResult<Stri
 /// ## Description
 /// Returns the current version of the system and its dependencies.
 /// ## Parameters
-/// - None
 /// ## Returns
 /// `String` - A JSON-formatted string containing the system version and dependencies.
 /// ## Version
@@ -164,7 +163,6 @@ fn surveilr_ensure_extension(ctx: &rusqlite::functions::Context) -> RusqliteResu
 /// ## Description
 /// Returns the current orchestration session ID for the context.
 /// ## Parameters
-/// - None
 /// ## Returns
 /// `Option<String>` - The orchestration session ID or `None` if unavailable.
 /// ## Version
@@ -181,7 +179,6 @@ fn surveilr_orchestration_context_session_id(
 /// ## Description
 /// Generates or retrieves the current ingestion session ID.
 /// ## Parameters
-/// - None
 /// ## Returns
 /// `String` - The ingestion session ID.
 /// ## Version
@@ -706,6 +703,8 @@ pub fn declare_functions(conn: &Connection) -> RusqliteResult<()> {
     register_ast_functions(conn)?;
 
     sqlite_hashes::register_hash_functions(conn)?;
+
+    surveilr_function_docs::surveilr_function_docs(conn)?;
 
     conn.create_scalar_function(
         "surveilr_device_id",

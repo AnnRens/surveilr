@@ -1,0 +1,344 @@
+[
+  {
+    "description": "Anonymizes an email address by replacing the local part with a pseudonym.",
+    "name": "surveilr_anonymize_email",
+    "parameters": [
+      {
+        "data_type": "",
+        "description": "`String` - The email address to anonymize.",
+        "name": "email"
+      }
+    ],
+    "return_type": "`String` - The anonymized email address.",
+    "version": "`1.0.0`"
+  },
+  {
+    "description": "Masks a financial number, such as a credit card or bank account number, with asterisks except for the last four digits.",
+    "name": "surveilr_mask_financial",
+    "parameters": [
+      {
+        "data_type": "",
+        "description": "`String` - The financial number to mask.",
+        "name": "value"
+      }
+    ],
+    "return_type": "`String` - The masked financial number.",
+    "version": "`1.0.0`"
+  },
+  {
+    "description": "Anonymizes a date by randomizing the day within a safe range.",
+    "name": "surveilr_anonymize_date",
+    "parameters": [
+      {
+        "data_type": "",
+        "description": "`String` - The date to anonymize in `YYYY-MM-DD` format.",
+        "name": "date"
+      }
+    ],
+    "return_type": "`String` - The anonymized date.",
+    "version": "`1.0.0`"
+  },
+  {
+    "description": "Masks a phone number by replacing the middle digits with asterisks.",
+    "name": "surveilr_mask_phone",
+    "parameters": [
+      {
+        "data_type": "",
+        "description": "`String` - The phone number to mask.",
+        "name": "phone"
+      }
+    ],
+    "return_type": "`String` - The masked phone number.",
+    "version": "`1.0.0`"
+  },
+  {
+    "description": "Masks a date of birth (DOB) by preserving only the year and replacing other fields with asterisks.",
+    "name": "surveilr_mask_dob",
+    "parameters": [
+      {
+        "data_type": "",
+        "description": "`String` - The date of birth to mask in `YYYY-MM-DD` format.",
+        "name": "dob"
+      }
+    ],
+    "return_type": "`String` - The masked date of birth.",
+    "version": "`1.0.0`"
+  },
+  {
+    "description": "Masks an address by obscuring parts of the street and city with asterisks.",
+    "name": "surveilr_mask_address",
+    "parameters": [
+      {
+        "data_type": "",
+        "description": "`String` - The address to mask.",
+        "name": "address"
+      }
+    ],
+    "return_type": "`String` - The masked address.",
+    "version": "`1.0.0`"
+  },
+  {
+    "description": "Generates a SHA1 hash for a given input string.",
+    "name": "surveilr_hash",
+    "parameters": [
+      {
+        "data_type": "",
+        "description": "`String` - The string to hash.",
+        "name": "value"
+      }
+    ],
+    "return_type": "`String` - The hexadecimal representation of the hash.",
+    "version": "`1.0.0`"
+  },
+  {
+    "description": "Generates a unique device ID for the system.",
+    "name": "surveilr_device_id",
+    "parameters": [],
+    "return_type": "`String` - A unique device ID.",
+    "version": "`1.0.0`"
+  },
+  {
+    "description": "Returns the current version of the system and its dependencies.",
+    "name": "surveilr_version",
+    "parameters": [],
+    "return_type": "`String` - A JSON-formatted string containing the system version and dependencies.",
+    "version": "`1.0.0`"
+  },
+  {
+    "description": "Ensures that specific SQLite functions are registered and returns error messages if not found.",
+    "name": "surveilr_ensure_function",
+    "parameters": [
+      {
+        "data_type": "",
+        "description": "`String` - The name of the first function to check.",
+        "name": "func1"
+      },
+      {
+        "data_type": "",
+        "description": "`String` - The error message if `func1` is not found.",
+        "name": "msg1"
+      },
+      {
+        "data_type": "",
+        "description": "`String` (optional) - The name of the second function to check.",
+        "name": "func2"
+      },
+      {
+        "data_type": "",
+        "description": "`String` (optional) - The error message if `func2` is not found.",
+        "name": "msg2"
+      }
+    ],
+    "return_type": "`bool` - Returns `true` if all functions are present, otherwise throws an error.",
+    "version": "`1.5.3`"
+  },
+  {
+    "description": "Ensures that specific SQLite extensions are loaded into the current connection.Dynamically loads extensions if they are not already available.",
+    "name": "surveilr_ensure_extension",
+    "parameters": [
+      {
+        "data_type": "",
+        "description": "`String` - The name or path of the first extension to load.",
+        "name": "ext1"
+      },
+      {
+        "data_type": "",
+        "description": "`String` (optional) - The name or path of the second extension to load.",
+        "name": "ext2"
+      }
+    ],
+    "return_type": "`bool` - Returns `true` if all extensions are successfully loaded.",
+    "version": "`1.5.3`"
+  },
+  {
+    "description": "Returns the current orchestration session ID for the context.",
+    "name": "surveilr_orchestration_context_session_id",
+    "parameters": [],
+    "return_type": "`Option<String>` - The orchestration session ID or `None` if unavailable.",
+    "version": "`1.0.0`"
+  },
+  {
+    "description": "Generates or retrieves the current ingestion session ID.",
+    "name": "surveilr_ingest_session_id",
+    "parameters": [],
+    "return_type": "`String` - The ingestion session ID.",
+    "version": "`1.0.0`"
+  },
+  {
+    "description": "Retrieves the ID for a given orchestration nature.",
+    "name": "surveilr_orchestration_nature_id",
+    "parameters": [
+      {
+        "data_type": "",
+        "description": "`String` - The nature of orchestration.",
+        "name": "orchestration_nature"
+      }
+    ],
+    "return_type": "`Option<String>` - The orchestration nature ID or `None` if unavailable.",
+    "version": "`1.0.0`"
+  },
+  {
+    "description": "Ensures that an orchestration nature exists, creating it if necessary.",
+    "name": "surveilr_ensure_orchestration_nature",
+    "parameters": [
+      {
+        "data_type": "",
+        "description": "`String` - The ID of the orchestration nature.",
+        "name": "id"
+      },
+      {
+        "data_type": "",
+        "description": "`String` - The description of the orchestration nature.",
+        "name": "nature"
+      },
+      {
+        "data_type": "",
+        "description": "`String` (optional) - A precomputed ID to use.",
+        "name": "precomputed_id"
+      }
+    ],
+    "return_type": "`Option<String>` - The orchestration nature ID or `None` if unavailable.",
+    "version": "`1.0.0`"
+  },
+  {
+    "description": "Retrieves information about an orchestration session, including session ID and entry ID.",
+    "name": "surveilr_get_orchestration_session_info",
+    "parameters": [
+      {
+        "data_type": "",
+        "description": "`String` - The ID of the orchestration session.",
+        "name": "orchestration_session_id"
+      }
+    ],
+    "return_type": "`String` - A JSON string containing the session and entry information.",
+    "version": "`1.0.0`"
+  },
+  {
+    "description": "Appends an execution log entry to an orchestration session.",
+    "name": "surveilr_orchestration_session_append_exec",
+    "parameters": [
+      {
+        "data_type": "",
+        "description": "`String` - The ID of the orchestration session.",
+        "name": "orchestration_session_id"
+      },
+      {
+        "data_type": "",
+        "description": "`String` - The nature of the execution.",
+        "name": "exec_nature"
+      },
+      {
+        "data_type": "",
+        "description": "`u64` - The code associated with the execution.",
+        "name": "exec_code"
+      },
+      {
+        "data_type": "",
+        "description": "`String` - The status of the execution.",
+        "name": "exec_status"
+      },
+      {
+        "data_type": "",
+        "description": "`Option<String>` - Optional text input associated with the execution.",
+        "name": "input_text"
+      }
+    ],
+    "return_type": "`String` - The ID of the appended execution log entry.",
+    "version": "`1.0.0`"
+  },
+  {
+    "description": "Appends a log entry to an orchestration session.",
+    "name": "surveilr_orchestration_session_append_log",
+    "parameters": [
+      {
+        "data_type": "",
+        "description": "`String` - The category of the log entry.",
+        "name": "category"
+      },
+      {
+        "data_type": "",
+        "description": "`String` - The content of the log entry.",
+        "name": "content"
+      }
+    ],
+    "return_type": "`String` - The ID of the appended log entry.",
+    "version": "`1.0.0`"
+  },
+  {
+    "description": "Verifies whether a table or view with the given name exists in the database.",
+    "name": "surveilr_assert_tabular_object",
+    "parameters": [
+      {
+        "data_type": "",
+        "description": "`String` - The name of the table or view to check.",
+        "name": "name"
+      }
+    ],
+    "return_type": "`bool` - `true` if the table or view exists, `false` otherwise.",
+    "version": "`1.0.0`"
+  },
+  {
+    "description": "Verifies whether a table or view contains all the specified columns.",
+    "name": "surveilr_assert_tabular_column",
+    "parameters": [
+      {
+        "data_type": "",
+        "description": "`String` - The name of the table or view to check.",
+        "name": "name"
+      },
+      {
+        "data_type": "",
+        "description": "`Vec<String>` - A list of column names to verify.",
+        "name": "columns"
+      }
+    ],
+    "return_type": "`bool` - `true` if all columns exist, `false` otherwise.",
+    "version": "`1.0.0`"
+  },
+  {
+    "description": "Generates a pseudonym for a given name.",
+    "name": "surveilr_anonymize_name",
+    "parameters": [
+      {
+        "data_type": "",
+        "description": "`Option<String>` - The name to anonymize.",
+        "name": "name"
+      }
+    ],
+    "return_type": "`String` - The anonymized name or \"NULL\" if no input is provided.",
+    "version": "`1.0.0`"
+  },
+  {
+    "description": "Masks the input value with asterisks.",
+    "name": "surveilr_mask",
+    "parameters": [
+      {
+        "data_type": "",
+        "description": "`Option<String>` - The value to mask.",
+        "name": "value"
+      }
+    ],
+    "return_type": "`String` - A masked string or \"NULL\" if no input is provided.",
+    "version": "`1.0.0`"
+  },
+  {
+    "description": "Generalizes an age into predefined age ranges.",
+    "name": "surveilr_generalize_age",
+    "parameters": [
+      {
+        "data_type": "",
+        "description": "`i32` - The age to generalize.",
+        "name": "age"
+      }
+    ],
+    "return_type": "`String` - The generalized age range (e.g., \"0-18\", \"19-35\").",
+    "version": "`1.0.0`"
+  },
+  {
+    "description": "A virtual table that provides details about surveilr SQlite Functions.It reads function details from the embedded JSON file and returns them in a tabular format.- `name`: `TEXT` - The name of the function.- `description`: `TEXT` - A description of the function.- `parameters`: `JSON` - A JSON string detailing the function's parameters.- `return_type`: `TEXT` - The return type of the function.- `version`: `TEXT` - The version in which the function was introduced.",
+    "name": "surveilr_function_docs",
+    "parameters": [],
+    "return_type": "",
+    "version": "`1.5.4`"
+  }
+]

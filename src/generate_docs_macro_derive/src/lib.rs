@@ -109,7 +109,7 @@ pub fn generate_docs(_attr: TokenStream, item: TokenStream) -> TokenStream {
 
     debug_log.push_str(&format!("Function Doc JSON: {}\n", function_doc));
 
-    let file_path = "function_docs.json";
+    let file_path = "src/resource_serde/src/functions/function_docs.json";
 
     let mut existing_docs = if fs::metadata(file_path).is_ok() {
         let file_content = fs::read_to_string(file_path).unwrap_or_else(|_| "[]".to_string());
