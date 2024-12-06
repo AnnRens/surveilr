@@ -1,0 +1,106 @@
+[
+  {
+    "description": "Generalizes an age into predefined age ranges.",
+    "name": "surveilr_generalize_age",
+    "parameters": [
+      {
+        "data_type": "",
+        "description": "`i32` - The age to generalize.",
+        "name": "age"
+      }
+    ],
+    "return_type": "`String` - The generalized age range (e.g., \"0-18\", \"19-35\").",
+    "version": "`1.0.0`"
+  },
+  {
+    "description": "Anonymizes an email address by replacing the local part with a pseudonym.",
+    "name": "surveilr_anonymize_email",
+    "parameters": [
+      {
+        "data_type": "",
+        "description": "`String` - The email address to anonymize.",
+        "name": "email"
+      }
+    ],
+    "return_type": "`String` - The anonymized email address.",
+    "version": "`1.0.0`"
+  },
+  {
+    "description": "Masks a financial number, such as a credit card or bank account number, with asterisks except for the last four digits.",
+    "name": "surveilr_mask_financial",
+    "parameters": [
+      {
+        "data_type": "",
+        "description": "`String` - The financial number to mask.",
+        "name": "value"
+      }
+    ],
+    "return_type": "`String` - The masked financial number.",
+    "version": "`1.0.0`"
+  },
+  {
+    "description": "Anonymizes a date by randomizing the day within a safe range.",
+    "name": "surveilr_anonymize_date",
+    "parameters": [
+      {
+        "data_type": "",
+        "description": "`String` - The date to anonymize in `YYYY-MM-DD` format.",
+        "name": "date"
+      }
+    ],
+    "return_type": "`String` - The anonymized date.",
+    "version": "`1.0.0`"
+  },
+  {
+    "description": "Masks a phone number by replacing the middle digits with asterisks.",
+    "name": "surveilr_mask_phone",
+    "parameters": [
+      {
+        "data_type": "",
+        "description": "`String` - The phone number to mask.",
+        "name": "phone"
+      }
+    ],
+    "return_type": "`String` - The masked phone number.",
+    "version": "`1.0.0`"
+  },
+  {
+    "description": "Masks a date of birth (DOB) by preserving only the year and replacing other fields with asterisks.",
+    "name": "surveilr_mask_dob",
+    "parameters": [
+      {
+        "data_type": "",
+        "description": "`String` - The date of birth to mask in `YYYY-MM-DD` format.",
+        "name": "dob"
+      }
+    ],
+    "return_type": "`String` - The masked date of birth.",
+    "version": "`1.0.0`"
+  },
+  {
+    "description": "Masks an address by obscuring parts of the street and city with asterisks.",
+    "name": "surveilr_mask_address",
+    "parameters": [
+      {
+        "data_type": "",
+        "description": "`String` - The address to mask.",
+        "name": "address"
+      }
+    ],
+    "return_type": "`String` - The masked address.",
+    "version": "`1.0.0`"
+  },
+  {
+    "description": "Generates a SHA1 hash for a given input string.",
+    "name": "surveilr_hash",
+    "parameters": [
+      {
+        "data_type": "",
+        "description": "`String` - The string to hash.",
+        "name": "value"
+      }
+    ],
+    "return_type": "`String` - The hexadecimal representation of the hash.",
+    "version": "`1.0.0`"
+  }
+]
