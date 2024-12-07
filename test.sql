@@ -32,3 +32,6 @@
 -- SELECT name, size, content_type 
 -- FROM surveilr_udi_dal_s3('mukbs','endpoint','region','accesskey','secretkey');
 
+SELECT name, size, content_type FROM surveilr_udi_dal_s3();
+
+

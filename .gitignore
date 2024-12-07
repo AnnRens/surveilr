@@ -18,3 +18,5 @@ regression*.sqlite.db
 releases/
 admin-test/
 *.db
+
+.env

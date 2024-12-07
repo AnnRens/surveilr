@@ -7957,6 +7957,7 @@ dependencies = [
  "comfy-table",
  "common",
  "deno_task_shell 0.16.0",
+ "dotenvy",
  "futures-util",
  "generate_docs_macro_derive",
  "globset",
