@@ -9,6 +9,7 @@ members = [
   "src/resource_imap",
   "src/resource_plm", 
   "src/generate_docs_macro_derive",
+  "src/surveilr_extensions_docs_macro"
 ]
 resolver = "2"
 
@@ -102,6 +103,7 @@ resource_imap = { path = "src/resource_imap" }
 resource_plm = { path = "src/resource_plm" }
 surveilr_deno_core = { path = "src/surveilr_deno_core" }
 generate_docs_macro_derive = { path = "src/generate_docs_macro_derive" }
+surveilr_extensions_docs_macro = { path = "src/surveilr_extensions_docs_macro" }
 
 [profile.release]
 lto = true

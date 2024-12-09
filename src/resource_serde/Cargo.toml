@@ -60,5 +60,6 @@ opendal = { version = "0.50.2", features = ["default", "services-fs", "services-
 # cargo update -p surveilr_extensions
 surveilr_extensions = { git = "https://github.com/surveilr/surveilr-extensions.git" }
 generate_docs_macro_derive.workspace = true
+surveilr_extensions_docs_macro.workspace = true
 # duckdb = { version = "1.0.0", features = ["bundled", "modern-full"] }
 dotenvy = "0.15"

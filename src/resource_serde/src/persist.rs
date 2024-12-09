@@ -8,13 +8,11 @@ use comfy_table::*;
 use globset::Glob;
 use is_executable::IsExecutable;
 use resource::resource_type::capexec::CapturableExecutable;
-// adds path.is_executable
 use rusqlite::functions::FunctionFlags;
 use rusqlite::params;
 use rusqlite::vtab::csvtab;
 use rusqlite::{types::ValueRef, Connection, Result as RusqliteResult, ToSql};
 use serde_json::{json, Value as JsonValue};
-use surveilr_extensions;
 use tracing::{debug, error, info};
 use ulid::Ulid;
 
@@ -27,7 +25,10 @@ use common::{
 
 use common::device::Device;
 
-use crate::functions::{declare_functions, load_dynamic_extensions};
+use crate::functions::{
+    declare_functions, load_dynamic_extensions, sqlean_extensions, sqlite_lines_extensions,
+    sqlite_url_extensions,
+};
 use crate::physical_stats::load_module;
 use crate::script::Script;
 use crate::surveilr_open_dal::load_opendal_functions;
@@ -57,7 +58,7 @@ pub struct DbConn {
 
 impl DbConn {
     // open an existing database or create a new one if it doesn't exist
-    #[autometrics]
+    // #[autometrics]
     pub fn new<P: AsRef<Path>>(
         db_fs_path: P,
         vebose_level: u8,
@@ -68,9 +69,9 @@ impl DbConn {
             .to_str()
             .ok_or_else(|| anyhow!("Failed to convert database path to string"))?;
 
-        surveilr_extensions::initialize_sqlean_extensions();
-        #[cfg(not(windows))]
-        surveilr_extensions::initialize_sqite_lines_extensions();
+        sqlean_extensions();
+        sqlite_lines_extensions();
+
         let conn = Connection::open(&db_fs_path)
             .with_context(|| format!("[DbConn::new] SQLite database {}", db_path))?;
 
@@ -81,7 +82,7 @@ impl DbConn {
         prepare_conn(&conn)
             .with_context(|| format!("[DbConn::new] prepare SQLite connection for {}", db_path))?;
 
-        surveilr_extensions::register_sqlite_url_functions(&conn)?;
+        sqlite_url_extensions(&conn)?;
 
         if let Some(extns) = extensions {
             if !extns.is_empty() {

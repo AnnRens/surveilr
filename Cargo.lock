@@ -7992,6 +7992,7 @@ dependencies = [
  "sqlite-hashes",
  "subprocess",
  "surveilr_extensions",
+ "surveilr_extensions_docs_macro",
  "sysinfo",
  "tempfile",
  "tokio",
@@ -9682,6 +9683,16 @@ dependencies = [
  "percent-encoding",
  "rusqlite",
  "url",
+]
+
+[[package]]
+name = "surveilr_extensions_docs_macro"
+version = "1.5.3"
+dependencies = [
+ "quote",
+ "reqwest 0.12.8",
+ "serde_json",
+ "syn 2.0.90",
 ]
 
 [[package]]

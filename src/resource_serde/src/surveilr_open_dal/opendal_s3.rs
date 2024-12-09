@@ -33,7 +33,7 @@ unsafe impl VTabCursor for SurveilrS3Cursor {
         _idx_str: Option<&str>,
         args: &vtab::Values<'_>,
     ) -> Result<()> {
-        let bucket = if args.len() > 0 {
+        let bucket = if !args.is_empty() {
             args.get::<String>(0)?
         } else {
             env::var("S3_BUCKET")
