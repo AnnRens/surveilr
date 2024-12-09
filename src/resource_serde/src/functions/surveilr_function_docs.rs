@@ -21,6 +21,7 @@ struct FunctionDoc {
 struct Parameter {
     name: String,
     data_type: String,
+    description: String
 }
 
 #[repr(C)]
@@ -136,7 +137,7 @@ unsafe impl VTabCursor for SurveilrFunctionDocsCursor {
 /// ## Parameters
 /// ## Returns
 /// ## Version
-/// `1.5.4`
+/// 1.5.4
 pub fn surveilr_function_docs(conn: &Connection) -> Result<()> {
     conn.create_module(
         "surveilr_function_docs",

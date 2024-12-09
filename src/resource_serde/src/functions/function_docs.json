@@ -10,7 +10,7 @@
       }
     ],
     "return_type": "`String` - The anonymized email address.",
-    "version": "`1.0.0`"
+    "version": "1.0.0"
   },
   {
     "description": "Masks a financial number, such as a credit card or bank account number, with asterisks except for the last four digits.",
@@ -23,7 +23,7 @@
       }
     ],
     "return_type": "`String` - The masked financial number.",
-    "version": "`1.0.0`"
+    "version": "1.0.0"
   },
   {
     "description": "Anonymizes a date by randomizing the day within a safe range.",
@@ -36,7 +36,7 @@
       }
     ],
     "return_type": "`String` - The anonymized date.",
-    "version": "`1.0.0`"
+    "version": "1.0.0"
   },
   {
     "description": "Masks a phone number by replacing the middle digits with asterisks.",
@@ -49,7 +49,7 @@
       }
     ],
     "return_type": "`String` - The masked phone number.",
-    "version": "`1.0.0`"
+    "version": "1.0.0"
   },
   {
     "description": "Masks a date of birth (DOB) by preserving only the year and replacing other fields with asterisks.",
@@ -62,7 +62,7 @@
       }
     ],
     "return_type": "`String` - The masked date of birth.",
-    "version": "`1.0.0`"
+    "version": "1.0.0"
   },
   {
     "description": "Masks an address by obscuring parts of the street and city with asterisks.",
@@ -75,7 +75,7 @@
       }
     ],
     "return_type": "`String` - The masked address.",
-    "version": "`1.0.0`"
+    "version": "1.0.0"
   },
   {
     "description": "Generates a SHA1 hash for a given input string.",
@@ -88,21 +88,21 @@
       }
     ],
     "return_type": "`String` - The hexadecimal representation of the hash.",
-    "version": "`1.0.0`"
+    "version": "1.0.0"
   },
   {
     "description": "Generates a unique device ID for the system.",
     "name": "surveilr_device_id",
     "parameters": [],
     "return_type": "`String` - A unique device ID.",
-    "version": "`1.0.0`"
+    "version": "1.0.0"
   },
   {
     "description": "Returns the current version of the system and its dependencies.",
     "name": "surveilr_version",
     "parameters": [],
     "return_type": "`String` - A JSON-formatted string containing the system version and dependencies.",
-    "version": "`1.0.0`"
+    "version": "1.0.0"
   },
   {
     "description": "Ensures that specific SQLite functions are registered and returns error messages if not found.",
@@ -130,7 +130,7 @@
       }
     ],
     "return_type": "`bool` - Returns `true` if all functions are present, otherwise throws an error.",
-    "version": "`1.5.3`"
+    "version": "1.5.3"
   },
   {
     "description": "Ensures that specific SQLite extensions are loaded into the current connection.Dynamically loads extensions if they are not already available.",
@@ -148,21 +148,21 @@
       }
     ],
     "return_type": "`bool` - Returns `true` if all extensions are successfully loaded.",
-    "version": "`1.5.3`"
+    "version": "1.5.3"
   },
   {
     "description": "Returns the current orchestration session ID for the context.",
     "name": "surveilr_orchestration_context_session_id",
     "parameters": [],
     "return_type": "`Option<String>` - The orchestration session ID or `None` if unavailable.",
-    "version": "`1.0.0`"
+    "version": "1.0.0"
   },
   {
     "description": "Generates or retrieves the current ingestion session ID.",
     "name": "surveilr_ingest_session_id",
     "parameters": [],
     "return_type": "`String` - The ingestion session ID.",
-    "version": "`1.0.0`"
+    "version": "1.0.0"
   },
   {
     "description": "Retrieves the ID for a given orchestration nature.",
@@ -175,7 +175,7 @@
       }
     ],
     "return_type": "`Option<String>` - The orchestration nature ID or `None` if unavailable.",
-    "version": "`1.0.0`"
+    "version": "1.0.0"
   },
   {
     "description": "Ensures that an orchestration nature exists, creating it if necessary.",
@@ -198,7 +198,7 @@
       }
     ],
     "return_type": "`Option<String>` - The orchestration nature ID or `None` if unavailable.",
-    "version": "`1.0.0`"
+    "version": "1.0.0"
   },
   {
     "description": "Retrieves information about an orchestration session, including session ID and entry ID.",
@@ -211,7 +211,7 @@
       }
     ],
     "return_type": "`String` - A JSON string containing the session and entry information.",
-    "version": "`1.0.0`"
+    "version": "1.0.0"
   },
   {
     "description": "Appends an execution log entry to an orchestration session.",
@@ -244,7 +244,7 @@
       }
     ],
     "return_type": "`String` - The ID of the appended execution log entry.",
-    "version": "`1.0.0`"
+    "version": "1.0.0"
   },
   {
     "description": "Appends a log entry to an orchestration session.",
@@ -262,7 +262,7 @@
       }
     ],
     "return_type": "`String` - The ID of the appended log entry.",
-    "version": "`1.0.0`"
+    "version": "1.0.0"
   },
   {
     "description": "Verifies whether a table or view with the given name exists in the database.",
@@ -275,7 +275,7 @@
       }
     ],
     "return_type": "`bool` - `true` if the table or view exists, `false` otherwise.",
-    "version": "`1.0.0`"
+    "version": "1.0.0"
   },
   {
     "description": "Verifies whether a table or view contains all the specified columns.",
@@ -293,7 +293,7 @@
       }
     ],
     "return_type": "`bool` - `true` if all columns exist, `false` otherwise.",
-    "version": "`1.0.0`"
+    "version": "1.0.0"
   },
   {
     "description": "Generates a pseudonym for a given name.",
@@ -306,7 +306,7 @@
       }
     ],
     "return_type": "`String` - The anonymized name or \"NULL\" if no input is provided.",
-    "version": "`1.0.0`"
+    "version": "1.0.0"
   },
   {
     "description": "Masks the input value with asterisks.",
@@ -319,7 +319,7 @@
       }
     ],
     "return_type": "`String` - A masked string or \"NULL\" if no input is provided.",
-    "version": "`1.0.0`"
+    "version": "1.0.0"
   },
   {
     "description": "Generalizes an age into predefined age ranges.",
@@ -332,14 +332,14 @@
       }
     ],
     "return_type": "`String` - The generalized age range (e.g., \"0-18\", \"19-35\").",
-    "version": "`1.0.0`"
+    "version": "1.0.0"
   },
   {
     "description": "A virtual table that provides details about surveilr SQlite Functions.It reads function details from the `surveilr` binary and returns them in a tabular format.- `name`: `TEXT` - The name of the function.- `description`: `TEXT` - A description of the function.- `parameters`: `JSON` - A JSON string detailing the function's parameters.- `return_type`: `TEXT` - The return type of the function.- `version`: `TEXT` - The version in which the function was introduced.",
     "name": "surveilr_function_docs",
     "parameters": [],
     "return_type": "",
-    "version": "`1.5.4`"
+    "version": "1.5.4"
   },
   {
     "description": "Registers a virtual table module `surveilr_udi_dal_fs` that interacts with files using the OpenDAL file system operator.This virtual table allows structured querying of file metadata, such as name, path, size, content, and other details,for files within a specified directory. The table also supports filtering by a specific path.The virtual table exposes the following columns:- `name`: `TEXT` - The name of the file.- `path`: `TEXT` - The full path of the file.- `last_modified`: `TEXT` - The last modified timestamp of the file in ISO 8601 format.- `content`: `BLOB` - The binary content of the file (optional).- `size`: `INTEGER` - The size of the file in bytes.- `content_type`: `TEXT` - The MIME type of the file (e.g., `text/plain`, `image/jpeg`).- `digest`: `TEXT` - The MD5 hash of the file content (optional).- `arg_path`: `HIDDEN TEXT` - The base path used for filtering (required for queries).",
@@ -386,6 +386,6 @@
     "name": "surveilr_extension_docs",
     "parameters": [],
     "return_type": "",
-    "version": "`1.5.4`"
+    "version": "1.5.4"
   }
 ]

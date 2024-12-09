@@ -44,7 +44,7 @@ fn fetch_content_from_uri(url: &str) -> RusqliteResult<String> {
 /// ## Returns
 /// `String` - A unique device ID.
 /// ## Version
-/// `1.0.0`
+/// 1.0.0
 fn surveilr_device_id(ctx: &rusqlite::functions::Context) -> RusqliteResult<String> {
     assert_eq!(ctx.len(), 0, "called with unexpected number of arguments");
     let conn = unsafe { ctx.get_connection()? };
@@ -60,7 +60,7 @@ fn surveilr_device_id(ctx: &rusqlite::functions::Context) -> RusqliteResult<Stri
 /// ## Returns
 /// `String` - A JSON-formatted string containing the system version and dependencies.
 /// ## Version
-/// `1.0.0`
+/// 1.0.0
 fn surveilr_version(ctx: &rusqlite::functions::Context) -> RusqliteResult<String> {
     assert_eq!(ctx.len(), 0, "called with unexpected number of arguments");
     let surveilr_version = env!("CARGO_PKG_VERSION");
@@ -82,7 +82,7 @@ fn surveilr_version(ctx: &rusqlite::functions::Context) -> RusqliteResult<String
 /// ## Returns
 /// `bool` - Returns `true` if all functions are present, otherwise throws an error.
 /// ## Version
-/// `1.5.3`
+/// 1.5.3
 fn surveilr_ensure_function(ctx: &rusqlite::functions::Context) -> RusqliteResult<bool> {
     assert!(
         ctx.len() == 2 || ctx.len() == 4,
@@ -126,7 +126,7 @@ fn surveilr_ensure_function(ctx: &rusqlite::functions::Context) -> RusqliteResul
 /// ## Returns
 /// `bool` - Returns `true` if all extensions are successfully loaded.
 /// ## Version
-/// `1.5.3`
+/// 1.5.3
 fn surveilr_ensure_extension(ctx: &rusqlite::functions::Context) -> RusqliteResult<bool> {
     assert!(
         !ctx.is_empty(),
@@ -167,7 +167,7 @@ fn surveilr_ensure_extension(ctx: &rusqlite::functions::Context) -> RusqliteResu
 /// ## Returns
 /// `Option<String>` - The orchestration session ID or `None` if unavailable.
 /// ## Version
-/// `1.0.0`
+/// 1.0.0
 fn surveilr_orchestration_context_session_id(
     ctx: &rusqlite::functions::Context,
 ) -> RusqliteResult<Option<String>> {
@@ -183,7 +183,7 @@ fn surveilr_orchestration_context_session_id(
 /// ## Returns
 /// `String` - The ingestion session ID.
 /// ## Version
-/// `1.0.0`
+/// 1.0.0
 fn surveilr_ingest_session_id(ctx: &rusqlite::functions::Context) -> RusqliteResult<String> {
     assert_eq!(ctx.len(), 0, "called with unexpected number of arguments");
 
@@ -238,7 +238,7 @@ fn surveilr_ingest_session_id(ctx: &rusqlite::functions::Context) -> RusqliteRes
 /// ## Returns
 /// `Option<String>` - The orchestration nature ID or `None` if unavailable.
 /// ## Version
-/// `1.0.0`
+/// 1.0.0
 fn surveilr_orchestration_nature_id(
     ctx: &rusqlite::functions::Context,
 ) -> RusqliteResult<Option<String>> {
@@ -272,7 +272,7 @@ fn surveilr_orchestration_nature_id(
 /// ## Returns
 /// `Option<String>` - The orchestration nature ID or `None` if unavailable.
 /// ## Version
-/// `1.0.0`
+/// 1.0.0
 fn surveilr_ensure_orchestration_nature(
     ctx: &rusqlite::functions::Context,
 ) -> RusqliteResult<Option<String>> {
@@ -306,7 +306,7 @@ fn surveilr_ensure_orchestration_nature(
 /// ## Returns
 /// `String` - A JSON string containing the session and entry information.
 /// ## Version
-/// `1.0.0`
+/// 1.0.0
 fn surveilr_get_orchestration_session_info(
     ctx: &rusqlite::functions::Context,
 ) -> RusqliteResult<String> {
@@ -354,7 +354,7 @@ fn surveilr_get_orchestration_session_info(
 /// ## Returns
 /// `String` - The ID of the appended execution log entry.
 /// ## Version
-/// `1.0.0`
+/// 1.0.0
 fn surveilr_orchestration_session_append_exec(
     ctx: &rusqlite::functions::Context,
 ) -> RusqliteResult<String> {
@@ -401,7 +401,7 @@ fn surveilr_orchestration_session_append_exec(
 /// ## Returns
 /// `String` - The ID of the appended log entry.
 /// ## Version
-/// `1.0.0`
+/// 1.0.0
 fn surveilr_orchestration_session_append_log(
     ctx: &rusqlite::functions::Context,
 ) -> RusqliteResult<String> {
@@ -436,7 +436,7 @@ fn surveilr_orchestration_session_append_log(
 /// ## Returns
 /// `bool` - `true` if the table or view exists, `false` otherwise.
 /// ## Version
-/// `1.0.0`
+/// 1.0.0
 fn surveilr_assert_tabular_object(conn: &ConnectionRef, name: &str) -> rusqlite::Result<bool> {
     let mut stmt = conn.prepare(
         "SELECT COUNT(*) FROM sqlite_master WHERE type IN ('table', 'view') AND name = ?1",
@@ -461,7 +461,7 @@ fn surveilr_assert_tabular_object(conn: &ConnectionRef, name: &str) -> rusqlite:
 /// ## Returns
 /// `bool` - `true` if all columns exist, `false` otherwise.
 /// ## Version
-/// `1.0.0`
+/// 1.0.0
 fn surveilr_assert_tabular_column(
     conn: &ConnectionRef,
     name: &str,
@@ -491,7 +491,7 @@ fn surveilr_assert_tabular_column(
 /// ## Returns
 /// `String` - The anonymized name or "NULL" if no input is provided.
 /// ## Version
-/// `1.0.0`
+/// 1.0.0
 fn surveilr_anonymize_name(ctx: &rusqlite::functions::Context) -> RusqliteResult<String> {
     if let ValueRef::Null = ctx.get_raw(0) {
         return Ok(String::from("NULL"));
@@ -514,7 +514,7 @@ fn surveilr_anonymize_name(ctx: &rusqlite::functions::Context) -> RusqliteResult
 /// ## Returns
 /// `String` - A masked string or "NULL" if no input is provided.
 /// ## Version
-/// `1.0.0`
+/// 1.0.0
 fn surveilr_mask(ctx: &rusqlite::functions::Context) -> RusqliteResult<String> {
     if let ValueRef::Null = ctx.get_raw(0) {
         return Ok(String::from("NULL"));
@@ -531,7 +531,7 @@ fn surveilr_mask(ctx: &rusqlite::functions::Context) -> RusqliteResult<String> {
 /// ## Returns
 /// `String` - The generalized age range (e.g., "0-18", "19-35").
 /// ## Version
-/// `1.0.0`
+/// 1.0.0
 fn surveilr_generalize_age(ctx: &rusqlite::functions::Context) -> RusqliteResult<String> {
     if let ValueRef::Null = ctx.get_raw(0) {
         return Ok(String::from("NULL"));
@@ -556,7 +556,7 @@ fn surveilr_generalize_age(ctx: &rusqlite::functions::Context) -> RusqliteResult
 /// ## Returns
 /// `String` - The anonymized email address.
 /// ## Version
-/// `1.0.0`
+/// 1.0.0
 fn surveilr_anonymize_email(ctx: &rusqlite::functions::Context) -> RusqliteResult<String> {
     if let ValueRef::Null = ctx.get_raw(0) {
         return Ok(String::from("NULL"));
@@ -581,7 +581,7 @@ fn surveilr_anonymize_email(ctx: &rusqlite::functions::Context) -> RusqliteResul
 /// ## Returns
 /// `String` - The masked financial number.
 /// ## Version
-/// `1.0.0`
+/// 1.0.0
 fn surveilr_mask_financial(ctx: &rusqlite::functions::Context) -> RusqliteResult<String> {
     if let ValueRef::Null = ctx.get_raw(0) {
         return Ok(String::from("NULL"));
@@ -601,7 +601,7 @@ fn surveilr_mask_financial(ctx: &rusqlite::functions::Context) -> RusqliteResult
 /// ## Returns
 /// `String` - The anonymized date.
 /// ## Version
-/// `1.0.0`
+/// 1.0.0
 fn surveilr_anonymize_date(ctx: &rusqlite::functions::Context) -> RusqliteResult<String> {
     if let ValueRef::Null = ctx.get_raw(0) {
         return Ok(String::from("NULL"));
@@ -623,7 +623,7 @@ fn surveilr_anonymize_date(ctx: &rusqlite::functions::Context) -> RusqliteResult
 /// ## Returns
 /// `String` - The masked phone number.
 /// ## Version
-/// `1.0.0`
+/// 1.0.0
 fn surveilr_mask_phone(ctx: &rusqlite::functions::Context) -> RusqliteResult<String> {
     if let ValueRef::Null = ctx.get_raw(0) {
         return Ok(String::from("NULL"));
@@ -643,7 +643,7 @@ fn surveilr_mask_phone(ctx: &rusqlite::functions::Context) -> RusqliteResult<Str
 /// ## Returns
 /// `String` - The masked date of birth.
 /// ## Version
-/// `1.0.0`
+/// 1.0.0
 fn surveilr_mask_dob(ctx: &rusqlite::functions::Context) -> RusqliteResult<String> {
     if let ValueRef::Null = ctx.get_raw(0) {
         return Ok(String::from("NULL"));
@@ -663,7 +663,7 @@ fn surveilr_mask_dob(ctx: &rusqlite::functions::Context) -> RusqliteResult<Strin
 /// ## Returns
 /// `String` - The masked address.
 /// ## Version
-/// `1.0.0`
+/// 1.0.0
 fn surveilr_mask_address(ctx: &rusqlite::functions::Context) -> RusqliteResult<String> {
     if let ValueRef::Null = ctx.get_raw(0) {
         return Ok(String::from("NULL"));
@@ -687,7 +687,7 @@ fn surveilr_mask_address(ctx: &rusqlite::functions::Context) -> RusqliteResult<S
 /// ## Returns
 /// `String` - The hexadecimal representation of the hash.
 /// ## Version
-/// `1.0.0`
+/// 1.0.0
 fn surveilr_hash(ctx: &rusqlite::functions::Context) -> RusqliteResult<String> {
     if let ValueRef::Null = ctx.get_raw(0) {
         return Ok(String::from("NULL"));

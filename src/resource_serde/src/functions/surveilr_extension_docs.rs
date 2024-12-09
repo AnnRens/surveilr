@@ -124,7 +124,7 @@ unsafe impl VTabCursor for SurveilrExtensionDocsCursor {
 /// ## Parameters
 /// ## Returns
 /// ## Version
-/// `1.5.4`
+/// 1.5.4
 pub fn surveilr_extension_docs(conn: &Connection) -> Result<()> {
     conn.create_module(
         "surveilr_extension_docs",
