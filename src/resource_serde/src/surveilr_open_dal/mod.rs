@@ -16,7 +16,7 @@ struct FileMetadata {
 }
 
 pub fn load_opendal_functions(conn: &Connection) -> Result<()> {
-    opendal_fs::load_surveilr_udi_dal_fs(conn)?;
+    opendal_fs::surveilr_udi_dal_fs(conn)?;
     opendal_http::load_surveilr_udi_dal_http(conn)?;
-    opendal_s3::load_surveilr_udi_dal_s3(conn)
+    opendal_s3::surveilr_udi_dal_s3(conn)
 }
