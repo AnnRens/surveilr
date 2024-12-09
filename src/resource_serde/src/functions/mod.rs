@@ -15,6 +15,7 @@ use std::fmt;
 mod ast;
 mod extensions;
 mod surveilr_function_docs;
+mod surveilr_extension_docs;
 pub use extensions::{load_dynamic_extensions, sqlean_extensions, sqlite_lines_extensions, sqlite_url_extensions};
 
 use crate::{
@@ -705,6 +706,7 @@ pub fn declare_functions(conn: &Connection) -> RusqliteResult<()> {
     sqlite_hashes::register_hash_functions(conn)?;
 
     surveilr_function_docs::surveilr_function_docs(conn)?;
+    surveilr_extension_docs::surveilr_extension_docs(conn)?;
 
     conn.create_scalar_function(
         "surveilr_device_id",

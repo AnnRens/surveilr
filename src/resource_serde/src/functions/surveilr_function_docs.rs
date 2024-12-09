@@ -127,7 +127,7 @@ unsafe impl VTabCursor for SurveilrFunctionDocsCursor {
 /// # surveilr_function_docs
 /// ## Description
 /// A virtual table that provides details about surveilr SQlite Functions. 
-/// It reads function details from the embedded JSON file and returns them in a tabular format.
+/// It reads function details from the `surveilr` binary and returns them in a tabular format.
 /// - `name`: `TEXT` - The name of the function.
 /// - `description`: `TEXT` - A description of the function.
 /// - `parameters`: `JSON` - A JSON string detailing the function's parameters.

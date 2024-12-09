@@ -335,7 +335,7 @@
     "version": "`1.0.0`"
   },
   {
-    "description": "A virtual table that provides details about surveilr SQlite Functions.It reads function details from the embedded JSON file and returns them in a tabular format.- `name`: `TEXT` - The name of the function.- `description`: `TEXT` - A description of the function.- `parameters`: `JSON` - A JSON string detailing the function's parameters.- `return_type`: `TEXT` - The return type of the function.- `version`: `TEXT` - The version in which the function was introduced.",
+    "description": "A virtual table that provides details about surveilr SQlite Functions.It reads function details from the `surveilr` binary and returns them in a tabular format.- `name`: `TEXT` - The name of the function.- `description`: `TEXT` - A description of the function.- `parameters`: `JSON` - A JSON string detailing the function's parameters.- `return_type`: `TEXT` - The return type of the function.- `version`: `TEXT` - The version in which the function was introduced.",
     "name": "surveilr_function_docs",
     "parameters": [],
     "return_type": "",
@@ -379,6 +379,13 @@
       }
     ],
     "return_type": "`A table` -",
+    "version": "`1.5.4`"
+  },
+  {
+    "description": "A virtual table that provides details about surveilr SQlite Functions.It reads extension details from the binary and returns them in a tabular format.- `name`: `TEXT` - The name of the function.- `description`: `TEXT` - A description of the function.- `parameters`: `JSON` - A JSON string detailing the function's parameters.- `return_type`: `TEXT` - The return type of the function.- `version`: `TEXT` - The version in which the function was introduced.",
+    "name": "surveilr_extension_docs",
+    "parameters": [],
+    "return_type": "",
     "version": "`1.5.4`"
   }
 ]
