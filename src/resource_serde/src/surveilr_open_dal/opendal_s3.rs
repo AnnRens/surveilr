@@ -5,6 +5,7 @@ use rusqlite::vtab::{
 };
 use rusqlite::{ffi, Connection, Error, Result};
 use tokio::task;
+use std::env;
 
 use super::FileMetadata;
 
@@ -24,6 +25,7 @@ struct SurveilrS3Cursor {
     data: Vec<FileMetadata>,
 }
 
+
 unsafe impl VTabCursor for SurveilrS3Cursor {
     fn filter(
         &mut self,
@@ -31,12 +33,40 @@ unsafe impl VTabCursor for SurveilrS3Cursor {
         _idx_str: Option<&str>,
         args: &vtab::Values<'_>,
     ) -> Result<()> {
-        // TODO: make region and endpoint optional and use behaviours for configuration
-        let bucket = args.get::<String>(0)?;
-        let endpoint = args.get::<String>(1)?;
-        let region = args.get::<String>(2)?;
-        let access_key_id = args.get::<String>(3)?;
-        let secret_access_key = args.get::<String>(4)?;
+        let bucket = if args.len() > 0 {
+            args.get::<String>(0)?
+        } else {
+            env::var("S3_BUCKET")
+                .map_err(|_| Error::ModuleError("S3_BUCKET environment variable not set".to_string()))?
+        };
+
+        let endpoint = if args.len() > 1 {
+            args.get::<String>(1)?
+        } else {
+            env::var("S3_ENDPOINT")
+                .map_err(|_| Error::ModuleError("S3_ENDPOINT environment variable not set".to_string()))?
+        };
+
+        let region = if args.len() > 2 {
+            args.get::<String>(2)?
+        } else {
+            env::var("S3_REGION")
+                .map_err(|_| Error::ModuleError("S3_REGION environment variable not set".to_string()))?
+        };
+
+        let access_key_id = if args.len() > 3 {
+            args.get::<String>(3)?
+        } else {
+            env::var("AWS_ACCESS_KEY_ID")
+                .map_err(|_| Error::ModuleError("AWS_ACCESS_KEY_ID environment variable not set".to_string()))?
+        };
+
+        let secret_access_key = if args.len() > 4 {
+            args.get::<String>(4)?
+        } else {
+            env::var("AWS_SECRET_ACCESS_KEY")
+                .map_err(|_| Error::ModuleError("AWS_SECRET_ACCESS_KEY environment variable not set".to_string()))?
+        };
 
         let data = task::block_in_place(|| {
             let s3_builder = S3::default()
@@ -86,6 +116,7 @@ unsafe impl VTabCursor for SurveilrS3Cursor {
     fn rowid(&self) -> Result<i64> {
         Ok(self.current_row as i64)
     }
+
 }
 
 async fn list_s3_objects(operator: &Operator) -> OpenDalResult<Vec<FileMetadata>> {
