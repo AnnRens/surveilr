@@ -1,6 +1,6 @@
 use anyhow::{anyhow, Result};
 use clap::Args;
-use common::fetch_dynamic_extensions;
+use common::{fetch_dynamic_extensions, format::as_ascii_table};
 use rusqlite::Connection;
 use serde::Serialize;
 use std::{env, fs, path::PathBuf, process::Command};
@@ -75,7 +75,7 @@ impl DoctorArgs {
                                         anyhow!("Failed to parse JSON output: {}", e)
                                     })?;
                                 println!(
-                                    "External Executable Output: {:?}",
+                                    "External Executable Output: {:?}\n",
                                     serde_json::to_string_pretty(&json_output)?
                                 );
                             } else {
@@ -99,31 +99,28 @@ impl DoctorArgs {
             .query_map([], |row| row.get(0))?
             .filter_map(Result::ok)
             .collect();
-
+    
         for view in view_names {
             println!("Querying view: {}", view);
             let query = format!("SELECT * FROM {}", view);
             let mut view_stmt = conn.prepare(&query)?;
-
-            let column_names: Vec<String> = view_stmt
-                .column_names()
-                .iter()
-                .map(|&s| s.to_string())
-                .collect();
-            println!("Columns: {:?}", column_names);
-
+    
+            let column_names: Vec<String> = view_stmt.column_names().iter().map(|&s| s.to_string()).collect();
+    
             let mut rows = view_stmt.query([])?;
+            let mut table_rows = Vec::new();
+    
             while let Some(row) = rows.next()? {
-                let values: Vec<String> = (0..column_names.len())
-                    .map(|i| {
-                        row.get::<usize, String>(i)
-                            .unwrap_or_else(|_| "NULL".to_string())
-                    })
+                let row_values: Vec<String> = (0..column_names.len())
+                    .map(|i| row.get::<usize, String>(i).unwrap_or_else(|_| "NULL".to_string()))
                     .collect();
-                println!("Row: {:?}", values);
+                table_rows.push(row_values);
             }
+    
+            let table = as_ascii_table(column_names, table_rows);
+            println!("{}", table);
         }
-
+    
         Ok(())
     }
 }
