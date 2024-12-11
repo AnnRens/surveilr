@@ -1,6 +1,7 @@
 use anyhow::{anyhow, Result};
 use clap::Args;
 use common::fetch_dynamic_extensions;
+use rusqlite::Connection;
 use serde::Serialize;
 use std::{env, fs, path::PathBuf, process::Command};
 
@@ -35,6 +36,7 @@ impl DoctorArgs {
         };
 
         self.search_and_execute_executables()?;
+        self.query_rssd_views()?;
 
         Ok(())
     }
@@ -84,6 +86,44 @@ impl DoctorArgs {
                 }
             }
         }
+        Ok(())
+    }
+
+    fn query_rssd_views(&self) -> Result<()> {
+        let conn = Connection::open(&self.state_db_fs_path)
+            .map_err(|e| anyhow!("Failed to open RSSD database: {}", e))?;
+        let mut stmt = conn.prepare(
+            "SELECT name FROM sqlite_master WHERE type='view' AND name LIKE 'surveilr_doctor_%'",
+        )?;
+        let view_names: Vec<String> = stmt
+            .query_map([], |row| row.get(0))?
+            .filter_map(Result::ok)
+            .collect();
+
+        for view in view_names {
+            println!("Querying view: {}", view);
+            let query = format!("SELECT * FROM {}", view);
+            let mut view_stmt = conn.prepare(&query)?;
+
+            let column_names: Vec<String> = view_stmt
+                .column_names()
+                .iter()
+                .map(|&s| s.to_string())
+                .collect();
+            println!("Columns: {:?}", column_names);
+
+            let mut rows = view_stmt.query([])?;
+            while let Some(row) = rows.next()? {
+                let values: Vec<String> = (0..column_names.len())
+                    .map(|i| {
+                        row.get::<usize, String>(i)
+                            .unwrap_or_else(|_| "NULL".to_string())
+                    })
+                    .collect();
+                println!("Row: {:?}", values);
+            }
+        }
+
         Ok(())
     }
 }
