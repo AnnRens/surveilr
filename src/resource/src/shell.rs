@@ -238,7 +238,7 @@ impl ShellExecutive for DenoTaskShellExecutive {
     /// # Examples
     ///
     /// ```
-    /// 
+    ///
     /// use resource::shell::{DenoTaskShellExecutive, ShellExecutive};
     /// use resource::shell::ShellStdIn; // Don't forget to import ShellStdIn
     ///
@@ -315,8 +315,7 @@ mod tests {
 
     #[test]
     fn test_command_execution() {
-        let shell_result_supplier =
-        DenoTaskShellExecutive::new("echo Hello".to_string(), None);
+        let shell_result_supplier = DenoTaskShellExecutive::new("echo Hello".to_string(), None);
         let result = shell_result_supplier.execute(ShellStdIn::None).unwrap();
 
         assert_eq!(result.status, subprocess::ExitStatus::Exited(0)); // Assuming 0 is the success code

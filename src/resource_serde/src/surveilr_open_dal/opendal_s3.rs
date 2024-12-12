@@ -5,8 +5,8 @@ use rusqlite::vtab::{
     self, eponymous_only_module, CreateVTab, IndexInfo, VTab, VTabCursor, VTabKind,
 };
 use rusqlite::{ffi, Connection, Error, Result};
-use tokio::task;
 use std::env;
+use tokio::task;
 
 use super::FileMetadata;
 
@@ -26,7 +26,6 @@ struct SurveilrS3Cursor {
     data: Vec<FileMetadata>,
 }
 
-
 unsafe impl VTabCursor for SurveilrS3Cursor {
     fn filter(
         &mut self,
@@ -37,36 +36,41 @@ unsafe impl VTabCursor for SurveilrS3Cursor {
         let bucket = if !args.is_empty() {
             args.get::<String>(0)?
         } else {
-            env::var("S3_BUCKET")
-                .map_err(|_| Error::ModuleError("S3_BUCKET environment variable not set".to_string()))?
+            env::var("S3_BUCKET").map_err(|_| {
+                Error::ModuleError("S3_BUCKET environment variable not set".to_string())
+            })?
         };
 
         let endpoint = if args.len() > 1 {
             args.get::<String>(1)?
         } else {
-            env::var("S3_ENDPOINT")
-                .map_err(|_| Error::ModuleError("S3_ENDPOINT environment variable not set".to_string()))?
+            env::var("S3_ENDPOINT").map_err(|_| {
+                Error::ModuleError("S3_ENDPOINT environment variable not set".to_string())
+            })?
         };
 
         let region = if args.len() > 2 {
             args.get::<String>(2)?
         } else {
-            env::var("S3_REGION")
-                .map_err(|_| Error::ModuleError("S3_REGION environment variable not set".to_string()))?
+            env::var("S3_REGION").map_err(|_| {
+                Error::ModuleError("S3_REGION environment variable not set".to_string())
+            })?
         };
 
         let access_key_id = if args.len() > 3 {
             args.get::<String>(3)?
         } else {
-            env::var("AWS_ACCESS_KEY_ID")
-                .map_err(|_| Error::ModuleError("AWS_ACCESS_KEY_ID environment variable not set".to_string()))?
+            env::var("AWS_ACCESS_KEY_ID").map_err(|_| {
+                Error::ModuleError("AWS_ACCESS_KEY_ID environment variable not set".to_string())
+            })?
         };
 
         let secret_access_key = if args.len() > 4 {
             args.get::<String>(4)?
         } else {
-            env::var("AWS_SECRET_ACCESS_KEY")
-                .map_err(|_| Error::ModuleError("AWS_SECRET_ACCESS_KEY environment variable not set".to_string()))?
+            env::var("AWS_SECRET_ACCESS_KEY").map_err(|_| {
+                Error::ModuleError("AWS_SECRET_ACCESS_KEY environment variable not set".to_string())
+            })?
         };
 
         let data = task::block_in_place(|| {
@@ -117,7 +121,6 @@ unsafe impl VTabCursor for SurveilrS3Cursor {
     fn rowid(&self) -> Result<i64> {
         Ok(self.current_row as i64)
     }
-
 }
 
 async fn list_s3_objects(operator: &Operator) -> OpenDalResult<Vec<FileMetadata>> {
@@ -223,7 +226,7 @@ unsafe impl<'vtab> VTab<'vtab> for SurveilrS3Table {
 /// # surveilr_udi_dal_fs
 /// ## Description
 /// Registers a virtual table module `surveilr_udi_dal_fs` that interacts with files from an S3 bucket.
-/// This virtual table allows structured querying of file metadata, such as name, path, size, content, and other details, 
+/// This virtual table allows structured querying of file metadata, such as name, path, size, content, and other details,
 /// for files within a specified directory. The table also supports filtering by a specific path.
 /// The virtual table exposes the following columns:
 /// - `name`: `TEXT` - The name of the file.
@@ -241,7 +244,7 @@ unsafe impl<'vtab> VTab<'vtab> for SurveilrS3Table {
 /// - `access_key_id`: `String` (optional) - Access Key ID of the user or `AWS_ACCESS_KEY_ID`.
 /// - `secret_access_key`: `String` (optional) - or set the `AWS_SECRET_ACCESS_KEY` varibale
 /// ## Returns
-/// `A table` - 
+/// `A table` -
 /// ## Version
 /// `1.5.4`
 pub fn surveilr_udi_dal_s3(conn: &Connection) -> Result<()> {

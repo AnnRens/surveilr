@@ -155,7 +155,7 @@ pub fn generate_docs(_attr: TokenStream, item: TokenStream) -> TokenStream {
 
     debug_log.push_str("Updated JSON file successfully.\n");
 
-    write_debug_log(&debug_log); 
+    write_debug_log(&debug_log);
 
     let output = quote! {
         #input

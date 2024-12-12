@@ -127,19 +127,19 @@ impl SshTunnelAccess {
 mod unix_impl {
     use super::*;
     use openssh::{ForwardType, KnownHosts, Session, SessionBuilder};
+    use std::fs::Permissions;
+    use std::io;
+    use std::time::Duration;
     use std::{
         net::{IpAddr, Ipv4Addr},
         os::unix::prelude::PermissionsExt,
     };
-    use std::fs::Permissions;
-    use std::io;
-    use std::time::Duration;
     use tempfile::NamedTempFile;
     use tokio::fs;
     use tokio::fs::File;
     use tokio::net::TcpListener;
     use tracing::{debug, trace};
-    
+
     #[derive(Debug)]
     pub struct SshTunnelSessionImpl(pub(super) Session);
 

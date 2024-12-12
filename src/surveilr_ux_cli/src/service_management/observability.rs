@@ -9,7 +9,6 @@ use opentelemetry_sdk::{
 };
 use tracing::instrument::{WithDispatch, WithSubscriber};
 
-
 pub fn init_tracing(port: u16) -> anyhow::Result<WithDispatch<TracerProvider>> {
     let exporter = opentelemetry_otlp::SpanExporter::builder()
         .with_http()

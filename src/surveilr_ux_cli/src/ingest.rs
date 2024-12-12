@@ -18,7 +18,12 @@ pub struct Ingest {}
 
 impl Ingest {
     // #[autometrics]
-    pub async fn execute(&self, cli: &super::Cli, args: &IngestArgs, lifecycle_sql: Option<Script>) -> anyhow::Result<()> {
+    pub async fn execute(
+        &self,
+        cli: &super::Cli,
+        args: &IngestArgs,
+        lifecycle_sql: Option<Script>,
+    ) -> anyhow::Result<()> {
         match &args.command {
             IngestCommands::Files(ifa) => {
                 if ifa.dry_run {
@@ -33,7 +38,12 @@ impl Ingest {
         }
     }
 
-    fn files(&self, cli: &super::Cli, args: &IngestFilesArgs, lifecycle_sql: Option<Script>) -> anyhow::Result<()> {
+    fn files(
+        &self,
+        cli: &super::Cli,
+        args: &IngestFilesArgs,
+        lifecycle_sql: Option<Script>,
+    ) -> anyhow::Result<()> {
         match ingest::ingest_files(cli.debug, args, lifecycle_sql, args.sqlite_dyn_extn.clone()) {
             Ok(ingest_session_id) => {
                 if args.stats || args.stats_json {
@@ -79,7 +89,12 @@ impl Ingest {
         }
     }
 
-    fn tasks(&self, cli: &super::Cli, args: &IngestTasksArgs, lifecycle_sql: Option<Script>) -> anyhow::Result<()> {
+    fn tasks(
+        &self,
+        cli: &super::Cli,
+        args: &IngestTasksArgs,
+        lifecycle_sql: Option<Script>,
+    ) -> anyhow::Result<()> {
         match ingest::ingest_tasks(cli.debug, args, lifecycle_sql) {
             Ok(ingest_session_id) => {
                 if args.stats || args.stats_json {
@@ -455,7 +470,7 @@ mod tests {
             tenant_id: None,
             tenant_name: None,
             csv_transform_auto: false,
-            sqlite_dyn_extn: vec![]
+            sqlite_dyn_extn: vec![],
         };
 
         let cli = build_cli(
@@ -471,7 +486,7 @@ mod tests {
                 &IngestArgs {
                     command: ingest_cmd.clone(),
                 },
-                None
+                None,
             )
             .await;
         assert!(res.is_ok());
@@ -495,7 +510,7 @@ mod tests {
             tenant_id: None,
             tenant_name: None,
             csv_transform_auto: false,
-            sqlite_dyn_extn: vec![]
+            sqlite_dyn_extn: vec![],
         };
 
         let cli = build_cli(
@@ -511,7 +526,7 @@ mod tests {
                 &IngestArgs {
                     command: ingest_cmd.clone(),
                 },
-                None
+                None,
             )
             .await;
         assert!(res.is_ok());

@@ -55,7 +55,6 @@ where
     table.to_string()
 }
 
-
 pub fn to_sql_friendly_identifier(input: &str) -> String {
     let re = regex::Regex::new(r"[^a-zA-Z0-9_]+").unwrap();
     let result = re.replace_all(input, "_").to_lowercase();

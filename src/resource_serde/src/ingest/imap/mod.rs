@@ -15,7 +15,8 @@ use crate::{
             ResourceElaborationType,
         },
         IngestContext,
-    }, script::Script,
+    },
+    script::Script,
 };
 
 mod resources_insert;

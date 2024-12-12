@@ -132,118 +132,138 @@ impl PhysicalStatCursor {
         let mut stmt = conn.prepare("SELECT name FROM sqlite_master WHERE type='table';")?;
         let tables = stmt.query_map(params![], |row| row.get(0))?;
         let mut rows = Vec::new();
-    
+
         for table in tables {
             let table_name: String = table?;
-    
+
             let total_rows: i64 =
                 conn.query_row(&format!("SELECT COUNT(*) FROM {}", table_name), [], |row| {
                     row.get(0)
                 })?;
-    
+
             let page_count: i32 = conn.query_row("PRAGMA page_count", [], |row| row.get(0))?;
-    
+
             let page_size: i64 = conn.query_row("PRAGMA page_size", [], |row| row.get(0))?;
-    
+
             let size_bytes = page_count as i64 * page_size;
-    
+
             let total_columns: i64 = conn.query_row(
                 &format!("SELECT COUNT(*) FROM pragma_table_info('{}')", table_name),
                 [],
                 |row| row.get(0),
             )?;
-    
-            let freelist_count: i32 = conn.query_row("PRAGMA freelist_count", [], |row| row.get(0))?;
-                
+
+            let freelist_count: i32 =
+                conn.query_row("PRAGMA freelist_count", [], |row| row.get(0))?;
+
             let used_pages = page_count - freelist_count;
-    
+
             let payload_bytes: i32 = conn.query_row(
-                &format!("SELECT SUM(pgsize) FROM dbstat WHERE name = '{}'", table_name),
+                &format!(
+                    "SELECT SUM(pgsize) FROM dbstat WHERE name = '{}'",
+                    table_name
+                ),
                 [],
                 |row| row.get(0),
             )?;
-    
+
             let metadata_bytes: i32 = size_bytes as i32 - payload_bytes;
-    
+
             let unused_bytes: i32 = conn.query_row(
-                &format!("SELECT SUM(unused) FROM dbstat WHERE name = '{}'", table_name),
+                &format!(
+                    "SELECT SUM(unused) FROM dbstat WHERE name = '{}'",
+                    table_name
+                ),
                 [],
                 |row| row.get(0),
             )?;
-            
+
             // TODO: get actual depth
             let btree_depth: i32 = 1;
-    
+
             let avg_payload_per_entry: f64 = if total_rows > 0 {
                 payload_bytes as f64 / total_rows as f64
             } else {
                 0.0
             };
-    
+
             let avg_unused_bytes_per_entry: f64 = if total_rows > 0 {
                 unused_bytes as f64 / total_rows as f64
             } else {
                 0.0
             };
-    
+
             let non_sequential_pages: i32 = conn.query_row(
                 &format!("SELECT COUNT(*) FROM (SELECT DISTINCT pageno FROM dbstat WHERE name = '{}' ORDER BY pageno)", table_name),
                 [],
                 |row| row.get::<_, i32>(0),
             )? - page_count;
-    
-            let autovacuum_pages: i32 = conn.query_row("PRAGMA auto_vacuum", [], |row| row.get(0))?;
-    
+
+            let autovacuum_pages: i32 =
+                conn.query_row("PRAGMA auto_vacuum", [], |row| row.get(0))?;
+
             let num_indices: i32 = conn.query_row(
-                &format!("SELECT COUNT(*) FROM sqlite_master WHERE type='index' AND tbl_name='{}';", table_name),
+                &format!(
+                    "SELECT COUNT(*) FROM sqlite_master WHERE type='index' AND tbl_name='{}';",
+                    table_name
+                ),
                 [],
                 |row| row.get(0),
             )?;
-    
+
             let num_defined_indices: i32 = conn.query_row(
                 &format!("SELECT COUNT(*) FROM sqlite_master WHERE type='index' AND tbl_name='{}' AND sql NOT LIKE '%AUTOINDEX%';", table_name),
                 [],
                 |row| row.get(0),
             )?;
-    
+
             let num_implied_indices = num_indices - num_defined_indices;
-    
+
             let overflow_entries: i32 = conn.query_row(
-                &format!("SELECT COUNT(*) FROM dbstat WHERE name = '{}' AND pgsize > ?1", table_name),
+                &format!(
+                    "SELECT COUNT(*) FROM dbstat WHERE name = '{}' AND pgsize > ?1",
+                    table_name
+                ),
                 rusqlite::params![page_size],
                 |row| row.get(0),
             )?;
-    
+
             let primary_pages_used: i32 = conn.query_row(
-                &format!("SELECT COUNT(*) FROM dbstat WHERE name = '{}' AND pagetype = 'table'", table_name),
+                &format!(
+                    "SELECT COUNT(*) FROM dbstat WHERE name = '{}' AND pagetype = 'table'",
+                    table_name
+                ),
                 [],
                 |row| row.get(0),
             )?;
-    
+
             let overflow_pages_used: i32 = conn.query_row(
-                &format!("SELECT COUNT(*) FROM dbstat WHERE name = '{}' AND pagetype = 'overflow'", table_name),
+                &format!(
+                    "SELECT COUNT(*) FROM dbstat WHERE name = '{}' AND pagetype = 'overflow'",
+                    table_name
+                ),
                 [],
                 |row| row.get(0),
             )?;
-    
+
             let unused_bytes_index_pages: i32 = conn.query_row(
                 &format!("SELECT COALESCE(SUM(unused), 0) FROM dbstat WHERE name = '{}' AND pagetype = 'index leaf'", table_name),
                 [],
                 |row| row.get(0),
             )?;
-    
+
             let unused_bytes_primary_pages: i32 = conn.query_row(
                 &format!("SELECT COALESCE(SUM(unused), 0) FROM dbstat WHERE name = '{}' AND pagetype = 'table leaf'", table_name),
                 [],
                 |row| row.get(0),
             )?;
-    
+
             let unused_bytes_overflow_pages: i32 = conn.query_row(
                 &format!("SELECT COALESCE(SUM(unused), 0) FROM dbstat WHERE name = '{}' AND pagetype = 'overflow'", table_name),
                 [],
                 |row| row.get(0),
             )?;
-    
+
             rows.push((
                 table_name,
                 size_bytes,
@@ -271,11 +291,10 @@ impl PhysicalStatCursor {
                 unused_bytes_overflow_pages,
             ));
         }
-    
+
         self.rows = rows;
         Ok(())
     }
-    
 }
 
 unsafe impl<'vtab> VTab<'vtab> for PhysicalStatTable {

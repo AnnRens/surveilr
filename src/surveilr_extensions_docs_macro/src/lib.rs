@@ -1,8 +1,8 @@
 use proc_macro::TokenStream;
 use quote::quote;
 use serde_json::{json, Value};
-use syn::{parse_macro_input, Attribute, ItemFn, Lit, Meta, MetaNameValue};
 use std::{fs, fs::File, io::Write};
+use syn::{parse_macro_input, Attribute, ItemFn, Lit, Meta, MetaNameValue};
 
 #[proc_macro_attribute]
 pub fn generate_extension_docs(_attr: TokenStream, item: TokenStream) -> TokenStream {
@@ -31,9 +31,17 @@ pub fn generate_extension_docs(_attr: TokenStream, item: TokenStream) -> TokenSt
 
     for line in docs.lines() {
         if line.trim_start().starts_with("url:") {
-            extension_url = line.trim_start().trim_start_matches("url:").trim().to_string();
+            extension_url = line
+                .trim_start()
+                .trim_start_matches("url:")
+                .trim()
+                .to_string();
         } else if line.trim_start().starts_with("doc:") {
-            doc_url = line.trim_start().trim_start_matches("doc:").trim().to_string();
+            doc_url = line
+                .trim_start()
+                .trim_start_matches("doc:")
+                .trim()
+                .to_string();
         } else {
             description.push_str(line.trim_start_matches("/// ").trim());
             description.push('\n');
@@ -44,7 +52,10 @@ pub fn generate_extension_docs(_attr: TokenStream, item: TokenStream) -> TokenSt
         match fetch_markdown(&doc_url) {
             Ok(markdown) => description.push_str(&markdown),
             Err(err) => {
-                eprintln!("Warning: Failed to fetch markdown from {}: {}", doc_url, err);
+                eprintln!(
+                    "Warning: Failed to fetch markdown from {}: {}",
+                    doc_url, err
+                );
             }
         }
     }
@@ -82,11 +93,15 @@ pub fn generate_extension_docs(_attr: TokenStream, item: TokenStream) -> TokenSt
     }
 
     let mut file = File::create(file_path).expect("Failed to create JSON file");
-    file.write_all(serde_json::to_string_pretty(&existing_docs).unwrap().as_bytes())
-        .expect("Failed to write to JSON file");
+    file.write_all(
+        serde_json::to_string_pretty(&existing_docs)
+            .unwrap()
+            .as_bytes(),
+    )
+    .expect("Failed to write to JSON file");
 
     TokenStream::from(quote!(#input))
-    }
+}
 
 fn extract_doc_string(attr: &Attribute) -> Option<String> {
     if let Meta::NameValue(MetaNameValue {

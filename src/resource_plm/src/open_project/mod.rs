@@ -156,7 +156,7 @@ impl OpenProjectClient {
             .get_request(url, "[OpenProjectClient]: work_package relations request")
             .await?;
 
-            response["_embedded"]["elements"]
+        response["_embedded"]["elements"]
             .as_array()
             .cloned()
             .ok_or_else(|| {

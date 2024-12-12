@@ -60,9 +60,7 @@ pub fn fetch_dynamic_extensions(
             let home_dir = env::var("HOME").ok()?;
             PathBuf::from(home_dir).join(".sqlpkg")
         }
-        Some(custom_path) => {
-            PathBuf::from(custom_path)
-        }
+        Some(custom_path) => PathBuf::from(custom_path),
     };
 
     if !sqlpkg_home_path.exists() {

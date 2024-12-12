@@ -9,7 +9,8 @@ use crate::{
         imap::ExtractAttachment,
         plm::{IngestPlmArgs, PLMProviders},
     },
-    ingest::{shared, IngestContext}, script::Script,
+    ingest::{shared, IngestContext},
+    script::Script,
 };
 use resource_plm::OpenProjectPLM;
 

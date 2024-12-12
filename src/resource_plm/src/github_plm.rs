@@ -131,7 +131,7 @@ impl From<Issue> for PlmIssue {
             parent_issue_id: None,
             attachments: vec![],
             body: value.body,
-            elaboration: serde_json::Value::Null
+            elaboration: serde_json::Value::Null,
         }
     }
 }

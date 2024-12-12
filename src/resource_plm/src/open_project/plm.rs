@@ -76,12 +76,9 @@ impl OpenProjectPLM {
             })
     }
 
-    async fn get_work_package_relations(
-        &self,
-        href: &str,
-    ) -> anyhow::Result<Vec<Value>> {
+    async fn get_work_package_relations(&self, href: &str) -> anyhow::Result<Vec<Value>> {
         println!("Fetching the relation of the work package...");
-        let  work_package_id = self.extract_id_from_href(href, "relations link")?;
+        let work_package_id = self.extract_id_from_href(href, "relations link")?;
 
         let client = self.get_client()?;
         client

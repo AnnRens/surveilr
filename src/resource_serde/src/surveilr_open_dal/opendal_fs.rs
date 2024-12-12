@@ -271,7 +271,7 @@ unsafe impl<'vtab> VTab<'vtab> for SurveilrDalFsTable {
 /// # surveilr_udi_dal_fs
 /// ## Description
 /// Registers a virtual table module `surveilr_udi_dal_fs` that interacts with files using the OpenDAL file system operator.
-/// This virtual table allows structured querying of file metadata, such as name, path, size, content, and other details, 
+/// This virtual table allows structured querying of file metadata, such as name, path, size, content, and other details,
 /// for files within a specified directory. The table also supports filtering by a specific path.
 /// The virtual table exposes the following columns:
 /// - `name`: `TEXT` - The name of the file.
@@ -283,7 +283,7 @@ unsafe impl<'vtab> VTab<'vtab> for SurveilrDalFsTable {
 /// - `digest`: `TEXT` - The MD5 hash of the file content (optional).
 /// - `arg_path`: `HIDDEN TEXT` - The base path used for filtering (required for queries).
 /// ## Returns
-/// `A table` - 
+/// `A table` -
 /// ## Version
 /// `1.5.4`
 pub fn surveilr_udi_dal_fs(conn: &Connection) -> Result<()> {

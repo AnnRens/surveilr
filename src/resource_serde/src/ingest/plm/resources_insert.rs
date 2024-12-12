@@ -261,18 +261,18 @@ impl InsertableResource<PlmElaboration> for PlmIssue {
             )
             .map_err(|err| anyhow!("[insert plm issue]: {}", err.to_string()))?;
 
-            {
-                ingest_stmt
-                    .ur_graph_edge_ins_stmt
-                    .execute(params![
-                        "plm",
-                        "ingest_plm_issue",
-                        issue_id,
-                        uniform_resource_id,
-                        None::<&String>
-                    ])
-                    .with_context(|| "[ingest_plm]: create an edge for imap message")?;
-            }
+        {
+            ingest_stmt
+                .ur_graph_edge_ins_stmt
+                .execute(params![
+                    "plm",
+                    "ingest_plm_issue",
+                    issue_id,
+                    uniform_resource_id,
+                    None::<&String>
+                ])
+                .with_context(|| "[ingest_plm]: create an edge for imap message")?;
+        }
 
         if let Some(milestone) = &self.milestone {
             milestone.insert(

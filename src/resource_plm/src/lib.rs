@@ -306,7 +306,7 @@ pub struct PlmIssue {
     pub resolution_date: Option<String>,
     pub parent_issue_id: Option<String>,
     pub attachments: Vec<Attachment>,
-    pub elaboration: serde_json::Value
+    pub elaboration: serde_json::Value,
 }
 
 impl PlmIssue {
@@ -401,7 +401,7 @@ impl PlmIssue {
             resolution_date: None,
             parent_issue_id: None,
             attachments: vec![],
-            elaboration: serde_json::Value::Null
+            elaboration: serde_json::Value::Null,
         };
         Ok(issue)
     }
@@ -480,7 +480,7 @@ impl PlmIssue {
             resolution_date: None,
             parent_issue_id: None,
             attachments: vec![],
-            elaboration: json!({"issue_id": id})
+            elaboration: json!({"issue_id": id}),
         };
 
         Ok(issue)

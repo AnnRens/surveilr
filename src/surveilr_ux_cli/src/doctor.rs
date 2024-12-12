@@ -3,7 +3,7 @@ use clap::Args;
 use common::{fetch_dynamic_extensions, format::as_ascii_table};
 use rusqlite::Connection;
 use serde::Serialize;
-use std::{env, fs, path::PathBuf, process::Command};
+use std::{path::PathBuf, process::Command};
 
 const DEFAULT_STATEDB_FS_PATH: &str = "resource-surveillance.sqlite.db";
 #[derive(Debug, Args, Clone, Serialize)]

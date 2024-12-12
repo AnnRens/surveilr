@@ -53,7 +53,7 @@ pub struct IngestContext<'conn> {
     organization_ins_stmt: rusqlite::Statement<'conn>,
     party_ins_stmt: rusqlite::Statement<'conn>,
     ur_graph_node_ins_stmt: rusqlite::Statement<'conn>,
-    ur_graph_edge_ins_stmt: rusqlite::Statement<'conn>
+    ur_graph_edge_ins_stmt: rusqlite::Statement<'conn>,
 }
 
 impl<'conn> IngestContext<'conn> {
@@ -255,7 +255,7 @@ impl<'conn> IngestContext<'conn> {
             party_ins_stmt,
             organization_ins_stmt,
             ur_graph_edge_ins_stmt,
-            ur_graph_node_ins_stmt
+            ur_graph_node_ins_stmt,
         })
     }
 }

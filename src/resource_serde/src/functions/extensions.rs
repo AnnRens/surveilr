@@ -1,6 +1,6 @@
 use rusqlite::{Connection, LoadExtensionGuard, Result};
-use surveilr_extensions_docs_macro::generate_extension_docs;
 use std::path::Path;
+use surveilr_extensions_docs_macro::generate_extension_docs;
 
 pub fn load_dynamic_extensions(conn: &Connection, extns: Vec<String>) -> Result<()> {
     for extn in extns {
@@ -36,7 +36,6 @@ pub fn sqlite_url_extensions(conn: &Connection) -> Result<()> {
 pub fn sqlean_extensions() {
     surveilr_extensions::initialize_sqlean_extensions();
 }
-
 
 #[cfg(not(windows))]
 #[generate_extension_docs]

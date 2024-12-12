@@ -59,7 +59,6 @@ pub struct Cli {
 
     // #[command(flatten)]
     // pub web_ui: Option<WebUiArgs>,
-
     #[command(subcommand)]
     pub command: Option<CliCommands>,
 }
@@ -79,7 +78,7 @@ pub enum CliCommands {
     Doctor(DoctorArgs),
     Shell(ShellArgs),
     #[cfg(feature = "deno")]
-    Deno(DenoRunArgs)
+    Deno(DenoRunArgs),
 }
 
 pub async fn execute(cli: &Cli) -> anyhow::Result<()> {

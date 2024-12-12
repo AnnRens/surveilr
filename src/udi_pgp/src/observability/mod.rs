@@ -171,7 +171,7 @@ pub fn init(state_tx: &mpsc::Sender<Message>, config: &UdiPgpConfig) -> anyhow::
                 .with(env_filter)
                 .with(UdiPgpTracingLayer::new(state_tx.clone()))
                 // .with(MetricsLayer::new(meter_provider.clone()))
-                // .with(OpenTelemetryLayer::new(init_tracer(open_observe_config))) 
+                // .with(OpenTelemetryLayer::new(init_tracer(open_observe_config)))
                 .with(fmt_layer);
             set_global_default(subscriber)?;
         }

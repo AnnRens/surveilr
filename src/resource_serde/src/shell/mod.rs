@@ -75,7 +75,6 @@ pub struct ShellArgs {
     // /// Path to sqlpkg's extensions
     // #[arg(long)]
     // pub sqlpkg_home: Option<String>,
-
     /// Use sqlpkg's default directory or specify a custom path for extensions
     #[arg(long, num_args(0..=1), default_missing_value = "default", env = "SURVEILR_SQLPKG")]
     pub sqlpkg: Option<String>,

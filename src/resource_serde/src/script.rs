@@ -8,7 +8,6 @@ use std::io::Read;
 use std::path::Path;
 use std::process::Command;
 
-
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub enum ScriptSupplierSource {
     StaticLocalFsFile,
@@ -19,7 +18,7 @@ pub enum ScriptSupplierSource {
     SpawnableRemoteUrl,
     StaticRecursiveSql,
     SpawnableRecursiveSql,
-    RecursiveSqlResult
+    RecursiveSqlResult,
 }
 
 impl Display for ScriptSupplierSource {

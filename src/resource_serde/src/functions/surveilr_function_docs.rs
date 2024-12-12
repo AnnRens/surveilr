@@ -4,7 +4,7 @@ use generate_docs_macro_derive::generate_docs;
 use rusqlite::{
     ffi,
     vtab::{self, eponymous_only_module, CreateVTab, IndexInfo, VTab, VTabCursor, VTabKind},
-    Connection, Result, Error
+    Connection, Error, Result,
 };
 use serde::{Deserialize, Serialize};
 
@@ -21,7 +21,7 @@ struct FunctionDoc {
 struct Parameter {
     name: String,
     data_type: String,
-    description: String
+    description: String,
 }
 
 #[repr(C)]
@@ -127,7 +127,7 @@ unsafe impl VTabCursor for SurveilrFunctionDocsCursor {
 #[generate_docs]
 /// # surveilr_function_docs
 /// ## Description
-/// A virtual table that provides details about surveilr SQlite Functions. 
+/// A virtual table that provides details about surveilr SQlite Functions.
 /// It reads function details from the `surveilr` binary and returns them in a tabular format.
 /// - `name`: `TEXT` - The name of the function.
 /// - `description`: `TEXT` - A description of the function.

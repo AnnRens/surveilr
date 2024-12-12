@@ -21,12 +21,11 @@ impl WebUi {
         let prefix = "sqlite://".to_owned();
         let cwd = std::env::current_dir().unwrap_or_default();
         let db_path = cwd.join(db_fs_path);
-        
+
         if !db_path.exists() {
-            File::create(&db_path)
-                .map_err(|e| anyhow!("Failed to create database file: {e}"))?;
+            File::create(&db_path).map_err(|e| anyhow!("Failed to create database file: {e}"))?;
         }
-        
+
         Ok(prefix + db_path.to_str().unwrap())
     }
 
@@ -44,6 +43,8 @@ impl WebUi {
 
         app_config.listen_on = addr;
         app_config.database_url = self.database_url(&args.state_db_fs_path)?;
+        // we use this to enable sqlpage.exec() to call surveilr from the web-ui
+        app_config.allow_exec = true;
 
         debug!("Starting with the following configuration: {app_config:#?}");
         get_active_span(|span| {

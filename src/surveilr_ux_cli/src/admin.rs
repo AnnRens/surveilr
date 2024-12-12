@@ -32,7 +32,7 @@ impl Admin {
                 *remove_existing_first,
                 *with_device,
                 None,
-                lifecycle_sql.clone()
+                lifecycle_sql.clone(),
             ),
             AdminCommands::Merge(ama) => self.merge(ama, lifecycle_sql.clone()),
             AdminCommands::CliHelpMd => self.cli_help_markdown(),
@@ -52,7 +52,7 @@ impl Admin {
         remove_existing_first: bool,
         with_device: bool,
         sql_script: Option<&str>,
-        lifecycle_sql: Option<Script>
+        lifecycle_sql: Option<Script>,
     ) -> anyhow::Result<()> {
         println!("Initializing {}", db_fs_path);
 
@@ -114,7 +114,11 @@ impl Admin {
         Ok(())
     }
 
-    fn merge(&self, args: &AdminMergeArgs, lifecycle_sql: Option<Script>) -> Result<(), anyhow::Error> {
+    fn merge(
+        &self,
+        args: &AdminMergeArgs,
+        lifecycle_sql: Option<Script>,
+    ) -> Result<(), anyhow::Error> {
         let mut ignore_candidates = args.ignore_candidates.to_vec();
         ignore_candidates.push(args.state_db_fs_path.clone());
 
@@ -292,7 +296,7 @@ impl Admin {
                 args.remove_existing_first,
                 false,
                 Some(sql_script.as_str()),
-                lifecycle_sql
+                lifecycle_sql,
             )
         }
     }
@@ -339,7 +343,7 @@ impl AdminTest {
         &self,
         parent_args: &AdminArgs,
         cmd_args: &AdminTestArgs,
-        lifecycle_sql: Option<Script>
+        lifecycle_sql: Option<Script>,
     ) -> anyhow::Result<()> {
         match &cmd_args.command {
             AdminTestCommands::Classifiers {
@@ -352,7 +356,7 @@ impl AdminTest {
                 state_db_fs_path.as_ref(),
                 state_db_init_sql.as_ref(),
                 *builtins,
-                lifecycle_sql
+                lifecycle_sql,
             ),
         }
     }
@@ -364,7 +368,7 @@ impl AdminTest {
         state_db_fs_path: &str,
         state_db_init_sql: &[String],
         builtins: bool,
-        lifecycle_sql: Option<Script>
+        lifecycle_sql: Option<Script>,
     ) -> anyhow::Result<()> {
         if builtins {
             let classifier: EncounterableResourcePathClassifier = Default::default();

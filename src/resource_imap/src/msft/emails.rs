@@ -296,7 +296,6 @@ impl MsftGraphApiEmail {
     }
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
