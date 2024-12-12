@@ -34,6 +34,7 @@ struct DoctorOutput {
 struct StaticExtension {
     name: String,
     url: String,
+    version: String
 }
 
 #[derive(Serialize, Debug)]

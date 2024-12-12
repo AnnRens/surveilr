@@ -28,6 +28,7 @@ pub fn generate_extension_docs(_attr: TokenStream, item: TokenStream) -> TokenSt
     let mut extension_url = String::new();
     let mut doc_url = String::new();
     let mut description = String::new();
+    let mut version = String::new();
 
     for line in docs.lines() {
         if line.trim_start().starts_with("url:") {
@@ -40,6 +41,12 @@ pub fn generate_extension_docs(_attr: TokenStream, item: TokenStream) -> TokenSt
             doc_url = line
                 .trim_start()
                 .trim_start_matches("doc:")
+                .trim()
+                .to_string();
+        }  else if line.trim_start().starts_with("version:") {
+            version = line
+                .trim_start()
+                .trim_start_matches("version:")
                 .trim()
                 .to_string();
         } else {
@@ -63,6 +70,7 @@ pub fn generate_extension_docs(_attr: TokenStream, item: TokenStream) -> TokenSt
     let extension_doc = json!({
         "name": func_name,
         "url": extension_url,
+        "version": version,
         "description": description.trim()
     });
 
