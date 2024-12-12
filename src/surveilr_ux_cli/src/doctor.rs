@@ -2,13 +2,16 @@ use anyhow::{anyhow, Result};
 use clap::Args;
 use common::{fetch_dynamic_extensions, format::as_ascii_table};
 use rusqlite::Connection;
-use serde::Serialize;
-use std::{env, path::PathBuf, process::Command};
+use serde::{Deserialize, Serialize};
+use std::{env, fs, path::PathBuf, process::Command};
 
 const DEFAULT_STATEDB_FS_PATH: &str = "resource-surveillance.sqlite.db";
+const STATIC_EXTENSIONS: &str =
+    include_str!("../../resource_serde/src/functions/extension_docs.json");
+
 #[derive(Debug, Args, Clone, Serialize)]
 pub struct DoctorArgs {
-    /// target SQLite database
+    /// Target SQLite database
     #[arg(short = 'd', long, default_value = DEFAULT_STATEDB_FS_PATH, env = "SURVEILR_STATEDB_FS_PATH")]
     state_db_fs_path: String,
 
@@ -20,14 +23,28 @@ pub struct DoctorArgs {
 #[derive(Serialize, Debug)]
 struct DoctorOutput {
     versions: Versions,
-    extensions: Vec<String>,
+    static_extensions: Vec<StaticExtension>,
+    dynamic_extensions: Vec<DynamicExtension>,
     views: Vec<ViewData>,
+    env_vars: Vec<EnvVar>,
+    capturable_executables: Vec<CapturableExecutable>,
+}
+
+#[derive(Serialize, Debug, Deserialize)]
+struct StaticExtension {
+    name: String,
+    url: String,
+}
+
+#[derive(Serialize, Debug)]
+struct DynamicExtension {
+    name: String,
+    path: String,
 }
 
 #[derive(Serialize, Debug)]
 struct Versions {
     sqlpage: String,
-    udi_pgp: String,
     pgwire: String,
     rusqlite: String,
 }
@@ -39,33 +56,63 @@ struct ViewData {
     rows: Vec<Vec<String>>,
 }
 
+#[derive(Serialize, Debug)]
+struct EnvVar {
+    name: String,
+    value: String,
+}
+
+#[derive(Serialize, Debug)]
+struct CapturableExecutable {
+    name: String,
+    output: serde_json::Value,
+}
+
 impl DoctorArgs {
     pub fn external_deps(&self) -> Result<()> {
         let versions = Versions {
-            sqlpage: env::var("SURVEILR_SQLPAGE_VERSION")?,
-            udi_pgp: env::var("SURVEILR_UDI_PGP_VERSION")?,
-            pgwire: env::var("SURVEILR_PGWIRE_VERSION")?,
-            rusqlite: env::var("SURVEILR_RUSQLITE_VERSION")?,
+            sqlpage: env::var("SURVEILR_SQLPAGE_VERSION").unwrap_or_else(|_| "Unknown".to_string()),
+            pgwire: env::var("SURVEILR_PGWIRE_VERSION").unwrap_or_else(|_| "Unknown".to_string()),
+            rusqlite: env::var("SURVEILR_RUSQLITE_VERSION")
+                .unwrap_or_else(|_| "Unknown".to_string()),
         };
 
-        let extensions: Vec<String> = fetch_dynamic_extensions(vec![], Some("default".to_string()))
-            .unwrap_or_default()
-            .iter()
-            .map(|ext| {
-                PathBuf::from(ext)
-                    .file_name()
-                    .unwrap()
-                    .to_string_lossy()
-                    .to_string()
-            })
+        let env_vars: Vec<EnvVar> = env::vars()
+            .filter(|(key, _)| key.starts_with("SURVEILR_") || key.starts_with("SQLPAGE_"))
+            .map(|(key, value)| EnvVar { name: key, value })
             .collect();
+
+        let static_extensions: Vec<StaticExtension> = serde_json::from_str(STATIC_EXTENSIONS)?;
+
+        let dynamic_extensions: Vec<DynamicExtension> =
+            fetch_dynamic_extensions(vec![], Some("default".to_string()))
+                .unwrap_or_default()
+                .iter()
+                .map(|ext| DynamicExtension {
+                    name: PathBuf::from(ext)
+                        .file_name()
+                        .unwrap()
+                        .to_string_lossy()
+                        .to_string(),
+                    path: ext.clone(),
+                })
+                .collect();
 
         let views = self.query_rssd_views()?;
 
+        let capturable_executables: Vec<CapturableExecutable> = self
+            .search_and_execute_executables()?
+            .into_iter()
+            .map(|(name, output)| CapturableExecutable { name, output })
+            .collect();
+
         let output = DoctorOutput {
             versions,
-            extensions,
+            static_extensions,
+            dynamic_extensions,
             views,
+            env_vars,
+            capturable_executables,
         };
 
         if self.json {
@@ -74,18 +121,67 @@ impl DoctorArgs {
             println!("SQLPage version: {}", output.versions.sqlpage);
             println!("Pgwire version: {}", output.versions.pgwire);
             println!("Rusqlite version: {}", output.versions.rusqlite);
-            println!("Extensions Enabled:\n");
-            for ext in &output.extensions {
-                println!("{}\n", ext);
+
+            println!("Static Extensions:");
+            for ext in &output.static_extensions {
+                println!("- {}: {}", ext.name, ext.url);
             }
+
+            println!("\nDynamic Extensions:");
+            for ext in &output.dynamic_extensions {
+                println!("- {}: {}", ext.name, ext.path);
+            }
+
             for view in &output.views {
-                println!("Querying view: {}", view.view_name);
+                println!("\nQuerying view: {}", view.view_name);
                 let table = as_ascii_table(&view.columns, &view.rows);
                 println!("{}", table);
+            }
+
+            println!("\nEnvironment Variables:");
+            for var in &output.env_vars {
+                println!("{}: {}", var.name, var.value);
+            }
+
+            println!("Capturable Executables:\n");
+            for executable in &output.capturable_executables {
+                println!(
+                    "Executable: {}\nOutput:\n{}",
+                    executable.name,
+                    serde_json::to_string_pretty(&executable.output)?
+                );
             }
         }
 
         Ok(())
+    }
+
+    fn search_and_execute_executables(&self) -> Result<Vec<(String, serde_json::Value)>> {
+        let mut executables_output = Vec::new();
+        let path_env =
+            env::var("PATH").map_err(|_| anyhow!("PATH environment variable not found"))?;
+        for dir in env::split_paths(&path_env) {
+            if let Ok(entries) = fs::read_dir(&dir) {
+                for entry in entries.flatten() {
+                    let path = entry.path();
+                    if let Some(file_name) = path.file_name().and_then(|f| f.to_str()) {
+                        if file_name.starts_with("surveilr-doctor") {
+                            let output = Command::new(&path).output()?;
+                            if output.status.success() {
+                                let json_output: serde_json::Value =
+                                    serde_json::from_slice(&output.stdout).map_err(|e| {
+                                        anyhow!("Failed to parse JSON output: {}", e)
+                                    })?;
+                                executables_output.push((file_name.to_string(), json_output));
+                            } else {
+                                eprintln!("Failed to execute {}", file_name);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Ok(executables_output)
     }
 
     fn query_rssd_views(&self) -> Result<Vec<ViewData>> {
@@ -131,23 +227,5 @@ impl DoctorArgs {
         }
 
         Ok(views)
-    }
-
-    fn _get_version(command: &str, arg: &str) -> Result<String> {
-        let output = Command::new(command).arg(arg).output();
-
-        match output {
-            Ok(output) if output.status.success() => {
-                let version = String::from_utf8(output.stdout)
-                    .map_err(|e| anyhow!("Failed to parse {} output: {}", command, e))?
-                    .lines()
-                    .next()
-                    .ok_or_else(|| anyhow!("No output from {} command", command))?
-                    .to_string();
-                Ok(version)
-            }
-            Ok(_) => Err(anyhow!("{} is not installed or failed to execute", command)),
-            Err(e) => Err(anyhow!("Failed to execute {}: {}", command, e)),
-        }
     }
 }
