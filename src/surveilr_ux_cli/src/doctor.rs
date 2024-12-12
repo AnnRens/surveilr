@@ -3,7 +3,7 @@ use clap::Args;
 use common::{fetch_dynamic_extensions, format::as_ascii_table};
 use rusqlite::Connection;
 use serde::Serialize;
-use std::{path::PathBuf, process::Command};
+use std::{env, path::PathBuf, process::Command};
 
 const DEFAULT_STATEDB_FS_PATH: &str = "resource-surveillance.sqlite.db";
 #[derive(Debug, Args, Clone, Serialize)]
@@ -26,9 +26,10 @@ struct DoctorOutput {
 
 #[derive(Serialize, Debug)]
 struct Versions {
-    deno: String,
-    rustc: String,
-    sqlite3: String,
+    sqlpage: String,
+    udi_pgp: String,
+    pgwire: String,
+    rusqlite: String,
 }
 
 #[derive(Serialize, Debug)]
@@ -40,17 +41,11 @@ struct ViewData {
 
 impl DoctorArgs {
     pub fn external_deps(&self) -> Result<()> {
-        let deno_version =
-            Self::get_version("deno", "--version").unwrap_or_else(|_| "Not installed".to_string());
-        let rustc_version =
-            Self::get_version("rustc", "--version").unwrap_or_else(|_| "Not installed".to_string());
-        let sqlite_version = Self::get_version("sqlite3", "--version")
-            .unwrap_or_else(|_| "Not installed".to_string());
-
         let versions = Versions {
-            deno: deno_version,
-            rustc: rustc_version,
-            sqlite3: sqlite_version,
+            sqlpage: env::var("SURVEILR_SQLPAGE_VERSION")?,
+            udi_pgp: env::var("SURVEILR_UDI_PGP_VERSION")?,
+            pgwire: env::var("SURVEILR_PGWIRE_VERSION")?,
+            rusqlite: env::var("SURVEILR_RUSQLITE_VERSION")?,
         };
 
         let extensions: Vec<String> = fetch_dynamic_extensions(vec![], Some("default".to_string()))
@@ -76,9 +71,9 @@ impl DoctorArgs {
         if self.json {
             println!("{}", serde_json::to_string_pretty(&output)?);
         } else {
-            println!("Deno version: {}", output.versions.deno);
-            println!("Rust version: {}", output.versions.rustc);
-            println!("SQLite3 version: {}", output.versions.sqlite3);
+            println!("SQLPage version: {}", output.versions.sqlpage);
+            println!("Pgwire version: {}", output.versions.pgwire);
+            println!("Rusqlite version: {}", output.versions.rusqlite);
             println!("Extensions Enabled:\n");
             for ext in &output.extensions {
                 println!("{}\n", ext);
@@ -138,7 +133,7 @@ impl DoctorArgs {
         Ok(views)
     }
 
-    fn get_version(command: &str, arg: &str) -> Result<String> {
+    fn _get_version(command: &str, arg: &str) -> Result<String> {
         let output = Command::new(command).arg(arg).output();
 
         match output {
