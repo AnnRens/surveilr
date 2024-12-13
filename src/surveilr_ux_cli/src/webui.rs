@@ -45,7 +45,6 @@ impl WebUi {
         app_config.database_url = self.database_url(&args.state_db_fs_path)?;
         // we use this to enable sqlpage.exec() to call surveilr from the web-ui
         app_config.allow_exec = true;
-        app_config.site_prefix = String::from("");
 
         debug!("Starting with the following configuration: {app_config:#?}");
         get_active_span(|span| {
