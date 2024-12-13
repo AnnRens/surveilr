@@ -1,4 +1,4 @@
-use std::{fs::File, net::ToSocketAddrs};
+use std::{env, fs::File, net::ToSocketAddrs};
 
 use anyhow::{anyhow, Result};
 use opentelemetry::{trace::get_active_span, KeyValue};
@@ -30,6 +30,10 @@ impl WebUi {
     }
 
     async fn start(&self, args: &WebUiArgs) -> Result<()> {
+        if env::var("SQLPAGE_SITE_PREFIX").is_err() {
+            env::set_var("SQLPAGE_SITE_PREFIX", "");
+        }
+
         let sqlpage_cli = Cli {
             web_root: None,
             config_dir: None,
