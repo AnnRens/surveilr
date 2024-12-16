@@ -1,6 +1,6 @@
 use anyhow::{anyhow, Result};
 use clap::Args;
-use common::{fetch_dynamic_extensions, format::as_ascii_table};
+use common::{fetch_dynamic_extensions, format::as_ascii_table, SurveilrInternalDeps};
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
 use std::{env, fs, path::PathBuf, process::Command};
@@ -71,11 +71,12 @@ struct CapturableExecutable {
 
 impl DoctorArgs {
     pub fn external_deps(&self) -> Result<()> {
+        let deps = SurveilrInternalDeps::load();
+
         let versions = Versions {
-            sqlpage: env::var("SURVEILR_SQLPAGE_VERSION").unwrap_or_else(|_| "Unknown".to_string()),
-            pgwire: env::var("SURVEILR_PGWIRE_VERSION").unwrap_or_else(|_| "Unknown".to_string()),
-            rusqlite: env::var("SURVEILR_RUSQLITE_VERSION")
-                .unwrap_or_else(|_| "Unknown".to_string()),
+            sqlpage: deps.sqlpage,
+            pgwire: deps.pgwire,
+            rusqlite: deps.rusqlite,
         };
 
         let env_vars: Vec<EnvVar> = env::vars()

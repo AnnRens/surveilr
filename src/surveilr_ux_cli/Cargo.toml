@@ -50,3 +50,4 @@ surveilr_deno_core = { workspace = true, optional = true }
 
 [build-dependencies]
 cargo_metadata = "0.18.1"
+serde_json.workspace = true

@@ -1,4 +1,5 @@
 use crate::device::Device;
+use serde::Deserialize;
 use serde_json::{json, Value};
 use std::env;
 use std::path::PathBuf;
@@ -15,29 +16,45 @@ pub mod device;
 pub mod format;
 pub mod sqlite_helpers;
 
+const SURVEILR_INTERNAL_DEPENDENCIES_VERSIONS: &str =
+    include_str!("surveilr_internal_dependencies_versions.json");
+
+#[derive(Deserialize, Debug)]
+pub struct SurveilrInternalDeps {
+    #[serde(rename = "SURVEILR_PGWIRE_VERSION")]
+    pub pgwire: String,
+    #[serde(rename = "SURVEILR_SQLPAGE_VERSION")]
+    pub sqlpage: String,
+    #[serde(rename = "SURVEILR_RUSQLITE_VERSION")]
+    pub rusqlite: String,
+    #[serde(rename = "SURVEILR_UDI_PGP_VERSION", default)]
+    pub udi_pgp: Option<String>,
+}
+
+impl SurveilrInternalDeps {
+    pub fn load() -> Self {
+        serde_json::from_str(SURVEILR_INTERNAL_DEPENDENCIES_VERSIONS)
+            .expect("Failed to parse surveilr_internal_dependencies_versions.json")
+    }
+}
 pub fn internal_dependencies_versions() -> (String, Value) {
+    let deps = SurveilrInternalDeps::load();
     let mut result_string = String::new();
     let mut result_json = json!({});
 
-    if let Ok(version) = env::var("SURVEILR_SQLPAGE_VERSION") {
-        result_string.push_str(&format!("sqlpage: {}\n", version));
-        result_json["sqlpage"] = json!(version);
-    }
+    result_string.push_str(&format!("sqlpage: {}\n", deps.sqlpage));
+    result_json["sqlpage"] = json!(deps.sqlpage);
 
-    if let Ok(version) = env::var("SURVEILR_UDI_PGP_VERSION") {
+    if let Some(version) = deps.udi_pgp {
         result_string.push_str(&format!("udi_pgp: {}\n", version));
         result_json["udi_pgp"] = json!(version);
     }
 
-    if let Ok(version) = env::var("SURVEILR_PGWIRE_VERSION") {
-        result_string.push_str(&format!("pgwire: {}\n", version));
-        result_json["pgwire"] = json!(version);
-    }
+    result_string.push_str(&format!("pgwire: {}\n", deps.pgwire));
+    result_json["pgwire"] = json!(deps.pgwire);
 
-    if let Ok(version) = env::var("SURVEILR_RUSQLITE_VERSION") {
-        result_string.push_str(&format!("rusqlite: {}\n", version));
-        result_json["rusqlite"] = json!(version);
-    }
+    result_string.push_str(&format!("rusqlite: {}\n", deps.rusqlite));
+    result_json["rusqlite"] = json!(deps.rusqlite);
 
     // check latest release here: https://github.com/nalgeon/sqlean/releases/
     let sqlean_version = "0.27.1";
