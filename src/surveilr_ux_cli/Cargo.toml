@@ -49,5 +49,5 @@ open = "5.3.0"
 surveilr_deno_core = { workspace = true, optional = true }
 
 [build-dependencies]
-cargo_metadata = "0.18.1"
+cargo_metadata = "0.19.1"
 serde_json.workspace = true
