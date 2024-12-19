@@ -12,6 +12,7 @@ use resource_serde::{
 use serde::Serialize;
 #[cfg(feature = "deno")]
 use surveilr_deno_core::DenoRunArgs;
+use surveilr_osquery_ms::OsqueryMsArgs;
 use udi::UdiArgs;
 use upgrade::UpgradeArgs;
 
@@ -77,6 +78,7 @@ pub enum CliCommands {
     Orchestrate(OrchestrationArgs),
     Doctor(DoctorArgs),
     Shell(ShellArgs),
+    #[clap(name = "osquery-ms")]
     OsqueryMs(OsqueryMsArgs),
     #[cfg(feature = "deno")]
     Deno(DenoRunArgs),
@@ -115,7 +117,7 @@ pub async fn execute(cli: &Cli) -> anyhow::Result<()> {
         Some(CliCommands::Orchestrate(args)) => args.orchestrate(script.clone()).await,
         Some(CliCommands::Doctor(args)) => args.external_deps(),
         Some(CliCommands::Shell(args)) => args.parse(script.clone()).await,
-        Some(CliCommands::OsqueryMs(args)) => args.start_osquery_ms_server(),
+        Some(CliCommands::OsqueryMs(args)) => args.start_osquery_ms_server().await,
         None => {
             let default_args = WebUiArgs {
                 state_db_fs_path: String::from("resource-surveillance.sqlite.db"),
