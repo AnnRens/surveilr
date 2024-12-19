@@ -24,3 +24,4 @@ axum-server = { version = "0.7.1", features = ["rustls", "tls-rustls"]}
 # This isn't needed for macos releases
 [target.'cfg(any(target_os = "linux", target_os = "windows"))'.dependencies]
 aws-lc-rs = { version = "1.7.1", features = ["bindgen"]}
+uuid.workspace = true

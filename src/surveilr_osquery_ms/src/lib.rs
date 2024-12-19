@@ -4,11 +4,12 @@ use serde::Serialize;
 const DEFAULT_STATEDB_FS_PATH: &str = "resource-surveillance.sqlite.db";
 
 mod server;
+mod endpoints;
 
 #[derive(Debug, Args, Clone, Serialize)]
 pub struct OsqueryMsArgs {
     /// Host to bind the server to
-    #[arg(long, default_value = "0.0.0.0")]
+    #[arg(long, default_value = "localhost")]
     host: String,
 
     /// HTTPS port to bind the server to

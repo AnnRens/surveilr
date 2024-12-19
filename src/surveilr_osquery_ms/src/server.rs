@@ -1,8 +1,12 @@
-use std::{net::SocketAddr, path::PathBuf};
+use std::net::ToSocketAddrs;
+use std::path::PathBuf;
 
+use crate::endpoints::config::config;
+use crate::endpoints::enroll::enroll;
+use crate::endpoints::log::log;
 use crate::OsqueryMsArgs;
-use anyhow::anyhow;
-use anyhow::Context;
+use anyhow::{anyhow, Context};
+use axum::routing::get;
 use axum::{
     extract::Host,
     handler::HandlerWithoutStateExt,
@@ -13,17 +17,13 @@ use axum::{
 };
 use axum_server::tls_rustls::RustlsConfig;
 use resource_serde::persist::DbConn;
-use rusqlite::Connection;
-use std::sync::Arc;
-use tokio::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use tokio_rustls::rustls::crypto::aws_lc_rs;
 
 #[derive(Debug, Clone)]
-struct AppState {
-    db: Arc<Mutex<Connection>>,
+pub struct AppState {
+    pub db: Arc<Mutex<DbConn>>,
 }
-
-async fn hello() {}
 
 pub async fn start(args: &OsqueryMsArgs) -> anyhow::Result<()> {
     let db_conn = DbConn::new(&args.state_db_fs_path, 0, None).with_context(|| {
@@ -34,7 +34,7 @@ pub async fn start(args: &OsqueryMsArgs) -> anyhow::Result<()> {
     })?;
 
     let app_state = AppState {
-        db: Arc::new(Mutex::new(db_conn.conn)),
+        db: Arc::new(Mutex::new(db_conn)),
     };
 
     let provider = aws_lc_rs::default_provider();
@@ -49,12 +49,20 @@ pub async fn start(args: &OsqueryMsArgs) -> anyhow::Result<()> {
     let http_port = args.http_port;
 
     let app = Router::new()
-        .route("/enroll", post(hello))
+        .route("/", get(|| async { "Hello, World!" }))
+        .route("/enroll", post(enroll))
+        .route("/config", post(config))
+        .route("/log", post(log))
         .with_state(app_state);
 
     let config = RustlsConfig::from_pem_file(cert_path, key_path).await?;
 
-    let https_addr = SocketAddr::new(host.parse()?, https_port);
+    let https_addr = format!("{}:{}", args.host, args.port)
+        .to_socket_addrs()?
+        .next()
+        .ok_or_else(|| anyhow::anyhow!("Failed to parse https address"))?;
+
+    println!("Listening on https://{}", https_addr);
 
     tokio::spawn(redirect_http_to_https(
         host,
@@ -104,9 +112,16 @@ async fn redirect_http_to_https(host: String, ports: Ports) {
         }
     };
 
-    let addr = SocketAddr::new(host.parse().unwrap(), ports.http);
+    let addr = format!("{}:{}", &host, ports.http)
+        .to_socket_addrs()
+        .unwrap()
+        .next()
+        .ok_or_else(|| anyhow::anyhow!("Failed to parse https address"))
+        .unwrap();
+
     let listener = tokio::net::TcpListener::bind(addr).await.unwrap();
-    println!("listening on {}", listener.local_addr().unwrap());
+    println!("Listening on http://{}", addr);
+
     axum::serve(listener, redirect.into_make_service())
         .await
         .unwrap();
