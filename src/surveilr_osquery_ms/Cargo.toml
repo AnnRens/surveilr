@@ -1,0 +1,18 @@
+[package]
+name = "surveilr_osquery_ms"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde_json.workspace = true
+anyhow.workspace = true
+opentelemetry.workspace = true
+rusqlite.workspace = true
+tracing.workspace = true
+serde.workspace = true
+tokio.workspace = true
+common.workspace = true
+resource.workspace= true
+clap.workspace = true
+include_dir = "0.7.3"

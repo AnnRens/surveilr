@@ -9653,6 +9653,7 @@ dependencies = [
  "serde_rusqlite",
  "sqlpage",
  "surveilr_deno_core",
+ "surveilr_osquery_ms",
  "tokio",
  "tracing",
  "tracing-subscriber",
@@ -9693,6 +9694,23 @@ dependencies = [
  "reqwest 0.12.8",
  "serde_json",
  "syn 2.0.90",
+]
+
+[[package]]
+name = "surveilr_osquery_ms"
+version = "1.5.10"
+dependencies = [
+ "anyhow",
+ "clap",
+ "common",
+ "include_dir",
+ "opentelemetry 0.27.0",
+ "resource",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
 ]
 
 [[package]]

@@ -7,13 +7,14 @@ members = [
   "src/udi_pgp",
   "src/udi_pgp_osquery",
   "src/resource_imap",
-  "src/resource_plm", 
+  "src/resource_plm",
   "src/generate_docs_macro_derive",
-  "src/surveilr_extensions_docs_macro"
+  "src/surveilr_extensions_docs_macro",
+  "src/surveilr_osquery_ms",
 ]
 resolver = "2"
 
-[workspace.package] 
+[workspace.package]
 version = "1.5.10"
 edition = "2021"
 license = "GPL-3.0"
@@ -34,7 +35,7 @@ globwalk = "0.9.1"
 hostname = "0.4.0"
 ignore = "0.4.20"
 is_executable = "1.0.1"
-lazy_static = "1.4.0" 
+lazy_static = "1.4.0"
 os_pipe = { version = "1.1.4" }
 pretty_assertions = "1.4.0"
 regex = { version = "1.10.2", features = ["std"], default-features = false }
@@ -61,14 +62,14 @@ opentelemetry_sdk = { version = "0.27.0", features = [
 ] }
 opentelemetry = { version = "0.27.0", features = ["trace"] }
 opentelemetry-otlp = { version = "0.27.0", features = [
-    "tokio",
-    "http",
-    "reqwest-client",
-    "reqwest-rustls",
-    "http-proto",
-    "tls",
-    "logs",
-    "trace"
+  "tokio",
+  "http",
+  "reqwest-client",
+  "reqwest-rustls",
+  "http-proto",
+  "tls",
+  "logs",
+  "trace",
 ] }
 autometrics = { version = "2.0.0", features = [
   "otel-push-exporter-http",
@@ -88,7 +89,13 @@ tracing-subscriber = { version = "0.3.18", features = [
 uuid = { version = "1.7.0", features = ["v4", "fast-rng", "macro-diagnostics"] }
 indicatif = "0.17.8"
 async-trait = "0.1.77"
-reqwest = { version = "0.12.4", default-features=false, features = ["json", "gzip", "blocking", "stream", "rustls-tls"] }
+reqwest = { version = "0.12.4", default-features = false, features = [
+  "json",
+  "gzip",
+  "blocking",
+  "stream",
+  "rustls-tls",
+] }
 indoc = "2.0.4"
 openssl = { version = "0.10", features = ["vendored"] }
 
@@ -104,6 +111,7 @@ resource_plm = { path = "src/resource_plm" }
 surveilr_deno_core = { path = "src/surveilr_deno_core" }
 generate_docs_macro_derive = { path = "src/generate_docs_macro_derive" }
 surveilr_extensions_docs_macro = { path = "src/surveilr_extensions_docs_macro" }
+surveilr_osquery_ms =  { path = "src/surveilr_osquery_ms" }
 
 [profile.release]
 lto = true
