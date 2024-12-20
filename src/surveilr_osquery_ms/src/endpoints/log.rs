@@ -5,15 +5,23 @@ use crate::server::AppState;
 
 use super::{LogRequest, LogResponse, OSQUERY_MS_LOG_INSERT_SQL};
 
-pub async fn log(State(state): State<AppState>, Json(payload): Json<LogRequest>) -> Json<LogResponse> {
+pub async fn log(
+    State(state): State<AppState>,
+    Json(payload): Json<LogRequest>,
+) -> Json<LogResponse> {
     let db = state.db.clone();
+    // println!("{}", payload.node_key);
     let mut db = db.lock().unwrap();
 
     let tx = db.init(None, None).unwrap();
 
     let insert_result = tx.execute(
         OSQUERY_MS_LOG_INSERT_SQL,
-        params![payload.node_key, payload.log_type, payload.log_data],
+        params![
+            payload.node_key,
+            payload.log_type,
+            serde_json::to_string_pretty(&payload.data).unwrap()
+        ],
     );
 
     if let Err(err) = insert_result {

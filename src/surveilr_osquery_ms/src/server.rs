@@ -1,11 +1,11 @@
 use std::net::ToSocketAddrs;
 use std::path::PathBuf;
-
 use crate::endpoints::config::config;
 use crate::endpoints::enroll::enroll;
 use crate::endpoints::log::log;
 use crate::OsqueryMsArgs;
 use anyhow::{anyhow, Context};
+
 use axum::routing::get;
 use axum::{
     extract::Host,
@@ -24,6 +24,32 @@ use tokio_rustls::rustls::crypto::aws_lc_rs;
 pub struct AppState {
     pub db: Arc<Mutex<DbConn>>,
 }
+
+// async fn request_logger<B>(mut req: Request<B>, next: Next) -> Response {
+//     let method = req.method().clone();
+//     let uri = req.uri().clone();
+//     let start = Instant::now();
+
+//     let body_bytes = to_bytes(req.body(), usize::MAX).await.unwrap_or_default();
+//     let body_str = String::from_utf8_lossy(&body_bytes);
+
+//     *req.body_mut() = Body::from(body_bytes);
+
+//     let response = next.run(req).await;
+
+//     let duration = start.elapsed();
+
+//     println!(
+//         "{} {} body: {} status: {} duration: {:.2?}",
+//         method,
+//         uri,
+//         body_str,
+//         response.status(),
+//         duration
+//     );
+
+//     response
+// }
 
 pub async fn start(args: &OsqueryMsArgs) -> anyhow::Result<()> {
     let db_conn = DbConn::new(&args.state_db_fs_path, 0, None).with_context(|| {
@@ -52,7 +78,8 @@ pub async fn start(args: &OsqueryMsArgs) -> anyhow::Result<()> {
         .route("/", get(|| async { "Hello, World!" }))
         .route("/enroll", post(enroll))
         .route("/config", post(config))
-        .route("/log", post(log))
+        .route("/logger", post(log))
+        // .layer(middleware::from_fn(request_logger))
         .with_state(app_state);
 
     let config = RustlsConfig::from_pem_file(cert_path, key_path).await?;

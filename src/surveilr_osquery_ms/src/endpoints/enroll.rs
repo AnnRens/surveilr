@@ -25,17 +25,14 @@ pub async fn enroll(
         });
     }
 
-    let node_key = uuid::Uuid::new_v4().to_string();
     let db_clone = db.clone();
-    let node_key_clone = node_key.clone();
 
     let mut db = db_clone.lock().unwrap();
     let tx = db.init(None, None).unwrap();
 
-    let insert_result = tx.execute(
+    let insert_result = tx.query_row(
         OSQUERY_MS_NODE_INSERT_SQL,
         params![
-            node_key_clone,
             payload.host_identifier,
             payload
                 .host_details
@@ -50,7 +47,8 @@ pub async fn enroll(
                 .map(|os| os.platform.clone())
                 .unwrap_or_default(),
         ],
-    );  
+        |row| row.get::<_, String>(0),
+    );
 
     if let Err(err) = insert_result {
         eprintln!("Failed to insert node into database: {}", err);
@@ -60,7 +58,12 @@ pub async fn enroll(
         });
     };
 
-    let config_json = r#"{ "schedule": { "example_query": { "query": "SELECT * FROM processes;", "interval": 60 } } }"#;
+    let node_key = insert_result.unwrap();
+
+    // let config_json = json!({
+    //     "tls_proc":  {"query": "select * from processes", "interval": 1}
+    // });
+    let config_json = r#"{"tls_proc":  {"query": "select * from processes", "interval": 1}}"#;
 
     if let Err(err) = tx.execute(OSQUERY_MS_CONFIG_INSERT_SQL, params![node_key, config_json]) {
         eprintln!("Failed to add config data for node: {err}",);

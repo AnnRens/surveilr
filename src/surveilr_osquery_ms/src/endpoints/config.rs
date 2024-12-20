@@ -1,5 +1,6 @@
 use axum::{extract::State, Json};
 use rusqlite::{params, OptionalExtension};
+use serde_json::Value;
 
 use crate::server::AppState;
 
@@ -14,11 +15,15 @@ pub async fn config(
 
     let tx = db.init(None, None).unwrap();
 
-    let config_json: Option<String> = tx
+    let config_json: Value = tx
         .query_row(
             OSQUERY_MS_CONFIG_SELECT_SQL,
             params![payload.node_key],
-            |row| row.get(0),
+            |row| {
+                let config_str: String = row.get(0)?;
+                serde_json::from_str(&config_str)
+                    .map_err(|err| rusqlite::Error::UserFunctionError(Box::new(err)))
+            },
         )
         .optional()
         .map_err(|err| {
@@ -26,10 +31,11 @@ pub async fn config(
             err
         })
         .ok()
-        .flatten();
+        .flatten()
+        .unwrap_or_else(|| serde_json::json!({}));
 
     Json(ConfigResponse {
-        node_invalid: config_json.is_none(),
-        config_json,
+        node_invalid: config_json.is_null(),
+        schedule: config_json,
     })
 }
