@@ -26,7 +26,7 @@ sha1.workspace = true
 aws-lc-rs = { version = "1.7.1", features = ["bindgen"]}
 
 [dependencies.async-imap]
-version = "0.9.7"
+version = "0.10.2"
 default-features = false
 features = ["runtime-tokio"]
 
