@@ -1,13 +1,11 @@
 use axum::{extract::State, Json};
-use common::{DEVICE};
+use common::DEVICE;
 use resource_serde::{behaviour::Behaviour, persist::upserted_device};
 use rusqlite::params;
 
 use crate::server::AppState;
 
-use super::{
-    EnrollRequest, EnrollResponse, OSQUERY_MS_NODE_INSERT_SQL,
-};
+use super::{EnrollRequest, EnrollResponse, OSQUERY_MS_NODE_INSERT_SQL};
 
 pub async fn enroll(
     State(state): State<AppState>,

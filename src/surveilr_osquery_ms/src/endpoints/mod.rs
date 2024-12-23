@@ -10,7 +10,7 @@ const OSQUERY_MS_NODE_INSERT_SQL: &str = "INSERT INTO surveilr_osquery_ms_node (
 ) VALUES (ulid(), ulid(), ?, NULL, ?, ?, CURRENT_TIMESTAMP, ?, ?) ON CONFLICT (host_identifier, os_version) DO UPDATE SET last_seen = CURRENT_TIMESTAMP RETURNING node_key;";
 const BEHAVIOUR_CONFIG_SELECT_SQL: &str = "SELECT behavior_conf_json FROM behavior WHERE behavior_id = ?;";
 // const OSQUERY_MS_CONFIG_INSERT_SQL: &str = "INSERT INTO surveilr_osquery_ms_configuration (surveilr_osquery_ms_configuration_id, node_key, config_json) VALUES (ulid(), ?, ?);";
-const OSQUERY_MS_LOG_INSERT_SQL: &str = "INSERT INTO ur_ingest_session_surveilr_osquery_ms_log (ur_ingest_session_surveilr_osquery_ms_log_id, node_key, log_type, log_data) VALUES (ulid(), ?, ?, ?);";
+const OSQUERY_MS_LOG_INSERT_SQL: &str = "INSERT INTO ur_ingest_session_surveilr_osquery_ms_log (ur_ingest_session_surveilr_osquery_ms_log_id, node_key, log_type, log_data) VALUES (ulid(), ?, ?, ?) RETURNING ur_ingest_session_surveilr_osquery_ms_log_id;";
 
 #[derive(Deserialize)]
 pub struct EnrollRequest {
