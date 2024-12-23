@@ -1603,7 +1603,7 @@ dependencies = [
  "bitflags 2.6.0",
  "chrono",
  "comfy-table",
- "deno_task_shell 0.18.1",
+ "deno_task_shell 0.20.2",
  "globset",
  "globwalk",
  "hostname 0.4.0",
@@ -1626,7 +1626,7 @@ dependencies = [
  "toml 0.8.8",
  "tracing",
  "ulid",
- "vfs 0.10.0",
+ "vfs",
  "walkdir",
 ]
 
@@ -2616,24 +2616,6 @@ name = "deno_task_shell"
 version = "0.16.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6b44af10161906e1bccc1fc966f074bec0148997bb7e2221ecd29416dcad90b3"
-dependencies = [
- "anyhow",
- "futures",
- "glob",
- "monch",
- "os_pipe",
- "path-dedot",
- "serde",
- "thiserror 1.0.69",
- "tokio",
- "tokio-util",
-]
-
-[[package]]
-name = "deno_task_shell"
-version = "0.18.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4f444918f7102c1a5a143e9d57809e499fb4d365070519bf2e8bdb16d586af2a"
 dependencies = [
  "anyhow",
  "futures",
@@ -7854,7 +7836,7 @@ dependencies = [
  "toml 0.8.8",
  "tracing",
  "ulid",
- "vfs 0.12.0",
+ "vfs",
  "walkdir",
  "xmltojson",
  "zip",
@@ -7962,7 +7944,7 @@ dependencies = [
  "tracing",
  "ulid",
  "ureq",
- "vfs 0.12.0",
+ "vfs",
  "walkdir",
 ]
 
@@ -8066,36 +8048,12 @@ dependencies = [
 
 [[package]]
 name = "rust-embed"
-version = "6.3.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d40377bff8cceee81e28ddb73ac97f5c2856ce5522f0b260b763f434cdfae602"
-dependencies = [
- "rust-embed-impl 6.2.0",
- "rust-embed-utils 7.8.1",
- "walkdir",
-]
-
-[[package]]
-name = "rust-embed"
 version = "8.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b1e7d90385b59f0a6bf3d3b757f3ca4ece2048265d70db20a2016043d4509a40"
 dependencies = [
- "rust-embed-impl 8.3.0",
- "rust-embed-utils 8.3.0",
- "walkdir",
-]
-
-[[package]]
-name = "rust-embed-impl"
-version = "6.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "94e763e24ba2bf0c72bc6be883f967f794a019fafd1b86ba1daff9c91a7edd30"
-dependencies = [
- "proc-macro2",
- "quote",
- "rust-embed-utils 7.8.1",
- "syn 1.0.109",
+ "rust-embed-impl",
+ "rust-embed-utils",
  "walkdir",
 ]
 
@@ -8107,18 +8065,8 @@ checksum = "b91ac2a3c6c0520a3fb3dd89321177c3c692937c4eb21893378219da10c44fc8"
 dependencies = [
  "proc-macro2",
  "quote",
- "rust-embed-utils 8.3.0",
+ "rust-embed-utils",
  "syn 2.0.90",
- "walkdir",
-]
-
-[[package]]
-name = "rust-embed-utils"
-version = "7.8.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9d38ff6bf570dc3bb7100fce9f7b60c33fa71d80e88da3f2580df4ff2bdded74"
-dependencies = [
- "sha2",
  "walkdir",
 ]
 
@@ -11154,22 +11102,12 @@ checksum = "49874b5167b65d7193b8aba1567f5c7d93d001cafc34600cee003eda787e483f"
 
 [[package]]
 name = "vfs"
-version = "0.10.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2e4fe92cfc1bad19c19925d5eee4b30584dbbdee4ff10183b261acccbef74e2d"
-dependencies = [
- "rust-embed 6.3.0",
- "rust-embed-impl 6.2.0",
-]
-
-[[package]]
-name = "vfs"
 version = "0.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "654cd097e182a71dbf899178e6b5662c2157dd0b8afd5975de18008f6fc173d1"
 dependencies = [
  "filetime",
- "rust-embed 8.0.0",
+ "rust-embed",
 ]
 
 [[package]]
