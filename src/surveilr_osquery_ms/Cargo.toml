@@ -27,3 +27,4 @@ aws-lc-rs = { version = "1.7.1", features = ["bindgen"]}
 uuid.workspace = true
 hyper = "1.5.2"
 sha1.workspace = true
+rand = "0.8.5"

@@ -32,11 +32,21 @@ pub struct OsqueryMsArgs {
     #[arg(short='d', long, default_value = DEFAULT_STATEDB_FS_PATH, default_missing_value = "always", env="SURVEILR_STATEDB_FS_PATH")]
     pub state_db_fs_path: String,
 
-    // #[arg(long)]
-    // use_enroll_secret: String,
+    /// the secret key to be sent by nodes during enrollment. Defaults to a random generated secret.
+    #[arg(short='d', long, env="SURVEILR_OSQUERY_MS_ENROLL_SECRET")]
+    enroll_secret: String,
 }
 
 impl OsqueryMsArgs {
+    fn default_enroll_secret() -> String {
+        use rand::{distributions::Alphanumeric, thread_rng, Rng};
+        thread_rng()
+            .sample_iter(&Alphanumeric)
+            .take(32)
+            .map(char::from)
+            .collect()
+    }
+
     pub async fn start_osquery_ms_server(&self) -> anyhow::Result<()> {
         server::start(self).await
     }
