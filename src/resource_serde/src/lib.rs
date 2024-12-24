@@ -6,7 +6,7 @@ pub mod models_polygenix;
 pub mod persist;
 pub mod shell;
 // mod table_stats;
-mod behaviour;
+pub mod behaviour;
 mod physical_stats;
 pub mod script;
 pub mod surveilr_open_dal;

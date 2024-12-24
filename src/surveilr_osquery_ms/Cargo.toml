@@ -1,0 +1,29 @@
+[package]
+name = "surveilr_osquery_ms"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde_json.workspace = true
+anyhow.workspace = true
+opentelemetry.workspace = true
+rusqlite.workspace = true
+tracing.workspace = true
+serde.workspace = true
+tokio.workspace = true
+common.workspace = true
+resource.workspace = true
+resource_serde.workspace = true
+clap.workspace = true
+include_dir = "0.7.3"
+tokio-rustls = "0.26.0"
+rustls = "0.23.20"
+axum = { version = "0.7.4", features = ["json"] }
+axum-server = { version = "0.7.1", features = ["rustls", "tls-rustls"]}
+# This isn't needed for macos releases
+[target.'cfg(any(target_os = "linux", target_os = "windows"))'.dependencies]
+aws-lc-rs = { version = "1.7.1", features = ["bindgen"]}
+uuid.workspace = true
+hyper = "1.5.2"
+sha1.workspace = true

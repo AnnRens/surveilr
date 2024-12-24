@@ -20,3 +20,4 @@ admin-test/
 *.db
 
 .env
+*.pem

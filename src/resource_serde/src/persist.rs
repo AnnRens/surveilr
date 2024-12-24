@@ -25,9 +25,10 @@ use common::{
 
 use common::device::Device;
 
+#[cfg(not(windows))]
+use crate::functions::sqlite_lines_extensions;
 use crate::functions::{
-    declare_functions, load_dynamic_extensions, sqlean_extensions, sqlite_lines_extensions,
-    sqlite_url_extensions,
+    declare_functions, load_dynamic_extensions, sqlean_extensions, sqlite_url_extensions,
 };
 use crate::physical_stats::load_module;
 use crate::script::Script;
@@ -70,6 +71,7 @@ impl DbConn {
             .ok_or_else(|| anyhow!("Failed to convert database path to string"))?;
 
         sqlean_extensions();
+        #[cfg(not(windows))]
         sqlite_lines_extensions();
 
         let conn = Connection::open(&db_fs_path)
