@@ -1,10 +1,9 @@
-use std::net::ToSocketAddrs;
-use std::path::PathBuf;
-use crate::endpoints::config::config;
-use crate::endpoints::enroll::enroll;
-use crate::endpoints::log::log;
+use crate::endpoint::{config, enroll, logger};
+use crate::functions::register_functions;
 use crate::OsqueryMsArgs;
 use anyhow::{anyhow, Context};
+use std::net::ToSocketAddrs;
+use std::path::PathBuf;
 
 use axum::routing::get;
 use axum::{
@@ -34,9 +33,12 @@ pub async fn start(args: &OsqueryMsArgs) -> anyhow::Result<()> {
         )
     })?;
 
+    let db_conn = Arc::new(Mutex::new(db_conn));
+    register_functions(db_conn.clone(), &args.enroll_secret).map_err(|err| anyhow!("{err}"))?;
+
     let app_state = AppState {
-        db: Arc::new(Mutex::new(db_conn)),
-        enroll_secret: args.enroll_secret.clone()
+        db: db_conn.clone(),
+        enroll_secret: args.enroll_secret.clone(),
     };
 
     let provider = aws_lc_rs::default_provider();
@@ -54,7 +56,7 @@ pub async fn start(args: &OsqueryMsArgs) -> anyhow::Result<()> {
         .route("/", get(|| async { "Hello, World!" }))
         .route("/enroll", post(enroll))
         .route("/config", post(config))
-        .route("/logger", post(log))
+        .route("/logger", post(logger))
         // .layer(middleware::from_fn(request_logger))
         .with_state(app_state);
 

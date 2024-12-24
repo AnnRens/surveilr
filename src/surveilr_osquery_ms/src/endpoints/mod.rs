@@ -1,9 +1,9 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-pub mod enroll;
-pub mod config;
-pub mod log;
+// pub mod enroll;
+// pub mod config;
+// pub mod log;
 
 const OSQUERY_MS_NODE_INSERT_SQL: &str = "INSERT INTO surveilr_osquery_ms_node (
     surveilr_osquery_ms_node_id, node_key, host_identifier, tls_cert_subject, os_version, platform, last_seen, device_id, behavior_id
@@ -14,7 +14,7 @@ const OSQUERY_MS_LOG_INSERT_SQL: &str = "INSERT INTO ur_ingest_session_surveilr_
 
 #[derive(Deserialize)]
 pub struct EnrollRequest {
-    enroll_secret: String,
+    pub enroll_secret: String,
     host_identifier: String,
     host_details: HostDetails,
 }

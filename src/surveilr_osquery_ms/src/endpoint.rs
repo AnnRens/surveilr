@@ -1,0 +1,80 @@
+use crate::{
+    implementation::{enroll_node, fetch_config, process_log},
+    server::AppState,
+    ConfigRequest, ConfigResponse, LogRequest, LogResponse,
+};
+use axum::{extract::State, Json};
+
+use super::{EnrollRequest, EnrollResponse};
+
+pub async fn enroll(
+    State(state): State<AppState>,
+    Json(payload): Json<EnrollRequest>,
+) -> Json<EnrollResponse> {
+    let db = state.db.clone();
+    let db_clone = db.clone();
+    let mut db = db_clone.lock().unwrap();
+    let tx = db.init(None, None).unwrap();
+
+    let response = match enroll_node(&tx, &payload, &state.enroll_secret) {
+        Ok(response) => response,
+        Err(err) => {
+            eprintln!("Enrollment failed: {}", err);
+            return Json(EnrollResponse {
+                node_key: None,
+                node_invalid: true,
+            });
+        }
+    };
+
+    if let Err(err) = tx.commit() {
+        eprintln!("Failed to commit transaction: {}", err);
+        return Json(EnrollResponse {
+            node_key: None,
+            node_invalid: true,
+        });
+    }
+
+    Json(response)
+}
+
+pub async fn config(
+    State(state): State<AppState>,
+    Json(payload): Json<ConfigRequest>,
+) -> Json<ConfigResponse> {
+    let db = state.db.clone();
+    let mut db = db.lock().unwrap();
+
+    let tx = db.init(None, None).unwrap();
+
+    match fetch_config(&tx, &payload.node_key) {
+        Ok(response) => Json(response),
+        Err(err) => {
+            eprintln!(
+                "Failed to fetch config for node {}: {}",
+                payload.node_key, err
+            );
+            Json(ConfigResponse {
+                node_invalid: true,
+                schedule: serde_json::json!({}),
+            })
+        }
+    }
+}
+
+pub async fn logger(
+    State(state): State<AppState>,
+    Json(payload): Json<LogRequest>,
+) -> Json<LogResponse> {
+    let db = state.db.clone();
+    let mut db = db.lock().unwrap();
+    let tx = db.init(None, None).unwrap();
+
+    match process_log(tx, &payload) {
+        Ok(response) => Json(response),
+        Err(err) => {
+            eprintln!("Failed to process log: {}", err);
+            Json(LogResponse { node_invalid: true })
+        }
+    }
+}
