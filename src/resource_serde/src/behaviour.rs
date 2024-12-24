@@ -1,13 +1,14 @@
 use anyhow::{anyhow, Context};
 use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
 use crate::{cmd::IngestFilesArgs, ingest::IngestFilesBehavior};
 
 #[derive(Serialize, Deserialize)]
 pub struct SurveilrCliWrapper {
     #[serde(rename = "surveilr-cli")]
-    surveilr_cli: Behaviour,
+    pub surveilr_cli: Behaviour,
 }
 
 #[derive(Serialize, Deserialize, Default, Clone)]
@@ -26,10 +27,11 @@ pub struct IngestionBehaviour {
     plm: IngestPlmBehaviour,
 }
 
-#[derive(Serialize, Deserialize, Clone)]
+#[derive(Serialize, Deserialize, Clone, Default)]
 pub struct Behaviour {
-    ingest: IngestionBehaviour,
-    shell: ShellBehaviour,
+    pub ingest: IngestionBehaviour,
+    pub shell: ShellBehaviour,
+    pub osquery_ms: Value
 }
 
 impl Behaviour {
@@ -37,10 +39,15 @@ impl Behaviour {
         Behaviour {
             ingest: IngestionBehaviour::default(),
             shell: ShellBehaviour,
+            osquery_ms: Default::default()
         }
     }
 
     pub fn from_json(json_text: &str) -> anyhow::Result<Self> {
+        serde_json::from_str(json_text).map_err(|err| anyhow!("{err}"))
+    }
+
+    pub fn from_surveilr_cli_json(json_text: &str) -> anyhow::Result<SurveilrCliWrapper> {
         serde_json::from_str(json_text).map_err(|err| anyhow!("{err}"))
     }
 

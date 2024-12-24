@@ -16,9 +16,9 @@ mod ast;
 mod extensions;
 mod surveilr_extension_docs;
 mod surveilr_function_docs;
-pub use extensions::{
-    load_dynamic_extensions, sqlean_extensions, sqlite_lines_extensions, sqlite_url_extensions,
-};
+#[cfg(not(windows))]
+pub use extensions::sqlite_lines_extensions;
+pub use extensions::{load_dynamic_extensions, sqlean_extensions, sqlite_url_extensions};
 
 use crate::{
     ingest::INS_UR_INGEST_SESSION_SQL,
