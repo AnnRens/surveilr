@@ -2,7 +2,10 @@ use resource_serde::persist::DbConn;
 use rusqlite::{functions::FunctionFlags, Result};
 use std::sync::{Arc, Mutex};
 
-use crate::{implementation::enroll_node, EnrollRequest, EnrollResponse, HostDetails};
+use crate::{
+    implementation::{enroll_node, fetch_config, process_log},
+    ConfigResponse, EnrollRequest, EnrollResponse, HostDetails, LogRequest, LogResponse,
+};
 
 pub fn register_functions(dbc: Arc<Mutex<DbConn>>, secret: &str) -> Result<()> {
     let secret = secret.to_string();
@@ -50,6 +53,77 @@ pub fn register_functions(dbc: Arc<Mutex<DbConn>>, secret: &str) -> Result<()> {
                 }
             },
         )?;
+
+        let dbc_clone = dbc.clone();
+        conn.create_scalar_function(
+            "surveilr_osquery_ms_fetch_config",
+            1,
+            FunctionFlags::SQLITE_UTF8,
+            move |ctx| {
+                assert_eq!(ctx.len(), 1, "called with unexpected number of arguments");
+
+                let node_key: String = ctx.get(0)?;
+
+                let mut binding = dbc_clone.lock().map_err(|err| {
+                    eprintln!("Failed to initialize DB transaction: {}", err);
+                    rusqlite::Error::UserFunctionError(err.to_string().into())
+                })?;
+
+                let tx = binding.init(None, None).map_err(|err| {
+                    eprintln!("Failed to initialize DB transaction: {}", err);
+                    rusqlite::Error::UserFunctionError(err.into())
+                })?;
+
+                match surveilr_osquery_ms_fetch_config(&tx, &node_key) {
+                    Ok(response) => Ok(serde_json::to_string(&response).unwrap()),
+                    Err(err) => {
+                        eprintln!("Fetch config failed: {}", err);
+                        Err(rusqlite::Error::UserFunctionError(Box::new(err)))
+                    }
+                }
+            },
+        )?;
+
+        let dbc_clone = dbc.clone();
+        conn.create_scalar_function(
+            "surveilr_osquery_ms_add_log",
+            2,
+            FunctionFlags::SQLITE_UTF8,
+            move |ctx| {
+                assert_eq!(ctx.len(), 2, "called with unexpected number of arguments");
+
+                let log_type: String = ctx.get(0)?;
+                let node_key: String = ctx.get(1)?;
+                let data: String = ctx.get(2)?;
+
+                let payload = LogRequest {
+                    log_type,
+                    node_key,
+                    data: serde_json::from_str(&data).map_err(|err| {
+                        eprintln!("Failed to convert argument to JSON: {}", err);
+                        rusqlite::Error::UserFunctionError(err.into())
+                    })?,
+                };
+
+                let mut binding = dbc_clone.lock().map_err(|err| {
+                    eprintln!("Failed to initialize DB transaction: {}", err);
+                    rusqlite::Error::UserFunctionError(err.to_string().into())
+                })?;
+
+                let tx = binding.init(None, None).map_err(|err| {
+                    eprintln!("Failed to initialize DB transaction: {}", err);
+                    rusqlite::Error::UserFunctionError(err.into())
+                })?;
+
+                match surveilr_osquery_ms_add_log(tx, &payload) {
+                    Ok(response) => Ok(serde_json::to_string(&response).unwrap()),
+                    Err(err) => {
+                        eprintln!("Add log failed: {}", err);
+                        Err(rusqlite::Error::UserFunctionError(Box::new(err)))
+                    }
+                }
+            },
+        )?;
     }
 
     Ok(())
@@ -61,4 +135,18 @@ fn surveilr_osquery_ms_enroll(
     enroll_secret: &str,
 ) -> Result<EnrollResponse> {
     enroll_node(tx, payload, enroll_secret)
+}
+
+fn surveilr_osquery_ms_fetch_config(
+    tx: &rusqlite::Transaction,
+    node_key: &str,
+) -> Result<ConfigResponse> {
+    fetch_config(tx, node_key)
+}
+
+fn surveilr_osquery_ms_add_log(
+    tx: rusqlite::Transaction,
+    payload: &LogRequest,
+) -> Result<LogResponse> {
+    process_log(tx, payload)
 }
