@@ -8,11 +8,13 @@ use deno_task_shell::parser::parse;
 use deno_task_shell::pipe;
 use deno_task_shell::ShellPipeWriter;
 use deno_task_shell::ShellState;
+use deno_task_shell::KillSignal;
 use serde_json::{json, Value};
 use sha1::{Digest, Sha1};
 use subprocess::ExitStatus;
 use tokio::runtime::Runtime;
 use tokio::task::JoinHandle;
+
 
 lazy_static::lazy_static! {
     pub static ref RUNTIME: Runtime = Runtime::new().expect("Failed to create Tokio runtime for Capturable Executables");
@@ -276,7 +278,7 @@ impl ShellExecutive for DenoTaskShellExecutive {
                         let (stderr, stderr_handle) = get_output_writer_and_handle();
 
                         let local_set = tokio::task::LocalSet::new();
-                        let mut state = ShellState::new(env_vars.clone(), &cwd, Default::default());
+                        let mut state = ShellState::new(env_vars.clone(), &cwd, Default::default(), KillSignal::default());
                         state.apply_env_var("INIT_CWD", cwd.to_string_lossy().to_string().as_str());
 
                         let status = local_set

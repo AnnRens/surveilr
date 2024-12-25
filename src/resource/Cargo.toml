@@ -28,7 +28,7 @@ serde_regex = "1.1.0"
 vfs = { version = "0.12.0", features = ["embedded-fs"] }
 walkdir.workspace = true
 ignore.workspace = true
-deno_task_shell = { version = "0.16.0", features = ["shell", "serialization"] }
+deno_task_shell = { version = "0.20.2", features = ["shell", "serialization"] }
 tokio.workspace = true
 lazy_static.workspace = true
 subprocess.workspace = true
