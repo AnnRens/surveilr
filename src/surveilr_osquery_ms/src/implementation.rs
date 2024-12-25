@@ -1,0 +1,211 @@
+use common::DEVICE;
+use resource_serde::{
+    behaviour::Behaviour,
+    ingest::{INS_UR_INGEST_SESSION_SQL, INS_UR_SQL},
+    persist::upserted_device,
+};
+use rusqlite::{params, Error, OptionalExtension, Transaction};
+use serde_json::{json, Value};
+use sha1::{Digest, Sha1};
+
+use crate::{
+    ConfigResponse, EnrollRequest, EnrollResponse, LogRequest, LogResponse,
+    BEHAVIOUR_CONFIG_SELECT_SQL, OSQUERY_MS_LOG_INSERT_SQL, OSQUERY_MS_NODE_INSERT_SQL,
+};
+
+pub fn enroll_node(
+    tx: &Transaction,
+    payload: &EnrollRequest,
+    enroll_secret: &str,
+) -> rusqlite::Result<EnrollResponse> {
+    if payload.enroll_secret != enroll_secret {
+        return Err(Error::ModuleError(format!(
+            "Failed verification with secret key, got: {}",
+            payload.enroll_secret
+        )));
+    }
+
+    let (device_id, _) = upserted_device(tx, &DEVICE)?;
+
+    let config_json = r#"{"tls_proc": {"query": "select * from processes", "interval": 60}}"#;
+    let behaviour = Behaviour {
+        osquery_ms: serde_json::from_str(config_json).unwrap(),
+        ..Default::default()
+    };
+
+    let behavior_id = behaviour
+        .save(
+            tx,
+            &device_id,
+            &format!("osquery-ms-{}", payload.host_identifier),
+        )
+        .map_err(|err| rusqlite::Error::UserFunctionError(err.into()))?;
+
+    let node_key: String = tx.query_row(
+        OSQUERY_MS_NODE_INSERT_SQL,
+        params![
+            payload.host_identifier,
+            payload
+                .host_details
+                .os_version
+                .as_ref()
+                .map(|os| os.version.clone())
+                .unwrap_or_default(),
+            payload
+                .host_details
+                .os_version
+                .as_ref()
+                .map(|os| os.platform.clone())
+                .unwrap_or_default(),
+            device_id,
+            behavior_id
+        ],
+        |row| row.get(0),
+    )?;
+
+    Ok(EnrollResponse {
+        node_key: Some(node_key),
+        node_invalid: false,
+    })
+}
+
+pub fn fetch_config(tx: &Transaction, node_key: &str) -> Result<ConfigResponse, rusqlite::Error> {
+    let behavior_id: String = tx.query_row(
+        "SELECT behavior_id FROM surveilr_osquery_ms_node WHERE node_key = ?",
+        params![node_key],
+        |row| row.get(0),
+    )?;
+
+    let config_json: Value = tx
+        .query_row(BEHAVIOUR_CONFIG_SELECT_SQL, params![behavior_id], |row| {
+            let config_str: String = row.get(0)?;
+            let full_behaviour = Behaviour::from_surveilr_cli_json(&config_str)
+                .map_err(|err| rusqlite::Error::UserFunctionError(err.into()))?;
+            serde_json::from_value(full_behaviour.surveilr_cli.osquery_ms)
+                .map_err(|err| rusqlite::Error::UserFunctionError(Box::new(err)))
+        })
+        .optional()?
+        .unwrap_or_else(|| serde_json::json!({}));
+
+    Ok(ConfigResponse {
+        node_invalid: config_json.is_null(),
+        schedule: config_json,
+    })
+}
+
+pub fn process_log(
+    tx: Transaction,
+    payload: &LogRequest,
+) -> rusqlite::Result<LogResponse> {
+    if payload.log_type == "status" {
+        add_log(&tx, payload)?;
+        tx.commit()?;
+        return Ok(LogResponse {
+            node_invalid: false,
+        });
+    }
+
+    if payload.log_type == "result" {
+        let (behavior_conf_json, device_id, behavior_id) =
+            get_behaviour_and_device_id(&payload.node_key, &tx)?;
+
+        let ingest_session_id = start_session(&tx, &behavior_id, &device_id, &behavior_conf_json)?;
+
+        let surveilr_osquery_ms_log_id = add_log(&tx, payload)?;
+
+        let uniform_resource_id: String = tx.query_row(
+            INS_UR_SQL,
+            params![
+                &device_id,
+                &ingest_session_id,
+                &None::<String>,
+                "",
+                "json",
+                payload.data,
+                {
+                    let mut hasher = Sha1::new();
+                    hasher.update(payload.data.to_string().as_bytes());
+                    format!("{:x}", hasher.finalize())
+                },
+                &payload.data.to_string().as_bytes().len(),
+                &None::<String>,
+                &None::<String>,
+                &None::<String>,
+                &None::<String>,
+                &None::<String>,
+            ],
+            |row| row.get(0),
+        )?;
+
+        tx.execute(
+            "INSERT INTO uniform_resource_edge (
+                graph_name,
+                nature,
+                node_id,
+                uniform_resource_id,
+                elaboration
+            ) VALUES (
+                ?, 
+                ?,
+                ?,
+                ?,
+                ?
+            ) ON CONFLICT (graph_name, nature, node_id, uniform_resource_id) DO UPDATE SET 
+                elaboration = EXCLUDED.elaboration;",
+            params![
+                "osquery-ms",
+                "ingest_osquery-ms",
+                surveilr_osquery_ms_log_id,
+                uniform_resource_id,
+                None::<&String>
+            ],
+        )?;
+        
+
+        tx.commit()?;
+        return Ok(LogResponse {
+            node_invalid: false,
+        });
+    }
+
+    Ok(LogResponse { node_invalid: true })
+}
+
+fn add_log(tx: &Transaction, payload: &LogRequest) -> rusqlite::Result<String> {
+    tx.query_row(
+        OSQUERY_MS_LOG_INSERT_SQL,
+        params![
+            payload.node_key,
+            payload.log_type,
+            serde_json::to_string_pretty(&payload.data).unwrap()
+        ],
+        |row| row.get(0),
+    )
+}
+
+fn get_behaviour_and_device_id(
+    node_key: &str,
+    tx: &rusqlite::Transaction,
+) -> rusqlite::Result<(String, String, String)> {
+    tx.query_row(
+        "SELECT b.behavior_conf_json, n.device_id, n.behavior_id
+         FROM surveilr_osquery_ms_node n
+         JOIN behavior b ON n.behavior_id = b.behavior_id
+         WHERE n.node_key = ?1",
+        rusqlite::params![node_key],
+        |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+    )
+}
+
+fn start_session(
+    tx: &Transaction,
+    behaviour_id: &str,
+    device_id: &str,
+    behavior_json: &str,
+) -> rusqlite::Result<String> {
+    tx.query_row(
+        INS_UR_INGEST_SESSION_SQL,
+        params![device_id, behaviour_id, behavior_json, json!({})],
+        |row| row.get(0),
+    )
+}

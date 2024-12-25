@@ -1,10 +1,9 @@
-use std::net::ToSocketAddrs;
-use std::path::PathBuf;
-use crate::endpoints::config::config;
-use crate::endpoints::enroll::enroll;
-use crate::endpoints::log::log;
+use crate::endpoint::{config, enroll, logger};
+use crate::functions::register_functions;
 use crate::OsqueryMsArgs;
 use anyhow::{anyhow, Context};
+use std::net::ToSocketAddrs;
+use std::path::PathBuf;
 
 use axum::routing::get;
 use axum::{
@@ -23,33 +22,8 @@ use tokio_rustls::rustls::crypto::aws_lc_rs;
 #[derive(Debug, Clone)]
 pub struct AppState {
     pub db: Arc<Mutex<DbConn>>,
+    pub enroll_secret: String,
 }
-
-// async fn request_logger<B>(mut req: Request<B>, next: Next) -> Response {
-//     let method = req.method().clone();
-//     let uri = req.uri().clone();
-//     let start = Instant::now();
-
-//     let body_bytes = to_bytes(req.body(), usize::MAX).await.unwrap_or_default();
-//     let body_str = String::from_utf8_lossy(&body_bytes);
-
-//     *req.body_mut() = Body::from(body_bytes);
-
-//     let response = next.run(req).await;
-
-//     let duration = start.elapsed();
-
-//     println!(
-//         "{} {} body: {} status: {} duration: {:.2?}",
-//         method,
-//         uri,
-//         body_str,
-//         response.status(),
-//         duration
-//     );
-
-//     response
-// }
 
 pub async fn start(args: &OsqueryMsArgs) -> anyhow::Result<()> {
     let db_conn = DbConn::new(&args.state_db_fs_path, 0, None).with_context(|| {
@@ -59,8 +33,12 @@ pub async fn start(args: &OsqueryMsArgs) -> anyhow::Result<()> {
         )
     })?;
 
+    let db_conn = Arc::new(Mutex::new(db_conn));
+    register_functions(db_conn.clone(), &args.enroll_secret).map_err(|err| anyhow!("{err}"))?;
+
     let app_state = AppState {
-        db: Arc::new(Mutex::new(db_conn)),
+        db: db_conn.clone(),
+        enroll_secret: args.enroll_secret.clone(),
     };
 
     let provider = aws_lc_rs::default_provider();
@@ -78,7 +56,7 @@ pub async fn start(args: &OsqueryMsArgs) -> anyhow::Result<()> {
         .route("/", get(|| async { "Hello, World!" }))
         .route("/enroll", post(enroll))
         .route("/config", post(config))
-        .route("/logger", post(log))
+        .route("/logger", post(logger))
         // .layer(middleware::from_fn(request_logger))
         .with_state(app_state);
 

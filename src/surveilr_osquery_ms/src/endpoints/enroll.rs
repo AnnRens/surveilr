@@ -12,9 +12,8 @@ pub async fn enroll(
     Json(payload): Json<EnrollRequest>,
 ) -> Json<EnrollResponse> {
     let db = state.db.clone();
-    let enroll_secret = "secret123";
 
-    if payload.enroll_secret != enroll_secret {
+    if payload.enroll_secret != state.enroll_secret {
         eprintln!(
             "Failed verification with secret key, got: {}",
             payload.enroll_secret
@@ -82,14 +81,6 @@ pub async fn enroll(
     };
 
     let node_key = insert_result.unwrap();
-
-    // if let Err(err) = tx.execute(OSQUERY_MS_CONFIG_INSERT_SQL, params![node_key, config_json]) {
-    //     eprintln!("Failed to add config data for node: {err}",);
-    //     return Json(EnrollResponse {
-    //         node_key: None,
-    //         node_invalid: true,
-    //     });
-    // }
 
     if let Err(err) = tx.commit() {
         eprintln!("Failed to commit transaction: {}", err);
