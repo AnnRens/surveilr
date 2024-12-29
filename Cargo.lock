@@ -9599,10 +9599,8 @@ dependencies = [
  "axum-server",
  "clap",
  "common",
- "hyper 1.5.2",
  "include_dir",
  "opentelemetry 0.27.0",
- "rand",
  "resource",
  "resource_serde",
  "rusqlite",
@@ -9613,7 +9611,6 @@ dependencies = [
  "tokio",
  "tokio-rustls 0.26.0",
  "tracing",
- "uuid",
 ]
 
 [[package]]

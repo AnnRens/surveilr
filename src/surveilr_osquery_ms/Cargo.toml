@@ -22,10 +22,10 @@ rustls = "0.23.20"
 axum = { version = "0.7.4", features = ["json"] }
 axum-server = { version = "0.7.1", features = ["rustls", "tls-rustls"]}
 sha1 = "0.10"
-# This isn't needed for macos releases
-[target.'cfg(any(target_os = "linux", target_os = "windows"))'.dependencies]
-aws-lc-rs = { version = "1.7.1", features = ["bindgen"]}
 uuid.workspace = true
 hyper = "1.5.2"
 sha1.workspace = true
 rand = "0.8.5"
+# This isn't needed for macos releases
+[target.'cfg(any(target_os = "linux", target_os = "windows"))'.dependencies]
+aws-lc-rs = { version = "1.7.1", features = ["bindgen"]}

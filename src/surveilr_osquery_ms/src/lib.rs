@@ -1,6 +1,8 @@
 use clap::Args;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use rand::{distributions::Alphanumeric, thread_rng, Rng};
+
 
 mod endpoint;
 mod functions;
@@ -109,7 +111,6 @@ pub struct OsqueryMsArgs {
 
 impl OsqueryMsArgs {
     fn default_enroll_secret() -> String {
-        use rand::{distributions::Alphanumeric, thread_rng, Rng};
         thread_rng()
             .sample_iter(&Alphanumeric)
             .take(32)
