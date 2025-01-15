@@ -9,6 +9,8 @@ const DEFAULT_STATEDB_FS_PATH: &str = "resource-surveillance.sqlite.db";
 const STATIC_EXTENSIONS: &str =
     include_str!("../../resource_serde/src/functions/extension_docs.json");
 
+/// Inspect and report the current state of the current environment `surveilr` is executed in, 
+/// including database views, extensions, environment variables, and capturable executable outputs in the PATH.
 #[derive(Debug, Args, Clone, Serialize)]
 pub struct DoctorArgs {
     /// Target SQLite database
@@ -68,6 +70,7 @@ struct CapturableExecutable {
     name: String,
     output: serde_json::Value,
 }
+
 
 impl DoctorArgs {
     pub fn external_deps(&self) -> Result<()> {
