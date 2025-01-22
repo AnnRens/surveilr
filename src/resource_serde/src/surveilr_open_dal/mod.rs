@@ -3,6 +3,7 @@ use rusqlite::{Connection, Result};
 mod opendal_fs;
 mod opendal_http;
 mod opendal_s3;
+mod opendal_dropbox;
 
 #[derive(Debug)]
 struct FileMetadata {
@@ -18,5 +19,6 @@ struct FileMetadata {
 pub fn load_opendal_functions(conn: &Connection) -> Result<()> {
     opendal_fs::surveilr_udi_dal_fs(conn)?;
     opendal_http::load_surveilr_udi_dal_http(conn)?;
-    opendal_s3::surveilr_udi_dal_s3(conn)
+    opendal_s3::surveilr_udi_dal_s3(conn)?;
+    opendal_dropbox::surveilr_udi_dal_dropbox(conn)
 }

@@ -20,7 +20,7 @@ ensure-cargo-sbom:
 ensure-cargo-watch:
     @cargo install -q cargo-sbom
 
-# Install tarpaulin for code coverage
+# Install tarpaulin jyk7,iujk8'op[for code coverage
 ensure-cargo-tarpaulin:
     @cargo install -q cargo-tarpaulin
 
