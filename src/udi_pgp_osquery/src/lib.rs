@@ -121,7 +121,7 @@ impl OsquerySupplier {
         stmt: &mut UdiPgpStatment,
         schema: &mut HashMap<String, OsquerySchema>,
     ) {
-        if stmt.columns.len() == 1 && stmt.columns.first().map_or(false, |c| c.name == "*") {
+        if stmt.columns.len() == 1 && stmt.columns.first().is_some_and(|c| c.name == "*") {
             stmt.columns = schema
                 .iter()
                 .map(|(_, schema)| ColumnMetadata {

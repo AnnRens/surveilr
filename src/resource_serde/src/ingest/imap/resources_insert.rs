@@ -136,7 +136,7 @@ impl InsertableResource<ImapElaboration> for EmailResource {
                         hasher.update(self.raw_text.as_bytes());
                         format!("{:x}", hasher.finalize())
                     },
-                    &self.raw_text.as_bytes().len(),
+                    &self.raw_text.len(),
                     &self.date,
                     &None::<String>, // content_fm_body_attrs
                     &None::<String>, // frontmatter
@@ -163,7 +163,7 @@ impl InsertableResource<ImapElaboration> for EmailResource {
         }
 
         let json = &self.raw_json;
-        let size = json.as_bytes().len();
+        let size = json.len();
         let hash = {
             let mut hasher = Sha1::new();
             hasher.update(json.as_bytes());
@@ -194,7 +194,7 @@ impl InsertableResource<ImapElaboration> for EmailResource {
         // 3. take out all the text/plain, insert it into ur as a row, nature text
         let start = Instant::now();
         for plain_text in &self.text_plain {
-            let size = plain_text.as_bytes().len();
+            let size = plain_text.len();
             let hash = {
                 let mut hasher = Sha1::new();
                 hasher.update(plain_text.as_bytes());
@@ -228,7 +228,7 @@ impl InsertableResource<ImapElaboration> for EmailResource {
 
         let start = Instant::now();
         for html in &self.text_html {
-            let size = html.as_bytes().len();
+            let size = html.len();
             let hash = {
                 let mut hasher = Sha1::new();
                 hasher.update(html.as_bytes());

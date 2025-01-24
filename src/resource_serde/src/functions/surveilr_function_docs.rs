@@ -42,7 +42,7 @@ struct SurveilrFunctionDocsCursor {
 
 const FUNCTION_DOCS_JSON: &str = include_str!("function_docs.json");
 
-unsafe impl<'vtab> VTab<'vtab> for SurveilrFunctionDocsTable {
+unsafe impl VTab<'_> for SurveilrFunctionDocsTable {
     type Aux = ();
     type Cursor = SurveilrFunctionDocsCursor;
 

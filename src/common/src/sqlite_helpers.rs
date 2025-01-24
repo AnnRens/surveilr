@@ -4,7 +4,6 @@
  * but if you need high performance (like in a loop or batch), it's probably best
  * to handle them in your own code.
  */
-
 #[macro_export]
 // Macro for executing a non-query SQL command (like INSERT, UPDATE, DELETE) with type-safe bind parameters
 macro_rules! execute_sql {

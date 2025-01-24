@@ -59,12 +59,12 @@ pub struct DbConn {
 
 impl DbConn {
     // open an existing database or create a new one if it doesn't exist
-    // #[autometrics]
     pub fn new<P: AsRef<Path>>(
         db_fs_path: P,
         vebose_level: u8,
         extensions: Option<Vec<String>>,
-    ) -> Result<DbConn> {
+    ) -> Result<DbConn>
+    {
         let db_path = db_fs_path
             .as_ref()
             .to_str()
@@ -583,7 +583,6 @@ pub fn select_notebooks_and_cells(
  *   multiple databases, SeaORM when performace is less important than
  *   convenience and type-safety.
  */
-
 pub enum ExecutableCode {
     NotebookCell {
         notebook_name: String,

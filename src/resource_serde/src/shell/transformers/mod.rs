@@ -205,7 +205,7 @@ pub trait Transformer {
 
             for tc in transformed_resources {
                 let content = serde_json::to_string_pretty(&tc.content)?;
-                let size = content.as_bytes().len();
+                let size = content.len();
                 let hash = {
                     let mut hasher = Sha1::new();
                     hasher.update(content.as_bytes());

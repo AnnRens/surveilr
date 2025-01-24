@@ -127,7 +127,7 @@ pub fn process_log(
                     hasher.update(payload.data.to_string().as_bytes());
                     format!("{:x}", hasher.finalize())
                 },
-                &payload.data.to_string().as_bytes().len(),
+                &payload.data.to_string().len(),
                 &None::<String>,
                 &None::<String>,
                 &None::<String>,
