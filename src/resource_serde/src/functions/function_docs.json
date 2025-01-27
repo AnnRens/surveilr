@@ -389,20 +389,9 @@
     "version": "1.5.4"
   },
   {
-    "description": "Registers a virtual table module `surveilr_udi_dal_dropbox` that interacts with files from Dropbox.This virtual table allows structured querying of file metadata, such as name, path, size, content, and other details.The virtual table exposes the following columns:- `name`: `TEXT` - The name of the file- `path`: `TEXT` - The full path of the file- `size`: `INTEGER` - The size of the file in bytes- `last_modified`: `TEXT` - The last modified timestamp- `content`: `BLOB` - The binary content of the file- `content_type`: `TEXT` - The file extension- `digest`: `TEXT` - The MD5 hash of the file content",
+    "description": "Registers a virtual table module `surveilr_udi_dal_dropbox` that interacts with files from Dropbox.This virtual table allows structured querying of file metadata, such as name, path, size, content, and other details,for files within a specified directory.The virtual table exposes the following columns:- `name`: `TEXT` - The name of the file.- `path`: `TEXT` - The full path of the file.- `last_modified`: `TEXT` - The last modified timestamp of the file in ISO 8601 format.- `content`: `BLOB` - The binary content of the file (optional).- `size`: `INTEGER` - The size of the file in bytes.- `content_type`: `TEXT` - The file extension.- `digest`: `TEXT` - The MD5 hash of the file content (optional).- `access_token`: `HIDDEN TEXT` - The Dropbox access token- `path_filter`: `HIDDEN TEXT` - The path to filter results",
     "name": "surveilr_udi_dal_dropbox",
-    "parameters": [
-      {
-        "data_type": "",
-        "description": "`String` (optional) - Dropbox access token or set env variable `DROPBOX_ACCESS_TOKEN`",
-        "name": "access_token"
-      },
-      {
-        "data_type": "",
-        "description": "`String` (optional) - Root directory to list (defaults to \"/\")",
-        "name": "root"
-      }
-    ],
+    "parameters": [],
     "return_type": "`A table`",
     "version": ""
   }

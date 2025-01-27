@@ -1,10 +1,16 @@
+use std::{os::raw::c_int, path::Path};
 use futures_util::TryStreamExt;
 use generate_docs_macro_derive::generate_docs;
-use opendal::{services::Dropbox, Metakey, Operator, Result as OpenDalResult};
-use rusqlite::vtab::{
-    self, eponymous_only_module, CreateVTab, IndexInfo, VTab, VTabCursor, VTabKind,
+use opendal::{services::Dropbox, Operator, Result as OpenDalResult};
+use opendal::{EntryMode, Metakey};
+use rusqlite::{
+    ffi,
+    vtab::{
+        self, eponymous_only_module, CreateVTab, IndexConstraintOp, IndexInfo, VTab, VTabCursor,
+        VTabKind,
+    },
+    Connection, Error, Result,
 };
-use rusqlite::{ffi, Connection, Error, Result};
 use std::env;
 use tokio::task;
 
@@ -15,21 +21,27 @@ struct SurveilrDropboxTable {
     base: ffi::sqlite3_vtab,
 }
 
-impl CreateVTab<'_> for SurveilrDropboxTable {
-    const KIND: VTabKind = VTabKind::EponymousOnly;
-}
-
 #[repr(C)]
 struct SurveilrDropboxCursor {
     base: ffi::sqlite3_vtab_cursor,
+    files: Vec<FileMetadata>,
     current_row: usize,
-    data: Vec<FileMetadata>,
+}
+
+impl SurveilrDropboxCursor {
+    fn new() -> Self {
+        SurveilrDropboxCursor {
+            base: ffi::sqlite3_vtab_cursor::default(),
+            files: Vec::new(),
+            current_row: 0,
+        }
+    }
 }
 
 unsafe impl VTabCursor for SurveilrDropboxCursor {
     fn filter(
         &mut self,
-        _idx_num: std::os::raw::c_int,
+        _idx_num: c_int,
         _idx_str: Option<&str>,
         args: &vtab::Values<'_>,
     ) -> Result<()> {
@@ -41,7 +53,7 @@ unsafe impl VTabCursor for SurveilrDropboxCursor {
             })?
         };
 
-        let root = if args.len() > 1 {
+        let base_path = if args.len() > 1 {
             args.get::<String>(1)?
         } else {
             String::from("/")
@@ -50,18 +62,18 @@ unsafe impl VTabCursor for SurveilrDropboxCursor {
         let data = task::block_in_place(|| {
             let dropbox_builder = Dropbox::default()
                 .access_token(&access_token)
-                .root(&root);
+                .root(&base_path);
 
             let operator = Operator::new(dropbox_builder)
                 .map_err(|err| Error::ModuleError(err.to_string()))?
                 .finish();
 
             tokio::runtime::Handle::current()
-                .block_on(list_dropbox_objects(&operator))
+                .block_on(list_dropbox_objects(&operator, &base_path))
                 .map_err(|err| Error::ModuleError(err.to_string()))
         })?;
 
-        self.data = data;
+        self.files = data;
         self.current_row = 0;
         Ok(())
     }
@@ -72,17 +84,17 @@ unsafe impl VTabCursor for SurveilrDropboxCursor {
     }
 
     fn eof(&self) -> bool {
-        self.current_row >= self.data.len()
+        self.current_row >= self.files.len()
     }
 
-    fn column(&self, ctx: &mut vtab::Context, i: std::os::raw::c_int) -> Result<()> {
-        let row = &self.data[self.current_row];
+    fn column(&self, ctx: &mut vtab::Context, i: c_int) -> Result<()> {
+        let row = &self.files[self.current_row];
         match i {
             0 => ctx.set_result(&row.name),
             1 => ctx.set_result(&row.path),
-            2 => ctx.set_result(&(row.size as i64)),
-            3 => ctx.set_result(&row.last_modified),
-            4 => ctx.set_result(&row.content),
+            2 => ctx.set_result(&row.last_modified),
+            3 => ctx.set_result(&row.content),
+            4 => ctx.set_result(&(row.size as i64)),
             5 => ctx.set_result(&row.content_type),
             6 => ctx.set_result(&row.digest),
             _ => Err(Error::ModuleError("Invalid column index".to_string())),
@@ -94,37 +106,104 @@ unsafe impl VTabCursor for SurveilrDropboxCursor {
     }
 }
 
-async fn list_dropbox_objects(operator: &Operator) -> OpenDalResult<Vec<FileMetadata>> {
+async fn list_dropbox_objects(operator: &Operator, path: &str) -> OpenDalResult<Vec<FileMetadata>> {
     let mut results = Vec::new();
 
     let mut lister = operator
-        .lister_with("")
+        .lister_with(path)
         .metakey(
-            Metakey::ContentLength | Metakey::LastModified | Metakey::Mode | Metakey::ContentMd5,
+            Metakey::ContentLength
+                | Metakey::ContentMd5
+                | Metakey::ContentType
+                | Metakey::Mode
+                | Metakey::LastModified,
         )
         .await?;
 
     while let Some(entry) = lister.try_next().await? {
-        let metadata = operator.stat(entry.path()).await?;
-        let name = entry.path().to_string();
-        let size = metadata.content_length();
-        let last_modified = metadata.last_modified().map(|dt| dt.to_string());
-        let content = operator.read(entry.path()).await.ok().map(|c| c.to_vec());
-        let content_type = entry.path().split('.').last().map(|ext| ext.to_string());
-        let digest = metadata.content_md5().map(hex::encode);
+        match entry.metadata().mode() {
+            EntryMode::FILE => {
+                let name = Path::new(entry.path())
+                    .file_name()
+                    .unwrap_or_default()
+                    .to_string_lossy()
+                    .to_string();
+                let full_path = entry.path().to_string();
+                let metadata = operator.stat(&full_path).await?;
+                let content = operator.read(&full_path).await.ok();
+                
+                let size = metadata.content_length();
+                let last_modified = metadata.last_modified().map(|dt| dt.to_string());
+                let content_type = Path::new(&full_path)
+                    .extension()
+                    .and_then(|ext| ext.to_str())
+                    .map(|ext| ext.to_string());
+                let digest = metadata.content_md5().map(|md5| md5.to_string());
 
-        results.push(FileMetadata {
-            name: name.clone(),
-            path: name,
-            last_modified,
-            content,
-            size,
-            content_type,
-            digest,
-        });
+                results.push(FileMetadata {
+                    name,
+                    path: full_path,
+                    last_modified,
+                    content: content.map(|c| c.to_vec()),
+                    size,
+                    content_type,
+                    digest,
+                });
+            }
+            EntryMode::DIR => {
+                let mut sub_lister = operator
+                    .lister_with(entry.path())
+                    .metakey(
+                        Metakey::ContentLength
+                            | Metakey::ContentMd5
+                            | Metakey::ContentType
+                            | Metakey::Mode
+                            | Metakey::LastModified,
+                    )
+                    .await?;
+
+                while let Some(sub_entry) = sub_lister.try_next().await? {
+                    if sub_entry.metadata().mode() == EntryMode::FILE {
+                        let name = Path::new(sub_entry.path())
+                            .file_name()
+                            .unwrap_or_default()
+                            .to_string_lossy()
+                            .to_string();
+                        let full_path = sub_entry.path().to_string();
+                        let metadata = operator.stat(&full_path).await?;
+                        let content = operator.read(&full_path).await.ok();
+                        
+                        let size = metadata.content_length();
+                        let last_modified = metadata.last_modified().map(|dt| dt.to_string());
+                        let content_type = Path::new(&full_path)
+                            .extension()
+                            .and_then(|ext| ext.to_str())
+                            .map(|ext| ext.to_string());
+                        let digest = metadata.content_md5().map(|md5| md5.to_string());
+
+                        results.push(FileMetadata {
+                            name,
+                            path: full_path,
+                            last_modified,
+                            content: content.map(|c| c.to_vec()),
+                            size,
+                            content_type,
+                            digest,
+                        });
+                    }
+                }
+            }
+            EntryMode::Unknown => {
+                continue;
+            }
+        }
     }
 
     Ok(results)
+}
+
+impl CreateVTab<'_> for SurveilrDropboxTable {
+    const KIND: VTabKind = VTabKind::EponymousOnly;
 }
 
 unsafe impl VTab<'_> for SurveilrDropboxTable {
@@ -140,13 +219,13 @@ unsafe impl VTab<'_> for SurveilrDropboxTable {
             CREATE TABLE x(
                 name TEXT,
                 path TEXT,
-                size INTEGER,
                 last_modified TEXT,
                 content BLOB,
+                size INTEGER,
                 content_type TEXT,
                 digest TEXT,
                 access_token HIDDEN,
-                root HIDDEN
+                path_filter HIDDEN
             )
         ";
         Ok((
@@ -162,8 +241,11 @@ unsafe impl VTab<'_> for SurveilrDropboxTable {
             .constraints()
             .enumerate()
             .filter_map(|(i, constraint)| {
-                if (7..9).contains(&constraint.column()) && constraint.is_usable() {
-                    Some((i, (constraint.column() - 6)))
+                if (constraint.column() == 7 || constraint.column() == 8)
+                    && constraint.is_usable()
+                    && constraint.operator() == IndexConstraintOp::SQLITE_INDEX_CONSTRAINT_EQ
+                {
+                    Some((i, if constraint.column() == 7 { 1 } else { 2 }))
                 } else {
                     None
                 }
@@ -181,30 +263,27 @@ unsafe impl VTab<'_> for SurveilrDropboxTable {
     }
 
     fn open(&mut self) -> Result<Self::Cursor> {
-        Ok(SurveilrDropboxCursor {
-            base: ffi::sqlite3_vtab_cursor::default(),
-            data: Vec::new(),
-            current_row: 0,
-        })
+        Ok(SurveilrDropboxCursor::new())
     }
 }
+
 
 #[generate_docs]
 /// # surveilr_udi_dal_dropbox
 /// ## Description
 /// Registers a virtual table module `surveilr_udi_dal_dropbox` that interacts with files from Dropbox.
-/// This virtual table allows structured querying of file metadata, such as name, path, size, content, and other details.
+/// This virtual table allows structured querying of file metadata, such as name, path, size, content, and other details,
+/// for files within a specified directory.
 /// The virtual table exposes the following columns:
-/// - `name`: `TEXT` - The name of the file
-/// - `path`: `TEXT` - The full path of the file
-/// - `size`: `INTEGER` - The size of the file in bytes
-/// - `last_modified`: `TEXT` - The last modified timestamp
-/// - `content`: `BLOB` - The binary content of the file
-/// - `content_type`: `TEXT` - The file extension
-/// - `digest`: `TEXT` - The MD5 hash of the file content
-/// ## Parameters
-/// - `access_token`: `String` (optional) - Dropbox access token or set env variable `DROPBOX_ACCESS_TOKEN`
-/// - `root`: `String` (optional) - Root directory to list (defaults to "/")
+/// - `name`: `TEXT` - The name of the file.
+/// - `path`: `TEXT` - The full path of the file.
+/// - `last_modified`: `TEXT` - The last modified timestamp of the file in ISO 8601 format.
+/// - `content`: `BLOB` - The binary content of the file (optional).
+/// - `size`: `INTEGER` - The size of the file in bytes.
+/// - `content_type`: `TEXT` - The file extension.
+/// - `digest`: `TEXT` - The MD5 hash of the file content (optional).
+/// - `access_token`: `HIDDEN TEXT` - The Dropbox access token
+/// - `path_filter`: `HIDDEN TEXT` - The path to filter results
 /// ## Returns
 /// `A table`
 pub fn surveilr_udi_dal_dropbox(conn: &Connection) -> Result<()> {
