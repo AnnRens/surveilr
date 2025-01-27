@@ -158,7 +158,7 @@ where
 {
     struct SupplierTypeVisitor;
 
-    impl<'de> Visitor<'de> for SupplierTypeVisitor {
+    impl Visitor<'_> for SupplierTypeVisitor {
         type Value = SupplierType;
 
         fn expecting(&self, formatter: &mut std::fmt::Formatter) -> std::fmt::Result {

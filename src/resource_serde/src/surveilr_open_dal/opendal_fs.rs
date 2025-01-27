@@ -199,7 +199,7 @@ impl CreateVTab<'_> for SurveilrDalFsTable {
     const KIND: VTabKind = VTabKind::EponymousOnly;
 }
 
-unsafe impl<'vtab> VTab<'vtab> for SurveilrDalFsTable {
+unsafe impl VTab<'_> for SurveilrDalFsTable {
     type Aux = ();
     type Cursor = SurveilrDalFsCursor;
 

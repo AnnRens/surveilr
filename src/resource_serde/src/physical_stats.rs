@@ -297,7 +297,7 @@ impl PhysicalStatCursor {
     }
 }
 
-unsafe impl<'vtab> VTab<'vtab> for PhysicalStatTable {
+unsafe impl VTab<'_> for PhysicalStatTable {
     type Aux = ();
     type Cursor = PhysicalStatCursor;
 

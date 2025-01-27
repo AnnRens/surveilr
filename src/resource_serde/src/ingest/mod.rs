@@ -271,7 +271,7 @@ pub struct UniformResourceWriterState<'a, 'conn> {
     ingest_fs_path_id: Option<&'a String>,
 }
 
-impl<'a, 'conn> UniformResourceWriterState<'a, 'conn> {
+impl UniformResourceWriterState<'_, '_> {
     fn capturable_exec_ctx(&self, entry: &mut UniformResourceWriterEntry) -> ShellStdIn {
         let path = if entry.path.is_some() {
             json!({ "path": entry.path.unwrap() })
@@ -854,7 +854,7 @@ impl UniformResourceWriter<ContentResource> for XmlResource<ContentResource> {
                     "json".to_string(),
                     hash,
                     json,
-                    json.as_bytes().len(),
+                    json.len(),
                     serde_json::to_string(&elaboration).unwrap(),
                 ],
                 |row| row.get::<_, String>(0),

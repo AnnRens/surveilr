@@ -135,7 +135,7 @@ impl RSSDStorage {
                                 hasher.update(res.to_string().as_bytes());
                                 format!("{:x}", hasher.finalize())
                             },
-                            res.to_string().as_bytes().len(),
+                            res.to_string().len(),
                             &None::<String>,
                             &None::<String>, // content_fm_body_attrs
                             &None::<String>, // frontmatter

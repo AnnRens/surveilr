@@ -33,7 +33,7 @@ struct SurveilrExtensionDocsCursor {
 
 const EXTENSION_DOCS_JSON: &str = include_str!("extension_docs.json");
 
-unsafe impl<'vtab> VTab<'vtab> for SurveilrExtensionDocsTable {
+unsafe impl VTab<'_> for SurveilrExtensionDocsTable {
     type Aux = ();
     type Cursor = SurveilrExtensionDocsCursor;
 

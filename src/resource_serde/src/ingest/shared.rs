@@ -22,7 +22,7 @@ pub fn establish_db_connection(state_db_fs_path: &str, command: &str) -> anyhow:
 
 pub fn start_transaction<'a>(
     dbc: &'a mut DbConn,
-    state_db_fs_path: &'a Vec<String>,
+    state_db_fs_path: &'a [String],
     cmd: &str,
     lifecycle_sql: Option<Script>,
 ) -> anyhow::Result<rusqlite::Transaction<'a>> {

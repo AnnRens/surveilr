@@ -201,7 +201,7 @@ impl InsertableResource<PlmElaboration> for PlmIssue {
                         hasher.update(self.raw_issue.as_bytes());
                         format!("{:x}", hasher.finalize())
                     },
-                    &self.raw_issue.as_bytes().len(),
+                    &self.raw_issue.len(),
                     &self.updated_at,
                     &None::<String>, // content_fm_body_attrs
                     &None::<String>, // frontmatter

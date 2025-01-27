@@ -25,7 +25,7 @@ struct SurveilrDalHttpCursor {
     data: Vec<String>,
 }
 
-unsafe impl<'vtab> VTab<'vtab> for SurveilrDalHttpTable {
+unsafe impl VTab<'_> for SurveilrDalHttpTable {
     type Aux = ();
     type Cursor = SurveilrDalHttpCursor;
 

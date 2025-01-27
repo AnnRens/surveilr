@@ -156,7 +156,7 @@ async fn list_s3_objects(operator: &Operator) -> OpenDalResult<Vec<FileMetadata>
     Ok(results)
 }
 
-unsafe impl<'vtab> VTab<'vtab> for SurveilrS3Table {
+unsafe impl VTab<'_> for SurveilrS3Table {
     type Aux = ();
     type Cursor = SurveilrS3Cursor;
 

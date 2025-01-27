@@ -26,7 +26,7 @@ pub struct StringVisitor<'a> {
     string: &'a mut String,
 }
 
-impl<'a> Visit for StringVisitor<'a> {
+impl Visit for StringVisitor<'_> {
     fn record_debug(&mut self, _field: &Field, value: &dyn std::fmt::Debug) {
         write!(self.string, "{:?} ", value).unwrap();
     }
