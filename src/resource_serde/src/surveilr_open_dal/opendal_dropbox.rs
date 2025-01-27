@@ -44,7 +44,7 @@ unsafe impl VTabCursor for SurveilrDropboxCursor {
         let root = if args.len() > 1 {
             args.get::<String>(1)?
         } else {
-            String::from("/") // Default to root directory
+            String::from("/")
         };
 
         let data = task::block_in_place(|| {
@@ -127,7 +127,7 @@ async fn list_dropbox_objects(operator: &Operator) -> OpenDalResult<Vec<FileMeta
     Ok(results)
 }
 
-unsafe impl<'vtab> VTab<'vtab> for SurveilrDropboxTable {
+unsafe impl VTab<'_> for SurveilrDropboxTable {
     type Aux = ();
     type Cursor = SurveilrDropboxCursor;
 
@@ -207,7 +207,6 @@ unsafe impl<'vtab> VTab<'vtab> for SurveilrDropboxTable {
 /// - `root`: `String` (optional) - Root directory to list (defaults to "/")
 /// ## Returns
 /// `A table`
-/// 
 pub fn surveilr_udi_dal_dropbox(conn: &Connection) -> Result<()> {
     conn.create_module(
         "surveilr_udi_dal_dropbox",
