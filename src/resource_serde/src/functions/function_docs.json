@@ -394,5 +394,36 @@
     "parameters": [],
     "return_type": "`A table`",
     "version": ""
+  },
+  {
+    "description": "Use the node_key to fetch the corresponding behavior_id associated with the node.",
+    "name": "surveilr_osquery_ms_retrieve_behavior_id",
+    "parameters": [
+      {
+        "data_type": "",
+        "description": "A unique key assigned to the node upon enrollment",
+        "name": "node_key"
+      }
+    ],
+    "return_type": "`String` - A behavior ID.",
+    "version": "1.7.0"
+  },
+  {
+    "description": "Assign a new configuration to a node",
+    "name": "surveilr_osquery_ms_update_behavior",
+    "parameters": [
+      {
+        "data_type": "",
+        "description": "A unique key assigned to the node upon enrollment",
+        "name": "node_key"
+      },
+      {
+        "data_type": "",
+        "description": "The new behavior ID",
+        "name": "behavior_id"
+      }
+    ],
+    "return_type": "",
+    "version": "1.7.0"
   }
 ]

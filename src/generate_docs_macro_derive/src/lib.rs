@@ -129,7 +129,6 @@ pub fn generate_docs(_attr: TokenStream, item: TokenStream) -> TokenStream {
             if *doc == function_doc {
                 debug_log
                     .push_str("Function already exists with matching details. Skipping write.\n");
-                write_debug_log(&debug_log);
                 return quote!(#input).into();
             } else {
                 debug_log.push_str("Function exists but details differ. Updating.\n");
@@ -155,17 +154,12 @@ pub fn generate_docs(_attr: TokenStream, item: TokenStream) -> TokenStream {
 
     debug_log.push_str("Updated JSON file successfully.\n");
 
-    write_debug_log(&debug_log);
 
     let output = quote! {
         #input
     };
 
     output.into()
-}
-
-fn write_debug_log(log: &str) {
-    std::fs::write("debug.log", log).expect("Failed to write debug log");
 }
 
 fn extract_doc_string(attr: &Attribute) -> Option<String> {

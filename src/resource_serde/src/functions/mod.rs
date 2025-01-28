@@ -55,6 +55,63 @@ fn surveilr_device_id(ctx: &rusqlite::functions::Context) -> RusqliteResult<Stri
 }
 
 #[generate_docs]
+/// # surveilr_osquery_ms_retrieve_behavior_id
+/// ## Description
+/// Use the node_key to fetch the corresponding behavior_id associated with the node.
+/// ## Parameters
+/// - `node_key`: A unique key assigned to the node upon enrollment
+/// ## Returns
+/// `String` - A behavior ID.
+/// ## Version
+/// 1.7.0
+fn surveilr_osquery_ms_retrieve_behavior_id(
+    ctx: &rusqlite::functions::Context,
+) -> RusqliteResult<Option<String>> {
+    assert_eq!(ctx.len(), 1, "called with unexpected number of arguments");
+    let node_key: String = ctx.get(0)?;
+    let conn = unsafe { ctx.get_connection()? };
+
+    let mut stmt =
+        conn.prepare("SELECT behavior_id FROM surveilr_osquery_ms_node WHERE node_key = ?")?;
+
+    let result = stmt.query_row(params![&node_key], |row| row.get::<_, String>(0));
+
+    match result {
+        Ok(value) => Ok(Some(value)),
+        Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
+        Err(e) => Err(e),
+    }
+}
+
+#[generate_docs]
+/// # surveilr_osquery_ms_update_behavior
+/// ## Description
+/// Assign a new configuration to a node
+/// ## Parameters
+/// - `node_key`: A unique key assigned to the node upon enrollment
+/// - `behavior_id`: The new behavior ID
+/// ## Returns
+/// ## Version
+/// 1.7.0
+fn surveilr_osquery_ms_update_behavior(ctx: &rusqlite::functions::Context) -> RusqliteResult<String> {
+    assert_eq!(ctx.len(), 2, "called with unexpected number of arguments");
+    let node_key: String = ctx.get(0)?;
+    let behavior_id: String = ctx.get(1)?;
+
+    let conn = unsafe { ctx.get_connection()? };
+
+    let mut stmt =
+        conn.prepare("UPDATE surveilr_osquery_ms_node SET behavior_id = ?1 WHERE node_key = ?2")?;
+
+    let result = stmt.execute(params![&behavior_id, node_key]);
+
+    match result {
+        Ok(_) => Ok(String::from("")),
+        Err(e) => Err(e),
+    }
+}
+
+#[generate_docs]
 /// # surveilr_version
 /// ## Description
 /// Returns the current version of the system and its dependencies.
@@ -894,6 +951,20 @@ pub fn declare_functions(conn: &Connection) -> RusqliteResult<()> {
         -1,
         FunctionFlags::SQLITE_UTF8,
         surveilr_ensure_extension,
+    )?;
+
+    conn.create_scalar_function(
+        "surveilr_osquery_ms_retrieve_behavior_id",
+        1,
+        FunctionFlags::SQLITE_UTF8,
+        surveilr_osquery_ms_retrieve_behavior_id,
+    )?;
+
+    conn.create_scalar_function(
+        "surveilr_osquery_ms_update_behavior",
+        2,
+        FunctionFlags::SQLITE_UTF8,
+        surveilr_osquery_ms_update_behavior,
     )?;
 
     Ok(())

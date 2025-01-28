@@ -1,3 +1,31 @@
+## Usage 
+Setting up an Osquery managemnt server with `surveilr` is quite easy. All you need is a key and certificate for TLS authentication and secret key for enrollment. The secrte key can be set with this environment variable `SURVEILR_OSQUERY_MS_ENROLL_SECRET`. With those in hand, uou can just run:
+
+```bash
+surveilr osquery-ms --cert ./cert.pem --key ./key.pem --enroll-secret "" # if you've set the env, you can omoit this arg
+```
+This starts the management server and there are optional arguments to configure the server:
+- `--host`: sets the host of the server, without being passed, it defaults to localhost
+- `--port`: The HTTPS port to bind the server to, defaults to 3000
+- `http-port`: The HTTP port to bind the server to. Note, traffic directed to the HTTP port is redirected to the HTTPS port.
+
+Now, for each node, run the following command
+```bash
+sudo osqueryd --verbose --ephemeral --disable_database \
+                      --tls_hostname localhost:3000 \
+                      --tls_server_certs ./cert.pem \
+                      --config_plugin tls \
+                      --config_tls_endpoint /config \
+                      --logger_tls_endpoint /logger \
+                      --logger_plugin tls  \
+                      --enroll_tls_endpoint /enroll \
+                      --enroll_secret_path ./enroll_secret.txt
+```
+The `--enroll_secret_path` argument is a file that contains the same secret key you passed to `surveilr`, either by setting the env or passing it through the command line.
+
+## Configuration
+After these and verification is complete, the node will receive configuration requests from the server (that is the osquery-ms server by `surveilr`) and it will execute them at intervals. A default configuration will be created for every node by linking it to a `behaviour`. The behavior table describes how a node is configured. To add or edit a new behavior, get the `node_key` of the node in question, using that, you can retrieve the `behavior_id` using this function `surveilr_osquery_ms_retrieve_behavior_id(<node_key>)`, then go to the `behavior_table` and edit the `osquery_ms` section in the behaviour. To set and entirely new configuration for a node, create a new behavior, get the id and pass it to the function, `surveilr_osquery_ms_update_behavior(<behavior_id>)`, this will take effect the next time the node makes a request to the osquery-ms server.
+
 # Implementation
 
 ## Endpoints
