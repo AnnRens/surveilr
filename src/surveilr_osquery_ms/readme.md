@@ -1,4 +1,103 @@
-## Usage 
+# Setting Up an Osquery Management Server with `surveilr`
+Setting up an Osquery management server using `surveilr` is a streamlined process that enables secure and efficient monitoring of your infrastructure. This guide provides a comprehensive walkthrough, complete with detailed explanations and references to the Osquery Remote API documentation to help you understand each step thoroughly.
+
+## Prerequisites
+Before you begin, ensure you have the following:
+
+1. `surveilr` Installed: `surveilr` acts as the management layer for Osquery, facilitating communication between the server and client nodes.
+2. TLS Certificates: A valid TLS certificate (`cert.pem`) and private key (`key.pem`) for securing communications.
+3. Enrollment Secret Key: A secret key used for enrolling nodes into the management server.
+
+## Environment Configuration
+To securely enroll nodes, `surveilr` requires an enrollment secret key. You can set this secret key using the environment variable `SURVEILR_OSQUERY_MS_ENROLL_SECRET`. This key ensures that only authorized nodes can join your management server.
+```bash
+export SURVEILR_OSQUERY_MS_ENROLL_SECRET="your_secure_secret_key"
+```
+
+## Starting the `surveilr` Osquery Management Server
+With your TLS certificates and enrollment secret in place, you can start the `surveilr` management server using the following command:
+```bash
+surveilr osquery-ms --cert ./cert.pem --key ./key.pem --enroll-secret "<secret>" 
+# If you've set the SURVEILR_OSQUERY_MS_ENROLL_SECRET environment variable, you can omit the --enroll-secret argument
+```
+
+### Command Breakdown
+- `surveilr osquery-ms`: Initializes the Osquery management server component of `surveilr`.
+- `--cert ./cert.pem`: Specifies the path to your TLS certificate.
+- `--key ./key.pem`: Specifies the path to your TLS private key.
+- `--enroll-secret "<secret>"`: Provides the enrollment secret key directly. If you've set the `SURVEILR_OSQUERY_MS_ENROLL_SECRET` environment variable, this argument can be omitted for enhanced security.
+  
+### Optional Configuration Arguments
+`surveilr` offers several optional parameters to customize the server's behavior:
+- `--host`: Defines the server's hostname or IP address. Defaults to localhost if not specified.
+- `--port`: Sets the HTTPS port for the server to listen on. The default port is 3000.
+- `http-port`: Assigns an HTTP port for the server. Traffic directed to this port is automatically redirected to the HTTPS port to ensure secure communication.
+
+### Full Example With Custom Arguments
+```bash
+surveilr osquery-ms --cert ./cert.pem --key ./key.pem --enroll-secret "<secret>" --host 0.0.0.0 --port 443 --http-port 80
+```
+
+## Configuring Osquery Nodes
+Each node that you want to manage with Osquery must be configured to communicate with the `surveilr` management server. This involves running the `osqueryd` daemon with specific parameters to establish secure communication and enable enrollment.
+
+### Enrollment Process
+Run the following command on each node you wish to manage:
+```bash
+sudo osqueryd --verbose --ephemeral --disable_database \
+             --tls_hostname localhost:3000 \
+             --tls_server_certs ./cert.pem \
+             --config_plugin tls \
+             --config_tls_endpoint /config \
+             --logger_tls_endpoint /logger \
+             --logger_plugin tls  \
+             --enroll_tls_endpoint /enroll \
+             --enroll_secret_path ./enroll_secret.txt
+```
+
+### Detailed Explanation of Arguments
+- `sudo osqueryd`: Runs the Osquery daemon with elevated privileges, necessary for system-level monitoring.
+
+- `--verbose`: Enables verbose logging for easier troubleshooting and monitoring of Osquery's activity.
+
+- `--ephemeral`: Runs Osquery without persistent storage. This is useful for environments where data persistence is managed externally.
+
+- `--disable_database`: Disables the local SQLite database, ensuring that all data is sent directly to the management server.
+
+- `--tls_hostname localhost:3000`: Specifies the hostname and port of the `surveilr` management server. Replace `localhost:3000` with your server's actual address if different.
+
+- `--tls_server_certs ./cert.pem`: Points to the TLS certificate used to verify the server's identity, ensuring secure communication.
+
+- `--config_plugin tls`: Indicates that the configuration plugin uses TLS to fetch configurations from the server.
+
+- `--config_tls_endpoint /config`: Defines the HTTP endpoint on the server from which the node fetches its configuration.
+
+- `--logger_tls_endpoint /logger`: Sets the endpoint where Osquery sends its logs. This ensures that all logging data is securely transmitted to the management server.
+
+- `--logger_plugin tls`: Specifies that logging data is sent over TLS for security.
+
+- `--enroll_tls_endpoint /enroll`: Designates the enrollment endpoint on the server. This is where the node sends its enrollment request.
+
+- `--enroll_secret_path ./enroll_secret.txt`: Points to the file containing the enrollment secret key. This key must match the one configured on the `surveilr` server, either via the environment variable SURVEILR_OSQUERY_MS_ENROLL_SECRET or directly through the --enroll-secret argument.
+
+_Ensure that the enroll_secret.txt file contains the exact secret key used by the `surveilr osquery-ms` server to prevent enrollment failures._
+
+
+## Node Enrollment and Configuration
+Once the node runs the above `osqueryd` command, it initiates the enrollment process with the `surveilr` management server. Upon successful enrollment, the node begins to receive configuration directives and scheduled queries from the server.
+
+### Understanding Behaviors and Configurations
+`surveilr` utilizes the concept of behaviors to manage node configurations. A behavior defines the set of queries, configurations, and logging parameters that a node adheres to. Here's how to manage behaviors:
+
+1. **Retrieve Node Key**: Each node is assigned a unique `node_key` upon enrollment. This key is essential for identifying and managing the node within `surveilr`.
+
+2. **Retrieve Behavior ID**: Use the `node_key` to fetch the corresponding behavior_id associated with the node. This can be done using the following SQLite function: `behavior_id = surveilr_osquery_ms_retrieve_behavior_id(<node_key>)`
+  
+3. **Modify Behavior**: Access the behavior table and update the `osquery_ms` section within the desired behavior. This allows you to tailor the Osquery configuration, including scheduled queries and logging settings.
+
+4. **Create a New Behavior**: If an entirely new configuration is needed, create a new behavior entry, retrieve its `behavior_id`, and apply it to the node using: `surveilr_osquery_ms_update_behavior(<behavior_id>)`. This change will take effect the next time the node communicates with the `surveilr` management server, ensuring seamless configuration updates.
+  
+<!-- ## Usage 
 Setting up an Osquery managemnt server with `surveilr` is quite easy. All you need is a key and certificate for TLS authentication and secret key for enrollment. The secrte key can be set with this environment variable `SURVEILR_OSQUERY_MS_ENROLL_SECRET`. With those in hand, uou can just run:
 
 ```bash
@@ -221,4 +320,4 @@ After these and verification is complete, the node will receive configuration re
 
 5. **Monitoring and Cleanup**:
    - Use the `last_seen` column in the `nodes` table to track active nodes.
-   - Periodically clean up logs and distributed query results.
+   - Periodically clean up logs and distributed query results. -->
