@@ -17,13 +17,14 @@ pub fn register_functions(dbc: Arc<Mutex<DbConn>>, secret: &str) -> Result<()> {
 
         conn.create_scalar_function(
             "surveilr_osquery_ms_enroll",
-            2,
+            3,
             FunctionFlags::SQLITE_UTF8,
             move |ctx| {
                 assert_eq!(ctx.len(), 2, "called with unexpected number of arguments");
 
                 let enroll_secret: String = ctx.get(0)?;
                 let host_id: String = ctx.get(1)?;
+                let behavior_name: Option<String> = ctx.get(2)?;
 
                 let payload = EnrollRequest {
                     enroll_secret: enroll_secret.clone(),
@@ -41,7 +42,7 @@ pub fn register_functions(dbc: Arc<Mutex<DbConn>>, secret: &str) -> Result<()> {
                     rusqlite::Error::UserFunctionError(err.into())
                 })?;
 
-                match surveilr_osquery_ms_enroll(&tx, &payload, &secret) {
+                match surveilr_osquery_ms_enroll(&tx, &payload, &secret, behavior_name) {
                     Ok(response) => {
                         tx.commit()?;
                         Ok(serde_json::to_string(&response).unwrap())
@@ -133,8 +134,9 @@ fn surveilr_osquery_ms_enroll(
     tx: &rusqlite::Transaction,
     payload: &EnrollRequest,
     enroll_secret: &str,
+    behavior_name: Option<String>
 ) -> Result<EnrollResponse> {
-    enroll_node(tx, payload, enroll_secret)
+    enroll_node(tx, payload, enroll_secret, behavior_name)
 }
 
 fn surveilr_osquery_ms_fetch_config(

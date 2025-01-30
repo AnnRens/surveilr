@@ -23,6 +23,7 @@ use tokio_rustls::rustls::crypto::aws_lc_rs;
 pub struct AppState {
     pub db: Arc<Mutex<DbConn>>,
     pub enroll_secret: String,
+    pub behavior_name: Option<String>
 }
 
 pub async fn start(args: &OsqueryMsArgs) -> anyhow::Result<()> {
@@ -39,6 +40,7 @@ pub async fn start(args: &OsqueryMsArgs) -> anyhow::Result<()> {
     let app_state = AppState {
         db: db_conn.clone(),
         enroll_secret: args.enroll_secret.clone(),
+        behavior_name: args.behavior.clone()
     };
 
     let provider = aws_lc_rs::default_provider();

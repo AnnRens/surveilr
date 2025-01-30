@@ -1,8 +1,7 @@
 use clap::Args;
+use rand::{distributions::Alphanumeric, thread_rng, Rng};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use rand::{distributions::Alphanumeric, thread_rng, Rng};
-
 
 mod endpoint;
 mod functions;
@@ -103,6 +102,11 @@ pub struct OsqueryMsArgs {
     /// target SQLite database
     #[arg(short='d', long, default_value = DEFAULT_STATEDB_FS_PATH, default_missing_value = "always", env="SURVEILR_STATEDB_FS_PATH")]
     pub state_db_fs_path: String,
+
+    /// the behavior name in `behavior` table to configure the queries the node will execute,
+    /// if absent, it will default to a simpe `select * from processes` query for all nodes.
+    #[arg(short, long, env = "SURVEILR_INGEST_BEHAVIOR_NAME")]
+    pub behavior: Option<String>,
 
     /// the secret key to be sent by nodes during enrollment. Defaults to a random generated secret.
     #[arg(short='e', long, env="SURVEILR_OSQUERY_MS_ENROLL_SECRET", default_value_t = OsqueryMsArgs::default_enroll_secret())]

@@ -17,6 +17,7 @@ pub fn enroll_node(
     tx: &Transaction,
     payload: &EnrollRequest,
     enroll_secret: &str,
+    behaviour_name: Option<String>,
 ) -> rusqlite::Result<EnrollResponse> {
     if payload.enroll_secret != enroll_secret {
         return Err(Error::ModuleError(format!(
@@ -28,18 +29,29 @@ pub fn enroll_node(
     let (device_id, _) = upserted_device(tx, &DEVICE)?;
 
     let config_json = r#"{"tls_proc": {"query": "select * from processes", "interval": 60}}"#;
-    let behaviour = Behaviour {
-        osquery_ms: serde_json::from_str(config_json).unwrap(),
-        ..Default::default()
-    };
 
-    let behavior_id = behaviour
-        .save(
-            tx,
-            &device_id,
-            &format!("osquery-ms-{}", payload.host_identifier),
-        )
-        .map_err(|err| rusqlite::Error::UserFunctionError(err.into()))?;
+    let behavior_id = match behaviour_name {
+        Some(name) => {
+            let (id, _) = Behaviour::get_behaviour_with_name(tx, &device_id, &name)
+                .map_err(|err| rusqlite::Error::UserFunctionError(err.into()))?;
+
+            id
+        }
+        None => {
+            let behaviour = Behaviour {
+                osquery_ms: serde_json::from_str(config_json).unwrap(),
+                ..Default::default()
+            };
+
+            behaviour
+                .save(
+                    tx,
+                    &device_id,
+                    &format!("osquery-ms-{}", payload.host_identifier),
+                )
+                .map_err(|err| rusqlite::Error::UserFunctionError(err.into()))?
+        }
+    };
 
     let node_key: String = tx.query_row(
         OSQUERY_MS_NODE_INSERT_SQL,
@@ -93,10 +105,7 @@ pub fn fetch_config(tx: &Transaction, node_key: &str) -> Result<ConfigResponse, 
     })
 }
 
-pub fn process_log(
-    tx: Transaction,
-    payload: &LogRequest,
-) -> rusqlite::Result<LogResponse> {
+pub fn process_log(tx: Transaction, payload: &LogRequest) -> rusqlite::Result<LogResponse> {
     if payload.log_type == "status" {
         add_log(&tx, payload)?;
         tx.commit()?;
@@ -160,7 +169,6 @@ pub fn process_log(
                 None::<&String>
             ],
         )?;
-        
 
         tx.commit()?;
         return Ok(LogResponse {

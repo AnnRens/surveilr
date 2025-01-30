@@ -58,8 +58,7 @@ impl Behaviour {
         serde_json::to_string_pretty(&wrapper).map_err(|err| anyhow!("{err}"))
     }
 
-    fn get_behaviour_with_name(
-        &self,
+    pub fn get_behaviour_with_name(
         conn: &Connection,
         device_id: &str,
         behavior_name: &str,
@@ -93,7 +92,7 @@ impl Behaviour {
         let (files_bahaviour, behaviour_id) = {
             if let Some(behavior_name) = &ingest_args.behavior {
                 let (behavior_id, behavior_json): (String, String) =
-                    self.get_behaviour_with_name(conn, device_id, behavior_name)?;
+                    Self::get_behaviour_with_name(conn, device_id, behavior_name)?;
                 let behavior = Behaviour::from_json(&behavior_json).with_context(|| {
                     format!(
                         "[Behaviour.with_file_ingestion_behaviour] unable to deserialize behavior {} in {}",
