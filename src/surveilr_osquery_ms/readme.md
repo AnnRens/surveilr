@@ -14,10 +14,44 @@ To securely enroll nodes, `surveilr` requires an enrollment secret key. You can 
 export SURVEILR_OSQUERY_MS_ENROLL_SECRET="your_secure_secret_key"
 ```
 
+## Creating Behaviors
+`surveilr` utilizes the concept of behaviors to manage node configurations. A behavior defines the set of queries, configurations, and logging parameters that a node adheres to. To define the kind of queries nodes should execute, passing behaviors to `surveilr osquery-ms` is the way to achieve that. 
+**Note**: If no behvaior is passed, `surveilr` uses a default configuration as follows:
+```json
+{
+  "surveilr-cli": {
+    ...
+    "osquery_ms": {
+      "tls_proc": {
+        "query": "select * from processes",
+        "interval": 60
+      }
+    }
+  }
+}
+```
+
+To create a new behavior, an SQLite function to make that eassy is available by just running, for example:
+```bash
+surveilr shell --cmd "select surveilr_osquery_ms_create_behaviour('initial-behaviour', '{\"tls_proc\": {\"query\": \"select * from processes\", \"interval\": 60}, \"routes\": {\"query\": \"SELECT * FROM routes WHERE destination = ''::1''\", \"interval\": 60}}');"
+```
+The first argument is the name of the behavior, the second is the JSON configuration of the queries. Each query is an object with a name in the format:
+```json
+{
+  "name1": {
+    "query": "write the query here",
+    "interval": "number of seconds to execute the query"
+  },
+  "name2": {
+    "query": "write the query here",
+    "interval": "number of seconds to execute the query"
+  }
+}
+```
 ## Starting the `surveilr` Osquery Management Server
 With your TLS certificates and enrollment secret in place, you can start the `surveilr` management server using the following command:
 ```bash
-surveilr osquery-ms --cert ./cert.pem --key ./key.pem --enroll-secret "<secret>" 
+surveilr osquery-ms --cert ./cert.pem --key ./key.pem --enroll-secret "<secret>" --behavior "initial-behaviour" 
 # If you've set the SURVEILR_OSQUERY_MS_ENROLL_SECRET environment variable, you can omit the --enroll-secret argument
 ```
 
@@ -25,6 +59,7 @@ surveilr osquery-ms --cert ./cert.pem --key ./key.pem --enroll-secret "<secret>"
 - `surveilr osquery-ms`: Initializes the Osquery management server component of `surveilr`.
 - `--cert ./cert.pem`: Specifies the path to your TLS certificate.
 - `--key ./key.pem`: Specifies the path to your TLS private key.
+- `--behavior <behavior_name>`: Specifies the behavior name to use as query configuration for the nodes.
 - `--enroll-secret "<secret>"`: Provides the enrollment secret key directly. If you've set the `SURVEILR_OSQUERY_MS_ENROLL_SECRET` environment variable, this argument can be omitted for enhanced security.
   
 ### Optional Configuration Arguments
@@ -95,7 +130,7 @@ Once the node runs the above `osqueryd` command, it initiates the enrollment pro
   
 3. **Modify Behavior**: Access the behavior table and update the `osquery_ms` section within the desired behavior. This allows you to tailor the Osquery configuration, including scheduled queries and logging settings.
 
-4. **Create a New Behavior**: If an entirely new configuration is needed, create a new behavior entry, retrieve its `behavior_id`, and apply it to the node using: `surveilr_osquery_ms_update_behavior(<behavior_id>)`. This change will take effect the next time the node communicates with the `surveilr` management server, ensuring seamless configuration updates.
+4. **Create a New Behavior**: If an entirely new configuration is needed, use the `surveilr_osquery_ms_create_behaviour(<behavior_name>, <json>)`
   
 <!-- ## Usage 
 Setting up an Osquery managemnt server with `surveilr` is quite easy. All you need is a key and certificate for TLS authentication and secret key for enrollment. The secrte key can be set with this environment variable `SURVEILR_OSQUERY_MS_ENROLL_SECRET`. With those in hand, uou can just run:
