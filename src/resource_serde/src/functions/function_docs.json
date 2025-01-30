@@ -425,5 +425,23 @@
     ],
     "return_type": "",
     "version": "1.7.0"
+  },
+  {
+    "description": "Create a behaviour configuration for surveilr osquery-ms",
+    "name": "surveilr_osquery_ms_create_behaviour",
+    "parameters": [
+      {
+        "data_type": "",
+        "description": "The name to give the behavior",
+        "name": "behavior_name"
+      },
+      {
+        "data_type": "",
+        "description": "The JSON configuration to create.",
+        "name": "json"
+      }
+    ],
+    "return_type": "`String` - The behavior ID.",
+    "version": "1.7.1"
   }
 ]

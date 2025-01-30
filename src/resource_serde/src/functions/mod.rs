@@ -21,6 +21,7 @@ pub use extensions::sqlite_lines_extensions;
 pub use extensions::{load_dynamic_extensions, sqlean_extensions, sqlite_url_extensions};
 
 use crate::{
+    behaviour::Behaviour,
     ingest::INS_UR_INGEST_SESSION_SQL,
     persist::upserted_device,
     shell::{INS_ORCHESTRATION_SESSION_EXEC_SQL, INS_ORCHESTRATION_SESSION_LOG_SQL},
@@ -52,6 +53,39 @@ fn surveilr_device_id(ctx: &rusqlite::functions::Context) -> RusqliteResult<Stri
     let conn = unsafe { ctx.get_connection()? };
     let (device_id, _) = upserted_device(&conn, &common::DEVICE)?;
     Ok(device_id)
+}
+
+#[generate_docs]
+/// # surveilr_osquery_ms_create_behaviour
+/// ## Description
+/// Create a behaviour configuration for surveilr osquery-ms
+/// ## Parameters
+/// - `behavior_name`: The name to give the behavior
+/// - `json`: The JSON configuration to create.
+/// ## Returns
+/// `String` - The behavior ID.
+/// ## Version
+/// 1.7.1
+fn surveilr_osquery_ms_create_behaviour(
+    ctx: &rusqlite::functions::Context,
+) -> RusqliteResult<String> {
+    assert_eq!(ctx.len(), 2, "called with unexpected number of arguments");
+    let behavior_name: String = ctx.get(0)?;
+    let json: String = ctx.get(1)?;
+
+    let conn = unsafe { ctx.get_connection()? };
+
+    let (device_id, _) = upserted_device(&conn, &common::DEVICE)?;
+
+    let behaviour = Behaviour {
+        osquery_ms: serde_json::from_str(&json).unwrap(),
+        ..Default::default()
+    };
+
+    let name = behaviour
+        .save(&conn, &device_id, &behavior_name)
+        .map_err(|err| rusqlite::Error::UserFunctionError(err.into()))?;
+    Ok(name)
 }
 
 #[generate_docs]
@@ -93,7 +127,9 @@ fn surveilr_osquery_ms_retrieve_behavior_id(
 /// ## Returns
 /// ## Version
 /// 1.7.0
-fn surveilr_osquery_ms_update_behavior(ctx: &rusqlite::functions::Context) -> RusqliteResult<String> {
+fn surveilr_osquery_ms_update_behavior(
+    ctx: &rusqlite::functions::Context,
+) -> RusqliteResult<String> {
     assert_eq!(ctx.len(), 2, "called with unexpected number of arguments");
     let node_key: String = ctx.get(0)?;
     let behavior_id: String = ctx.get(1)?;
@@ -965,6 +1001,13 @@ pub fn declare_functions(conn: &Connection) -> RusqliteResult<()> {
         2,
         FunctionFlags::SQLITE_UTF8,
         surveilr_osquery_ms_update_behavior,
+    )?;
+
+    conn.create_scalar_function(
+        "surveilr_osquery_ms_create_behaviour",
+        2,
+        FunctionFlags::SQLITE_UTF8,
+        surveilr_osquery_ms_create_behaviour,
     )?;
 
     Ok(())
