@@ -68,13 +68,15 @@ impl From<Issue> for PlmIssue {
     fn from(value: Issue) -> Self {
         PlmIssue {
             issue_id: value.id,
-            // FIXME: work on creating separate status categories
             state: value.fields.status.status_category.name,
             comments_url: None,
             issue_number: None,
             url: value.self_link,
-            // FIXME: check if that is the actual raw issue
-            raw_issue: value.extra.to_string(),
+            raw_issue: value
+                .fields
+                .description
+                .clone()
+                .unwrap_or(String::from("-")),
             title: value.key,
             body: value.fields.description,
             user: value.fields.creator.into(),
