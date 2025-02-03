@@ -117,7 +117,7 @@ pub async fn execute(cli: &Cli) -> anyhow::Result<()> {
         Some(CliCommands::Orchestrate(args)) => args.orchestrate(script.clone()).await,
         Some(CliCommands::Doctor(args)) => args.external_deps(),
         Some(CliCommands::Shell(args)) => args.parse(script.clone()).await,
-        Some(CliCommands::OsqueryMs(args)) => args.start_osquery_ms_server().await,
+        Some(CliCommands::OsqueryMs(args)) => args.handle().await,
         None => {
             let default_args = WebUiArgs {
                 state_db_fs_path: String::from("resource-surveillance.sqlite.db"),
