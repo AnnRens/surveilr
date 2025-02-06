@@ -105,6 +105,23 @@ pub fn fetch_config(tx: &Transaction, node_key: &str) -> Result<ConfigResponse, 
     })
 }
 
+fn fetch_existing_log_id(
+    tx: &Transaction,
+    log_data: &Value,
+    node_key: &str,
+) -> rusqlite::Result<Option<String>> {
+    let existing_id: Option<String> = tx.query_row(
+        "SELECT ur_ingest_session_surveilr_osquery_ms_log_id 
+         FROM ur_ingest_session_surveilr_osquery_ms_log
+         WHERE json_remove(log_data, '$.calendarTime', '$.unixTime') = json_remove(?, '$.calendarTime', '$.unixTime') 
+         AND node_key = ?",
+        params![log_data.to_string(), node_key],
+        |row| row.get(0),
+    ).optional()?;
+
+    Ok(existing_id)
+}
+
 pub fn process_log(tx: Transaction, payload: &LogRequest) -> rusqlite::Result<LogResponse> {
     if payload.log_type == "status" {
         add_log(&tx, payload)?;
@@ -119,35 +136,52 @@ pub fn process_log(tx: Transaction, payload: &LogRequest) -> rusqlite::Result<Lo
             get_behaviour_and_device_id(&payload.node_key, &tx)?;
 
         let ingest_session_id = start_session(&tx, &behavior_id, &device_id, &behavior_conf_json)?;
+        let data = payload.data.as_array().unwrap();
 
-        let surveilr_osquery_ms_log_id = add_log(&tx, payload)?;
+        for entry in data {
+            if (fetch_existing_log_id(&tx, entry, &payload.node_key)?).is_some() {
+                // Log already exists, return the existing ID instead of inserting
+                return Ok(LogResponse {
+                    node_invalid: false,
+                });
+            }
 
-        let uniform_resource_id: String = tx.query_row(
-            INS_UR_SQL,
-            params![
-                &device_id,
-                &ingest_session_id,
-                &None::<String>,
-                "",
-                "json",
-                payload.data,
-                {
-                    let mut hasher = Sha1::new();
-                    hasher.update(payload.data.to_string().as_bytes());
-                    format!("{:x}", hasher.finalize())
-                },
-                &payload.data.to_string().len(),
-                &None::<String>,
-                &None::<String>,
-                &None::<String>,
-                &None::<String>,
-                &None::<String>,
-            ],
-            |row| row.get(0),
-        )?;
+            let surveilr_osquery_ms_log_id: String = tx.query_row(
+                OSQUERY_MS_LOG_INSERT_SQL,
+                params![
+                    payload.node_key,
+                    payload.log_type,
+                    serde_json::to_string_pretty(entry).unwrap()
+                ],
+                |row| row.get(0),
+            )?;
 
-        tx.execute(
-            "INSERT INTO uniform_resource_edge (
+            let uniform_resource_id: String = tx.query_row(
+                INS_UR_SQL,
+                params![
+                    &device_id,
+                    &ingest_session_id,
+                    &None::<String>,
+                    "",
+                    "json",
+                    entry,
+                    {
+                        let mut hasher = Sha1::new();
+                        hasher.update(payload.data.to_string().as_bytes());
+                        format!("{:x}", hasher.finalize())
+                    },
+                    entry.to_string().len(),
+                    &None::<String>,
+                    &None::<String>,
+                    &None::<String>,
+                    &None::<String>,
+                    &None::<String>,
+                ],
+                |row| row.get(0),
+            )?;
+
+            tx.execute(
+                "INSERT INTO uniform_resource_edge (
                 graph_name,
                 nature,
                 node_id,
@@ -161,14 +195,15 @@ pub fn process_log(tx: Transaction, payload: &LogRequest) -> rusqlite::Result<Lo
                 ?
             ) ON CONFLICT (graph_name, nature, node_id, uniform_resource_id) DO UPDATE SET 
                 elaboration = EXCLUDED.elaboration;",
-            params![
-                "osquery-ms",
-                "ingest_osquery-ms",
-                surveilr_osquery_ms_log_id,
-                uniform_resource_id,
-                None::<&String>
-            ],
-        )?;
+                params![
+                    "osquery-ms",
+                    "ingest_osquery-ms",
+                    surveilr_osquery_ms_log_id,
+                    uniform_resource_id,
+                    None::<&String>
+                ],
+            )?;
+        }
 
         tx.commit()?;
         return Ok(LogResponse {
