@@ -67,16 +67,12 @@ impl From<Comment> for PlmComment {
 impl From<Issue> for PlmIssue {
     fn from(value: Issue) -> Self {
         PlmIssue {
+            raw_issue: serde_json::to_string_pretty(&value).unwrap(),
             issue_id: value.id,
             state: value.fields.status.status_category.name,
             comments_url: None,
             issue_number: None,
             url: value.self_link,
-            raw_issue: value
-                .fields
-                .description
-                .clone()
-                .unwrap_or(String::from("-")),
             title: value.key,
             body: value.fields.description,
             user: value.fields.creator.into(),
