@@ -31,7 +31,14 @@ pub struct IngestionBehaviour {
 pub struct Behaviour {
     pub ingest: IngestionBehaviour,
     pub shell: ShellBehaviour,
-    pub osquery_ms: Value
+    pub osquery_ms: OsqueryMsBehavior
+}
+
+#[derive(Serialize, Deserialize, Clone, Default)]
+pub struct OsqueryMsBehavior {
+    /// regex value that'll match all notebook names like that
+    pub code_notebook_name: Option<String>,
+    pub query: Option<Value>
 }
 
 impl Behaviour {

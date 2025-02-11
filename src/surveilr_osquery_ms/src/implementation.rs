@@ -1,6 +1,6 @@
 use common::DEVICE;
 use resource_serde::{
-    behaviour::Behaviour,
+    behaviour::{Behaviour, OsqueryMsBehavior},
     ingest::{INS_UR_INGEST_SESSION_SQL, INS_UR_SQL},
     persist::upserted_device,
 };
@@ -18,6 +18,7 @@ pub fn enroll_node(
     payload: &EnrollRequest,
     enroll_secret: &str,
     behaviour_name: Option<String>,
+    cell_name: Option<String>,
 ) -> rusqlite::Result<EnrollResponse> {
     if payload.enroll_secret != enroll_secret {
         return Err(Error::ModuleError(format!(
@@ -28,8 +29,6 @@ pub fn enroll_node(
 
     let (device_id, _) = upserted_device(tx, &DEVICE)?;
 
-    let config_json = r#"{"tls_proc": {"query": "select * from processes", "interval": 60}, "system_info": {"query": "SELECT * FROM system_info", "interval": 60}, "os_version": {"query": "SELECT * FROM os_version", "interval": 60}, "users": {"query": "SELECT * FROM users", "interval": 60}, "interface_addresses": {"query": "SELECT * FROM interface_addresses", "interval": 60}, "interface_details": {"query": "SELECT * FROM interface_details", "interval": 60}, "listening_ports": {"query": "SELECT * FROM listening_ports", "interval": 60}, "process_open_sockets": {"query": "SELECT * FROM process_open_sockets", "interval": 60}}"#;
-
     let behavior_id = match behaviour_name {
         Some(name) => {
             let (id, _) = Behaviour::get_behaviour_with_name(tx, &device_id, &name)
@@ -38,8 +37,13 @@ pub fn enroll_node(
             id
         }
         None => {
+            let code_notebook_name = cell_name.or(Some(String::from("osquery-ms")));
+
             let behaviour = Behaviour {
-                osquery_ms: serde_json::from_str(config_json).unwrap(),
+                osquery_ms: OsqueryMsBehavior {
+                    code_notebook_name,
+                    query: None,
+                },
                 ..Default::default()
             };
 
@@ -93,8 +97,34 @@ pub fn fetch_config(tx: &Transaction, node_key: &str) -> Result<ConfigResponse, 
             let config_str: String = row.get(0)?;
             let full_behaviour = Behaviour::from_surveilr_cli_json(&config_str)
                 .map_err(|err| rusqlite::Error::UserFunctionError(err.into()))?;
-            serde_json::from_value(full_behaviour.surveilr_cli.osquery_ms)
-                .map_err(|err| rusqlite::Error::UserFunctionError(Box::new(err)))
+
+            let mut merged_json = serde_json::Map::new();
+
+            if let Some(cb_name) = full_behaviour.surveilr_cli.osquery_ms.code_notebook_name {
+                let like_pattern = format!("%{}%", cb_name);
+
+                let mut stmt = tx.prepare(
+                    "SELECT interpretable_code FROM code_notebook_cell WHERE cell_name LIKE?1",
+                )?;
+                let rows = stmt.query_map(params![like_pattern], |row| row.get::<_, String>(0))?;
+
+                for row in rows {
+                    let interpretable_code = row?;
+                    let interpretable_code_json: Value =
+                        serde_json::from_str(&interpretable_code).unwrap();
+                    if let Some(map) = interpretable_code_json.as_object() {
+                        merged_json.extend(map.clone());
+                    }
+                }
+            }
+
+            if let Some(json) = full_behaviour.surveilr_cli.osquery_ms.query {
+                if let Some(map) = json.as_object() {
+                    merged_json.extend(map.clone());
+                }
+            }
+
+            Ok(serde_json::Value::Object(merged_json))
         })
         .optional()?
         .unwrap_or_else(|| serde_json::json!({}));
@@ -113,7 +143,7 @@ fn fetch_existing_log_id(
     let existing_id: Option<String> = tx.query_row(
         "SELECT ur_ingest_session_surveilr_osquery_ms_log_id 
          FROM ur_ingest_session_surveilr_osquery_ms_log
-         WHERE json_remove(log_data, '$.calendarTime', '$.unixTime') = json_remove(?, '$.calendarTime', '$.unixTime') 
+         WHERE json_remove(log_data, '$.calendarTime', '$.unixTime', '$.counter') = json_remove(?, '$.calendarTime', '$.unixTime', '$.counter') 
          AND node_key = ?",
         params![log_data.to_string(), node_key],
         |row| row.get(0),
@@ -140,7 +170,6 @@ pub fn process_log(tx: Transaction, payload: &LogRequest) -> rusqlite::Result<Lo
 
         for entry in data {
             if (fetch_existing_log_id(&tx, entry, &payload.node_key)?).is_some() {
-                // Log already exists, return the existing ID instead of inserting
                 return Ok(LogResponse {
                     node_invalid: false,
                 });

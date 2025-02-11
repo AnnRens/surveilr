@@ -427,7 +427,7 @@
     "version": "1.7.0"
   },
   {
-    "description": "Create a behaviour configuration for surveilr osquery-ms",
+    "description": "Create a behaviour configuration using either a notebook name or a JSON or both for surveilr osquery-ms",
     "name": "surveilr_osquery_ms_create_behaviour",
     "parameters": [
       {
@@ -437,18 +437,16 @@
       },
       {
         "data_type": "",
+        "description": "The name of the notebook to use from the code_notebook_cell table",
+        "name": "notebook_name"
+      },
+      {
+        "data_type": "",
         "description": "The JSON configuration to create.",
         "name": "json"
       }
     ],
     "return_type": "`String` - The behavior ID.",
-    "version": "1.7.1"
-  },
-  {
-    "description": "Registers a virtual table module `surveilr_udi_dal_gdrive` that interacts with files from Google Drive.This virtual table allows structured querying of file metadata, such as name, path, size, content, and other details,for files within a specified directory.The virtual table exposes the following columns:- `name`: `TEXT` - The name of the file- `path`: `TEXT` - The full path of the file- `last_modified`: `TEXT` - The last modified timestamp in ISO 8601 format- `content`: `BLOB` - The binary content of the file (optional)- `size`: `INTEGER` - The size in bytes- `content_type`: `TEXT` - The file extension- `digest`: `TEXT` - The MD5 hash of the file content (optional)- `access_token`: `HIDDEN TEXT` - Google Drive OAuth access token- `path_filter`: `HIDDEN TEXT` - The path to filter results",
-    "name": "surveilr_udi_dal_gdrive",
-    "parameters": [],
-    "return_type": "A virtual table that can be queried using standard SQL",
-    "version": ""
+    "version": "1.7.5"
   }
 ]

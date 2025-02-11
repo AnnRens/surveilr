@@ -15,27 +15,48 @@ export SURVEILR_OSQUERY_MS_ENROLL_SECRET="your_secure_secret_key"
 ```
 
 ## Creating Behaviors
-`surveilr` utilizes the concept of behaviors to manage node configurations. A behavior defines the set of queries, configurations, and logging parameters that a node adheres to. To define the kind of queries nodes should execute, passing behaviors to `surveilr osquery-ms` is the way to achieve that. 
-**Note**: If no behvaior is passed, `surveilr` uses a default configuration as follows:
-```json
-{
-  "surveilr-cli": {
-    ...
-    "osquery_ms": {
-      "tls_proc": {
-        "query": "select * from processes",
-        "interval": 60
-      }
-    }
-  }
-}
+
+`surveilr` uses the concept of "behaviors" to manage osQuery configurations on your nodes. A behavior is essentially a set of queries and settings that define how osQuery operates on a particular node or group of nodes.
+
+Behaviors in `surveilr` are linked to "notebooks." A notebook is simply a collection of osQuery queries stored in the `code_notebook_cell` table in your RSSD. Each "cell" in the notebook contains a named query and an interval at which that query should be executed.
+
+### Notebooks
+
+*   **Default Notebook:** `surveilr` includes a default notebook with the `cell_name` "surveilr osquery-ms config queries." This notebook provides a basic set of queries for common monitoring tasks. You can view this notebook by running `surveilr admin init` and inspecting the `code_notebook_cell` table.
+*   **Custom Notebooks:** You can create your own custom notebooks to define specific sets of queries for different nodes or use cases. When starting the `surveilr` server, you can specify which notebook to use with the `--notebook-name` argument.
+*   **Matching Notebooks:** If you don't specify a notebook name, `surveilr` will use a regular expression to match all notebooks with "osquery-ms" in their `cell_name`. This allows you to create multiple notebooks and have `surveilr` automatically select the appropriate one based on the node's configuration.
+
+### Behavior Configuration
+
+A behavior in `surveilr` can be configured in two ways:
+
+1.  **Using a Notebook:** You can link a behavior to a notebook by specifying the `cell_name` of the notebook in the behavior's configuration. This will instruct osQuery to execute all the queries defined in that notebook.
+2.  **Defining Queries Directly:** You can also define osQuery queries directly within the behavior's configuration. This allows you to create custom sets of queries that are not part of any notebook.
+
+### Creating Behaviors with the `surveilr_osquery_ms_create_behaviour` Function
+
+`surveilr` provides a convenient SQLite function to create behaviors:
+
+```sql
+surveilr_osquery_ms_create_behaviour(<behavior_name>, <cell_name>, <query_json>)
+```
+- <behavior_name>: The name of the behavior you want to create.
+- <cell_name> (optional): The cell_name of the notebook you want to link to this behavior.
+- <query_json> (optional): A JSON object defining custom queries for this behavior.
+
+### Example Usage:
+
+To create a behavior named "initial-behavior" that takes advantage of matching all notebooks that have "osquery-ms" in their `cell_name`:
+```bash
+surveilr shell --cmd "select surveilr_osquery_ms_create_behaviour('initial-behaviour', 'new osquery-ms query');"
 ```
 
-To create a new behavior, an SQLite function to make that eassy is available by just running, for example:
+To create a behavior named "custom-behavior" with custom queries:
 ```bash
-surveilr shell --cmd "select surveilr_osquery_ms_create_behaviour('initial-behaviour', '{\"tls_proc\": {\"query\": \"select * from processes\", \"interval\": 60}, \"routes\": {\"query\": \"SELECT * FROM routes WHERE destination = ''::1''\", \"interval\": 60}}');"
+surveilr shell --cmd "select surveilr_osquery_ms_create_behaviour('custom-behavior', NULL, '{\"tls_proc\": {\"query\": \"select * from processes\", \"interval\": 60}, \"routes\": {\"query\": \"SELECT * FROM routes WHERE destination = ''''::1''''\", \"interval\": 60}}');"
 ```
-The first argument is the name of the behavior, the second is the JSON configuration of the queries. Each query is an object with a name in the format:
+
+**Note**: The query JSON object should follow this format:
 ```json
 {
   "name1": {
@@ -48,6 +69,10 @@ The first argument is the name of the behavior, the second is the JSON configura
   }
 }
 ```
+
+### Default Behavior
+If you don't specify a behavior when starting the `surveilr osquery-ms` server, it will use a default configuration that matches all notebooks with "osquery-ms" in their `cell_name`. This provides a basic level of monitoring without requiring explicit configuration
+
 ## Starting the `surveilr` Osquery Management Server
 With your TLS certificates and enrollment secret in place, you can start the `surveilr` management server using the following command:
 ```bash
@@ -60,6 +85,7 @@ surveilr osquery-ms --cert ./cert.pem --key ./key.pem --enroll-secret "<secret>"
 - `--cert ./cert.pem`: Specifies the path to your TLS certificate.
 - `--key ./key.pem`: Specifies the path to your TLS private key.
 - `--behavior <behavior_name>`: Specifies the behavior name to use as query configuration for the nodes.
+- `--notebook-name <notebook_name>`: Specifies the `cell_name` of the notebook to use in the behavior.
 - `--enroll-secret "<secret>"`: Provides the enrollment secret key directly. If you've set the `SURVEILR_OSQUERY_MS_ENROLL_SECRET` environment variable, this argument can be omitted for enhanced security.
   
 ### Optional Configuration Arguments

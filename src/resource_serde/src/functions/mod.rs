@@ -21,7 +21,7 @@ pub use extensions::sqlite_lines_extensions;
 pub use extensions::{load_dynamic_extensions, sqlean_extensions, sqlite_url_extensions};
 
 use crate::{
-    behaviour::Behaviour,
+    behaviour::{Behaviour, OsqueryMsBehavior},
     ingest::INS_UR_INGEST_SESSION_SQL,
     persist::upserted_device,
     shell::{INS_ORCHESTRATION_SESSION_EXEC_SQL, INS_ORCHESTRATION_SESSION_LOG_SQL},
@@ -58,27 +58,32 @@ fn surveilr_device_id(ctx: &rusqlite::functions::Context) -> RusqliteResult<Stri
 #[generate_docs]
 /// # surveilr_osquery_ms_create_behaviour
 /// ## Description
-/// Create a behaviour configuration for surveilr osquery-ms
+/// Create a behaviour configuration using either a notebook name or a JSON or both for surveilr osquery-ms
 /// ## Parameters
 /// - `behavior_name`: The name to give the behavior
+/// - `notebook_name`: The name of the notebook to use from the code_notebook_cell table
 /// - `json`: The JSON configuration to create.
 /// ## Returns
 /// `String` - The behavior ID.
 /// ## Version
-/// 1.7.1
+/// 1.7.5
 fn surveilr_osquery_ms_create_behaviour(
     ctx: &rusqlite::functions::Context,
 ) -> RusqliteResult<String> {
-    assert_eq!(ctx.len(), 2, "called with unexpected number of arguments");
+    assert_eq!(ctx.len(), 3, "called with unexpected number of arguments");
     let behavior_name: String = ctx.get(0)?;
-    let json: String = ctx.get(1)?;
+    let code_notebook_name: Option<String> = ctx.get(1)?;
+    let json: Option<String> = ctx.get(2)?;
 
     let conn = unsafe { ctx.get_connection()? };
 
     let (device_id, _) = upserted_device(&conn, &common::DEVICE)?;
 
     let behaviour = Behaviour {
-        osquery_ms: serde_json::from_str(&json).unwrap(),
+        osquery_ms: OsqueryMsBehavior {
+            code_notebook_name,
+            query: json.map(|q| serde_json::to_value(q).unwrap()),
+        },
         ..Default::default()
     };
 
