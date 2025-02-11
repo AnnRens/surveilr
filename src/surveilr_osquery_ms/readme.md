@@ -46,7 +46,7 @@ surveilr_osquery_ms_create_behaviour(<behavior_name>, <cell_name>, <query_json>)
 
 ### Example Usage:
 
-To create a behavior named "initial-behavior" that uses the default notebook:
+To create a behavior named "initial-behavior" that takes advantage of matching all notebooks that have "osquery-ms" in their `cell_name`:
 ```bash
 surveilr shell --cmd "select surveilr_osquery_ms_create_behaviour('initial-behaviour', 'new osquery-ms query');"
 ```
@@ -73,42 +73,6 @@ surveilr shell --cmd "select surveilr_osquery_ms_create_behaviour('custom-behavi
 ### Default Behavior
 If you don't specify a behavior when starting the `surveilr osquery-ms` server, it will use a default configuration that matches all notebooks with "osquery-ms" in their `cell_name`. This provides a basic level of monitoring without requiring explicit configuration
 
-<!-- `surveilr` utilizes the concept of behaviors and notebooks to manage node configurations. A `code_notebook` is a row in the `code_notebook_cell` table which defines some default assets for series of use cases in `surveilr`. A `surveilr osquery-ms` behavior contains both a `cell_name` (the name of the cell in the `code_notebook_cell` table) and a query JSON object. Both of these can be combined or only one can be utilized. A default notebook with the `cell_name` `surveilr osquery-ms config queries` has been created. To view this in your RSSD, run `surveilr admin init` incase you can't find it the `code_notebook_cell` table. Multiple notebooks can be created and `surveilr` will match all `cell_name`s with `osquery-ms` in it, that is, a regular expression. this can be configured or changed by passing `--notebook-name <custom name>` while starting the server, but if nothing is passed, all you just need to do is create new rows with your queries and make sure "osqery-ms" is included somewhere in the `cell_name`
-
-**Note**: If no behvaior is passed, `surveilr` uses a default configuration as follows. This means match all notebooks that contains `osquery-ms` in the `cell_name`.
-```json
-{
-  "surveilr-cli": {
-    ...
-    "osquery_ms": {
-      "cell_name": "osquery-ms",
-      "query": null
-    }
-  }
-}
-```
-
-To create a new behavior, an SQLite function to make that easy is available by just running, for example:
-```bash
-surveilr shell --cmd "select surveilr_osquery_ms_create_behaviour('initial-behaviour', 'new osquery-ms config');
-```
-or to also add extra queries
-```bash
-surveilr shell --cmd "select surveilr_osquery_ms_create_behaviour('initial-behaviour', 'new osquery-ms config' '{\"tls_proc\": {\"query\": \"select * from processes\", \"interval\": 60}, \"routes\": {\"query\": \"SELECT * FROM routes WHERE destination = ''::1''\", \"interval\": 60}}');"
-```
-The first argument is the name of the behavior, the second is an optional string which is the `cell_name` of a notebook and the third is an optional JSON configuration of the queries. Each query is an object with a name in the format:
-```json
-{
-  "name1": {
-    "query": "write the query here",
-    "interval": "number of seconds to execute the query"
-  },
-  "name2": {
-    "query": "write the query here",
-    "interval": "number of seconds to execute the query"
-  }
-}
-``` -->
 ## Starting the `surveilr` Osquery Management Server
 With your TLS certificates and enrollment secret in place, you can start the `surveilr` management server using the following command:
 ```bash
