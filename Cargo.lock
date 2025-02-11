@@ -1620,7 +1620,7 @@ dependencies = [
 
 [[package]]
 name = "common"
-version = "1.7.3"
+version = "1.7.4"
 dependencies = [
  "anyhow",
  "assert_cmd",
@@ -3850,11 +3850,24 @@ dependencies = [
 
 [[package]]
 name = "generate_docs_macro_derive"
-version = "1.7.3"
+version = "1.7.4"
 dependencies = [
  "quote",
  "serde_json",
  "syn 2.0.90",
+]
+
+[[package]]
+name = "generator"
+version = "0.8.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cc6bd114ceda131d3b1d665eba35788690ad37f5916457286b32ab6fd3c438dd"
+dependencies = [
+ "cfg-if",
+ "libc",
+ "log",
+ "rustversion",
+ "windows 0.58.0",
 ]
 
 [[package]]
@@ -4511,7 +4524,7 @@ checksum = "f9c7c7c8ac16c798734b8a24560c1362120597c40d5e1459f09498f8f6c8f2ba"
 dependencies = [
  "cfg-if",
  "libc",
- "windows",
+ "windows 0.52.0",
 ]
 
 [[package]]
@@ -4794,7 +4807,7 @@ dependencies = [
  "iana-time-zone-haiku",
  "js-sys",
  "wasm-bindgen",
- "windows-core",
+ "windows-core 0.52.0",
 ]
 
 [[package]]
@@ -5416,6 +5429,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "loom"
+version = "0.7.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "419e0dc8046cb947daa77eb95ae174acfbddb7673b4151f56d1eed8e93fbfaca"
+dependencies = [
+ "cfg-if",
+ "generator",
+ "scoped-tls",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
 name = "lopdf"
 version = "0.34.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5773,6 +5799,28 @@ dependencies = [
  "libc",
  "wasi",
  "windows-sys 0.52.0",
+]
+
+[[package]]
+name = "moka"
+version = "0.12.10"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a9321642ca94a4282428e6ea4af8cc2ca4eac48ac7a6a4ea8f33f76d0ce70926"
+dependencies = [
+ "async-lock",
+ "crossbeam-channel",
+ "crossbeam-epoch",
+ "crossbeam-utils",
+ "event-listener 5.3.1",
+ "futures-util",
+ "loom",
+ "parking_lot",
+ "portable-atomic",
+ "rustc_version 0.4.0",
+ "smallvec",
+ "tagptr",
+ "thiserror 1.0.69",
+ "uuid",
 ]
 
 [[package]]
@@ -6227,6 +6275,7 @@ dependencies = [
  "http 1.1.0",
  "log",
  "md-5",
+ "moka",
  "once_cell",
  "percent-encoding",
  "quick-xml 0.36.2",
@@ -7755,7 +7804,7 @@ dependencies = [
 
 [[package]]
 name = "resource"
-version = "1.7.3"
+version = "1.7.4"
 dependencies = [
  "anyhow",
  "assert_cmd",
@@ -7798,7 +7847,7 @@ dependencies = [
 
 [[package]]
 name = "resource_imap"
-version = "1.7.3"
+version = "1.7.4"
 dependencies = [
  "anyhow",
  "async-imap",
@@ -7822,7 +7871,7 @@ dependencies = [
 
 [[package]]
 name = "resource_plm"
-version = "1.7.3"
+version = "1.7.4"
 dependencies = [
  "anyhow",
  "async-recursion",
@@ -7842,7 +7891,7 @@ dependencies = [
 
 [[package]]
 name = "resource_serde"
-version = "1.7.3"
+version = "1.7.4"
 dependencies = [
  "ammonia",
  "anyhow",
@@ -9490,7 +9539,7 @@ checksum = "81cdd64d312baedb58e21336b31bc043b77e01cc99033ce76ef539f78e965ebc"
 
 [[package]]
 name = "surveilr"
-version = "1.7.3"
+version = "1.7.4"
 dependencies = [
  "anyhow",
  "autometrics",
@@ -9525,7 +9574,7 @@ dependencies = [
 
 [[package]]
 name = "surveilr_deno_core"
-version = "1.7.3"
+version = "1.7.4"
 dependencies = [
  "anyhow",
  "clap",
@@ -9550,7 +9599,7 @@ dependencies = [
 
 [[package]]
 name = "surveilr_extensions_docs_macro"
-version = "1.7.3"
+version = "1.7.4"
 dependencies = [
  "quote",
  "reqwest 0.12.8",
@@ -9560,7 +9609,7 @@ dependencies = [
 
 [[package]]
 name = "surveilr_osquery_ms"
-version = "1.7.3"
+version = "1.7.4"
 dependencies = [
  "anyhow",
  "aws-lc-rs",
@@ -10036,7 +10085,7 @@ dependencies = [
  "once_cell",
  "rayon",
  "serde",
- "windows",
+ "windows 0.52.0",
 ]
 
 [[package]]
@@ -10080,6 +10129,12 @@ dependencies = [
  "core-foundation-sys",
  "libc",
 ]
+
+[[package]]
+name = "tagptr"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7b2093cf4c8eb1e67749a6762251bc9cd836b6fc171623bd0a9d324d37af2417"
 
 [[package]]
 name = "tap"
@@ -10728,7 +10783,7 @@ checksum = "ed646292ffc8188ef8ea4d1e0e0150fb15a5c2e12ad9b8fc191ae7a8a7f3c4b9"
 
 [[package]]
 name = "udi_pgp"
-version = "1.7.3"
+version = "1.7.4"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -10773,7 +10828,7 @@ dependencies = [
 
 [[package]]
 name = "udi_pgp_osquery"
-version = "1.7.3"
+version = "1.7.4"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -11495,7 +11550,17 @@ version = "0.52.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e48a53791691ab099e5e2ad123536d0fff50652600abaf43bbf952894110d0be"
 dependencies = [
- "windows-core",
+ "windows-core 0.52.0",
+ "windows-targets 0.52.6",
+]
+
+[[package]]
+name = "windows"
+version = "0.58.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "dd04d41d93c4992d421894c18c8b43496aa748dd4c081bac0dc93eb0489272b6"
+dependencies = [
+ "windows-core 0.58.0",
  "windows-targets 0.52.6",
 ]
 
@@ -11506,6 +11571,41 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "33ab640c8d7e35bf8ba19b884ba838ceb4fba93a4e8c65a9059d08afcfc683d9"
 dependencies = [
  "windows-targets 0.52.6",
+]
+
+[[package]]
+name = "windows-core"
+version = "0.58.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6ba6d44ec8c2591c134257ce647b7ea6b20335bf6379a27dac5f1641fcf59f99"
+dependencies = [
+ "windows-implement",
+ "windows-interface",
+ "windows-result",
+ "windows-strings",
+ "windows-targets 0.52.6",
+]
+
+[[package]]
+name = "windows-implement"
+version = "0.58.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2bbd5b46c938e506ecbce286b6628a02171d56153ba733b6c741fc627ec9579b"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.90",
+]
+
+[[package]]
+name = "windows-interface"
+version = "0.58.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "053c4c462dc91d3b1504c6fe5a726dd15e216ba718e84a0e46a88fbe5ded3515"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.90",
 ]
 
 [[package]]
