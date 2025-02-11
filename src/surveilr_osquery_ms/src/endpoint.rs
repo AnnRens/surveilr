@@ -16,7 +16,13 @@ pub async fn enroll(
     let mut db = db_clone.lock().unwrap();
     let tx = db.init(None, None).unwrap();
 
-    let response = match enroll_node(&tx, &payload, &state.enroll_secret, state.behavior_name) {
+    let response = match enroll_node(
+        &tx,
+        &payload,
+        &state.enroll_secret,
+        state.behavior_name,
+        state.cell_name,
+    ) {
         Ok(response) => response,
         Err(err) => {
             eprintln!("Enrollment failed: {}", err);

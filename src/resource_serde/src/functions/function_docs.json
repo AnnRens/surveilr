@@ -427,7 +427,7 @@
     "version": "1.7.0"
   },
   {
-    "description": "Create a behaviour configuration for surveilr osquery-ms",
+    "description": "Create a behaviour configuration using either a notebook name or a JSON or both for surveilr osquery-ms",
     "name": "surveilr_osquery_ms_create_behaviour",
     "parameters": [
       {
@@ -437,11 +437,16 @@
       },
       {
         "data_type": "",
+        "description": "The name of the notebook to use from the code_notebook_cell table",
+        "name": "notebook_name"
+      },
+      {
+        "data_type": "",
         "description": "The JSON configuration to create.",
         "name": "json"
       }
     ],
     "return_type": "`String` - The behavior ID.",
-    "version": "1.7.1"
+    "version": "1.7.5"
   }
 ]

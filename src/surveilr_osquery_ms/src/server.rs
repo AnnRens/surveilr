@@ -24,6 +24,7 @@ pub struct AppState {
     pub db: Arc<Mutex<DbConn>>,
     pub enroll_secret: String,
     pub behavior_name: Option<String>,
+    pub cell_name: Option<String>,
 }
 
 pub async fn start(args: &OsqueryMsArgs) -> anyhow::Result<()> {
@@ -41,6 +42,7 @@ pub async fn start(args: &OsqueryMsArgs) -> anyhow::Result<()> {
         db: db_conn.clone(),
         enroll_secret: args.enroll_secret.clone(),
         behavior_name: args.behavior.clone(),
+        cell_name: args.notebook_name.clone()
     };
 
     let provider = aws_lc_rs::default_provider();

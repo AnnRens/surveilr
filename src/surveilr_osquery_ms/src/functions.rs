@@ -42,7 +42,7 @@ pub fn register_functions(dbc: Arc<Mutex<DbConn>>, secret: &str) -> Result<()> {
                     rusqlite::Error::UserFunctionError(err.into())
                 })?;
 
-                match surveilr_osquery_ms_enroll(&tx, &payload, &secret, behavior_name) {
+                match surveilr_osquery_ms_enroll(&tx, &payload, &secret, behavior_name, None) {
                     Ok(response) => {
                         tx.commit()?;
                         Ok(serde_json::to_string(&response).unwrap())
@@ -134,9 +134,10 @@ fn surveilr_osquery_ms_enroll(
     tx: &rusqlite::Transaction,
     payload: &EnrollRequest,
     enroll_secret: &str,
-    behavior_name: Option<String>
+    behavior_name: Option<String>,
+    cell_name: Option<String>
 ) -> Result<EnrollResponse> {
-    enroll_node(tx, payload, enroll_secret, behavior_name)
+    enroll_node(tx, payload, enroll_secret, behavior_name, cell_name)
 }
 
 fn surveilr_osquery_ms_fetch_config(

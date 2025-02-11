@@ -3,7 +3,7 @@ use std::{fs::File, io::BufReader};
 use clap::{Args, Subcommand};
 use rand::{distributions::Alphanumeric, thread_rng, Rng};
 use resource_serde::{
-    behaviour::Behaviour,
+    behaviour::{Behaviour, OsqueryMsBehavior},
     persist::{upserted_device, DbConn},
 };
 use serde::{Deserialize, Serialize};
@@ -123,9 +123,14 @@ pub struct OsqueryMsArgs {
     pub state_db_fs_path: String,
 
     /// the behavior name in `behavior` table to configure the queries the node will execute,
-    /// if absent, it will default to a simpe `select * from processes` query for all nodes.
+    /// if absent, it will default to a query for all nodes.
     #[arg(short, long, env = "SURVEILR_INGEST_BEHAVIOR_NAME")]
     pub behavior: Option<String>,
+
+    /// this defines the code notebook cell name to fetch the configuration queries from.
+    /// Takes a regex expression.
+    #[arg(long)]
+    pub notebook_name: Option<String>,
 
     /// the secret key to be sent by nodes during enrollment. Defaults to a random generated secret.
     #[arg(short='e', long, env="SURVEILR_OSQUERY_MS_ENROLL_SECRET", default_value_t = OsqueryMsArgs::default_enroll_secret())]
@@ -152,10 +157,16 @@ impl OsqueryMsArgs {
         let file = File::open(path)?;
         let reader = BufReader::new(file);
         let value: Value = serde_json::from_reader(reader)?;
+
+        let code_notebook_name = self.notebook_name.clone().or(Some(String::from("osquery-ms")));
         let behavior = Behaviour {
-            osquery_ms: value,
-            ..Default::default()
+            osquery_ms: OsqueryMsBehavior {
+                code_notebook_name,
+                query: Some(value),
+            },
+          ..Default::default()
         };
+
         let conn = DbConn::new(self.state_db_fs_path.clone(), 0, None)?;
         let (device_id, _) = upserted_device(&conn.conn, &common::DEVICE)?;
 
