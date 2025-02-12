@@ -56,7 +56,7 @@ include_dir = "0.7.3"
 sqlite-hashes = "0.7.6"
 futures-util = "0.3.30"
 libsqlite3-sys = "0.30.1"
-opendal = { version = "0.50.2", features = ["default", "services-fs", "services-http", "services-s3", "services-dropbox"] }
+opendal = { version = "0.50.2", features = ["default", "services-fs", "services-http", "services-s3", "services-dropbox", "services-gdrive"] }
 # cargo update -p surveilr_extensions
 surveilr_extensions = { git = "https://github.com/surveilr/surveilr-extensions.git" }
 generate_docs_macro_derive.workspace = true
