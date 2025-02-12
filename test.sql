@@ -34,6 +34,11 @@
 
 -- SELECT name, size, content_type FROM surveilr_udi_dal_s3();
 
-SELECT name, path, size FROM surveilr_udi_dal_dropbox 
-    WHERE access_token = '' 
-    AND path_filter = '/my/folder'
+-- SELECT name, path, size FROM surveilr_udi_dal_dropbox 
+--     WHERE access_token = '' 
+--     AND path_filter = '/my/folder'
+
+SELECT name, path, size 
+FROM surveilr_udi_dal_postgres 
+WHERE connection_string = 'postgresql://:@localhost:5432/testdb'
+  AND table_name = 'storage_table';
