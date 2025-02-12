@@ -58,8 +58,7 @@ unsafe impl VTabCursor for SurveilrPostgresCursor {
         };
 
     
-        // Set the key field name - you can make this configurable via args too if needed
-        let key_field = "key";  // or whatever your column name is
+        let key_field = "key"; 
     
         let data = task::block_in_place(|| {
             let builder = Postgresql::default()
