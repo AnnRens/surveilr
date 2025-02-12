@@ -1499,7 +1499,7 @@ CREATE TABLE IF NOT EXISTS "surveilr_osquery_ms_node" (
     UNIQUE("host_identifier", "os_version"),
     UNIQUE("node_key")
 );
-CREATE TABLE IF NOT EXISTS "ur_ingest_session_surveilr_osquery_ms_log" (
+CREATE TABLE IF NOT EXISTS "ur_ingest_session_osquery_ms_log" (
     "ur_ingest_session_surveilr_osquery_ms_log_id" VARCHAR PRIMARY KEY NOT NULL,
     "node_key" TEXT NOT NULL,
     "log_type" TEXT NOT NULL,
@@ -2779,7 +2779,7 @@ CREATE TABLE IF NOT EXISTS "surveilr_osquery_ms_node" (
     UNIQUE("host_identifier", "os_version"),
     UNIQUE("node_key")
 );
-CREATE TABLE IF NOT EXISTS "ur_ingest_session_surveilr_osquery_ms_log" (
+CREATE TABLE IF NOT EXISTS "ur_ingest_session_osquery_ms_log" (
     "ur_ingest_session_surveilr_osquery_ms_log_id" VARCHAR PRIMARY KEY NOT NULL,
     "node_key" TEXT NOT NULL,
     "log_type" TEXT NOT NULL,
@@ -3545,7 +3545,7 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
     urIngestSessionSurveilrOsqueryMsLogs: UrIngestSessionSurveilrOsqueryMsLog[]
   }
 
-  entity "ur_ingest_session_surveilr_osquery_ms_log" as ur_ingest_session_surveilr_osquery_ms_log {
+  entity "ur_ingest_session_osquery_ms_log" as ur_ingest_session_osquery_ms_log {
     * **ur_ingest_session_surveilr_osquery_ms_log_id**: VARCHAR
     --
     * node_key: TEXT
@@ -3623,7 +3623,7 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
   uniform_resource |o..o{ uniform_resource_edge
   device |o..o{ surveilr_osquery_ms_node
   behavior |o..o{ surveilr_osquery_ms_node
-  surveilr_osquery_ms_node |o..o{ ur_ingest_session_surveilr_osquery_ms_log
+  surveilr_osquery_ms_node |o..o{ ur_ingest_session_osquery_ms_log
 @enduml', '59b6d44c7afbce5555bc83dda0c0b6b1d025e263', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
 INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JKTN9D9E5RQJPXKXCKNKEJJV', 'Text Asset (.rs)', 'rssd-init', 'models_polygenix.rs', NULL, '/*
 const PARTY_TYPE: &str = "party_type";
@@ -3675,7 +3675,7 @@ const ORCHESTRATION_SESSION_LOG: &str = "orchestration_session_log";
 const UNIFORM_RESOURCE_GRAPH: &str = "uniform_resource_graph";
 const UNIFORM_RESOURCE_EDGE: &str = "uniform_resource_edge";
 const SURVEILR_OSQUERY_MS_NODE: &str = "surveilr_osquery_ms_node";
-const UR_INGEST_SESSION_SURVEILR_OSQUERY_MS_LOG: &str = "ur_ingest_session_surveilr_osquery_ms_log";
+const UR_INGEST_SESSION_SURVEILR_OSQUERY_MS_LOG: &str = "ur_ingest_session_osquery_ms_log";
 const ASSURANCE_SCHEMA: &str = "assurance_schema";
 const CODE_NOTEBOOK_KERNEL: &str = "code_notebook_kernel";
 const CODE_NOTEBOOK_CELL: &str = "code_notebook_cell";
@@ -4334,10 +4334,10 @@ pub struct SurveilrOsqueryMsNode {
     status: String, // ''string'' maps directly to Rust type
     device_id: String, // ''string'' maps directly to Rust type
     behavior_id: Option<String>, // ''string'' maps directly to Rust type
-    ur_ingest_session_surveilr_osquery_ms_logs: Vec<UrIngestSessionSurveilrOsqueryMsLog>, // `ur_ingest_session_surveilr_osquery_ms_log` belongsTo collection
+    ur_ingest_session_surveilr_osquery_ms_logs: Vec<UrIngestSessionSurveilrOsqueryMsLog>, // `ur_ingest_session_osquery_ms_log` belongsTo collection
 }
 
-// `ur_ingest_session_surveilr_osquery_ms_log` table
+// `ur_ingest_session_osquery_ms_log` table
 #[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct UrIngestSessionSurveilrOsqueryMsLog {
     ur_ingest_session_surveilr_osquery_ms_log_id: String, // PRIMARY KEY (''string'' maps directly to Rust type)
@@ -5062,7 +5062,7 @@ DO UPDATE SET title = EXCLUDED.title, abbreviated_caption = EXCLUDED.abbreviated
         json_extract(l.log_data, '$.columns.uid') AS uid,
         json_extract(l.log_data, '$.columns.user_time') AS user_time,
         json_extract(l.log_data, '$.columns.wired_size') AS wired_size
-    FROM ur_ingest_session_surveilr_osquery_ms_log AS l
+    FROM ur_ingest_session_osquery_ms_log AS l
     WHERE l.log_type = 'result'
         AND json_extract(l.log_data, '$.name') = 'tls_proc';
 
@@ -5091,7 +5091,7 @@ SELECT
     json_extract(l.log_data, '$.columns.opackets') AS opackets,
     json_extract(l.log_data, '$.columns.pci_slot') AS pci_slot,
     json_extract(l.log_data, '$.columns.type') AS type
-FROM ur_ingest_session_surveilr_osquery_ms_log AS l
+FROM ur_ingest_session_osquery_ms_log AS l
 WHERE l.log_type = 'result'
 AND json_extract(l.log_data, '$.name') = 'interface_details';
 
@@ -5113,7 +5113,7 @@ SELECT
     json_extract(l.log_data, '$.columns.remote_port') AS remote_port,
     json_extract(l.log_data, '$.columns.socket') AS socket,
     json_extract(l.log_data, '$.columns.state') AS state
-FROM ur_ingest_session_surveilr_osquery_ms_log AS l
+FROM ur_ingest_session_osquery_ms_log AS l
 WHERE l.log_type = 'result'
 AND json_extract(l.log_data, '$.name') = 'process_open_sockets';
 
@@ -5143,7 +5143,7 @@ SELECT
     json_extract(l.log_data, '$.columns.local_hostname') AS local_hostname,
     json_extract(l.log_data, '$.columns.physical_memory') AS physical_memory,
     json_extract(l.log_data, '$.columns.uuid') AS uuid
-FROM ur_ingest_session_surveilr_osquery_ms_log AS l
+FROM ur_ingest_session_osquery_ms_log AS l
 WHERE l.log_type = 'result'
 AND json_extract(l.log_data, '$.name') = 'system_info';
 
@@ -5159,7 +5159,7 @@ SELECT
     json_extract(l.log_data, '$.columns.mask') AS mask,
     json_extract(l.log_data, '$.columns.point_to_point') AS point_to_point,
     json_extract(l.log_data, '$.columns.type') AS type
-FROM ur_ingest_session_surveilr_osquery_ms_log AS l
+FROM ur_ingest_session_osquery_ms_log AS l
 WHERE l.log_type = 'result'
 AND json_extract(l.log_data, '$.name') = 'interface_addresses';
 

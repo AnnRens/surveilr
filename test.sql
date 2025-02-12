@@ -39,6 +39,9 @@
 --     AND path_filter = '/my/folder'
 
 SELECT name, path, size 
-FROM surveilr_udi_dal_postgres 
-WHERE connection_string = 'postgresql://:@localhost:5432/testdb'
-  AND table_name = 'storage_table';
+FROM surveilr_udi_dal_postgres('postgresql://testuser:testpassword@localhost:5432/testdb','storage_table');
+
+-- SELECT name, path, size 
+-- FROM surveilr_udi_dal_gdrive 
+-- WHERE access_token = ''
+--   AND path_filter = '/';

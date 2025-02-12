@@ -56,6 +56,7 @@ unsafe impl VTabCursor for SurveilrPostgresCursor {
         } else {
             return Err(Error::ModuleError("Table name required".to_string()));
         };
+
     
         // Set the key field name - you can make this configurable via args too if needed
         let key_field = "key";  // or whatever your column name is
