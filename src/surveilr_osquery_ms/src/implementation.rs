@@ -18,7 +18,7 @@ pub fn enroll_node(
     payload: &EnrollRequest,
     enroll_secret: &str,
     behaviour_name: Option<String>,
-    cell_name: Option<String>,
+    notebook_name: Option<String>,
 ) -> rusqlite::Result<EnrollResponse> {
     if payload.enroll_secret != enroll_secret {
         return Err(Error::ModuleError(format!(
@@ -37,7 +37,7 @@ pub fn enroll_node(
             id
         }
         None => {
-            let code_notebook_name = cell_name.or(Some(String::from("osquery-ms")));
+            let code_notebook_name = notebook_name.or(Some(String::from("osQuery Management Server (Prime)")));
 
             let behaviour = Behaviour {
                 osquery_ms: OsqueryMsBehavior {
@@ -100,22 +100,25 @@ pub fn fetch_config(tx: &Transaction, node_key: &str) -> Result<ConfigResponse, 
 
             let mut merged_json = serde_json::Map::new();
 
-            if let Some(cb_name) = full_behaviour.surveilr_cli.osquery_ms.code_notebook_name {
-                let like_pattern = format!("%{}%", cb_name);
+            if let Some(notebook_name) = full_behaviour.surveilr_cli.osquery_ms.code_notebook_name {
+                let like_pattern = format!("%{}%", notebook_name);
 
                 let mut stmt = tx.prepare(
-                    "SELECT interpretable_code FROM code_notebook_cell WHERE cell_name LIKE?1",
+                    "SELECT cell_name, interpretable_code FROM code_notebook_cell WHERE notebook_name LIKE?1",
                 )?;
-                let rows = stmt.query_map(params![like_pattern], |row| row.get::<_, String>(0))?;
+                let rows = stmt.query_map(params![like_pattern], |row| {
+                    Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?)) 
+                })?;
 
                 for row in rows {
-                    let interpretable_code = row?;
-                    let interpretable_code_json: Value =
-                        serde_json::from_str(&interpretable_code).unwrap();
-                    if let Some(map) = interpretable_code_json.as_object() {
-                        merged_json.extend(map.clone());
-                    }
-                }
+                let (cell_name, interpretable_code) = row?;
+                let cell_json = json!({
+                    "query": interpretable_code,
+                    "interval": 60 
+                });
+
+                merged_json.insert(cell_name, cell_json);
+            }
             }
 
             if let Some(json) = full_behaviour.surveilr_cli.osquery_ms.query {
@@ -141,7 +144,7 @@ fn fetch_existing_log_id(
     node_key: &str,
 ) -> rusqlite::Result<Option<String>> {
     let existing_id: Option<String> = tx.query_row(
-        "SELECT ur_ingest_session_surveilr_osquery_ms_log_id 
+        "SELECT ur_ingest_session_osquery_ms_log_id 
          FROM ur_ingest_session_osquery_ms_log
          WHERE json_remove(log_data, '$.calendarTime', '$.unixTime', '$.counter') = json_remove(?, '$.calendarTime', '$.unixTime', '$.counter') 
          AND node_key = ?",

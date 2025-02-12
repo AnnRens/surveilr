@@ -21,7 +21,7 @@ pub async fn enroll(
         &payload,
         &state.enroll_secret,
         state.behavior_name,
-        state.cell_name,
+        state.notebook_name,
     ) {
         Ok(response) => response,
         Err(err) => {
