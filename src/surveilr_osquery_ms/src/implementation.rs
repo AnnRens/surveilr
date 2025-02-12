@@ -142,7 +142,7 @@ fn fetch_existing_log_id(
 ) -> rusqlite::Result<Option<String>> {
     let existing_id: Option<String> = tx.query_row(
         "SELECT ur_ingest_session_surveilr_osquery_ms_log_id 
-         FROM ur_ingest_session_surveilr_osquery_ms_log
+         FROM ur_ingest_session_osquery_ms_log
          WHERE json_remove(log_data, '$.calendarTime', '$.unixTime', '$.counter') = json_remove(?, '$.calendarTime', '$.unixTime', '$.counter') 
          AND node_key = ?",
         params![log_data.to_string(), node_key],

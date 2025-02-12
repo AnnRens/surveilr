@@ -21,7 +21,7 @@ const OSQUERY_MS_NODE_INSERT_SQL: &str = "INSERT INTO surveilr_osquery_ms_node (
 const BEHAVIOUR_CONFIG_SELECT_SQL: &str =
     "SELECT behavior_conf_json FROM behavior WHERE behavior_id = ?;";
 // const OSQUERY_MS_CONFIG_INSERT_SQL: &str = "INSERT INTO surveilr_osquery_ms_configuration (surveilr_osquery_ms_configuration_id, node_key, config_json) VALUES (ulid(), ?, ?);";
-const OSQUERY_MS_LOG_INSERT_SQL: &str = "INSERT INTO ur_ingest_session_surveilr_osquery_ms_log (ur_ingest_session_surveilr_osquery_ms_log_id, node_key, log_type, log_data) VALUES (ulid(), ?, ?, ?) RETURNING ur_ingest_session_surveilr_osquery_ms_log_id;";
+const OSQUERY_MS_LOG_INSERT_SQL: &str = "INSERT INTO ur_ingest_session_osquery_ms_log (ur_ingest_session_surveilr_osquery_ms_log_id, node_key, log_type, log_data) VALUES (ulid(), ?, ?, ?) RETURNING ur_ingest_session_surveilr_osquery_ms_log_id;";
 #[derive(Deserialize)]
 pub struct EnrollRequest {
     pub enroll_secret: String,
@@ -158,13 +158,16 @@ impl OsqueryMsArgs {
         let reader = BufReader::new(file);
         let value: Value = serde_json::from_reader(reader)?;
 
-        let code_notebook_name = self.notebook_name.clone().or(Some(String::from("osquery-ms")));
+        let code_notebook_name = self
+            .notebook_name
+            .clone()
+            .or(Some(String::from("osquery-ms")));
         let behavior = Behaviour {
             osquery_ms: OsqueryMsBehavior {
                 code_notebook_name,
                 query: Some(value),
             },
-          ..Default::default()
+            ..Default::default()
         };
 
         let conn = DbConn::new(self.state_db_fs_path.clone(), 0, None)?;
