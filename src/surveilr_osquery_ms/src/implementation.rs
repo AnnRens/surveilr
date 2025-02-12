@@ -99,22 +99,29 @@ pub fn fetch_config(tx: &Transaction, node_key: &str) -> Result<ConfigResponse, 
                 .map_err(|err| rusqlite::Error::UserFunctionError(err.into()))?;
 
             let mut merged_json = serde_json::Map::new();
+            // TODO change the notebook_name to be configurable from the behavior
+            let default_cell_governance =  { 
+                let cell_gov: String = tx.query_row("SELECT cell_governance FROM code_notebook_cell WHERE notebook_name = 'osQuery Management Server Default Filters (Prime)'", params![], |row| row.get(0))?; 
+                serde_json::to_value(&cell_gov).unwrap()
+            };
 
             if let Some(notebook_name) = full_behaviour.surveilr_cli.osquery_ms.code_notebook_name {
                 let like_pattern = format!("%{}%", notebook_name);
 
                 let mut stmt = tx.prepare(
-                    "SELECT cell_name, interpretable_code FROM code_notebook_cell WHERE notebook_name LIKE?1",
+                    "SELECT cell_name, interpretable_code, cell_governance FROM code_notebook_cell WHERE notebook_name LIKE?1",
                 )?;
                 let rows = stmt.query_map(params![like_pattern], |row| {
-                    Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?)) 
+                    Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?, row.get::<_, String>(2)?)) 
                 })?;
 
                 for row in rows {
-                let (cell_name, interpretable_code) = row?;
+                let (cell_name, interpretable_code, cell_gov) = row?;
+                let cell_gov_json = serde_json::to_value(&cell_gov).unwrap();
+                let interval = cell_gov_json["osquery-ms-interval"].as_i64().or(default_cell_governance["osquery-ms-interval"].as_i64().or(Some(60))).unwrap();
                 let cell_json = json!({
                     "query": interpretable_code,
-                    "interval": 60 
+                    "interval": interval 
                 });
 
                 merged_json.insert(cell_name, cell_json);
