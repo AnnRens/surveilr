@@ -1,0 +1,4 @@
+//system_vulnerabilities
+{"open_ports": "sudo lsof -i -P -n | grep LISTEN | awk '{print \"{\\\"process\\\": \\\"\" $1 \"\\\", \\\"pid\\\": \" $2 \", \\\"user\\\": \\\"\" $3 \"\\\", \\\"port\\\": \\\"\" $9 \"\\\"}\"}' | jq -s .", "nature": "json"}
+{"running_services": "systemctl list-units --type=service --state=running --no-pager --output=json", "nature": "json"}
+{"system_errors": "sudo journalctl -p err -b | jq -R -s '{\"system_errors\": .}'", "nature": "json"}
