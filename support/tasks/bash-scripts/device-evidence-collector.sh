@@ -41,7 +41,9 @@ fi
 GITHUB_API_URL="https://api.github.com/repos/opsfolio/resource-surveillance/contents/support/tasks/typical"
 
 # Fetch JSONL file URLs using GitHub API and filter to include only 'device' and exclude 'cloud'
-JSONL_DEVICE_URLS=$(curl -s -H "Authorization: token $GITHUB_TOKEN" "$GITHUB_API_URL" | jq -r '.[] | select(.name | test("device") and endswith(".jsonl")) | .download_url')
+#JSONL_DEVICE_URLS=$(curl -s -H "Authorization: token $GITHUB_TOKEN" "$GITHUB_API_URL" | jq -r '.[] | select(.name | test("device") and endswith(".jsonl")) | .download_url')
+JSONL_DEVICE_URLS=$(curl -s -H "Authorization: token $GITHUB_TOKEN" "$GITHUB_API_URL" | \
+    jq -r '.[] | select(.name | endswith(".jsonl") and (.name | test("^cloud-") | not)) | .download_url')
 
 # Loop through the JSONL file URLs and process each file
 for url in $JSONL_DEVICE_URLS; do
