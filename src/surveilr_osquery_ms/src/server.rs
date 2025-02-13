@@ -1,7 +1,8 @@
-use crate::endpoint::{config, enroll, logger};
+use crate::endpoint::{config, enroll, enrollment_secret_prime, logger};
 use crate::functions::register_functions;
 use crate::OsqueryMsArgs;
 use anyhow::{anyhow, Context};
+use tower_http::services::ServeFile;
 use std::net::ToSocketAddrs;
 use std::path::PathBuf;
 
@@ -25,7 +26,7 @@ pub struct AppState {
     pub enroll_secret: String,
     pub behavior_name: Option<String>,
     pub notebook_name: Option<String>,
-    pub result_filters_notebook_name: Option<String>
+    pub result_filters_notebook_name: Option<String>,
 }
 
 pub async fn start(args: &OsqueryMsArgs) -> anyhow::Result<()> {
@@ -44,7 +45,7 @@ pub async fn start(args: &OsqueryMsArgs) -> anyhow::Result<()> {
         enroll_secret: args.enroll_secret.clone(),
         behavior_name: args.behavior.clone(),
         notebook_name: Some(args.notebook_name.clone()),
-        result_filters_notebook_name: Some(args.result_filters_notebook_name.clone())
+        result_filters_notebook_name: Some(args.result_filters_notebook_name.clone()),
     };
 
     let provider = aws_lc_rs::default_provider();
@@ -63,6 +64,8 @@ pub async fn start(args: &OsqueryMsArgs) -> anyhow::Result<()> {
         .route("/enroll", post(enroll))
         .route("/config", post(config))
         .route("/logger", post(logger))
+        .route("/asset/enroll/secret-prime", get(enrollment_secret_prime))
+        .route_service("/asset/enroll/cert-prime.pem", ServeFile::new(args.cert.clone()))
         // .layer(middleware::from_fn(request_logger))
         .with_state(app_state);
 

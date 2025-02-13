@@ -28,3 +28,4 @@ rand = "0.8.5"
 # This isn't needed for macos releases
 [target.'cfg(any(target_os = "linux", target_os = "windows"))'.dependencies]
 aws-lc-rs = { version = "1.7.1", features = ["bindgen"]}
+tower-http = { version = "0.6.2", features = ["fs"]}

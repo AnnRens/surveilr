@@ -87,3 +87,7 @@ pub async fn logger(
         }
     }
 }
+
+pub async fn enrollment_secret_prime(State(state): State<AppState>) -> String {
+    state.enroll_secret
+}
