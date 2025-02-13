@@ -1,7 +1,7 @@
 [
 //installed_packages    
-{ "dpkg": "dpkg --get-selections | grep -v deinstall | awk '{print \"{\\\"package\\\": \\\"\" $1 \"\\\", \\\"status\\\": \\\"\" $2 \"\\\"}\"}' | jq -s .", "nature": "json" }
-{ "rpm": "rpm -qa | awk '{print \"{\\\"package\\\": \\\"\" $1 \"\\\"}\"}' | jq -s .", "nature": "json"}
-{"snap": "snap list | awk 'NR>1 {print \"{\\\"package\\\": \\\"\" $1 \"\\\", \\\"version\\\": \\\"\" $2 \"\\\", \\\"rev\\\": \\\"\" $3 \"\\\", \\\"tracking\\\": \\\"\" $4 \"\\\"}\"}' | jq -s .", "nature": "json" }
-{ "flatpak": "flatpak list --columns=application,version,branch --system | awk '{print \"{\\\"package\\\": \\\"\" $1 \"\\\", \\\"version\\\": \\\"\" $2 \"\\\", \\\"branch\\\": \\\"\" $3 \"\\\"}\"}' | jq -s .", "nature": "json" }
+{ "deb_packages": "dpkg --get-selections | grep -v deinstall | awk '{print \"{\\\"package\\\": \\\"\" $1 \"\\\", \\\"status\\\": \\\"\" $2 \"\\\"}\"}' | jq -s .", "nature": "json" }
+{ "rpm_packages": "rpm -qa | awk '{print \"{\\\"package\\\": \\\"\" $1 \"\\\"}\"}' | jq -s .", "nature": "json"}
+{"snap_packages": "snap list | awk 'NR>1 {print \"{\\\"package\\\": \\\"\" $1 \"\\\", \\\"version\\\": \\\"\" $2 \"\\\", \\\"rev\\\": \\\"\" $3 \"\\\", \\\"tracking\\\": \\\"\" $4 \"\\\"}\"}' | jq -s .", "nature": "json" }
+{ "flatpak_packages": "flatpak list --columns=application,version,branch --system | awk '{print \"{\\\"package\\\": \\\"\" $1 \"\\\", \\\"version\\\": \\\"\" $2 \"\\\", \\\"branch\\\": \\\"\" $3 \"\\\"}\"}' | jq -s .", "nature": "json" }
 ]
