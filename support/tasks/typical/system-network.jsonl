@@ -1,3 +1,0 @@
-//network_configurations
-{ "network_interfaces_ipshow": "ip -json addr show", "nature": "json" }
-{ "network_connections_netstat": "netstat -tulnp | awk 'NR>2 {print \"{\\\"protocol\\\": \\\"\" $1 \"\\\", \\\"local_address\\\": \\\"\" $4 \"\\\", \\\"pid_process\\\": \\\"\" $7 \"\\\"}\"}' | jq -s .", "nature": "json" }
