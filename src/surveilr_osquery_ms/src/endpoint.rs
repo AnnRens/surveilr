@@ -1,5 +1,5 @@
 use crate::{
-    implementation::{enroll_node, fetch_config, process_log},
+    implementation::{enroll_node, fetch_config, process_log, EnrollNodeRequestConfig},
     server::AppState,
     ConfigRequest, ConfigResponse, LogRequest, LogResponse,
 };
@@ -20,8 +20,11 @@ pub async fn enroll(
         &tx,
         &payload,
         &state.enroll_secret,
-        state.behavior_name,
-        state.notebook_name,
+        EnrollNodeRequestConfig {
+            behaviour_name: state.behavior_name,
+            notebook_name: state.notebook_name,
+            result_filters_notebook_name: state.result_filters_notebook_name,
+        },
     ) {
         Ok(response) => response,
         Err(err) => {

@@ -129,8 +129,15 @@ pub struct OsqueryMsArgs {
 
     /// this defines the code notebook cell name to fetch the configuration queries from.
     /// Takes a regex expression.
-    #[arg(long)]
-    pub notebook_name: Option<String>,
+    #[arg(long, default_value = "osQuery Management Server (Prime)")]
+    pub notebook_name: String,
+
+    /// this defines the code notebook cell name to use as the post query filter.
+    #[arg(
+        long,
+        default_value = "osQuery Management Server Default Filters (Prime)"
+    )]
+    pub result_filters_notebook_name: String,
 
     /// the secret key to be sent by nodes during enrollment. Defaults to a random generated secret.
     #[arg(short='e', long, env="SURVEILR_OSQUERY_MS_ENROLL_SECRET", default_value_t = OsqueryMsArgs::default_enroll_secret())]
@@ -158,14 +165,11 @@ impl OsqueryMsArgs {
         let reader = BufReader::new(file);
         let value: Value = serde_json::from_reader(reader)?;
 
-        let code_notebook_name = self
-            .notebook_name
-            .clone()
-            .or(Some(String::from("osQuery Management Server (Prime)")));
         let behavior = Behaviour {
             osquery_ms: OsqueryMsBehavior {
-                code_notebook_name,
+                code_notebook_name: Some(self.notebook_name.clone()),
                 query: Some(value),
+                result_filters_notebook_name: Some(self.result_filters_notebook_name.clone()),
             },
             ..Default::default()
         };

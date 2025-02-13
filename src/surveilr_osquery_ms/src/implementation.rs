@@ -13,12 +13,17 @@ use crate::{
     BEHAVIOUR_CONFIG_SELECT_SQL, OSQUERY_MS_LOG_INSERT_SQL, OSQUERY_MS_NODE_INSERT_SQL,
 };
 
+pub struct EnrollNodeRequestConfig {
+    pub behaviour_name: Option<String>,
+pub  notebook_name: Option<String>,
+pub result_filters_notebook_name: Option<String>
+}
+
 pub fn enroll_node(
     tx: &Transaction,
     payload: &EnrollRequest,
     enroll_secret: &str,
-    behaviour_name: Option<String>,
-    notebook_name: Option<String>,
+    req_config: EnrollNodeRequestConfig
 ) -> rusqlite::Result<EnrollResponse> {
     if payload.enroll_secret != enroll_secret {
         return Err(Error::ModuleError(format!(
@@ -28,6 +33,7 @@ pub fn enroll_node(
     }
 
     let (device_id, _) = upserted_device(tx, &DEVICE)?;
+    let EnrollNodeRequestConfig { behaviour_name, notebook_name, result_filters_notebook_name} = req_config;
 
     let behavior_id = match behaviour_name {
         Some(name) => {
@@ -43,6 +49,7 @@ pub fn enroll_node(
                 osquery_ms: OsqueryMsBehavior {
                     code_notebook_name,
                     query: None,
+                    result_filters_notebook_name
                 },
                 ..Default::default()
             };
@@ -101,7 +108,7 @@ pub fn fetch_config(tx: &Transaction, node_key: &str) -> Result<ConfigResponse, 
             let mut merged_json = serde_json::Map::new();
             // TODO change the notebook_name to be configurable from the behavior
             let default_cell_governance =  { 
-                let cell_gov: String = tx.query_row("SELECT cell_governance FROM code_notebook_cell WHERE notebook_name = 'osQuery Management Server Default Filters (Prime)'", params![], |row| row.get(0))?; 
+                let cell_gov: String = tx.query_row("SELECT cell_governance FROM code_notebook_cell WHERE notebook_name = ?", params![full_behaviour.surveilr_cli.osquery_ms.result_filters_notebook_name], |row| row.get(0))?; 
                 serde_json::to_value(&cell_gov).unwrap()
             };
 
