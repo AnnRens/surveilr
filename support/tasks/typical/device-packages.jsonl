@@ -1,6 +1,5 @@
 //installed_packages    
-{"installed_softwares_deb": "dpkg --get-selections | grep -v deinstall | awk '{print \"{\\\"package\\\": \\\"\" $1 \"\\\", \\\"status\\\": \\\"\" $2 \"\\\"}\"}' | jq -s .", "nature": "json" }
+{"installed_softwares_deb": "dpkg --get-selections | grep -v deinstall | awk '{print \"{\\\"package\\\": \\\"\" $1 \"\\\", \\\"status\\\": \\\"\" $2 \"\\\"}\"}' | jq -s .", "nature": "json"}
 {"installed_softwares_rpm": "rpm -qa | awk '{print \"{\\\"package\\\": \\\"\" $1 \"\\\"}\"}' | jq -s .", "nature": "json"}
-{"installed_softwares_snap": "snap list | awk 'NR>1 {print \"{\\\"package\\\": \\\"\" $1 \"\\\", \\\"version\\\": \\\"\" $2 \"\\\", \\\"rev\\\": \\\"\" $3 \"\\\", \\\"tracking\\\": \\\"\" $4 \"\\\"}\"}' | jq -s .", "nature": "json" }
-{"installed_softwares_flatpak": "flatpak list --columns=application,version,branch --system | awk '{print \"{\\\"package\\\": \\\"\" $1 \"\\\", \\\"version\\\": \\\"\" $2 \"\\\", \\\"branch\\\": \\\"\" $3 \"\\\"}\"}' | jq -s .", "nature": "json" }
-
+{"installed_softwares_snap": "snap list | awk 'NR>1 {print \"{\\\"package\\\": \\\"\" $1 \"\\\", \\\"version\\\": \\\"\" $2 \"\\\", \\\"rev\\\": \\\"\" $3 \"\\\", \\\"tracking\\\": \\\"\" $4 \"\\\"}\"}' | jq -s .", "nature": "json"}
+{"installed_softwares_flatpak": "flatpak list --columns=application,version,branch --system | awk '{print \"{\\\"package\\\": \\\"\" $1 \"\\\", \\\"version\\\": \\\"\" $2 \"\\\", \\\"branch\\\": \\\"\" $3 \"\\\"}\"}' | jq -s .", "nature": "json"}
