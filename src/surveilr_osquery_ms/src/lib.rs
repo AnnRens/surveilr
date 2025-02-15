@@ -21,7 +21,7 @@ const OSQUERY_MS_NODE_INSERT_SQL: &str = "INSERT INTO surveilr_osquery_ms_node (
 const BEHAVIOUR_CONFIG_SELECT_SQL: &str =
     "SELECT behavior_conf_json FROM behavior WHERE behavior_id = ?;";
 // const OSQUERY_MS_CONFIG_INSERT_SQL: &str = "INSERT INTO surveilr_osquery_ms_configuration (surveilr_osquery_ms_configuration_id, node_key, config_json) VALUES (ulid(), ?, ?);";
-const OSQUERY_MS_LOG_INSERT_SQL: &str = "INSERT INTO ur_ingest_session_osquery_ms_log (ur_ingest_session_surveilr_osquery_ms_log_id, node_key, log_type, log_data) VALUES (ulid(), ?, ?, ?) RETURNING ur_ingest_session_surveilr_osquery_ms_log_id;";
+const OSQUERY_MS_LOG_INSERT_SQL: &str = "INSERT INTO ur_ingest_session_osquery_ms_log (ur_ingest_session_osquery_ms_log_id, node_key, log_type, log_data) VALUES (ulid(), ?, ?, ?) RETURNING ur_ingest_session_osquery_ms_log_id;";
 #[derive(Deserialize)]
 pub struct EnrollRequest {
     pub enroll_secret: String,
@@ -129,8 +129,15 @@ pub struct OsqueryMsArgs {
 
     /// this defines the code notebook cell name to fetch the configuration queries from.
     /// Takes a regex expression.
-    #[arg(long)]
-    pub notebook_name: Option<String>,
+    #[arg(long, default_value = "osQuery Management Server (Prime)")]
+    pub notebook_name: String,
+
+    /// this defines the code notebook cell name to use as the post query filter.
+    #[arg(
+        long,
+        default_value = "osQuery Management Server Default Filters (Prime)"
+    )]
+    pub result_filters_notebook_name: String,
 
     /// the secret key to be sent by nodes during enrollment. Defaults to a random generated secret.
     #[arg(short='e', long, env="SURVEILR_OSQUERY_MS_ENROLL_SECRET", default_value_t = OsqueryMsArgs::default_enroll_secret())]
@@ -158,14 +165,11 @@ impl OsqueryMsArgs {
         let reader = BufReader::new(file);
         let value: Value = serde_json::from_reader(reader)?;
 
-        let code_notebook_name = self
-            .notebook_name
-            .clone()
-            .or(Some(String::from("osquery-ms")));
         let behavior = Behaviour {
             osquery_ms: OsqueryMsBehavior {
-                code_notebook_name,
+                code_notebook_name: Some(self.notebook_name.clone()),
                 query: Some(value),
+                result_filters_notebook_name: Some(self.result_filters_notebook_name.clone()),
             },
             ..Default::default()
         };

@@ -3,7 +3,7 @@ use rusqlite::{functions::FunctionFlags, Result};
 use std::sync::{Arc, Mutex};
 
 use crate::{
-    implementation::{enroll_node, fetch_config, process_log},
+    implementation::{enroll_node, fetch_config, process_log, EnrollNodeRequestConfig},
     ConfigResponse, EnrollRequest, EnrollResponse, HostDetails, LogRequest, LogResponse,
 };
 
@@ -134,10 +134,19 @@ fn surveilr_osquery_ms_enroll(
     tx: &rusqlite::Transaction,
     payload: &EnrollRequest,
     enroll_secret: &str,
-    behavior_name: Option<String>,
-    cell_name: Option<String>
+    behaviour_name: Option<String>,
+    cell_name: Option<String>,
 ) -> Result<EnrollResponse> {
-    enroll_node(tx, payload, enroll_secret, behavior_name, cell_name)
+    enroll_node(
+        tx,
+        payload,
+        enroll_secret,
+        EnrollNodeRequestConfig {
+            behaviour_name,
+            notebook_name: cell_name,
+            result_filters_notebook_name: None,
+        },
+    )
 }
 
 fn surveilr_osquery_ms_fetch_config(

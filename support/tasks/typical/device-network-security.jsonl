@@ -1,0 +1,7 @@
+//network_configurations
+{"network_interfaces_ipshow": "ip -json addr show", "nature": "json"}
+{"network_connections_netstat": "netstat -tulnp | awk 'NR>2 {print \"{\\\"protocol\\\": \\\"\" $1 \"\\\", \\\"local_address\\\": \\\"\" $4 \"\\\", \\\"pid_process\\\": \\\"\" $7 \"\\\"}\"}' | jq -s .", "nature": "json"}
+{"socket_statistics_ss": "ss -tulnp | awk 'NR>1 {split($7, pid_info, \"=\"); pid = (length(pid_info) > 1) ? pid_info[2] : \"N/A\"; gsub(\"[^0-9]\", \"\", pid); printf \"{\\\"protocol\\\": \\\"%s\\\", \\\"local_address\\\": \\\"%s\\\", \\\"pid_process\\\": \\\"%s\\\"}\\n\", $1, $5, pid;}' | jq -s .","nature": "json"}
+{"routing_table": "ip route show | awk '{ gw=\"N/A\"; iface=\"N/A\"; proto=\"N/A\"; for(i=2; i<=NF; i++) { if ($i == \"via\") gw=$(i+1); if ($i == \"dev\") iface=$(i+1); if ($i == \"proto\") proto=$(i+1); } print \"{\\\"destination\\\": \\\"\" $1 \"\\\", \\\"gateway\\\": \\\"\" gw \"\\\", \\\"interface\\\": \\\"\" iface \"\\\", \\\"protocol\\\": \\\"\" proto \"\\\"}\" }' | jq -s .", "nature": "json"}
+{"ufw_status": "sudo ufw status verbose | jq -R -s 'gsub(\"\\n$\"; \"\") | {\"ufw_status\": .}'", "nature": "json"}
+{"iptables_rules": "sudo iptables -L -v -n | jq -R -s '{\"iptables_rules\": .}'", "nature": "json"}
