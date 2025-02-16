@@ -14,46 +14,68 @@ To securely enroll nodes, `surveilr` requires an enrollment secret key. You can 
 export SURVEILR_OSQUERY_MS_ENROLL_SECRET="your_secure_secret_key"
 ```
 
-## Creating Behaviors
+## Configuring Query Execution with Notebooks and Behaviors
 
-`surveilr` uses the concept of "behaviors" to manage osQuery configurations on your nodes. A behavior is essentially a set of queries and settings that define how osQuery operates on a particular node or group of nodes.
+In `surveilr`, query execution is managed through the use of "behaviors," which define how osQuery should run on individual nodes or groups of nodes. A behavior is essentially a collection of queries and associated settings that dictate the configuration of Osquery on the nodes.
 
-Behaviors in `surveilr` are linked to "notebooks." A notebook is simply a collection of osQuery queries stored in the `code_notebook_cell` table in your RSSD. Each "cell" in the notebook contains a named query and an interval at which that query should be executed.
+These behaviors are associated with "notebooks," which are simply collections of osQuery queries stored in the `code_notebook_cell` table of your RSSD. By default, any row in this table with a `notebook_name` of "osQuery Management Server (Prime)" represents a potential query to be executed. Although these queries won’t execute unless linked to a behavior, the default setup automatically associates them with a behavior, allowing them to be executed without additional configuration.
+
+To add custom queries or modify existing ones, you simply need to insert new entries into the table. Here's an example SQL query to add a new entry:
+
+
+```sql
+INSERT OR REPLACE INTO code_notebook_cell (
+        notebook_kernel_id, 
+        code_notebook_cell_id, 
+        notebook_name, 
+        cell_name, 
+        interpretable_code, 
+        interpretable_code_hash, 
+        description, 
+        cell_governance
+    ) VALUES (
+        'SQL',
+        <generate a random id>,
+        'osQuery Management Server (Prime)',
+        'Address Resolution Caches',
+        'select * from arp_cache',
+        'uyauueu9892982',
+        'Address resolution cache, both static and dynamic (from ARP, NDP).',
+        '{"osquery-ms-interval": 60}'
+    );
+```
+
+where:
+- `cell_name` is the name of the query; it can be any name, and this name is what you'll use to find the results of the query in `uniform_resource`.
+- `interpretable_code` is the actual osQuery query to execute.
+- `interpretable_code_hash` is the hash of the query.
+- `description` is a befitting description of the query.
+- `cell_governance` is a JSON field containing configuration settings for the query, most notably the interval, which determines how often the query runs. You can set the interval to any number of seconds.
+
 
 ### Notebooks
 
-*   **Default Notebook:** `surveilr` includes a default notebook with the `cell_name` "surveilr osquery-ms config queries." This notebook provides a basic set of queries for common monitoring tasks. You can view this notebook by running `surveilr admin init` and inspecting the `code_notebook_cell` table.
+*   **Default Notebooks:** `surveilr` includes default notebooks with the `notebook_name` "osQuery Management Server (Prime)". These notebooks provide a basic set of queries for common monitoring tasks. You can view these notebooks by running `surveilr admin init` and inspecting the `code_notebook_cell` table.
 *   **Custom Notebooks:** You can create your own custom notebooks to define specific sets of queries for different nodes or use cases. When starting the `surveilr` server, you can specify which notebook to use with the `--notebook-name` argument.
-*   **Matching Notebooks:** If you don't specify a notebook name, `surveilr` will use a regular expression to match all notebooks with "osquery-ms" in their `cell_name`. This allows you to create multiple notebooks and have `surveilr` automatically select the appropriate one based on the node's configuration.
+*   **Matching Notebooks:** If you don't specify a notebook name, `surveilr` will execute the queries in any notebook with "osQuery Management Server (Prime)" in their `notebook_name`. This allows you to create multiple notebooks and have `surveilr` automatically select the appropriate one based on the node's configuration.
 
 ### Behavior Configuration
 
 A behavior in `surveilr` can be configured in two ways:
 
-1.  **Using a Notebook:** You can link a behavior to a notebook by specifying the `cell_name` of the notebook in the behavior's configuration. This will instruct osQuery to execute all the queries defined in that notebook.
+1.  **Using a Notebook:** You can link a behavior to a notebook by specifying the `notebook_name` of the notebook in the behavior's configuration. This will instruct osQuery to execute all queries in any notebooks that have that name.
 2.  **Defining Queries Directly:** You can also define osQuery queries directly within the behavior's configuration. This allows you to create custom sets of queries that are not part of any notebook.
 
-### Creating Behaviors with the `surveilr_osquery_ms_create_behaviour` Function
-
-`surveilr` provides a convenient SQLite function to create behaviors:
-
-```sql
-surveilr_osquery_ms_create_behaviour(<behavior_name>, <cell_name>, <query_json>)
-```
-- <behavior_name>: The name of the behavior you want to create.
-- <cell_name> (optional): The cell_name of the notebook you want to link to this behavior.
-- <query_json> (optional): A JSON object defining custom queries for this behavior.
-
-### Example Usage:
-
-To create a behavior named "initial-behavior" that takes advantage of matching all notebooks that have "osquery-ms" in their `cell_name`:
-```bash
-surveilr shell --cmd "select surveilr_osquery_ms_create_behaviour('initial-behaviour', 'new osquery-ms query');"
-```
-
-To create a behavior named "custom-behavior" with custom queries:
-```bash
-surveilr shell --cmd "select surveilr_osquery_ms_create_behaviour('custom-behavior', NULL, '{\"tls_proc\": {\"query\": \"select * from processes\", \"interval\": 60}, \"routes\": {\"query\": \"SELECT * FROM routes WHERE destination = ''''::1''''\", \"interval\": 60}}');"
+A behavior looks like:
+```json
+{
+  ...,
+  "osquery_ms": {
+      "code_notebook_name": "osQuery Management Server (Prime)", # if you have a different notebook, you change it here
+      "result_filters_notebook_name": "osQuery Management Server Default Filters (Prime)",
+      "query": null
+  }
+}
 ```
 
 **Note**: The query JSON object should follow this format:
@@ -71,12 +93,12 @@ surveilr shell --cmd "select surveilr_osquery_ms_create_behaviour('custom-behavi
 ```
 
 ### Default Behavior
-If you don't specify a behavior when starting the `surveilr osquery-ms` server, it will use a default configuration that matches all notebooks with "osquery-ms" in their `cell_name`. This provides a basic level of monitoring without requiring explicit configuration
+If you don't specify a behavior when starting the `surveilr osquery-ms` server, it will by default, execute all queries in any notebook with the `notebook_name` of "osQuery Management Server (Prime)", if you have new queries and want to get them executed with minimal work as possible, just [insert into the `code_notebook_cell`](#creating-and-configuring-query-execution). This provides a basic level of monitoring without requiring explicit configuration
 
 ## Starting the `surveilr` Osquery Management Server
 With your TLS certificates and enrollment secret in place, you can start the `surveilr` management server using the following command:
 ```bash
-surveilr osquery-ms --cert ./cert.pem --key ./key.pem --enroll-secret "<secret>" --behavior "initial-behaviour" 
+surveilr osquery-ms --cert ./cert.pem --key ./key.pem --enroll-secret "<secret>" --host <ip address of server> -p 8011 --http-port 3070
 # If you've set the SURVEILR_OSQUERY_MS_ENROLL_SECRET environment variable, you can omit the --enroll-secret argument
 ```
 
@@ -99,15 +121,25 @@ surveilr osquery-ms --cert ./cert.pem --key ./key.pem --enroll-secret "<secret>"
 surveilr osquery-ms --cert ./cert.pem --key ./key.pem --enroll-secret "<secret>" --host 0.0.0.0 --port 443 --http-port 80
 ```
 
-## Configuring Osquery Nodes
-Each node that you want to manage with Osquery must be configured to communicate with the `surveilr` management server. This involves running the `osqueryd` daemon with specific parameters to establish secure communication and enable enrollment.
+## Configuring Nodes
+Each node that you want to manage with osQuery must be configured to communicate with the `surveilr` management server. This involves running the `osqueryd` daemon with specific parameters to establish secure communication and enable enrollment.
 
+To simplify the process, `surveilr` provides two endpoints that serve the `enrollment_secret` and the server certificate.
+
+1. To get the server cerfiticate: 
+   ```bash
+   curl https://osquery-ms.server.com/asset/cert-prime.pem > /etc/ssl/certs/osQuery-cert.pem
+   ```
+2. Get the enrollment secret by:
+   ```bash
+   curl https://osquery-ms.server.com/asset/secret-prime > ./enroll_secret.txt
+   ```
 ### Enrollment Process
 Run the following command on each node you wish to manage:
 ```bash
 sudo osqueryd --verbose --ephemeral --disable_database \
-             --tls_hostname localhost:3000 \
-             --tls_server_certs ./cert.pem \
+             --tls_hostname osquery-ms.server.com \
+             --tls_server_certs /etc/ssl/certs/osQuery-cert.pem \
              --config_plugin tls \
              --config_tls_endpoint /config \
              --logger_tls_endpoint /logger \
@@ -125,9 +157,9 @@ sudo osqueryd --verbose --ephemeral --disable_database \
 
 - `--disable_database`: Disables the local SQLite database, ensuring that all data is sent directly to the management server.
 
-- `--tls_hostname localhost:3000`: Specifies the hostname and port of the `surveilr` management server. Replace `localhost:3000` with your server's actual address if different.
+- `--tls_hostname osquery-ms.server.com`: Specifies the hostname and port of the `surveilr` management server. Replace `osquery-ms.server.com/` with your server's actual address if different.
 
-- `--tls_server_certs ./cert.pem`: Points to the TLS certificate used to verify the server's identity, ensuring secure communication.
+- `--tls_server_certs /etc/ssl/certs/osQuery-cert.pem`: Points to the TLS certificate used to verify the server's identity, ensuring secure communication.
 
 - `--config_plugin tls`: Indicates that the configuration plugin uses TLS to fetch configurations from the server.
 
@@ -147,238 +179,9 @@ _Ensure that the enroll_secret.txt file contains the exact secret key used by th
 ## Node Enrollment and Configuration
 Once the node runs the above `osqueryd` command, it initiates the enrollment process with the `surveilr` management server. Upon successful enrollment, the node begins to receive configuration directives and scheduled queries from the server.
 
-### Understanding Behaviors and Configurations
-`surveilr` utilizes the concept of behaviors to manage node configurations. A behavior defines the set of queries, configurations, and logging parameters that a node adheres to. Here's how to manage behaviors:
+## Visualize Results
+To visualize the results of the queries, `surveilr` offers a `web-ui` command which is web interface to visualize the results of the queries for dfferent nodes. To start, you only need to run:
+1. `surveilr shell https://surveilr.com/lib/std/package.sql`
+2. `surveilr web-ui -p 3050 --host <ip address of server>`
 
-1. **Retrieve Node Key**: Each node is assigned a unique `node_key` upon enrollment. This key is essential for identifying and managing the node within `surveilr`.
-
-2. **Retrieve Behavior ID**: Use the `node_key` to fetch the corresponding behavior_id associated with the node. This can be done using the following SQLite function: `behavior_id = surveilr_osquery_ms_retrieve_behavior_id(<node_key>)`
-  
-3. **Modify Behavior**: Access the behavior table and update the `osquery_ms` section within the desired behavior. This allows you to tailor the Osquery configuration, including scheduled queries and logging settings.
-
-4. **Create a New Behavior**: If an entirely new configuration is needed, use the `surveilr_osquery_ms_create_behaviour(<behavior_name>, <json>)`
-  
-<!-- ## Usage 
-Setting up an Osquery managemnt server with `surveilr` is quite easy. All you need is a key and certificate for TLS authentication and secret key for enrollment. The secrte key can be set with this environment variable `SURVEILR_OSQUERY_MS_ENROLL_SECRET`. With those in hand, uou can just run:
-
-```bash
-surveilr osquery-ms --cert ./cert.pem --key ./key.pem --enroll-secret "" # if you've set the env, you can omoit this arg
-```
-This starts the management server and there are optional arguments to configure the server:
-- `--host`: sets the host of the server, without being passed, it defaults to localhost
-- `--port`: The HTTPS port to bind the server to, defaults to 3000
-- `http-port`: The HTTP port to bind the server to. Note, traffic directed to the HTTP port is redirected to the HTTPS port.
-
-Now, for each node, run the following command
-```bash
-sudo osqueryd --verbose --ephemeral --disable_database \
-                      --tls_hostname localhost:3000 \
-                      --tls_server_certs ./cert.pem \
-                      --config_plugin tls \
-                      --config_tls_endpoint /config \
-                      --logger_tls_endpoint /logger \
-                      --logger_plugin tls  \
-                      --enroll_tls_endpoint /enroll \
-                      --enroll_secret_path ./enroll_secret.txt
-```
-The `--enroll_secret_path` argument is a file that contains the same secret key you passed to `surveilr`, either by setting the env or passing it through the command line.
-
-## Configuration
-After these and verification is complete, the node will receive configuration requests from the server (that is the osquery-ms server by `surveilr`) and it will execute them at intervals. A default configuration will be created for every node by linking it to a `behaviour`. The behavior table describes how a node is configured. To add or edit a new behavior, get the `node_key` of the node in question, using that, you can retrieve the `behavior_id` using this function `surveilr_osquery_ms_retrieve_behavior_id(<node_key>)`, then go to the `behavior_table` and edit the `osquery_ms` section in the behaviour. To set and entirely new configuration for a node, create a new behavior, get the id and pass it to the function, `surveilr_osquery_ms_update_behavior(<behavior_id>)`, this will take effect the next time the node makes a request to the osquery-ms server.
-
-# Implementation
-
-## Endpoints
-
-### /enroll
-- **Method**: POST
-- **Purpose**: Authenticate nodes and assign them a `node_key`.
-- **Request Body**:
-  ```json
-  {
-      "enroll_secret": "secret123",
-      "host_identifier": "node123",
-      "host_details": {
-          "os_version": {
-              "platform": "linux",
-              "version": "5.15.0"
-          },
-          "osquery_info": {
-              "version": "5.8.0"
-          },
-          "system_info": {
-              "hostname": "example-host",
-              "uuid": "123e4567-e89b-12d3-a456-426614174000"
-          }
-      }
-  }
-  ```
-- **Response**:
-  - On success:
-    ```json
-    {
-        "node_key": "unique_node_key"
-    }
-    ```
-  - On failure:
-    ```json
-    {
-        "node_invalid": true
-    }
-    ```
-
-### /config
-- **Method**: POST
-- **Purpose**: Provide the configuration for a node based on its `node_key`.
-- **Request Body**:
-  ```json
-  {
-      "node_key": "unique_node_key"
-  }
-  ```
-- **Response**:
-  ```json
-  {
-      "schedule": {
-          "tls_proc": {
-              "query": "SELECT * FROM processes;",
-              "interval": 10
-          },
-          "system_info": {
-              "query": "SELECT * FROM osquery_info;",
-              "interval": 30
-          }
-      },
-      "node_invalid": false
-  }
-  ```
-
-### /log
-- **Method**: POST
-- **Purpose**: Accept logs submitted by nodes.
-- **Request Body**:
-  ```json
-  {
-      "node_key": "unique_node_key",
-      "log_type": "result",
-      "data": [
-          {
-              "query_name": "tls_proc",
-              "columns": {
-                  "pid": 1234,
-                  "name": "example-process"
-              }
-          }
-      ]
-  }
-  ```
-- **Response**:
-  {}
-
-### /distributed_read
-- **Method**: POST
-- **Purpose**: Provide ad-hoc distributed queries to nodes.
-- **Request Body**:
-  ```json
-  {
-      "node_key": "unique_node_key"
-  }
-  ```
-- **Response**:
-  ```json
-  {
-      "queries": {
-          "query_id_1": "SELECT * FROM osquery_info;",
-          "query_id_2": "SELECT * FROM processes;"
-      },
-      "node_invalid": false
-  }
-  ```
-
-### /distributed_write
-- **Method**: POST
-- **Purpose**: Accept results of distributed queries from nodes.
-- **Request Body**:
-  ```json
-  {
-      "node_key": "unique_node_key",
-      "queries": {
-          "query_id_1": [
-              {
-                  "column1": "value1",
-                  "column2": "value2"
-              }
-          ],
-          "query_id_2": []
-      },
-      "statuses": {
-          "query_id_1": 0,
-          "query_id_2": 1
-      }
-  }
-  ```
-- **Response**:
-  ```json
-  {}
-  ```
-
-## Database Operations
-
-### 1. Node Enrollment
-- Insert a new record into the `nodes` table.
-- Example SQL:
-  ```sql
-  INSERT INTO nodes (node_key, host_identifier, tls_cert_subject, os_version, platform)
-  VALUES (?, ?, ?, ?, ?);
-  ```
-
-### 2. Configuration Lookup
-- Query the `configurations` table for the node’s specific configuration.
-- Example SQL:
-  ```sql
-  SELECT config_json FROM configurations
-  WHERE node_id = (SELECT id FROM nodes WHERE node_key = ?);
-  ```
-
-### 3. Log Storage
-- Insert logs into the `logs` table.
-- Example SQL:
-  ```sql
-  INSERT INTO logs (node_id, log_type, log_data)
-  VALUES ((SELECT id FROM nodes WHERE node_key = ?), ?, ?);
-  ```
-
-### 4. Distributed Query Management
-- **Insert a new distributed query**:
-  ```sql 
-  INSERT INTO distributed_queries (query_id, query_text, discovery_query)
-  VALUES (?, ?, ?);
-  ```
-- **Store query results**:
-  ```sql
-  INSERT INTO distributed_query_results (query_id, node_id, result_data)
-  VALUES (?, (SELECT id FROM nodes WHERE node_key = ?), ?);
-  ```
-
-## Workflow
-
-1. **Enrollment**:
-   - Node calls `/enroll` with an `enroll_secret` and `host_identifier`.
-   - Server validates the secret and assigns a `node_key`.
-
-2. **Configuration Retrieval**:
-   - Node calls `/config` with its `node_key`.
-   - Server retrieves the configuration from the database and responds.
-
-3. **Log Submission**:
-   - Node calls `/log` to submit logs.
-   - Server validates the `node_key` and stores the logs.
-
-4. **Distributed Queries**:
-   - Admin creates a distributed query, which is stored in the database.
-   - Nodes call `/distributed_read` to fetch queries.
-   - Nodes execute queries and call `/distributed_write` to return results.
-
-5. **Monitoring and Cleanup**:
-   - Use the `last_seen` column in the `nodes` table to track active nodes.
-   - Periodically clean up logs and distributed query results. -->
+Head to `http://locahost:3050` and a webpage will appear, click on the `osQuery Server Management` link and you'll be able to see the results of your quries.
