@@ -96,7 +96,7 @@ INSERT OR REPLACE INTO code_notebook_cell (
     '-',
     '-',
     'Default filters for post-processing the results from osQuery',
-    '{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .count)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}'
+    '{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .counter)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}'
 );
 
 INSERT OR REPLACE INTO code_notebook_cell (
@@ -113,10 +113,10 @@ INSERT OR REPLACE INTO code_notebook_cell (
     ulid(),
     'osQuery Management Server (Prime)',
     'All Processes',
-    'select * from process',
-    'select * from process',
+    'select * from processes',
+    'select * from processes',
     'All running processes on the host system.',
-    '{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .count)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}'
+    '{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .counter)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}'
 );
 
 INSERT OR REPLACE INTO code_notebook_cell (
@@ -136,7 +136,7 @@ INSERT OR REPLACE INTO code_notebook_cell (
     'SELECT * FROM system_info',
     'SELECT * FROM system_info',
     'System information for identification.',
-    '{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .count)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}'
+    '{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .counter)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}'
 );
 
     INSERT OR REPLACE INTO code_notebook_cell (
@@ -156,7 +156,7 @@ INSERT OR REPLACE INTO code_notebook_cell (
     'SELECT * FROM system_info',
     'SELECT * FROM system_info',
     'System information for identification.',
-    '{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .count)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}'
+    '{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .counter)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}'
 );
 
     INSERT OR REPLACE INTO code_notebook_cell (
@@ -176,7 +176,7 @@ INSERT OR REPLACE INTO code_notebook_cell (
     'SELECT * FROM os_version',
     'SELECT * FROM os_version',
     'A single row containing the operating system name and version.',
-    '{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .count)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}'
+    '{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .counter)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}'
 );
 
     INSERT OR REPLACE INTO code_notebook_cell (
@@ -196,7 +196,7 @@ INSERT OR REPLACE INTO code_notebook_cell (
     'SELECT * FROM users',
     'SELECT * FROM users',
     'Local user accounts (including domain accounts that have logged on locally (Windows)).',
-    '{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .count)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}'
+    '{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .counter)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}'
 );
   
     INSERT OR REPLACE INTO code_notebook_cell (
@@ -216,7 +216,7 @@ INSERT OR REPLACE INTO code_notebook_cell (
     'SELECT * FROM interface_addresses',
     'SELECT * FROM interface_addresses',
     'Network interfaces and relevant metadata.',
-    '{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .count)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}'
+    '{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .counter)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}'
 );
 
      INSERT OR REPLACE INTO code_notebook_cell (
@@ -236,7 +236,7 @@ INSERT OR REPLACE INTO code_notebook_cell (
     'SELECT * FROM interface_details',
     'SELECT * FROM interface_details',
     'Detailed information and stats of network interfaces.',
-    '{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .count)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}'
+    '{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .counter)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}'
 );
 
      INSERT OR REPLACE INTO code_notebook_cell (
@@ -256,7 +256,7 @@ INSERT OR REPLACE INTO code_notebook_cell (
     'SELECT * FROM listening_ports',
     'SELECT * FROM listening_ports',
     'Processes with listening (bound) network sockets/ports.',
-    '{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .count)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}'
+    '{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .counter)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}'
 );
 ;
 
@@ -509,7 +509,7 @@ INSERT INTO "code_notebook_kernel" ("code_notebook_kernel_id", "kernel_name", "d
 INSERT INTO "code_notebook_kernel" ("code_notebook_kernel_id", "kernel_name", "description", "mime_type", "file_extn", "elaboration", "governance", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('AI LLM Prompt', 'Generative AI Large Language Model Prompt', NULL, 'text/plain', '.llm-prompt.txt', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  code_notebook_kernel_id = COALESCE(EXCLUDED.code_notebook_kernel_id, code_notebook_kernel_id), kernel_name = COALESCE(EXCLUDED.kernel_name, kernel_name), description = COALESCE(EXCLUDED.description, description), mime_type = COALESCE(EXCLUDED.mime_type, mime_type), file_extn = COALESCE(EXCLUDED.file_extn, file_extn), governance = COALESCE(EXCLUDED.governance, governance), elaboration = COALESCE(EXCLUDED.elaboration, elaboration), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
 INSERT INTO "code_notebook_kernel" ("code_notebook_kernel_id", "kernel_name", "description", "mime_type", "file_extn", "elaboration", "governance", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('Text Asset (.puml)', 'Text Asset (.puml)', NULL, 'text/plain', '.puml', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  code_notebook_kernel_id = COALESCE(EXCLUDED.code_notebook_kernel_id, code_notebook_kernel_id), kernel_name = COALESCE(EXCLUDED.kernel_name, kernel_name), description = COALESCE(EXCLUDED.description, description), mime_type = COALESCE(EXCLUDED.mime_type, mime_type), file_extn = COALESCE(EXCLUDED.file_extn, file_extn), governance = COALESCE(EXCLUDED.governance, governance), elaboration = COALESCE(EXCLUDED.elaboration, elaboration), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
 INSERT INTO "code_notebook_kernel" ("code_notebook_kernel_id", "kernel_name", "description", "mime_type", "file_extn", "elaboration", "governance", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('Text Asset (.rs)', 'Text Asset (.rs)', NULL, 'text/plain', '.rs', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  code_notebook_kernel_id = COALESCE(EXCLUDED.code_notebook_kernel_id, code_notebook_kernel_id), kernel_name = COALESCE(EXCLUDED.kernel_name, kernel_name), description = COALESCE(EXCLUDED.description, description), mime_type = COALESCE(EXCLUDED.mime_type, mime_type), file_extn = COALESCE(EXCLUDED.file_extn, file_extn), governance = COALESCE(EXCLUDED.governance, governance), elaboration = COALESCE(EXCLUDED.elaboration, elaboration), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
-INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JKXYS4DXAE23AMENC5F6Z8KW', 'Documentation', 'rssd-init', 'Boostrap SQL', NULL, '-- code provenance: `RssdInitSqlNotebook.bootstrapDDL` (file:///home/baasit/www.surveilr.com/lib/std/lifecycle.sql.ts)
+INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JM73TSVGTEWXSXM9JMZ9ERQT', 'Documentation', 'rssd-init', 'Boostrap SQL', NULL, '-- code provenance: `RssdInitSqlNotebook.bootstrapDDL` (file:///home/baasit/www.surveilr.com/lib/std/lifecycle.sql.ts)
 INSERT INTO "session_state_ephemeral" ("key", "value") VALUES (''current_user'', ''baasit'') ON CONFLICT DO UPDATE SET value = excluded.value;
 INSERT INTO "session_state_ephemeral" ("key", "value") VALUES (''current_user_name'', ''UNKNOWN'') ON CONFLICT DO UPDATE SET value = excluded.value;
 
@@ -603,7 +603,7 @@ INSERT OR REPLACE INTO code_notebook_cell (
     ''-'',
     ''-'',
     ''Default filters for post-processing the results from osQuery'',
-    ''{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .count)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}''
+    ''{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .counter)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}''
 );
 
 INSERT OR REPLACE INTO code_notebook_cell (
@@ -620,10 +620,10 @@ INSERT OR REPLACE INTO code_notebook_cell (
     ulid(),
     ''osQuery Management Server (Prime)'',
     ''All Processes'',
-    ''select * from process'',
-    ''select * from process'',
+    ''select * from processes'',
+    ''select * from processes'',
     ''All running processes on the host system.'',
-    ''{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .count)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}''
+    ''{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .counter)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}''
 );
 
 INSERT OR REPLACE INTO code_notebook_cell (
@@ -643,7 +643,7 @@ INSERT OR REPLACE INTO code_notebook_cell (
     ''SELECT * FROM system_info'',
     ''SELECT * FROM system_info'',
     ''System information for identification.'',
-    ''{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .count)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}''
+    ''{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .counter)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}''
 );
 
     INSERT OR REPLACE INTO code_notebook_cell (
@@ -663,7 +663,7 @@ INSERT OR REPLACE INTO code_notebook_cell (
     ''SELECT * FROM system_info'',
     ''SELECT * FROM system_info'',
     ''System information for identification.'',
-    ''{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .count)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}''
+    ''{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .counter)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}''
 );
 
     INSERT OR REPLACE INTO code_notebook_cell (
@@ -683,7 +683,7 @@ INSERT OR REPLACE INTO code_notebook_cell (
     ''SELECT * FROM os_version'',
     ''SELECT * FROM os_version'',
     ''A single row containing the operating system name and version.'',
-    ''{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .count)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}''
+    ''{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .counter)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}''
 );
 
     INSERT OR REPLACE INTO code_notebook_cell (
@@ -703,7 +703,7 @@ INSERT OR REPLACE INTO code_notebook_cell (
     ''SELECT * FROM users'',
     ''SELECT * FROM users'',
     ''Local user accounts (including domain accounts that have logged on locally (Windows)).'',
-    ''{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .count)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}''
+    ''{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .counter)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}''
 );
   
     INSERT OR REPLACE INTO code_notebook_cell (
@@ -723,7 +723,7 @@ INSERT OR REPLACE INTO code_notebook_cell (
     ''SELECT * FROM interface_addresses'',
     ''SELECT * FROM interface_addresses'',
     ''Network interfaces and relevant metadata.'',
-    ''{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .count)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}''
+    ''{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .counter)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}''
 );
 
      INSERT OR REPLACE INTO code_notebook_cell (
@@ -743,7 +743,7 @@ INSERT OR REPLACE INTO code_notebook_cell (
     ''SELECT * FROM interface_details'',
     ''SELECT * FROM interface_details'',
     ''Detailed information and stats of network interfaces.'',
-    ''{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .count)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}''
+    ''{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .counter)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}''
 );
 
      INSERT OR REPLACE INTO code_notebook_cell (
@@ -763,7 +763,7 @@ INSERT OR REPLACE INTO code_notebook_cell (
     ''SELECT * FROM listening_ports'',
     ''SELECT * FROM listening_ports'',
     ''Processes with listening (bound) network sockets/ports.'',
-    ''{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .count)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}''
+    ''{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .counter)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}''
 );
 ;
 
@@ -1010,8 +1010,8 @@ CREATE TABLE IF NOT EXISTS surveilr_function_doc (
 INSERT INTO surveilr_function_doc (name, description, parameters, return_type, version)
 SELECT name, description, parameters, return_type, version
 FROM surveilr_function_docs();
-;', 'cd6649da26d020ec7d8f3b894c584f086938735f', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
-INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JKXYS4E0AVSJFAG0TQFTEDFT', 'SQL', 'ConstructionSqlNotebook', 'v001_once_initialDDL', NULL, '-- code provenance: `RssdInitSqlNotebook.v001_once_initialDDL` (file:///home/baasit/www.surveilr.com/lib/std/lifecycle.sql.ts)
+;', 'c0676f8000de722166bd60e707ea1bad309070d4', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
+INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JM73TSVKBH56ENTS5XJBR4P2', 'SQL', 'ConstructionSqlNotebook', 'v001_once_initialDDL', NULL, '-- code provenance: `RssdInitSqlNotebook.v001_once_initialDDL` (file:///home/baasit/www.surveilr.com/lib/std/lifecycle.sql.ts)
 
 CREATE TABLE IF NOT EXISTS "party_type" (
     "party_type_id" ULID PRIMARY KEY NOT NULL,
@@ -1905,11 +1905,11 @@ CREATE INDEX IF NOT EXISTS "idx_ur_ingest_session_udi_pgp_sql__ingest_session_id
 CREATE INDEX IF NOT EXISTS "idx_orchestration_nature__orchestration_nature_id__nature" ON "orchestration_nature"("orchestration_nature_id", "nature");
 CREATE INDEX IF NOT EXISTS "idx_uniform_resource_edge__uniform_resource_id" ON "uniform_resource_edge"("uniform_resource_id");
 CREATE INDEX IF NOT EXISTS "idx_surveilr_osquery_ms_node__node_key" ON "surveilr_osquery_ms_node"("node_key");', '1eec96d56c06ba784dcd38e4d686631c6c392021', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
-INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JKXYS4E0NY932PVJGQF0PQHR', 'SQL', 'ConstructionSqlNotebook', 'session_ephemeral_table', NULL, 'CREATE TEMP TABLE IF NOT EXISTS "session_state_ephemeral" (
+INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JM73TSVMAPNVKGCH7F1R141W', 'SQL', 'ConstructionSqlNotebook', 'session_ephemeral_table', NULL, 'CREATE TEMP TABLE IF NOT EXISTS "session_state_ephemeral" (
     "key" TEXT PRIMARY KEY NOT NULL,
     "value" TEXT NOT NULL
 );', 'b739acd000cf37091bbb365085506f975345351d', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
-INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JKXYS4E0J766YRPPJMJVGTVD', 'SQL', 'ConstructionSqlNotebook', 'v001_seedDML', NULL, 'INSERT INTO "ur_ingest_resource_path_match_rule" ("ur_ingest_resource_path_match_rule_id", "namespace", "regex", "flags", "nature", "priority", "description", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES (''ignore .git and node_modules paths'', ''default'', ''/(\.git|node_modules)/'', ''IGNORE_RESOURCE'', NULL, NULL, ''Ignore any entry with `/.git/` or `/node_modules/` in the path.'', NULL, (CURRENT_TIMESTAMP), NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  ur_ingest_resource_path_match_rule_id = COALESCE(EXCLUDED.ur_ingest_resource_path_match_rule_id, ur_ingest_resource_path_match_rule_id), namespace = COALESCE(EXCLUDED.namespace, namespace), regex = COALESCE(EXCLUDED.regex, regex), flags = COALESCE(EXCLUDED.flags, flags), description = COALESCE(EXCLUDED.description, description), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = ''current_user'');
+INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JM73TSVMKY87XQRYP34QJDPH', 'SQL', 'ConstructionSqlNotebook', 'v001_seedDML', NULL, 'INSERT INTO "ur_ingest_resource_path_match_rule" ("ur_ingest_resource_path_match_rule_id", "namespace", "regex", "flags", "nature", "priority", "description", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES (''ignore .git and node_modules paths'', ''default'', ''/(\.git|node_modules)/'', ''IGNORE_RESOURCE'', NULL, NULL, ''Ignore any entry with `/.git/` or `/node_modules/` in the path.'', NULL, (CURRENT_TIMESTAMP), NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  ur_ingest_resource_path_match_rule_id = COALESCE(EXCLUDED.ur_ingest_resource_path_match_rule_id, ur_ingest_resource_path_match_rule_id), namespace = COALESCE(EXCLUDED.namespace, namespace), regex = COALESCE(EXCLUDED.regex, regex), flags = COALESCE(EXCLUDED.flags, flags), description = COALESCE(EXCLUDED.description, description), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = ''current_user'');
 INSERT INTO "ur_ingest_resource_path_match_rule" ("ur_ingest_resource_path_match_rule_id", "namespace", "regex", "flags", "nature", "priority", "description", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES (''typical ingestion extensions'', ''default'', ''\.(?P<nature>md|mdx|html|json|jsonc|puml|txt|toml|yml|xml|tap|csv|tsv|ssv|psv|tm7|pdf|docx|doc|pptx|ppt|xlsx|xls)$'', ''CONTENT_ACQUIRABLE'', ''?P<nature>'', NULL, ''Ingest the content for md, mdx, html, json, jsonc, puml, txt, toml, and yml extensions. Assume the nature is the same as the extension.'', NULL, (CURRENT_TIMESTAMP), NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  ur_ingest_resource_path_match_rule_id = COALESCE(EXCLUDED.ur_ingest_resource_path_match_rule_id, ur_ingest_resource_path_match_rule_id), namespace = COALESCE(EXCLUDED.namespace, namespace), regex = COALESCE(EXCLUDED.regex, regex), flags = COALESCE(EXCLUDED.flags, flags), description = COALESCE(EXCLUDED.description, description), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = ''current_user'');
 INSERT INTO "ur_ingest_resource_path_match_rule" ("ur_ingest_resource_path_match_rule_id", "namespace", "regex", "flags", "nature", "priority", "description", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES (''surveilr-[NATURE] style capturable executable'', ''default'', ''surveilr\[(?P<nature>[^\]]*)\]'', ''CAPTURABLE_EXECUTABLE'', ''?P<nature>'', NULL, ''Any entry with `surveilr-[XYZ]` in the path will be treated as a capturable executable extracting `XYZ` as the nature'', NULL, (CURRENT_TIMESTAMP), NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  ur_ingest_resource_path_match_rule_id = COALESCE(EXCLUDED.ur_ingest_resource_path_match_rule_id, ur_ingest_resource_path_match_rule_id), namespace = COALESCE(EXCLUDED.namespace, namespace), regex = COALESCE(EXCLUDED.regex, regex), flags = COALESCE(EXCLUDED.flags, flags), description = COALESCE(EXCLUDED.description, description), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = ''current_user'');
 INSERT INTO "ur_ingest_resource_path_match_rule" ("ur_ingest_resource_path_match_rule_id", "namespace", "regex", "flags", "nature", "priority", "description", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES (''surveilr-SQL capturable executable'', ''default'', ''surveilr-SQL'', ''CAPTURABLE_EXECUTABLE | CAPTURABLE_SQL'', NULL, NULL, ''Any entry with surveilr-SQL in the path will be treated as a capturable SQL executable and allow execution of the SQL'', NULL, (CURRENT_TIMESTAMP), NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  ur_ingest_resource_path_match_rule_id = COALESCE(EXCLUDED.ur_ingest_resource_path_match_rule_id, ur_ingest_resource_path_match_rule_id), namespace = COALESCE(EXCLUDED.namespace, namespace), regex = COALESCE(EXCLUDED.regex, regex), flags = COALESCE(EXCLUDED.flags, flags), description = COALESCE(EXCLUDED.description, description), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = ''current_user'');
@@ -1929,7 +1929,7 @@ INSERT INTO "uniform_resource_graph" ("name", "elaboration") VALUES (''filesyste
 INSERT INTO "uniform_resource_graph" ("name", "elaboration") VALUES (''imap'', ''{}'') ON CONFLICT DO NOTHING;
 INSERT INTO "uniform_resource_graph" ("name", "elaboration") VALUES (''plm'', ''{}'') ON CONFLICT DO NOTHING;
 INSERT INTO "uniform_resource_graph" ("name", "elaboration") VALUES (''osquery-ms'', ''{}'') ON CONFLICT DO NOTHING;', 'b1c811a0977a2fffe5a5929398e724aaebb4ff71', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
-INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JKXYS4E18FPWX9B7FZV5R4JJ', 'AI LLM Prompt', 'rssd-init', 'understand notebooks schema', NULL, 'Understand the following structure of an SQLite database designed to store code notebooks and execution kernels.
+INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JM73TSVNC391CPG8K5JTXSPF', 'AI LLM Prompt', 'rssd-init', 'understand notebooks schema', NULL, 'Understand the following structure of an SQLite database designed to store code notebooks and execution kernels.
 The database comprises three main tables: ''code_notebook_kernel'', ''code_notebook_cell'', and ''code_notebook_state''.
 
 1. ''code_notebook_kernel'': A Notebook is a group of Cells. A kernel is a computational engine that executes the code contained in a notebook cell.
@@ -2056,7 +2056,7 @@ INSERT OR REPLACE INTO code_notebook_cell (
     ''-'',
     ''-'',
     ''Default filters for post-processing the results from osQuery'',
-    ''{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .count)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}''
+    ''{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .counter)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}''
 );
 
 INSERT OR REPLACE INTO code_notebook_cell (
@@ -2073,10 +2073,10 @@ INSERT OR REPLACE INTO code_notebook_cell (
     ulid(),
     ''osQuery Management Server (Prime)'',
     ''All Processes'',
-    ''select * from process'',
-    ''select * from process'',
+    ''select * from processes'',
+    ''select * from processes'',
     ''All running processes on the host system.'',
-    ''{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .count)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}''
+    ''{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .counter)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}''
 );
 
 INSERT OR REPLACE INTO code_notebook_cell (
@@ -2096,7 +2096,7 @@ INSERT OR REPLACE INTO code_notebook_cell (
     ''SELECT * FROM system_info'',
     ''SELECT * FROM system_info'',
     ''System information for identification.'',
-    ''{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .count)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}''
+    ''{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .counter)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}''
 );
 
     INSERT OR REPLACE INTO code_notebook_cell (
@@ -2116,7 +2116,7 @@ INSERT OR REPLACE INTO code_notebook_cell (
     ''SELECT * FROM system_info'',
     ''SELECT * FROM system_info'',
     ''System information for identification.'',
-    ''{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .count)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}''
+    ''{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .counter)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}''
 );
 
     INSERT OR REPLACE INTO code_notebook_cell (
@@ -2136,7 +2136,7 @@ INSERT OR REPLACE INTO code_notebook_cell (
     ''SELECT * FROM os_version'',
     ''SELECT * FROM os_version'',
     ''A single row containing the operating system name and version.'',
-    ''{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .count)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}''
+    ''{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .counter)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}''
 );
 
     INSERT OR REPLACE INTO code_notebook_cell (
@@ -2156,7 +2156,7 @@ INSERT OR REPLACE INTO code_notebook_cell (
     ''SELECT * FROM users'',
     ''SELECT * FROM users'',
     ''Local user accounts (including domain accounts that have logged on locally (Windows)).'',
-    ''{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .count)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}''
+    ''{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .counter)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}''
 );
   
     INSERT OR REPLACE INTO code_notebook_cell (
@@ -2176,7 +2176,7 @@ INSERT OR REPLACE INTO code_notebook_cell (
     ''SELECT * FROM interface_addresses'',
     ''SELECT * FROM interface_addresses'',
     ''Network interfaces and relevant metadata.'',
-    ''{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .count)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}''
+    ''{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .counter)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}''
 );
 
      INSERT OR REPLACE INTO code_notebook_cell (
@@ -2196,7 +2196,7 @@ INSERT OR REPLACE INTO code_notebook_cell (
     ''SELECT * FROM interface_details'',
     ''SELECT * FROM interface_details'',
     ''Detailed information and stats of network interfaces.'',
-    ''{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .count)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}''
+    ''{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .counter)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}''
 );
 
      INSERT OR REPLACE INTO code_notebook_cell (
@@ -2216,7 +2216,7 @@ INSERT OR REPLACE INTO code_notebook_cell (
     ''SELECT * FROM listening_ports'',
     ''SELECT * FROM listening_ports'',
     ''Processes with listening (bound) network sockets/ports.'',
-    ''{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .count)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}''
+    ''{"osquery-ms-interval": 60, "results-uniform-resource-store-jq-filters": ["del(.calendarTime, .unixTime, .action, .counter)"], "results-uniform-resource-captured-jq-filters": ["{calendarTime, unixTime}"]}''
 );
 ;
 
@@ -2463,8 +2463,8 @@ CREATE TABLE IF NOT EXISTS surveilr_function_doc (
 INSERT INTO surveilr_function_doc (name, description, parameters, return_type, version)
 SELECT name, description, parameters, return_type, version
 FROM surveilr_function_docs();
-;', 'ea9e7447193833543092a56619c6178f4ff4f248', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
-INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JKXYS4E17VFDX2W5APH0VH0K', 'AI LLM Prompt', 'rssd-init', 'understand service schema', NULL, 'Understand the following structure of an SQLite database designed to store cybersecurity and compliance data for files in a file system.
+;', '3eeb43a590b0d133b988388bacc73fe1d960d2ec', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
+INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JM73TSVP8X4XJWNWGVZSPQ0F', 'AI LLM Prompt', 'rssd-init', 'understand service schema', NULL, 'Understand the following structure of an SQLite database designed to store cybersecurity and compliance data for files in a file system.
 The database is designed to store devices in the ''device'' table and entities called ''resources'' stored in the immutable append-only
 ''uniform_resource'' table. Each time files are "walked" they are stored in ingestion session and link back to ''uniform_resource''. Because all
 tables are generally append only and immutable it means that the ingest_session_fs_path_entry table can be used for revision control
@@ -3389,7 +3389,7 @@ INSERT INTO "uniform_resource_graph" ("name", "elaboration") VALUES (''imap'', '
 INSERT INTO "uniform_resource_graph" ("name", "elaboration") VALUES (''plm'', ''{}'') ON CONFLICT DO NOTHING;
 INSERT INTO "uniform_resource_graph" ("name", "elaboration") VALUES (''osquery-ms'', ''{}'') ON CONFLICT DO NOTHING;
       ', '48fb55a620c4f62c8bf37d678c027b8ab7049a1f', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
-INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JKXYS4E3MQBHHNVMARHYK59A', 'Text Asset (.puml)', 'rssd-init', 'surveilr-code-notebooks-erd.auto.puml', NULL, '@startuml surveilr-code-notebooks
+INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JM73TSVQ4A9Q4KBH2XKJ31NG', 'Text Asset (.puml)', 'rssd-init', 'surveilr-code-notebooks-erd.auto.puml', NULL, '@startuml surveilr-code-notebooks
   hide circle
   skinparam linetype ortho
   skinparam roundcorner 20
@@ -3451,7 +3451,7 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
   code_notebook_kernel |o..o{ code_notebook_cell
   code_notebook_cell |o..o{ code_notebook_state
 @enduml', '84e0fc3aa026060b7e071785c89d02eaf87e6cbf', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
-INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JKXYS4E8QZ72A0EGHY9MYBDW', 'Text Asset (.puml)', 'rssd-init', 'surveilr-service-erd.auto.puml', NULL, '@startuml surveilr-state
+INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JM73TSVXYM7WHZQFRQTRHKVH', 'Text Asset (.puml)', 'rssd-init', 'surveilr-service-erd.auto.puml', NULL, '@startuml surveilr-state
   hide circle
   skinparam linetype ortho
   skinparam roundcorner 20
@@ -4167,7 +4167,7 @@ INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id",
   behavior |o..o{ surveilr_osquery_ms_node
   surveilr_osquery_ms_node |o..o{ ur_ingest_session_osquery_ms_log
 @enduml', '1257b43a7068ea53766836d7f78d3c83f67d87c2', NULL, NULL, (CURRENT_TIMESTAMP), (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'), NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  description = COALESCE(EXCLUDED.description, description), cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance), interpretable_code = COALESCE(EXCLUDED.interpretable_code, interpretable_code), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
-INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JKXYS4EAH2GZP5YY8VTF99Y1', 'Text Asset (.rs)', 'rssd-init', 'models_polygenix.rs', NULL, '/*
+INSERT INTO "code_notebook_cell" ("code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", "cell_governance", "interpretable_code", "interpretable_code_hash", "description", "arguments", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('01JM73TSVZTRD5FAP6FEF401GY', 'Text Asset (.rs)', 'rssd-init', 'models_polygenix.rs', NULL, '/*
 const PARTY_TYPE: &str = "party_type";
 const PARTY: &str = "party";
 const PARTY_RELATION_TYPE: &str = "party_relation_type";
@@ -5539,8 +5539,8 @@ DO UPDATE SET title = EXCLUDED.title, abbreviated_caption = EXCLUDED.abbreviated
     CREATE VIEW surveilr_osquery_ms_node_process AS
     SELECT
         l.node_key,
+        l.updated_at,
         json_extract(l.log_data, '$.hostIdentifier') AS host_identifier,
-        json_extract(l.log_data, '$.calendarTime') AS calendar_time,
         json_extract(l.log_data, '$.columns.cgroup_path') AS cgroup_path,
         json_extract(l.log_data, '$.columns.cmdline') AS cmdline,
         json_extract(l.log_data, '$.columns.cwd') AS cwd,
@@ -5568,17 +5568,17 @@ DO UPDATE SET title = EXCLUDED.title, abbreviated_caption = EXCLUDED.abbreviated
         json_extract(l.log_data, '$.columns.uid') AS uid,
         json_extract(l.log_data, '$.columns.user_time') AS user_time,
         json_extract(l.log_data, '$.columns.wired_size') AS wired_size
-    FROM ur_ingest_session_surveilr_osquery_ms_log AS l
+    FROM ur_ingest_session_osquery_ms_log AS l
     WHERE l.log_type = 'result'
-        AND json_extract(l.log_data, '$.name') = 'tls_proc';
+        AND json_extract(l.log_data, '$.name') = 'All Processes';
 
 
 DROP VIEW IF EXISTS surveilr_osquery_ms_node_interface_detail;
 CREATE VIEW surveilr_osquery_ms_node_interface_detail AS
 SELECT
     l.node_key,
+    l.updated_at,
     json_extract(l.log_data, '$.hostIdentifier') AS host_identifier,
-    json_extract(l.log_data, '$.calendarTime') AS calendar_time,
     json_extract(l.log_data, '$.columns.collisions') AS collisions,
     json_extract(l.log_data, '$.columns.flags') AS flags,
     json_extract(l.log_data, '$.columns.ibytes') AS ibytes,
@@ -5597,38 +5597,35 @@ SELECT
     json_extract(l.log_data, '$.columns.opackets') AS opackets,
     json_extract(l.log_data, '$.columns.pci_slot') AS pci_slot,
     json_extract(l.log_data, '$.columns.type') AS type
-FROM ur_ingest_session_surveilr_osquery_ms_log AS l
+FROM ur_ingest_session_osquery_ms_log AS l
 WHERE l.log_type = 'result'
-AND json_extract(l.log_data, '$.name') = 'interface_details';
+AND json_extract(l.log_data, '$.name') = 'Interface Details';
 
-DROP VIEW IF EXISTS surveilr_osquery_ms_node_open_socket;
-CREATE VIEW surveilr_osquery_ms_node_open_socket AS
+DROP VIEW IF EXISTS surveilr_osquery_ms_node_listening_port;
+CREATE VIEW surveilr_osquery_ms_node_listening_port AS
 SELECT
     l.node_key,
+    l.updated_at,
     json_extract(l.log_data, '$.hostIdentifier') AS host_identifier,
-    json_extract(l.log_data, '$.calendarTime') AS calendar_time,
     json_extract(l.log_data, '$.columns.family') AS family,
     json_extract(l.log_data, '$.columns.fd') AS fd,
-    json_extract(l.log_data, '$.columns.local_address') AS local_address,
-    json_extract(l.log_data, '$.columns.local_port') AS local_port,
+    json_extract(l.log_data, '$.columns.address') AS address,
+    json_extract(l.log_data, '$.columns.port') AS port,
     json_extract(l.log_data, '$.columns.net_namespace') AS net_namespace,
     json_extract(l.log_data, '$.columns.path') AS path,
     json_extract(l.log_data, '$.columns.pid') AS pid,
     json_extract(l.log_data, '$.columns.protocol') AS protocol,
-    json_extract(l.log_data, '$.columns.remote_address') AS remote_address,
-    json_extract(l.log_data, '$.columns.remote_port') AS remote_port,
-    json_extract(l.log_data, '$.columns.socket') AS socket,
-    json_extract(l.log_data, '$.columns.state') AS state
-FROM ur_ingest_session_surveilr_osquery_ms_log AS l
+    json_extract(l.log_data, '$.columns.socket') AS socket
+FROM ur_ingest_session_osquery_ms_log AS l
 WHERE l.log_type = 'result'
-AND json_extract(l.log_data, '$.name') = 'process_open_sockets';
+AND json_extract(l.log_data, '$.name') = 'Listening Ports';
 
 DROP VIEW IF EXISTS surveilr_osquery_ms_node_system_info;
 CREATE VIEW surveilr_osquery_ms_node_system_info AS
 SELECT
     l.node_key,
+    l.updated_at,
     json_extract(l.log_data, '$.hostIdentifier') AS host_identifier,
-    json_extract(l.log_data, '$.calendarTime') AS calendar_time,
     json_extract(l.log_data, '$.columns.board_model') AS board_model,
     json_extract(l.log_data, '$.columns.board_serial') AS board_serial,
     json_extract(l.log_data, '$.columns.board_vendor') AS board_vendor,
@@ -5649,25 +5646,25 @@ SELECT
     json_extract(l.log_data, '$.columns.local_hostname') AS local_hostname,
     json_extract(l.log_data, '$.columns.physical_memory') AS physical_memory,
     json_extract(l.log_data, '$.columns.uuid') AS uuid
-FROM ur_ingest_session_surveilr_osquery_ms_log AS l
+FROM ur_ingest_session_osquery_ms_log AS l
 WHERE l.log_type = 'result'
-AND json_extract(l.log_data, '$.name') = 'system_info';
+AND json_extract(l.log_data, '$.name') = 'System Information' LIMIT 1;
 
 DROP VIEW IF EXISTS surveilr_osquery_ms_node_interface_address;
 CREATE VIEW surveilr_osquery_ms_node_interface_address AS
 SELECT
     l.node_key,
+    l.updated_at,
     json_extract(l.log_data, '$.hostIdentifier') AS host_identifier,
-    json_extract(l.log_data, '$.calendarTime') AS calendar_time,
     json_extract(l.log_data, '$.columns.address') AS address,
     json_extract(l.log_data, '$.columns.broadcast') AS broadcast,
     json_extract(l.log_data, '$.columns.interface') AS interface,
     json_extract(l.log_data, '$.columns.mask') AS mask,
     json_extract(l.log_data, '$.columns.point_to_point') AS point_to_point,
     json_extract(l.log_data, '$.columns.type') AS type
-FROM ur_ingest_session_surveilr_osquery_ms_log AS l
+FROM ur_ingest_session_osquery_ms_log AS l
 WHERE l.log_type = 'result'
-AND json_extract(l.log_data, '$.name') = 'interface_addresses';
+AND json_extract(l.log_data, '$.name') = 'Interface Addresses';
 
 DROP VIEW IF EXISTS surveilr_osquery_ms_node_detail;
 CREATE VIEW surveilr_osquery_ms_node_detail AS
@@ -5682,7 +5679,7 @@ SELECT
     n.status,
     n.device_id,
     n.behavior_id,
-    i.calendar_time,
+    i.updated_at,
     i.address AS ip_address,
     i.broadcast,
     i.mask,
@@ -7944,13 +7941,13 @@ SELECT
     ''process.sql?key='' || $key || ''&host_id='' || $host_id as link;
 
 SELECT 
-    ''Network Interface Details'' as title, 
-    ''An audit of interfaces, IP addresses, and network masks for '' || $host_id as description,
+    ''Interface Details'' as title, 
+    ''Detailed information and stats of network interfaces for '' || $host_id as description,
     ''network.sql?key='' || $key || ''&host_id='' || $host_id as link;
 
  SELECT 
-    ''Open Sockets'' as title, 
-    ''Verify network connections on '' || $host_id as description,
+    ''Listening Ports'' as title, 
+    ''Processes with listening (bound) network sockets/ports on '' || $host_id as description,
     ''open-socket.sql?key='' || $key || ''&host_id='' || $host_id as link;
             ',
       CURRENT_TIMESTAMP)
@@ -7991,7 +7988,7 @@ SELECT ''table'' AS component,
 SELECT 
     node_key as "osQuery Node Key",
     host_identifier as "Host Identifier",
-    calendar_time as "Report Time",
+    updated_at as "Report Time",
     cgroup_path, cmdline, cwd,
     disk_bytes_read, disk_bytes_written, 
     egid, euid,
@@ -8032,17 +8029,17 @@ WITH RECURSIVE breadcrumbs AS (
 SELECT title ,      
 sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/''||link as link        
 FROM breadcrumbs ORDER BY level DESC;
-SELECT $host_id || '' Network Interface'' AS title, ''#'' AS link;
-SELECT ''title'' AS component, ''Network Interfaces'' as contents;
+SELECT $host_id || '' Interface Details'' AS title, ''#'' AS link;
+SELECT ''title'' AS component, ''Interface Details'' as contents;
 SELECT ''table'' AS component,
     TRUE as sort,
     TRUE as search;
 
 SELECT 
-    node_key as "Node Key",
-    host_identifier as "Identifier",
-    calendar_time as "Report Time", flags,
-    collisions, interface, link_speed, type, metric, pci_slot, mac
+    updated_at as "Report Time", 
+    collisions, flags, type, ibytes, idrops, ierrors, ipackets, last_change
+    collisions, interface, link_speed, type, metric, pci_slot, mac, mtu,
+    obytes, odrops, oerrors, opackets
 FROM surveilr_osquery_ms_node_interface_detail WHERE node_key = $key;
             ',
       CURRENT_TIMESTAMP)
@@ -8074,8 +8071,8 @@ WITH RECURSIVE breadcrumbs AS (
 SELECT title ,      
 sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/''||link as link        
 FROM breadcrumbs ORDER BY level DESC;
-SELECT $host_id || '' Open Sockets'' AS title, ''#'' AS link;
-SELECT ''title'' AS component, ''Open Sockets on '' || $host_id as contents;
+SELECT $host_id || '' Listening Ports'' AS title, ''#'' AS link;
+SELECT ''title'' AS component, ''Listening Ports on '' || $host_id as contents;
 SELECT ''table'' AS component,
     TRUE as sort,
     TRUE as search;
@@ -8083,13 +8080,11 @@ SELECT ''table'' AS component,
 SELECT 
     node_key as "osQuery Node Key",
     host_identifier as "Host Identifier",
-    calendar_time as "Report Time",
+    updated_at as "Report Time",
     family, fd, 
-    local_address, local_port,
-    net_namespace, path, pid, protocol,
-    remote_address, remote_port,
-    socket, state
-FROM surveilr_osquery_ms_node_open_socket WHERE node_key = $key;
+    address, port,
+    net_namespace, path, pid, protocol, socket
+FROM surveilr_osquery_ms_node_listening_port WHERE node_key = $key;
             ',
       CURRENT_TIMESTAMP)
   ON CONFLICT(path) DO UPDATE SET contents = EXCLUDED.contents, last_modified = CURRENT_TIMESTAMP;

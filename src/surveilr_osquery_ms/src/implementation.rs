@@ -5,6 +5,7 @@ use resource_serde::{
     persist::upserted_device,
 };
 use rusqlite::{params, Error, OptionalExtension, Transaction};
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha1::{Digest, Sha1};
 
@@ -15,8 +16,16 @@ use crate::{
 
 pub struct EnrollNodeRequestConfig {
     pub behaviour_name: Option<String>,
-pub  notebook_name: Option<String>,
-pub result_filters_notebook_name: Option<String>
+    pub  notebook_name: Option<String>,
+    pub result_filters_notebook_name: Option<String>
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct CellGovernance {
+    #[serde(rename = "osquery-ms-interval")]
+    pub osquery_ms_interval: i64,
+    #[serde(rename = "results-uniform-resource-store-jq-filters")]
+    pub res_ur_jq_filters: Vec<String>,
 }
 
 pub fn enroll_node(
@@ -106,10 +115,9 @@ pub fn fetch_config(tx: &Transaction, node_key: &str) -> Result<ConfigResponse, 
                 .map_err(|err| rusqlite::Error::UserFunctionError(err.into()))?;
 
             let mut merged_json = serde_json::Map::new();
-            // TODO change the notebook_name to be configurable from the behavior
-            let default_cell_governance =  { 
+            let default_cell_governance: CellGovernance =  { 
                 let cell_gov: String = tx.query_row("SELECT cell_governance FROM code_notebook_cell WHERE notebook_name = ?", params![full_behaviour.surveilr_cli.osquery_ms.result_filters_notebook_name], |row| row.get(0))?; 
-                serde_json::to_value(&cell_gov).unwrap()
+                serde_json::from_str(&cell_gov).map_err(|err| rusqlite::Error::UserFunctionError(err.into()))?
             };
 
             if let Some(notebook_name) = full_behaviour.surveilr_cli.osquery_ms.code_notebook_name {
@@ -124,8 +132,12 @@ pub fn fetch_config(tx: &Transaction, node_key: &str) -> Result<ConfigResponse, 
 
                 for row in rows {
                 let (cell_name, interpretable_code, cell_gov) = row?;
-                let cell_gov_json = serde_json::to_value(&cell_gov).unwrap();
-                let interval = cell_gov_json["osquery-ms-interval"].as_i64().or(default_cell_governance["osquery-ms-interval"].as_i64().or(Some(60))).unwrap();
+
+                let interval = match serde_json::from_str::<CellGovernance>(&cell_gov) {
+                    Ok(cg) => cg.osquery_ms_interval,
+                    Err(_) => default_cell_governance.osquery_ms_interval
+                };
+
                 let cell_json = json!({
                     "query": interpretable_code,
                     "interval": interval 
@@ -152,22 +164,6 @@ pub fn fetch_config(tx: &Transaction, node_key: &str) -> Result<ConfigResponse, 
     })
 }
 
-fn fetch_existing_log_id(
-    tx: &Transaction,
-    log_data: &Value,
-    node_key: &str,
-) -> rusqlite::Result<Option<String>> {
-    let existing_id: Option<String> = tx.query_row(
-        "SELECT ur_ingest_session_osquery_ms_log_id 
-         FROM ur_ingest_session_osquery_ms_log
-         WHERE json_remove(log_data, '$.calendarTime', '$.unixTime', '$.counter') = json_remove(?, '$.calendarTime', '$.unixTime', '$.counter') 
-         AND node_key = ?",
-        params![log_data.to_string(), node_key],
-        |row| row.get(0),
-    ).optional()?;
-
-    Ok(existing_id)
-}
 
 pub fn process_log(tx: Transaction, payload: &LogRequest) -> rusqlite::Result<LogResponse> {
     if payload.log_type == "status" {
@@ -185,19 +181,30 @@ pub fn process_log(tx: Transaction, payload: &LogRequest) -> rusqlite::Result<Lo
         let ingest_session_id = start_session(&tx, &behavior_id, &device_id, &behavior_conf_json)?;
         let data = payload.data.as_array().unwrap();
 
+        let full_behaviour = Behaviour::from_surveilr_cli_json(&behavior_conf_json)
+        .map_err(|err| rusqlite::Error::UserFunctionError(err.into()))?;
+
+        let cell_governance: CellGovernance =  { 
+            let cell_gov: String = tx.query_row("SELECT cell_governance FROM code_notebook_cell WHERE notebook_name = ?", params![full_behaviour.surveilr_cli.osquery_ms.result_filters_notebook_name], |row| row.get(0))?; 
+            serde_json::from_str(&cell_gov).map_err(|err| rusqlite::Error::UserFunctionError(err.into()))?
+        };
+
         for entry in data {
-            if (fetch_existing_log_id(&tx, entry, &payload.node_key)?).is_some() {
-                return Ok(LogResponse {
-                    node_invalid: false,
-                });
-            }
+            let mut data = entry.to_string();
+            
+            cell_governance.res_ur_jq_filters.iter().for_each(|program| {
+                let res = jq_rs::run(program, &data).unwrap();
+                data = res;
+            });
+            
+            // println!("{data}");
 
             let surveilr_osquery_ms_log_id: String = tx.query_row(
                 OSQUERY_MS_LOG_INSERT_SQL,
                 params![
                     payload.node_key,
                     payload.log_type,
-                    serde_json::to_string_pretty(entry).unwrap()
+                    &data
                 ],
                 |row| row.get(0),
             )?;
@@ -210,13 +217,13 @@ pub fn process_log(tx: Transaction, payload: &LogRequest) -> rusqlite::Result<Lo
                     &None::<String>,
                     "",
                     "json",
-                    entry,
+                    data,
                     {
                         let mut hasher = Sha1::new();
-                        hasher.update(payload.data.to_string().as_bytes());
+                        hasher.update(data.to_string().as_bytes());
                         format!("{:x}", hasher.finalize())
                     },
-                    entry.to_string().len(),
+                    data.to_string().len(),
                     &None::<String>,
                     &None::<String>,
                     &None::<String>,
