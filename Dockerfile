@@ -7,6 +7,9 @@ RUN apt-get update && \
     software-properties-common \
     curl \
     autoconf \
+    automake \
+    libtool \
+    autoconf-archive \
     build-essential \
     gcc \
     g++ \
