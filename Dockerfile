@@ -6,6 +6,7 @@ RUN apt-get update && \
     apt-get install -y \
     software-properties-common \
     curl \
+    autoreconf \
     build-essential \
     gcc \
     g++ \
