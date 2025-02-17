@@ -128,11 +128,11 @@ To simplify the process, `surveilr` provides two endpoints that serve the `enrol
 
 1. To get the server cerfiticate: 
    ```bash
-   curl https://osquery-ms.server.com/asset/cert-prime.pem > /etc/ssl/certs/osQuery-cert.pem
+   sudo curl -s https://osquery-ms.server.com/asset/enroll/cert-prime.pem | sudo tee /etc/ssl/certs/osQuery-cert.pem > /dev/null
    ```
 2. Get the enrollment secret by:
    ```bash
-   curl https://osquery-ms.server.com/asset/secret-prime > ./enroll_secret.txt
+   curl https://osquery-ms.server.com/asset/enroll/secret-prime > ./enroll_secret.txt
    ```
 ### Enrollment Process
 Run the following command on each node you wish to manage:
@@ -157,7 +157,7 @@ sudo osqueryd --verbose --ephemeral --disable_database \
 
 - `--disable_database`: Disables the local SQLite database, ensuring that all data is sent directly to the management server.
 
-- `--tls_hostname osquery-ms.server.com`: Specifies the hostname and port of the `surveilr` management server. Replace `osquery-ms.server.com/` with your server's actual address if different.
+- `--tls_hostname osquery-ms.server.com`: Specifies the hostname and port of the `surveilr` management server. Replace `osquery-ms.server.com` with your server's actual address if different.
 
 - `--tls_server_certs /etc/ssl/certs/osQuery-cert.pem`: Points to the TLS certificate used to verify the server's identity, ensuring secure communication.
 
