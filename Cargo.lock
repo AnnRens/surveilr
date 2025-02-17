@@ -872,6 +872,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "autotools"
+version = "0.2.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ef941527c41b0fc0dd48511a8154cd5fc7e29200a0ff8b7203c5d777dbc795cf"
+dependencies = [
+ "cc",
+]
+
+[[package]]
 name = "awc"
 version = "3.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1620,7 +1629,7 @@ dependencies = [
 
 [[package]]
 name = "common"
-version = "1.7.4"
+version = "1.7.5"
 dependencies = [
  "anyhow",
  "assert_cmd",
@@ -3870,7 +3879,7 @@ dependencies = [
 
 [[package]]
 name = "generate_docs_macro_derive"
-version = "1.7.4"
+version = "1.7.5"
 dependencies = [
  "quote",
  "serde_json",
@@ -5164,6 +5173,34 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "48d1dbcbbeb6a7fec7e059840aa538bd62aaccf972c7346c4d9d2059312853d0"
 dependencies = [
  "libc",
+]
+
+[[package]]
+name = "jq-rs"
+version = "0.4.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c9cfaeae42ef96b227ab787558cc7bbd5f1dfe96b4df7c63f92853017751b0e4"
+dependencies = [
+ "jq-sys",
+]
+
+[[package]]
+name = "jq-src"
+version = "0.4.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ae23a0c161dda65b96213574a016d314bce32e7060b6587c1c7d3c612c66b4b5"
+dependencies = [
+ "autotools",
+]
+
+[[package]]
+name = "jq-sys"
+version = "0.2.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "81b65b7e54bd2fffc8cb20cbcf19f40d3158dab5cf5b5adb1f65f9b35eba4c48"
+dependencies = [
+ "jq-src",
+ "pkg-config",
 ]
 
 [[package]]
@@ -7863,7 +7900,7 @@ dependencies = [
 
 [[package]]
 name = "resource"
-version = "1.7.4"
+version = "1.7.5"
 dependencies = [
  "anyhow",
  "assert_cmd",
@@ -7906,7 +7943,7 @@ dependencies = [
 
 [[package]]
 name = "resource_imap"
-version = "1.7.4"
+version = "1.7.5"
 dependencies = [
  "anyhow",
  "async-imap",
@@ -7930,7 +7967,7 @@ dependencies = [
 
 [[package]]
 name = "resource_plm"
-version = "1.7.4"
+version = "1.7.5"
 dependencies = [
  "anyhow",
  "async-recursion",
@@ -7950,7 +7987,7 @@ dependencies = [
 
 [[package]]
 name = "resource_serde"
-version = "1.7.4"
+version = "1.7.5"
 dependencies = [
  "ammonia",
  "anyhow",
@@ -9792,7 +9829,7 @@ checksum = "81cdd64d312baedb58e21336b31bc043b77e01cc99033ce76ef539f78e965ebc"
 
 [[package]]
 name = "surveilr"
-version = "1.7.4"
+version = "1.7.5"
 dependencies = [
  "anyhow",
  "autometrics",
@@ -9827,7 +9864,7 @@ dependencies = [
 
 [[package]]
 name = "surveilr_deno_core"
-version = "1.7.4"
+version = "1.7.5"
 dependencies = [
  "anyhow",
  "clap",
@@ -9852,7 +9889,7 @@ dependencies = [
 
 [[package]]
 name = "surveilr_extensions_docs_macro"
-version = "1.7.4"
+version = "1.7.5"
 dependencies = [
  "quote",
  "reqwest 0.12.8",
@@ -9862,7 +9899,7 @@ dependencies = [
 
 [[package]]
 name = "surveilr_osquery_ms"
-version = "1.7.4"
+version = "1.7.5"
 dependencies = [
  "anyhow",
  "aws-lc-rs",
@@ -9872,6 +9909,7 @@ dependencies = [
  "common",
  "hyper 1.5.2",
  "include_dir",
+ "jq-rs",
  "opentelemetry 0.27.0",
  "rand",
  "resource",
@@ -11069,7 +11107,7 @@ checksum = "ed646292ffc8188ef8ea4d1e0e0150fb15a5c2e12ad9b8fc191ae7a8a7f3c4b9"
 
 [[package]]
 name = "udi_pgp"
-version = "1.7.4"
+version = "1.7.5"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -11114,7 +11152,7 @@ dependencies = [
 
 [[package]]
 name = "udi_pgp_osquery"
-version = "1.7.4"
+version = "1.7.5"
 dependencies = [
  "anyhow",
  "async-trait",
