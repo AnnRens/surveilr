@@ -22,7 +22,7 @@ install_eget() {
 # Check if surveilr is installed and upgrade it if it is
 if command -v surveilr &>/dev/null; then
     echo "surveilr is installed. Upgrading..."
-    surveilr upgrade
+    surveilr upgrade --yes
 else
     # If surveilr is not installed, check if eget is installed, if not, install it
     if ! command -v eget &>/dev/null; then
