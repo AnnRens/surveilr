@@ -158,11 +158,24 @@ RUN git clone https://github.com/kkos/oniguruma.git && \
 RUN git clone --recurse-submodules https://github.com/stedolan/jq.git && \
     cd jq && \
     autoreconf -fi && \
-    ./configure --disable-maintainer-mode --enable-static --disable-shared --prefix=/usr/local --with-pkg-config && \
+    ./configure --disable-maintainer-mode --enable-static --disable-shared && \
     make -j$(nproc) && \
     make install && \
     cd .. && \
     rm -rf jq
+
+RUN echo "prefix=/usr/local" > /usr/local/lib/pkgconfig/jq.pc && \
+    echo "exec_prefix=\${prefix}" >> /usr/local/lib/pkgconfig/jq.pc && \
+    echo "libdir=\${exec_prefix}/lib" >> /usr/local/lib/pkgconfig/jq.pc && \
+    echo "includedir=\${prefix}/include" >> /usr/local/lib/pkgconfig/jq.pc && \
+    echo "" >> /usr/local/lib/pkgconfig/jq.pc && \
+    echo "Name: jq" >> /usr/local/lib/pkgconfig/jq.pc && \
+    echo "Description: Lightweight and flexible JSON processor" >> /usr/local/lib/pkgconfig/jq.pc && \
+    # Get the jq version, and add it to the .pc file
+    JQ_VERSION=$(jq --version 2>&1 | awk '{print $2}') && \
+    echo "Version: ${JQ_VERSION}" >> /usr/local/lib/pkgconfig/jq.pc && \
+    echo "Libs: -L\${libdir} -ljq -lonig" >> /usr/local/lib/pkgconfig/jq.pc && \
+    echo "Cflags: -I\${includedir}" >> /usr/local/lib/pkgconfig/jq.pc
 
 # 🔹 Set environment variables for Rust to find Oniguruma and jq
 ENV JQ_LIB_DIR=/usr/local/lib
@@ -184,7 +197,7 @@ RUN wget https://www.openssl.org/source/openssl-1.1.1.tar.gz && \
 ENV OPENSSL_STATIC=true
 ENV OPENSSL_DIR=/usr/local/openssl
 ENV PKG_CONFIG_PATH=/usr/local/openssl/lib/pkgconfig
-ENV PKG_CONFIG_PATH="/usr/local/lib/pkgconfig:${PKG_CONFIG_PATH}"
+ENV PKG_CONFIG_PATH="${PKG_CONFIG_PATH}:/usr/local/lib/pkgconfig"
 
 WORKDIR /usr/src/resource-surveillance
 
