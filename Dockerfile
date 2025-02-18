@@ -158,7 +158,7 @@ RUN git clone https://github.com/kkos/oniguruma.git && \
 RUN git clone --recurse-submodules https://github.com/stedolan/jq.git && \
     cd jq && \
     autoreconf -fi && \
-    ./configure --disable-maintainer-mode --enable-static --disable-shared && \
+    ./configure --disable-maintainer-mode --enable-static --disable-shared --prefix=/usr/local --with-pkg-config && \
     make -j$(nproc) && \
     make install && \
     cd .. && \
