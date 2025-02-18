@@ -184,6 +184,7 @@ RUN wget https://www.openssl.org/source/openssl-1.1.1.tar.gz && \
 ENV OPENSSL_STATIC=true
 ENV OPENSSL_DIR=/usr/local/openssl
 ENV PKG_CONFIG_PATH=/usr/local/openssl/lib/pkgconfig
+ENV PKG_CONFIG_PATH="/usr/local/lib/pkgconfig:${PKG_CONFIG_PATH}"
 
 WORKDIR /usr/src/resource-surveillance
 
