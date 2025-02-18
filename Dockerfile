@@ -102,6 +102,7 @@ RUN apt-get update && \
     autoconf \
     automake \
     libtool \
+    libtool-bin \
     autoconf-archive \
     build-essential \
     gcc \
