@@ -643,7 +643,7 @@ pub fn execute_migrations(conn: &Connection, _context: &str) -> RusqliteResult<(
         |row| row.get(0),
     )?;
     if code_notebook_cell_tables != 3 {
-        let _ = bootstrap_ddl(conn);
+        bootstrap_ddl(conn)?;
     }
 
     migratable_notebook_cells_uniq_all(
