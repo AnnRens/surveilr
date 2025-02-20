@@ -38,8 +38,10 @@
 --     WHERE access_token = '' 
 --     AND path_filter = '/my/folder'
 
-
 SELECT name, path, size 
-FROM surveilr_udi_dal_gdrive 
-WHERE access_token = ''
-  AND path_filter = '/';
+FROM surveilr_udi_dal_postgres('postgresql://testuser:testpassword@localhost:5432/testdb','storage_table');
+
+-- SELECT name, path, size 
+-- FROM surveilr_udi_dal_gdrive 
+-- WHERE access_token = ''
+--   AND path_filter = '/';
