@@ -142,6 +142,8 @@ pub fn post_results_filtering(input: &Value, code: &str) -> anyhow::Result<Strin
 }
 
 pub fn fetch_config(tx: &Transaction, node_key: &str) -> Result<ConfigResponse, rusqlite::Error> {
+    update_node_last_seen(tx, node_key)?;
+
     let behavior_id: String = tx.query_row(
         "SELECT behavior_id FROM surveilr_osquery_ms_node WHERE node_key = ?",
         params![node_key],
@@ -198,8 +200,6 @@ pub fn fetch_config(tx: &Transaction, node_key: &str) -> Result<ConfigResponse, 
         .optional()?
         .unwrap_or_else(|| serde_json::json!({}));
 
-        update_node_last_seen(tx, node_key)?;
-
     Ok(ConfigResponse {
         node_invalid: config_json.is_null(),
         schedule: config_json,
@@ -208,6 +208,8 @@ pub fn fetch_config(tx: &Transaction, node_key: &str) -> Result<ConfigResponse, 
 
 
 pub fn process_log(tx: Transaction, payload: &LogRequest) -> rusqlite::Result<LogResponse> {
+    update_node_last_seen(&tx, &payload.node_key)?;
+
     if payload.log_type == "status" {
         add_log(&tx, payload)?;
         tx.commit()?;
@@ -306,8 +308,6 @@ pub fn process_log(tx: Transaction, payload: &LogRequest) -> rusqlite::Result<Lo
             node_invalid: false,
         });
     }
-
-    update_node_last_seen(&tx, &payload.node_key)?;
 
     Ok(LogResponse { node_invalid: true })
 }
