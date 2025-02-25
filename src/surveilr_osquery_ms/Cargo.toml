@@ -26,9 +26,9 @@ uuid.workspace = true
 hyper = "1.5.2"
 rand = "0.8.5"
 tower-http = { version = "0.6.2", features = ["fs"]}
-jq-rs = { version = "0.4.1", features = ["bundled"]}
-
-
+jaq-core = "2.1.1"
+jaq-json = { version = "1.1.1", features = ["serde_json"]}
+jaq-std = "2.1.0"
 
 # This isn't needed for macos releases
 [target.'cfg(any(target_os = "linux", target_os = "windows"))'.dependencies]

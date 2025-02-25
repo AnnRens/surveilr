@@ -1,4 +1,6 @@
 use common::DEVICE;
+use jaq_core::{load::{Arena, File, Loader}, Ctx, RcIter};
+use jaq_json::Val;
 use resource_serde::{
     behaviour::{Behaviour, OsqueryMsBehavior},
     ingest::{INS_UR_INGEST_SESSION_SQL, INS_UR_SQL},
@@ -8,6 +10,7 @@ use rusqlite::{params, Error, OptionalExtension, Transaction};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha1::{Digest, Sha1};
+use anyhow::anyhow;
 
 use crate::{
     ConfigResponse, EnrollRequest, EnrollResponse, LogRequest, LogResponse,
@@ -99,6 +102,34 @@ pub fn enroll_node(
         node_key: Some(node_key),
         node_invalid: false,
     })
+}
+
+
+pub fn post_results_filtering(input: &Value, code: &str) -> anyhow::Result<String> {
+    let program = File { code, path: () };
+    let loader = Loader::new(jaq_std::defs().chain(jaq_json::defs()));
+    let arena = Arena::default();
+    
+    let modules = loader.load(&arena, program).map_err(|e| anyhow!("Failed to load JAQ program: {:#?}", e))?;
+
+    
+    let filter = jaq_core::Compiler::default()
+        .with_funs(jaq_std::funs().chain(jaq_json::funs()))
+        .compile(modules)
+        .map_err(|e| anyhow::anyhow!("Failed to compile JAQ filter: {:#?}", e))?;  
+
+        let inputs = RcIter::new(core::iter::empty());
+    
+        let output: Vec<Val> = filter
+        .run((Ctx::new([], &inputs), Val::from(input.clone())))
+        .map(|res| res.map_err(|e| anyhow!("Failed to evaluate JAQ filter: {}", e)))
+        .collect::<anyhow::Result<Vec<_>>>()?;
+    
+        output
+        .first()
+        .map(|val| val.to_string())
+        .ok_or_else(|| anyhow::anyhow!("JAQ filter produced no output"))
+
 }
 
 pub fn fetch_config(tx: &Transaction, node_key: &str) -> Result<ConfigResponse, rusqlite::Error> {
@@ -193,8 +224,9 @@ pub fn process_log(tx: Transaction, payload: &LogRequest) -> rusqlite::Result<Lo
             let mut data = entry.to_string();
             
             cell_governance.res_ur_jq_filters.iter().for_each(|program| {
-                let res = jq_rs::run(program, &data).unwrap();
-                data = res;
+                if let Ok(res) = post_results_filtering(entry, program) {
+                    data = res;
+                }
             });
             
             // println!("{data}");
