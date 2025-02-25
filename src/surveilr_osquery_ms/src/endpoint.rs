@@ -10,7 +10,10 @@ use super::{EnrollRequest, EnrollResponse};
 pub async fn enroll(
     State(state): State<AppState>,
     Json(payload): Json<EnrollRequest>,
+    // Json(payload): Json<Value>,
+
 ) -> Json<EnrollResponse> {
+    // println!("{payload:#?}");
     let db = state.db.clone();
     let db_clone = db.clone();
     let mut db = db_clone.lock().unwrap();

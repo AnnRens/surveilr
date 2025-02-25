@@ -29,7 +29,7 @@ pub fn register_functions(dbc: Arc<Mutex<DbConn>>, secret: &str) -> Result<()> {
                 let payload = EnrollRequest {
                     enroll_secret: enroll_secret.clone(),
                     host_identifier: host_id,
-                    host_details: HostDetails { os_version: None },
+                    host_details: HostDetails { os_version: None, osquery_info: None },
                 };
 
                 let mut binding = dbc_clone.lock().map_err(|err| {

@@ -20,8 +20,7 @@ use crate::{
 pub struct EnrollNodeRequestConfig {
     pub behaviour_name: Option<String>,
     pub  notebook_name: Option<String>,
-    pub result_filters_notebook_name: Option<String>
-}
+    pub result_filters_notebook_name: Option<String>}
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct CellGovernance {
@@ -93,7 +92,13 @@ pub fn enroll_node(
                 .map(|os| os.platform.clone())
                 .unwrap_or_default(),
             device_id,
-            behavior_id
+            behavior_id,
+            payload
+            .host_details
+            .osquery_info
+            .as_ref()
+            .map(|os| os.version.clone())
+            .unwrap_or_default(),
         ],
         |row| row.get(0),
     )?;
@@ -104,6 +109,10 @@ pub fn enroll_node(
     })
 }
 
+fn update_node_last_seen(tx: &Transaction, node_key: &str) -> rusqlite::Result<()> {
+    let _ = tx.execute("UPDATE surveilr_osquery_ms_node SET last_seen = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE node_key = ?", params![node_key])?;
+    Ok(())
+}
 
 pub fn post_results_filtering(input: &Value, code: &str) -> anyhow::Result<String> {
     let program = File { code, path: () };
@@ -188,6 +197,8 @@ pub fn fetch_config(tx: &Transaction, node_key: &str) -> Result<ConfigResponse, 
         })
         .optional()?
         .unwrap_or_else(|| serde_json::json!({}));
+
+        update_node_last_seen(tx, node_key)?;
 
     Ok(ConfigResponse {
         node_invalid: config_json.is_null(),
@@ -295,6 +306,8 @@ pub fn process_log(tx: Transaction, payload: &LogRequest) -> rusqlite::Result<Lo
             node_invalid: false,
         });
     }
+
+    update_node_last_seen(&tx, &payload.node_key)?;
 
     Ok(LogResponse { node_invalid: true })
 }

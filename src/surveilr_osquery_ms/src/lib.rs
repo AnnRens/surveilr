@@ -16,8 +16,8 @@ mod server;
 
 const DEFAULT_STATEDB_FS_PATH: &str = "resource-surveillance.sqlite.db";
 const OSQUERY_MS_NODE_INSERT_SQL: &str = "INSERT INTO surveilr_osquery_ms_node (
-    surveilr_osquery_ms_node_id, node_key, host_identifier, tls_cert_subject, os_version, platform, last_seen, device_id, behavior_id
-) VALUES (ulid(), ulid(), ?, NULL, ?, ?, CURRENT_TIMESTAMP, ?, ?) ON CONFLICT (host_identifier, os_version) DO UPDATE SET last_seen = CURRENT_TIMESTAMP RETURNING node_key;";
+    surveilr_osquery_ms_node_id, node_key, host_identifier, tls_cert_subject, os_version, platform, last_seen, device_id, behavior_id, osquery_version
+) VALUES (ulid(), ulid(), ?, NULL, ?, ?, CURRENT_TIMESTAMP, ?, ?, ?) ON CONFLICT (host_identifier, os_version) DO UPDATE SET last_seen = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP, osquery_version = EXCLUDED.osquery_version RETURNING node_key;";
 const BEHAVIOUR_CONFIG_SELECT_SQL: &str =
     "SELECT behavior_conf_json FROM behavior WHERE behavior_id = ?;";
 // const OSQUERY_MS_CONFIG_INSERT_SQL: &str = "INSERT INTO surveilr_osquery_ms_configuration (surveilr_osquery_ms_configuration_id, node_key, config_json) VALUES (ulid(), ?, ?);";
@@ -34,7 +34,7 @@ pub struct EnrollRequest {
 #[derive(Deserialize)]
 struct HostDetails {
     os_version: Option<OsVersion>,
-    // osquery_info: Option<OsqueryInfo>,
+    osquery_info: Option<OsqueryInfo>,
     // system_info: Option<SystemInfo>,
 }
 
@@ -44,10 +44,10 @@ struct OsVersion {
     version: String,
 }
 
-// #[derive(Deserialize)]
-// pub struct OsqueryInfo {
-//     version: String,
-// }
+#[derive(Deserialize)]
+pub struct OsqueryInfo {
+    version: String,
+}
 
 // #[derive(Deserialize)]
 // pub struct SystemInfo {
