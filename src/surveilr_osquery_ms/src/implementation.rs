@@ -75,9 +75,8 @@ pub fn enroll_node(
         None => {
             let code_notebook_name =
                 notebook_name.or(Some(String::from("osQuery Management Server (Prime)")));
-            let policy_notebook_name = policy_notebook_name.or(Some(String::from(
-                "osQuery Management Server (Policy Enabled)",
-            )));
+            let policy_notebook_name =
+                policy_notebook_name.or(Some(String::from("osQuery Management Server (Policy)")));
 
             let behaviour = Behaviour {
                 osquery_ms: OsqueryMsBehavior {

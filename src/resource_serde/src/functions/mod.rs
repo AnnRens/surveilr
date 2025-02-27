@@ -86,7 +86,7 @@ fn surveilr_osquery_ms_create_behaviour(
             result_filters_notebook_name: Some(String::from(
                 "osQuery Management Server Default Filters (Prime)",
             )),
-            policy_notebook_name: Some(String::from("osQuery Management Server (Policy Enabled)")),
+            policy_notebook_name: Some(String::from("osQuery Management Server (Policy)")),
         },
         ..Default::default()
     };

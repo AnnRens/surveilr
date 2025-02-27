@@ -142,7 +142,7 @@ pub struct OsqueryMsArgs {
     pub result_filters_notebook_name: String,
 
     /// this defines the code notebook cell name to use as the policy execution.
-    #[arg(long, default_value = "osQuery Management Server (Policy Enabled)")]
+    #[arg(long, default_value = "osQuery Management Server (Policy)")]
     pub policy_notebook_name: String,
 
     /// the secret key to be sent by nodes during enrollment. Defaults to a random generated secret.
@@ -176,7 +176,7 @@ impl OsqueryMsArgs {
                 code_notebook_name: Some(self.notebook_name.clone()),
                 query: Some(value),
                 result_filters_notebook_name: Some(self.result_filters_notebook_name.clone()),
-                policy_notebook_name: Some(self.policy_notebook_name.clone())
+                policy_notebook_name: Some(self.policy_notebook_name.clone()),
             },
             ..Default::default()
         };
