@@ -145,6 +145,7 @@ fn surveilr_osquery_ms_enroll(
             behaviour_name,
             notebook_name: cell_name,
             result_filters_notebook_name: None,
+            policy_notebook_name: None
         },
     )
 }

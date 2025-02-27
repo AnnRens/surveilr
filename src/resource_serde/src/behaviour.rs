@@ -38,6 +38,7 @@ pub struct Behaviour {
 pub struct OsqueryMsBehavior {
     /// regex value that'll match all notebook names like that
     pub code_notebook_name: Option<String>,
+    pub policy_notebook_name: Option<String>,
     pub result_filters_notebook_name: Option<String>,
     pub query: Option<Value>
 }

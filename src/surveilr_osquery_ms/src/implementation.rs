@@ -1,5 +1,9 @@
+use anyhow::anyhow;
 use common::DEVICE;
-use jaq_core::{load::{Arena, File, Loader}, Ctx, RcIter};
+use jaq_core::{
+    load::{Arena, File, Loader},
+    Ctx, RcIter,
+};
 use jaq_json::Val;
 use resource_serde::{
     behaviour::{Behaviour, OsqueryMsBehavior},
@@ -8,9 +12,8 @@ use resource_serde::{
 };
 use rusqlite::{params, Error, OptionalExtension, Transaction};
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::{json, Map, Value};
 use sha1::{Digest, Sha1};
-use anyhow::anyhow;
 
 use crate::{
     ConfigResponse, EnrollRequest, EnrollResponse, LogRequest, LogResponse,
@@ -19,8 +22,18 @@ use crate::{
 
 pub struct EnrollNodeRequestConfig {
     pub behaviour_name: Option<String>,
-    pub  notebook_name: Option<String>,
-    pub result_filters_notebook_name: Option<String>}
+    pub notebook_name: Option<String>,
+    pub result_filters_notebook_name: Option<String>,
+    pub policy_notebook_name: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct CellGovernancePolicy {
+    targets: Vec<String>,
+    required_note: String,
+    resolution: String,
+    critical: bool,
+}
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct CellGovernance {
@@ -28,13 +41,14 @@ pub struct CellGovernance {
     pub osquery_ms_interval: i64,
     #[serde(rename = "results-uniform-resource-store-jq-filters")]
     pub res_ur_jq_filters: Vec<String>,
+    pub policy: Option<CellGovernancePolicy>,
 }
 
 pub fn enroll_node(
     tx: &Transaction,
     payload: &EnrollRequest,
     enroll_secret: &str,
-    req_config: EnrollNodeRequestConfig
+    req_config: EnrollNodeRequestConfig,
 ) -> rusqlite::Result<EnrollResponse> {
     if payload.enroll_secret != enroll_secret {
         return Err(Error::ModuleError(format!(
@@ -44,7 +58,12 @@ pub fn enroll_node(
     }
 
     let (device_id, _) = upserted_device(tx, &DEVICE)?;
-    let EnrollNodeRequestConfig { behaviour_name, notebook_name, result_filters_notebook_name} = req_config;
+    let EnrollNodeRequestConfig {
+        behaviour_name,
+        notebook_name,
+        result_filters_notebook_name,
+        policy_notebook_name,
+    } = req_config;
 
     let behavior_id = match behaviour_name {
         Some(name) => {
@@ -54,13 +73,18 @@ pub fn enroll_node(
             id
         }
         None => {
-            let code_notebook_name = notebook_name.or(Some(String::from("osQuery Management Server (Prime)")));
+            let code_notebook_name =
+                notebook_name.or(Some(String::from("osQuery Management Server (Prime)")));
+            let policy_notebook_name = policy_notebook_name.or(Some(String::from(
+                "osQuery Management Server (Policy Enabled)",
+            )));
 
             let behaviour = Behaviour {
                 osquery_ms: OsqueryMsBehavior {
                     code_notebook_name,
                     query: None,
-                    result_filters_notebook_name
+                    result_filters_notebook_name,
+                    policy_notebook_name,
                 },
                 ..Default::default()
             };
@@ -94,11 +118,11 @@ pub fn enroll_node(
             device_id,
             behavior_id,
             payload
-            .host_details
-            .osquery_info
-            .as_ref()
-            .map(|os| os.version.clone())
-            .unwrap_or_default(),
+                .host_details
+                .osquery_info
+                .as_ref()
+                .map(|os| os.version.clone())
+                .unwrap_or_default(),
         ],
         |row| row.get(0),
     )?;
@@ -118,27 +142,64 @@ pub fn post_results_filtering(input: &Value, code: &str) -> anyhow::Result<Strin
     let program = File { code, path: () };
     let loader = Loader::new(jaq_std::defs().chain(jaq_json::defs()));
     let arena = Arena::default();
-    
-    let modules = loader.load(&arena, program).map_err(|e| anyhow!("Failed to load JAQ program: {:#?}", e))?;
 
-    
+    let modules = loader
+        .load(&arena, program)
+        .map_err(|e| anyhow!("Failed to load JAQ program: {:#?}", e))?;
+
     let filter = jaq_core::Compiler::default()
         .with_funs(jaq_std::funs().chain(jaq_json::funs()))
         .compile(modules)
-        .map_err(|e| anyhow::anyhow!("Failed to compile JAQ filter: {:#?}", e))?;  
+        .map_err(|e| anyhow::anyhow!("Failed to compile JAQ filter: {:#?}", e))?;
 
-        let inputs = RcIter::new(core::iter::empty());
-    
-        let output: Vec<Val> = filter
+    let inputs = RcIter::new(core::iter::empty());
+
+    let output: Vec<Val> = filter
         .run((Ctx::new([], &inputs), Val::from(input.clone())))
         .map(|res| res.map_err(|e| anyhow!("Failed to evaluate JAQ filter: {}", e)))
         .collect::<anyhow::Result<Vec<_>>>()?;
-    
-        output
+
+    output
         .first()
         .map(|val| val.to_string())
         .ok_or_else(|| anyhow::anyhow!("JAQ filter produced no output"))
+}
 
+fn retrieve_queries_from_notebooks(
+    tx: &Transaction,
+    notebook_name: &str,
+    default_interval: i64,
+    queries: &mut Map<String, Value>,
+) -> Result<(), rusqlite::Error> {
+    let like_pattern = format!("%{}%", notebook_name);
+
+    let mut stmt = tx.prepare(
+                    "SELECT cell_name, interpretable_code, cell_governance FROM code_notebook_cell WHERE notebook_name LIKE?1",
+                )?;
+    let rows = stmt.query_map(params![like_pattern], |row| {
+        Ok((
+            row.get::<_, String>(0)?,
+            row.get::<_, String>(1)?,
+            row.get::<_, String>(2)?,
+        ))
+    })?;
+
+    for row in rows {
+        let (cell_name, interpretable_code, cell_gov) = row?;
+
+        let interval = match serde_json::from_str::<CellGovernance>(&cell_gov) {
+            Ok(cg) => cg.osquery_ms_interval,
+            Err(_) => default_interval,
+        };
+
+        let cell_json = json!({
+            "query": interpretable_code,
+            "interval": interval
+        });
+
+        queries.insert(cell_name, cell_json);
+    }
+    Ok(())
 }
 
 pub fn fetch_config(tx: &Transaction, node_key: &str) -> Result<ConfigResponse, rusqlite::Error> {
@@ -157,36 +218,38 @@ pub fn fetch_config(tx: &Transaction, node_key: &str) -> Result<ConfigResponse, 
                 .map_err(|err| rusqlite::Error::UserFunctionError(err.into()))?;
 
             let mut merged_json = serde_json::Map::new();
-            let default_cell_governance: CellGovernance =  { 
-                let cell_gov: String = tx.query_row("SELECT cell_governance FROM code_notebook_cell WHERE notebook_name = ?", params![full_behaviour.surveilr_cli.osquery_ms.result_filters_notebook_name], |row| row.get(0))?; 
-                serde_json::from_str(&cell_gov).map_err(|err| rusqlite::Error::UserFunctionError(err.into()))?
+            let default_cell_governance: CellGovernance = {
+                let cell_gov: String = tx.query_row(
+                    "SELECT cell_governance FROM code_notebook_cell WHERE notebook_name = ?",
+                    params![
+                        full_behaviour
+                            .surveilr_cli
+                            .osquery_ms
+                            .result_filters_notebook_name
+                    ],
+                    |row| row.get(0),
+                )?;
+                serde_json::from_str(&cell_gov)
+                    .map_err(|err| rusqlite::Error::UserFunctionError(err.into()))?
             };
 
             if let Some(notebook_name) = full_behaviour.surveilr_cli.osquery_ms.code_notebook_name {
-                let like_pattern = format!("%{}%", notebook_name);
-
-                let mut stmt = tx.prepare(
-                    "SELECT cell_name, interpretable_code, cell_governance FROM code_notebook_cell WHERE notebook_name LIKE?1",
+                retrieve_queries_from_notebooks(
+                    tx,
+                    &notebook_name,
+                    default_cell_governance.osquery_ms_interval,
+                    &mut merged_json,
                 )?;
-                let rows = stmt.query_map(params![like_pattern], |row| {
-                    Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?, row.get::<_, String>(2)?)) 
-                })?;
-
-                for row in rows {
-                let (cell_name, interpretable_code, cell_gov) = row?;
-
-                let interval = match serde_json::from_str::<CellGovernance>(&cell_gov) {
-                    Ok(cg) => cg.osquery_ms_interval,
-                    Err(_) => default_cell_governance.osquery_ms_interval
-                };
-
-                let cell_json = json!({
-                    "query": interpretable_code,
-                    "interval": interval 
-                });
-
-                merged_json.insert(cell_name, cell_json);
             }
+
+            if let Some(notebook_name) = full_behaviour.surveilr_cli.osquery_ms.policy_notebook_name
+            {
+                retrieve_queries_from_notebooks(
+                    tx,
+                    &notebook_name,
+                    default_cell_governance.osquery_ms_interval,
+                    &mut merged_json,
+                )?;
             }
 
             if let Some(json) = full_behaviour.surveilr_cli.osquery_ms.query {
@@ -205,7 +268,6 @@ pub fn fetch_config(tx: &Transaction, node_key: &str) -> Result<ConfigResponse, 
         schedule: config_json,
     })
 }
-
 
 pub fn process_log(tx: Transaction, payload: &LogRequest) -> rusqlite::Result<LogResponse> {
     update_node_last_seen(&tx, &payload.node_key)?;
@@ -226,31 +288,40 @@ pub fn process_log(tx: Transaction, payload: &LogRequest) -> rusqlite::Result<Lo
         let data = payload.data.as_array().unwrap();
 
         let full_behaviour = Behaviour::from_surveilr_cli_json(&behavior_conf_json)
-        .map_err(|err| rusqlite::Error::UserFunctionError(err.into()))?;
+            .map_err(|err| rusqlite::Error::UserFunctionError(err.into()))?;
 
-        let cell_governance: CellGovernance =  { 
-            let cell_gov: String = tx.query_row("SELECT cell_governance FROM code_notebook_cell WHERE notebook_name = ?", params![full_behaviour.surveilr_cli.osquery_ms.result_filters_notebook_name], |row| row.get(0))?; 
-            serde_json::from_str(&cell_gov).map_err(|err| rusqlite::Error::UserFunctionError(err.into()))?
+        let cell_governance: CellGovernance = {
+            let cell_gov: String = tx.query_row(
+                "SELECT cell_governance FROM code_notebook_cell WHERE notebook_name = ?",
+                params![
+                    full_behaviour
+                        .surveilr_cli
+                        .osquery_ms
+                        .result_filters_notebook_name
+                ],
+                |row| row.get(0),
+            )?;
+            serde_json::from_str(&cell_gov)
+                .map_err(|err| rusqlite::Error::UserFunctionError(err.into()))?
         };
 
         for entry in data {
             let mut data = entry.to_string();
-            
-            cell_governance.res_ur_jq_filters.iter().for_each(|program| {
-                if let Ok(res) = post_results_filtering(entry, program) {
-                    data = res;
-                }
-            });
-            
+
+            cell_governance
+                .res_ur_jq_filters
+                .iter()
+                .for_each(|program| {
+                    if let Ok(res) = post_results_filtering(entry, program) {
+                        data = res;
+                    }
+                });
+
             // println!("{data}");
 
             let surveilr_osquery_ms_log_id: String = tx.query_row(
                 OSQUERY_MS_LOG_INSERT_SQL,
-                params![
-                    payload.node_key,
-                    payload.log_type,
-                    &data
-                ],
+                params![payload.node_key, payload.log_type, &data],
                 |row| row.get(0),
             )?;
 

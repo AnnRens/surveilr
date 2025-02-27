@@ -83,7 +83,10 @@ fn surveilr_osquery_ms_create_behaviour(
         osquery_ms: OsqueryMsBehavior {
             code_notebook_name,
             query: json.map(|q| serde_json::to_value(q).unwrap()),
-            result_filters_notebook_name: Some(String::from("osQuery Management Server Default Filters (Prime)"))
+            result_filters_notebook_name: Some(String::from(
+                "osQuery Management Server Default Filters (Prime)",
+            )),
+            policy_notebook_name: Some(String::from("osQuery Management Server (Policy Enabled)")),
         },
         ..Default::default()
     };

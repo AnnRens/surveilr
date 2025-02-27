@@ -10,7 +10,7 @@ use super::{EnrollRequest, EnrollResponse};
 pub async fn enroll(
     State(state): State<AppState>,
     Json(payload): Json<EnrollRequest>,
-    // Json(payload): Json<Value>,
+    // Json(payload): Json<serde_json::Value>,
 
 ) -> Json<EnrollResponse> {
     // println!("{payload:#?}");
@@ -27,6 +27,7 @@ pub async fn enroll(
             behaviour_name: state.behavior_name,
             notebook_name: state.notebook_name,
             result_filters_notebook_name: state.result_filters_notebook_name,
+            policy_notebook_name: state.policy_notebook_name
         },
     ) {
         Ok(response) => response,
