@@ -47,7 +47,7 @@ struct OsVersion {
 #[derive(Deserialize)]
 pub struct OsqueryInfo {
     version: String,
-    build_platform: String
+    build_platform: String,
 }
 
 // #[derive(Deserialize)]
@@ -145,6 +145,10 @@ pub struct OsqueryMsArgs {
     /// this defines the code notebook cell name to use as the policy execution.
     #[arg(long, default_value = "osQuery Management Server (Policy)")]
     pub policy_notebook_name: String,
+
+    /// Denotes whether the server should store osQuery status logs in the RSSD.
+    #[arg(long, default_value = "false")]
+    pub keep_status_logs: bool,
 
     /// the secret key to be sent by nodes during enrollment. Defaults to a random generated secret.
     #[arg(short='e', long, env="SURVEILR_OSQUERY_MS_ENROLL_SECRET", default_value_t = OsqueryMsArgs::default_enroll_secret())]

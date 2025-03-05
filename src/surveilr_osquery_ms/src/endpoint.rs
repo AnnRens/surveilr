@@ -84,7 +84,7 @@ pub async fn logger(
     let mut db = db.lock().unwrap();
     let tx = db.init(None, None).unwrap();
 
-    match process_log(tx, &payload) {
+    match process_log(tx, &payload, state.keep_status_logs) {
         Ok(response) => Json(response),
         Err(err) => {
             eprintln!("Failed to process log: {}", err);

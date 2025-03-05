@@ -267,12 +267,18 @@ pub fn fetch_config(tx: &Transaction, node_key: &str) -> Result<ConfigResponse, 
     })
 }
 
-pub fn process_log(tx: Transaction, payload: &LogRequest) -> rusqlite::Result<LogResponse> {
+pub fn process_log(
+    tx: Transaction,
+    payload: &LogRequest,
+    keep_status_logs: bool,
+) -> rusqlite::Result<LogResponse> {
     update_node_last_seen(&tx, &payload.node_key)?;
 
     if payload.log_type == "status" {
-        add_log(&tx, payload)?;
-        tx.commit()?;
+        if keep_status_logs {
+            add_log(&tx, payload)?;
+            tx.commit()?;
+        }
         return Ok(LogResponse {
             node_invalid: false,
         });
