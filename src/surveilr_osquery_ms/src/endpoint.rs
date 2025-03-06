@@ -1,7 +1,5 @@
 use crate::{
-    implementation::{enroll_node, fetch_config, process_log, EnrollNodeRequestConfig},
-    server::AppState,
-    ConfigRequest, ConfigResponse, LogRequest, LogResponse,
+    implementation::{enroll_node, fetch_config, process_log, EnrollNodeRequestConfig}, server::AppState, ConfigRequest, ConfigResponse, LogRequest, LogResponse
 };
 use axum::{extract::State, Json};
 
