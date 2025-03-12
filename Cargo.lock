@@ -60,7 +60,7 @@ dependencies = [
  "mime",
  "percent-encoding",
  "pin-project-lite",
- "rand",
+ "rand 0.8.5",
  "sha1",
  "smallvec",
  "tokio",
@@ -96,7 +96,7 @@ dependencies = [
  "log",
  "memchr",
  "mime",
- "rand",
+ "rand 0.8.5",
  "serde",
  "serde_json",
  "serde_plain",
@@ -347,7 +347,7 @@ dependencies = [
  "getrandom 0.2.12",
  "once_cell",
  "version_check",
- "zerocopy",
+ "zerocopy 0.7.32",
 ]
 
 [[package]]
@@ -897,7 +897,7 @@ dependencies = [
  "mime",
  "percent-encoding",
  "pin-project-lite",
- "rand",
+ "rand 0.8.5",
  "rustls 0.22.4",
  "serde",
  "serde_json",
@@ -1620,7 +1620,7 @@ dependencies = [
 
 [[package]]
 name = "common"
-version = "1.7.9"
+version = "1.7.10"
 dependencies = [
  "anyhow",
  "assert_cmd",
@@ -1978,7 +1978,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0dc92fb57ca44df6db8059111ab3af99a63d5d0f8375d9972e319a379c6bab76"
 dependencies = [
  "generic-array",
- "rand_core",
+ "rand_core 0.6.4",
  "subtle",
  "zeroize",
 ]
@@ -1990,7 +1990,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1bfb12502f3fc46cca1bb51ac28df9d618d813cdc3d2f25b9fe775a34af26bb3"
 dependencies = [
  "generic-array",
- "rand_core",
+ "rand_core 0.6.4",
  "typenum",
 ]
 
@@ -2337,7 +2337,7 @@ dependencies = [
  "p256",
  "p384",
  "p521",
- "rand",
+ "rand 0.8.5",
  "ring 0.17.7",
  "rsa",
  "sec1",
@@ -2425,7 +2425,7 @@ dependencies = [
  "junction",
  "libc",
  "nix 0.27.1",
- "rand",
+ "rand 0.8.5",
  "rayon",
  "serde",
  "thiserror 1.0.69",
@@ -2487,7 +2487,7 @@ dependencies = [
  "os_pipe",
  "parking_lot",
  "pin-project",
- "rand",
+ "rand 0.8.5",
  "tokio",
  "uuid",
  "winapi",
@@ -2520,7 +2520,7 @@ dependencies = [
  "num-bigint",
  "prost 0.11.9",
  "prost-build",
- "rand",
+ "rand 0.8.5",
  "rusqlite",
  "serde",
  "thiserror 1.0.69",
@@ -2806,7 +2806,7 @@ dependencies = [
  "http 1.1.0",
  "log",
  "prost 0.13.3",
- "rand",
+ "rand 0.8.5",
  "serde",
  "serde_json",
  "tokio",
@@ -2830,7 +2830,7 @@ dependencies = [
  "hex",
  "log",
  "num-bigint",
- "rand",
+ "rand 0.8.5",
  "rusqlite",
  "serde_json",
  "thiserror 1.0.69",
@@ -3248,7 +3248,7 @@ dependencies = [
  "hkdf",
  "pem-rfc7468",
  "pkcs8",
- "rand_core",
+ "rand_core 0.6.4",
  "sec1",
  "subtle",
  "zeroize",
@@ -3509,7 +3509,7 @@ dependencies = [
  "hyper 1.5.2",
  "hyper-util",
  "pin-project",
- "rand",
+ "rand 0.8.5",
  "sha1",
  "simdutf8",
  "thiserror 1.0.69",
@@ -3545,7 +3545,7 @@ version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ded41244b729663b1e574f1b4fb731469f69f79c17667b5d776b16cda0479449"
 dependencies = [
- "rand_core",
+ "rand_core 0.6.4",
  "subtle",
 ]
 
@@ -3870,7 +3870,7 @@ dependencies = [
 
 [[package]]
 name = "generate_docs_macro_derive"
-version = "1.7.9"
+version = "1.7.10"
 dependencies = [
  "quote",
  "serde_json",
@@ -4275,7 +4275,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f0f9ef7462f7c099f518d754361858f86d8a07af53ba9af0fe635bbccb151a63"
 dependencies = [
  "ff",
- "rand_core",
+ "rand_core 0.6.4",
  "subtle",
 ]
 
@@ -4499,7 +4499,7 @@ dependencies = [
  "idna",
  "ipnet",
  "once_cell",
- "rand",
+ "rand 0.8.5",
  "serde",
  "thiserror 1.0.69",
  "tinyvec",
@@ -4521,7 +4521,7 @@ dependencies = [
  "lru-cache",
  "once_cell",
  "parking_lot",
- "rand",
+ "rand 0.8.5",
  "resolv-conf",
  "serde",
  "smallvec",
@@ -5672,9 +5672,9 @@ checksum = "3e2e65a1a2e43cfcb47a895c4c8b10d1f4a61097f9f254f183aee60cad9c651d"
 
 [[package]]
 name = "markdown"
-version = "1.0.0-alpha.21"
+version = "1.0.0-alpha.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a6491e6c702bf7e3b24e769d800746d5f2c06a6c6a2db7992612e0f429029e81"
+checksum = "9047e0a37a596d4e15411a1ffbdabe71c328908cb90a721cb9bf8dcf3434e6d2"
 dependencies = [
  "log",
  "serde",
@@ -6161,7 +6161,7 @@ checksum = "a5e44f723f1133c9deac646763579fdb3ac745e418f2a7af9cd0c431da1f20b9"
 dependencies = [
  "num-integer",
  "num-traits",
- "rand",
+ "rand 0.8.5",
  "serde",
 ]
 
@@ -6177,7 +6177,7 @@ dependencies = [
  "num-integer",
  "num-iter",
  "num-traits",
- "rand",
+ "rand 0.8.5",
  "smallvec",
  "zeroize",
 ]
@@ -6620,7 +6620,7 @@ dependencies = [
  "once_cell",
  "opentelemetry 0.24.0",
  "percent-encoding",
- "rand",
+ "rand 0.8.5",
  "thiserror 1.0.69",
  "tokio",
  "tokio-stream",
@@ -6641,7 +6641,7 @@ dependencies = [
  "opentelemetry 0.27.0",
  "opentelemetry-http 0.27.0",
  "percent-encoding",
- "rand",
+ "rand 0.8.5",
  "serde_json",
  "thiserror 1.0.69",
  "tokio",
@@ -6745,7 +6745,7 @@ dependencies = [
  "ecdsa",
  "elliptic-curve",
  "primeorder",
- "rand_core",
+ "rand_core 0.6.4",
  "sha2",
 ]
 
@@ -6791,7 +6791,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "346f04948ba92c43e8469c1ee6736c7563d71012b17d40745260fe106aac2166"
 dependencies = [
  "base64ct",
- "rand_core",
+ "rand_core 0.6.4",
  "subtle",
 ]
 
@@ -6911,7 +6911,7 @@ dependencies = [
  "hex",
  "md5",
  "postgres-types",
- "rand",
+ "rand 0.8.5",
  "thiserror 1.0.69",
  "tokio",
  "tokio-rustls 0.26.0",
@@ -6945,7 +6945,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d5285893bb5eb82e6aaf5d59ee909a06a16737a8970984dd7746ba9283498d6"
 dependencies = [
  "phf_shared 0.10.0",
- "rand",
+ "rand 0.8.5",
 ]
 
 [[package]]
@@ -6955,7 +6955,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "48e4cc64c2ad9ebe670cb8fd69dd50ae301650392e81c05f9bfcb2d5bdbc24b0"
 dependencies = [
  "phf_shared 0.11.2",
- "rand",
+ "rand 0.8.5",
 ]
 
 [[package]]
@@ -7118,7 +7118,7 @@ dependencies = [
  "hmac",
  "md-5",
  "memchr",
- "rand",
+ "rand 0.8.5",
  "sha2",
  "stringprep",
 ]
@@ -7540,7 +7540,7 @@ checksum = "a2fe5ef3495d7d2e377ff17b1a8ce2ee2ec2a18cde8b6ad6619d65d0701c135d"
 dependencies = [
  "bytes",
  "getrandom 0.2.12",
- "rand",
+ "rand 0.8.5",
  "ring 0.17.7",
  "rustc-hash 2.0.0",
  "rustls 0.23.20",
@@ -7598,8 +7598,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "34af8d1a0e25924bc5b7c43c079c942339d8f0a8b57c39049bef581b46327404"
 dependencies = [
  "libc",
- "rand_chacha",
- "rand_core",
+ "rand_chacha 0.3.1",
+ "rand_core 0.6.4",
+]
+
+[[package]]
+name = "rand"
+version = "0.9.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3779b94aeb87e8bd4e834cee3650289ee9e0d5677f976ecdb6d219e5f4f6cd94"
+dependencies = [
+ "rand_chacha 0.9.0",
+ "rand_core 0.9.3",
+ "zerocopy 0.8.23",
 ]
 
 [[package]]
@@ -7609,7 +7620,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e6c10a63a0fa32252be49d21e7709d4d4baf8d231c2dbce1eaa8141b9b127d88"
 dependencies = [
  "ppv-lite86",
- "rand_core",
+ "rand_core 0.6.4",
+]
+
+[[package]]
+name = "rand_chacha"
+version = "0.9.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d3022b5f1df60f26e1ffddd6c66e8aa15de382ae63b3a0c1bfc0e4d3e3f325cb"
+dependencies = [
+ "ppv-lite86",
+ "rand_core 0.9.3",
 ]
 
 [[package]]
@@ -7619,6 +7640,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ec0be4795e2f6a28069bec0b5ff3e2ac9bafc99e6a9a7dc3547996c5c816922c"
 dependencies = [
  "getrandom 0.2.12",
+]
+
+[[package]]
+name = "rand_core"
+version = "0.9.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "99d9a13982dcf210057a8a78572b2217b667c3beacbf3a0d8b454f6f82837d38"
+dependencies = [
+ "getrandom 0.3.1",
 ]
 
 [[package]]
@@ -7792,7 +7822,7 @@ dependencies = [
  "log",
  "percent-encoding",
  "quick-xml 0.35.0",
- "rand",
+ "rand 0.8.5",
  "reqwest 0.12.8",
  "rust-ini",
  "serde",
@@ -7910,7 +7940,7 @@ dependencies = [
 
 [[package]]
 name = "resource"
-version = "1.7.9"
+version = "1.7.10"
 dependencies = [
  "anyhow",
  "assert_cmd",
@@ -7953,7 +7983,7 @@ dependencies = [
 
 [[package]]
 name = "resource_imap"
-version = "1.7.9"
+version = "1.7.10"
 dependencies = [
  "anyhow",
  "async-imap",
@@ -7977,7 +8007,7 @@ dependencies = [
 
 [[package]]
 name = "resource_plm"
-version = "1.7.9"
+version = "1.7.10"
 dependencies = [
  "anyhow",
  "async-recursion",
@@ -7997,7 +8027,7 @@ dependencies = [
 
 [[package]]
 name = "resource_serde"
-version = "1.7.9"
+version = "1.7.10"
 dependencies = [
  "ammonia",
  "anyhow",
@@ -8029,7 +8059,7 @@ dependencies = [
  "opendal",
  "opentelemetry 0.27.0",
  "pretty_assertions",
- "rand",
+ "rand 0.8.5",
  "regex",
  "reqwest 0.12.8",
  "resource",
@@ -8128,7 +8158,7 @@ dependencies = [
  "num-traits",
  "pkcs1",
  "pkcs8",
- "rand_core",
+ "rand_core 0.6.4",
  "sha2",
  "signature",
  "spki",
@@ -9001,7 +9031,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "77549399552de45a898a580c1b41d445bf730df867cc44e6c0233bbc4b8329de"
 dependencies = [
  "digest",
- "rand_core",
+ "rand_core 0.6.4",
 ]
 
 [[package]]
@@ -9245,9 +9275,9 @@ dependencies = [
 
 [[package]]
 name = "sqlpage"
-version = "0.32.1"
+version = "0.33.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "60af82546c6bc23317d6bdc512d007232143ed9cfc549403ff04f8fc94feebf3"
+checksum = "4233a2f56f3f595da237818969facce601df1c7b55c3ac3b46e29ad2ebd0957c"
 dependencies = [
  "actix-multipart",
  "actix-rt",
@@ -9275,13 +9305,13 @@ dependencies = [
  "mime_guess",
  "password-hash",
  "percent-encoding",
- "rand",
+ "rand 0.9.0",
  "rustls 0.22.4",
  "rustls-acme",
  "rustls-native-certs 0.7.0",
  "serde",
  "serde_json",
- "sqlparser 0.53.0",
+ "sqlparser 0.54.0",
  "sqlx-oldapi",
  "tokio",
  "tokio-stream",
@@ -9308,9 +9338,9 @@ dependencies = [
 
 [[package]]
 name = "sqlparser"
-version = "0.53.0"
+version = "0.54.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "05a528114c392209b3264855ad491fcce534b94a38771b0a0b97a79379275ce8"
+checksum = "c66e3b7374ad4a6af849b08b3e7a6eda0edbd82f0fd59b57e22671bf16979899"
 dependencies = [
  "log",
  "sqlparser_derive",
@@ -9378,9 +9408,9 @@ dependencies = [
 
 [[package]]
 name = "sqlx-core-oldapi"
-version = "0.6.38"
+version = "0.6.40"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1c6ce1fdf157d525c24f11a18fa1e9741923a1ff0556a830d9d24c3278895d9b"
+checksum = "1825cb8300dd10e3f1d1a3873710b25bb29acb5dfaaf0e80b309126eee11386f"
 dependencies = [
  "ahash",
  "atoi",
@@ -9418,7 +9448,7 @@ dependencies = [
  "once_cell",
  "paste",
  "percent-encoding",
- "rand",
+ "rand 0.8.5",
  "regex",
  "rsa",
  "rustls 0.22.4",
@@ -9481,9 +9511,9 @@ dependencies = [
 
 [[package]]
 name = "sqlx-macros-oldapi"
-version = "0.6.38"
+version = "0.6.40"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f407da375575d230be8d11a4d1e4fdaef40948b01a56758c2441744b9bac40e3"
+checksum = "d1996d4a12720877561e8b70941b0582714c2f2331eefe6afb6b8a29da1c0a6e"
 dependencies = [
  "dotenvy",
  "either",
@@ -9528,7 +9558,7 @@ dependencies = [
  "memchr",
  "once_cell",
  "percent-encoding",
- "rand",
+ "rand 0.8.5",
  "rsa",
  "serde",
  "sha1",
@@ -9543,9 +9573,9 @@ dependencies = [
 
 [[package]]
 name = "sqlx-oldapi"
-version = "0.6.38"
+version = "0.6.40"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7e2fff936d017fe2107ae6aea1451b362171f0ccb2ae049ba00977a20d4069a3"
+checksum = "9574c889b8837fc66fe62bb45823370c83de667a72a6c4ed712f3f768aa045cb"
 dependencies = [
  "sqlx-core-oldapi",
  "sqlx-macros-oldapi",
@@ -9576,7 +9606,7 @@ dependencies = [
  "md-5",
  "memchr",
  "once_cell",
- "rand",
+ "rand 0.8.5",
  "serde",
  "serde_json",
  "sha2",
@@ -9590,9 +9620,9 @@ dependencies = [
 
 [[package]]
 name = "sqlx-rt-oldapi"
-version = "0.6.38"
+version = "0.6.40"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "77b4ed1f1034031cf89c8b6f3fd0a27f53d9590a3cb4f792929f84b6fb8fe122"
+checksum = "eeb945ab4cef06bb7c33a6455bdefea1fffd8b535141f4e1429eaa5456b8a156"
 dependencies = [
  "once_cell",
  "tokio",
@@ -9653,7 +9683,7 @@ dependencies = [
  "p256",
  "p384",
  "p521",
- "rand_core",
+ "rand_core 0.6.4",
  "rsa",
  "sec1",
  "sha2",
@@ -9839,7 +9869,7 @@ checksum = "81cdd64d312baedb58e21336b31bc043b77e01cc99033ce76ef539f78e965ebc"
 
 [[package]]
 name = "surveilr"
-version = "1.7.9"
+version = "1.7.10"
 dependencies = [
  "anyhow",
  "autometrics",
@@ -9874,7 +9904,7 @@ dependencies = [
 
 [[package]]
 name = "surveilr_deno_core"
-version = "1.7.9"
+version = "1.7.10"
 dependencies = [
  "anyhow",
  "clap",
@@ -9899,7 +9929,7 @@ dependencies = [
 
 [[package]]
 name = "surveilr_extensions_docs_macro"
-version = "1.7.9"
+version = "1.7.10"
 dependencies = [
  "quote",
  "reqwest 0.12.8",
@@ -9909,7 +9939,7 @@ dependencies = [
 
 [[package]]
 name = "surveilr_osquery_ms"
-version = "1.7.9"
+version = "1.7.10"
 dependencies = [
  "anyhow",
  "aws-lc-rs",
@@ -9923,7 +9953,7 @@ dependencies = [
  "jaq-json",
  "jaq-std",
  "opentelemetry 0.27.0",
- "rand",
+ "rand 0.8.5",
  "resource",
  "resource_serde",
  "rusqlite",
@@ -10704,7 +10734,7 @@ dependencies = [
  "pin-project-lite",
  "postgres-protocol",
  "postgres-types",
- "rand",
+ "rand 0.8.5",
  "socket2",
  "tokio",
  "tokio-util",
@@ -10898,7 +10928,7 @@ dependencies = [
  "indexmap 1.9.3",
  "pin-project",
  "pin-project-lite",
- "rand",
+ "rand 0.8.5",
  "slab",
  "tokio",
  "tokio-util",
@@ -11092,7 +11122,7 @@ dependencies = [
  "http 0.2.11",
  "httparse",
  "log",
- "rand",
+ "rand 0.8.5",
  "sha1",
  "thiserror 1.0.69",
  "url",
@@ -11119,7 +11149,7 @@ checksum = "ed646292ffc8188ef8ea4d1e0e0150fb15a5c2e12ad9b8fc191ae7a8a7f3c4b9"
 
 [[package]]
 name = "udi_pgp"
-version = "1.7.9"
+version = "1.7.10"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -11143,7 +11173,7 @@ dependencies = [
  "opentelemetry-stdout",
  "opentelemetry_sdk 0.27.0",
  "pgwire",
- "rand",
+ "rand 0.8.5",
  "regex",
  "resource_serde",
  "rusqlite",
@@ -11164,7 +11194,7 @@ dependencies = [
 
 [[package]]
 name = "udi_pgp_osquery"
-version = "1.7.9"
+version = "1.7.10"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -11187,7 +11217,7 @@ version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7e37c4b6cbcc59a8dcd09a6429fbc7890286bcbb79215cea7b38a3c4c0921d93"
 dependencies = [
- "rand",
+ "rand 0.8.5",
  "serde",
  "uuid",
 ]
@@ -11407,7 +11437,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f00cc9702ca12d3c81455259621e676d0f7251cec66a21e98fe2e9a37db93b2a"
 dependencies = [
  "getrandom 0.2.12",
- "rand",
+ "rand 0.8.5",
  "serde",
  "uuid-macro-internal",
 ]
@@ -12262,7 +12292,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c7e468321c81fb07fa7f4c636c3972b9100f0346e5b6a9f2bd0603a52f7ed277"
 dependencies = [
  "curve25519-dalek",
- "rand_core",
+ "rand_core 0.6.4",
  "serde",
  "zeroize",
 ]
@@ -12366,7 +12396,16 @@ version = "0.7.32"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "74d4d3961e53fa4c9a25a8637fc2bfaf2595b3d3ae34875568a5cf64787716be"
 dependencies = [
- "zerocopy-derive",
+ "zerocopy-derive 0.7.32",
+]
+
+[[package]]
+name = "zerocopy"
+version = "0.8.23"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fd97444d05a4328b90e75e503a34bad781f14e28a823ad3557f0750df1ebcbc6"
+dependencies = [
+ "zerocopy-derive 0.8.23",
 ]
 
 [[package]]
@@ -12374,6 +12413,17 @@ name = "zerocopy-derive"
 version = "0.7.32"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9ce1b18ccd8e73a9321186f97e46f9f04b778851177567b1975109d26a08d2a6"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.90",
+]
+
+[[package]]
+name = "zerocopy-derive"
+version = "0.8.23"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6352c01d0edd5db859a63e2605f4ea3183ddbd15e2c4a9e7d32184df75e4f154"
 dependencies = [
  "proc-macro2",
  "quote",

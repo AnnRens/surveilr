@@ -250,6 +250,16 @@ impl Admin {
             "ur_ingest_session_plm_issue_reaction".into(),
             "ur_ingest_session_plm_acct_relationship".into(),
             "ur_ingest_session_attachment".into(),
+            "ur_ingest_session_osquery_ms_log".into(),
+            "surveilr_osquery_ms_node".into(),
+            "orchestration_nature".into(),
+            "orchestration_session".into(),
+            "orchestration_session_entry".into(),
+            "orchestration_session_exec".into(),
+            "orchestration_session_issue".into(),
+            "orchestration_session_issue_relation".into(),
+            "orchestration_session_log".into(),
+            "orchestration_session_state".into()
         ];
         merge_tables.extend(dynamic_merge_tables.keys().cloned());
 
