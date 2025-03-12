@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use anyhow::anyhow;
 use common::DEVICE;
 use jaq_core::{
@@ -290,9 +292,10 @@ pub fn process_log(
 
         let ingest_session_id = start_session(&tx, &behavior_id, &device_id, &behavior_conf_json)?;
         let data = payload.data.as_array().unwrap();
+        // println!("{data:#?}");
 
-        // let full_behaviour = Behaviour::from_surveilr_cli_json(&behavior_conf_json)
-        //     .map_err(|err| rusqlite::Error::UserFunctionError(err.into()))?;
+        let mut filtered_data = Vec::new();
+        let mut applied_filters = HashSet::new();
 
         for entry in data {
             let log_name = entry["name"].as_str().unwrap();
@@ -313,40 +316,78 @@ pub fn process_log(
                 .res_ur_jq_filters
                 .iter()
                 .for_each(|program| {
-                    if let Ok(res) = post_results_filtering(entry, program) {
+                    if let Ok(res) = post_results_filtering(&data, program) {
+                        applied_filters.insert(program.clone());
                         data = res;
                     }
                 });
 
-            // TODO change this to check singleton and filter to remove uuid from system info
-            if cell_governance.singleton {
-                let existing_log_id: Option<String> = tx.query_row(
-                    "SELECT ur_ingest_session_osquery_ms_log_id
-                     FROM ur_ingest_session_osquery_ms_log
-                     WHERE node_key = ? AND log_type = 'result' AND json_extract(log_data, '$.name') = ?",
-                    params![payload.node_key, log_name],
-                    |row| row.get(0),
-                ).optional()?;
+            filtered_data.push((data, cell_governance.singleton));
+        }
 
-                match existing_log_id {
-                    Some(log_id) => {
+        let logs = serde_json::to_string(&filtered_data).unwrap();
+        let _: String = tx.query_row(
+            OSQUERY_MS_LOG_INSERT_SQL,
+            params![
+                payload.node_key,
+                payload.log_type,
+                &logs,
+                serde_json::to_string(&applied_filters).unwrap()
+            ],
+            |row| row.get(0),
+        )?;
+
+        for (log, singleton) in &filtered_data {
+            if *singleton {
+                let log_name = log["name"].as_str().unwrap();
+                let existing_ur_id: Option<String> = tx
+                    .query_row(
+                        "SELECT 
+                                ur.uniform_resource_id
+                            FROM 
+                                uniform_resource AS ur
+                            JOIN 
+                                uniform_resource_edge AS ure 
+                                ON ur.uniform_resource_id = ure.uniform_resource_id
+                            WHERE 
+                                ur.uri = 'osquery-ms'
+                                AND ure.node_id = ?
+                                AND json_extract(ur.content, '$.name') = ?;",
+                        params![&payload.node_key, log_name],
+                        |row| row.get(0),
+                    )
+                    .optional()?;
+
+                match existing_ur_id {
+                    Some(ur_id) => {
                         tx.execute(
-                            "UPDATE ur_ingest_session_osquery_ms_log 
-                             SET log_data = ?, updated_at = CURRENT_TIMESTAMP 
-                             WHERE ur_ingest_session_osquery_ms_log_id = ?",
-                            params![data, log_id],
+                            "UPDATE uniform_resource
+                                 SET content = ?, updated_at = CURRENT_TIMESTAMP
+                                 WHERE uniform_resource_id = ?",
+                            params![log, ur_id],
                         )?;
                     }
                     None => {
-                        insert_result_log(&tx, payload, &data, (&device_id, &ingest_session_id))?;
+                        insert_result_log(
+                            &tx,
+                            log,
+                            &payload.node_key,
+                            (&device_id, &ingest_session_id),
+                        )?;
                     }
                 }
             } else {
-                insert_result_log(&tx, payload, &data, (&device_id, &ingest_session_id))?;
+                insert_result_log(
+                    &tx,
+                    log,
+                    &payload.node_key,
+                    (&device_id, &ingest_session_id),
+                )?;
             }
         }
 
         tx.commit()?;
+
         return Ok(LogResponse {
             node_invalid: false,
         });
@@ -358,23 +399,18 @@ pub fn process_log(
 // ids are device_id and ingest_session_id
 fn insert_result_log(
     tx: &Transaction,
-    payload: &LogRequest,
     data: &Value,
+    node_key: &str,
     ids: (&str, &str),
 ) -> rusqlite::Result<()> {
-    let surveilr_osquery_ms_log_id: String = tx.query_row(
-        OSQUERY_MS_LOG_INSERT_SQL,
-        params![payload.node_key, payload.log_type, &data],
-        |row| row.get(0),
-    )?;
-
     let uniform_resource_id: String = tx.query_row(
         INS_UR_SQL,
         params![
             ids.0,
             ids.1,
             &None::<String>,
-            "",
+            // TODO: change to actual URI
+            "osquery-ms",
             "json",
             data,
             {
@@ -410,7 +446,8 @@ fn insert_result_log(
         params![
             "osquery-ms",
             "ingest_osquery-ms",
-            surveilr_osquery_ms_log_id,
+            // we use node_key here for easy linkage between uniform_resource and ur_ingest_session_osquery_ms_log
+            node_key,
             uniform_resource_id,
             None::<&String>
         ],

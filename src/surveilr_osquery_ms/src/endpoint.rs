@@ -1,5 +1,7 @@
 use crate::{
-    implementation::{enroll_node, fetch_config, process_log, EnrollNodeRequestConfig}, server::AppState, ConfigRequest, ConfigResponse, LogRequest, LogResponse
+    implementation::{enroll_node, fetch_config, process_log, EnrollNodeRequestConfig},
+    server::AppState,
+    ConfigRequest, ConfigResponse, LogRequest, LogResponse,
 };
 use axum::{extract::State, Json};
 
@@ -9,7 +11,6 @@ pub async fn enroll(
     State(state): State<AppState>,
     Json(payload): Json<EnrollRequest>,
     // Json(payload): Json<serde_json::Value>,
-
 ) -> Json<EnrollResponse> {
     // println!("{payload:#?}");
     let db = state.db.clone();
@@ -25,7 +26,7 @@ pub async fn enroll(
             behaviour_name: state.behavior_name,
             notebook_name: state.notebook_name,
             result_filters_notebook_name: state.result_filters_notebook_name,
-            policy_notebook_name: state.policy_notebook_name
+            policy_notebook_name: state.policy_notebook_name,
         },
     ) {
         Ok(response) => response,
@@ -78,11 +79,11 @@ pub async fn logger(
     State(state): State<AppState>,
     Json(payload): Json<LogRequest>,
 ) -> Json<LogResponse> {
-    let db = state.db.clone();
-    let mut db = db.lock().unwrap();
+    let arc_db = state.db.clone();
+    let mut db = arc_db.lock().unwrap();
     let tx = db.init(None, None).unwrap();
 
-    match process_log(tx, &payload, state.keep_status_logs) {
+    match process_log(tx, &payload, state.persist_status_logs) {
         Ok(response) => Json(response),
         Err(err) => {
             eprintln!("Failed to process log: {}", err);

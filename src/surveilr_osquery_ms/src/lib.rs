@@ -21,7 +21,7 @@ const OSQUERY_MS_NODE_INSERT_SQL: &str = "INSERT INTO surveilr_osquery_ms_node (
 const BEHAVIOUR_CONFIG_SELECT_SQL: &str =
     "SELECT behavior_conf_json FROM behavior WHERE behavior_id = ?;";
 // const OSQUERY_MS_CONFIG_INSERT_SQL: &str = "INSERT INTO surveilr_osquery_ms_configuration (surveilr_osquery_ms_configuration_id, node_key, config_json) VALUES (ulid(), ?, ?);";
-const OSQUERY_MS_LOG_INSERT_SQL: &str = "INSERT INTO ur_ingest_session_osquery_ms_log (ur_ingest_session_osquery_ms_log_id, node_key, log_type, log_data, updated_at) VALUES (ulid(), ?, ?, ?, CURRENT_TIMESTAMP) 
+const OSQUERY_MS_LOG_INSERT_SQL: &str = "INSERT INTO ur_ingest_session_osquery_ms_log (ur_ingest_session_osquery_ms_log_id, node_key, log_type, log_data, updated_at, applied_jq_filters) VALUES (ulid(), ?, ?, ?, CURRENT_TIMESTAMP, ?) 
 ON CONFLICT (node_key, log_data, log_type) DO UPDATE SET updated_at = CURRENT_TIMESTAMP
 RETURNING ur_ingest_session_osquery_ms_log_id;";
 #[derive(Deserialize)]
@@ -148,7 +148,7 @@ pub struct OsqueryMsArgs {
 
     /// Denotes whether the server should store osQuery status logs in the RSSD.
     #[arg(long, default_value = "false")]
-    pub keep_status_logs: bool,
+    pub persist_status_logs: bool,
 
     /// the secret key to be sent by nodes during enrollment. Defaults to a random generated secret.
     #[arg(short='e', long, env="SURVEILR_OSQUERY_MS_ENROLL_SECRET", default_value_t = OsqueryMsArgs::default_enroll_secret())]
