@@ -151,7 +151,7 @@ pub struct OsqueryMsArgs {
     pub persist_status_logs: bool,
 
     /// Specifies whether the server should store the raw result logs in the RSSD.
-    /// Note: when enaabled, the RSSD size balloons.
+    /// Note: when enabled, the RSSD size balloons.
     #[arg(long, default_value = "false")]
     pub persist_raw_result_logs: bool,
 

@@ -340,7 +340,8 @@ pub fn process_log(
             )?;
         }
 
-        for (log, singleton) in &filtered_data {
+        for (log, singleton) in &mut filtered_data {
+            log["osQueryMsNodeKey"] = Value::String(payload.node_key.clone());
             if *singleton {
                 let log_name = log["name"].as_str().unwrap();
                 let existing_ur_id: Option<String> = tx
@@ -350,8 +351,8 @@ pub fn process_log(
                             FROM 
                                 uniform_resource AS ur
                             WHERE 
-                                ur.uri = 'osquery-ms'
-                                AND json_extract(ur.frontmatter, '$.node_key') = ?1
+                                ur.uri = 'osquery-ms:query-result'
+                                AND json_extract(ur.content, '$.osQueryMsNodeKey') = ?1
                                 AND json_extract(ur.content, '$.name') = ?2;",
                         params![&payload.node_key, log_name],
                         |row| row.get(0),
@@ -364,7 +365,7 @@ pub fn process_log(
                             "UPDATE uniform_resource
                                  SET content = ?, updated_at = CURRENT_TIMESTAMP
                                  WHERE uniform_resource_id = ?",
-                            params![log, ur_id],
+                            params![log.clone(), ur_id],
                         )?;
                     }
                     None => {
@@ -412,8 +413,7 @@ fn insert_result_log(
             ids.0,
             ids.1,
             &None::<String>,
-            // TODO: change to actual URI
-            "osquery-ms",
+            "osquery-ms:query-result",
             "json",
             data,
             {
@@ -424,7 +424,7 @@ fn insert_result_log(
             data.to_string().len(),
             &None::<String>,
             &None::<String>,
-            json!({"node_key": node_key}).to_string(),
+            &None::<String>,
             &None::<String>,
             &None::<String>,
         ],
