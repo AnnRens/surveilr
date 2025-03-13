@@ -83,7 +83,7 @@ pub async fn logger(
     let mut db = arc_db.lock().unwrap();
     let tx = db.init(None, None).unwrap();
 
-    match process_log(tx, &payload, state.persist_status_logs) {
+    match process_log(tx, &payload, state.persist_status_logs, state.persist_raw_result_logs) {
         Ok(response) => Json(response),
         Err(err) => {
             eprintln!("Failed to process log: {}", err);

@@ -150,6 +150,11 @@ pub struct OsqueryMsArgs {
     #[arg(long, default_value = "false")]
     pub persist_status_logs: bool,
 
+    /// Specifies whether the server should store the raw result logs in the RSSD.
+    /// Note: when enaabled, the RSSD size balloons.
+    #[arg(long, default_value = "false")]
+    pub persist_raw_result_logs: bool,
+
     /// the secret key to be sent by nodes during enrollment. Defaults to a random generated secret.
     #[arg(short='e', long, env="SURVEILR_OSQUERY_MS_ENROLL_SECRET", default_value_t = OsqueryMsArgs::default_enroll_secret())]
     enroll_secret: String,

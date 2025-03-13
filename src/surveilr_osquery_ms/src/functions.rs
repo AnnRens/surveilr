@@ -161,5 +161,5 @@ fn surveilr_osquery_ms_add_log(
     tx: rusqlite::Transaction,
     payload: &LogRequest,
 ) -> Result<LogResponse> {
-    process_log(tx, payload, false)
+    process_log(tx, payload, false, false)
 }

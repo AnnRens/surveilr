@@ -29,6 +29,7 @@ pub struct AppState {
     pub result_filters_notebook_name: Option<String>,
     pub policy_notebook_name: Option<String>,
     pub persist_status_logs: bool,
+    pub persist_raw_result_logs: bool
 }
 
 pub async fn start(args: &OsqueryMsArgs) -> anyhow::Result<()> {
@@ -50,6 +51,7 @@ pub async fn start(args: &OsqueryMsArgs) -> anyhow::Result<()> {
         result_filters_notebook_name: Some(args.result_filters_notebook_name.clone()),
         policy_notebook_name: Some(args.policy_notebook_name.clone()),
         persist_status_logs: args.persist_status_logs,
+        persist_raw_result_logs: args.persist_raw_result_logs
     };
 
     let provider = aws_lc_rs::default_provider();

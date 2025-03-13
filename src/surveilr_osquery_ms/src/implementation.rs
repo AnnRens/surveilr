@@ -273,6 +273,7 @@ pub fn process_log(
     tx: Transaction,
     payload: &LogRequest,
     keep_status_logs: bool,
+    persist_raw_logs: bool,
 ) -> rusqlite::Result<LogResponse> {
     update_node_last_seen(&tx, &payload.node_key)?;
 
@@ -325,17 +326,19 @@ pub fn process_log(
             filtered_data.push((data, cell_governance.singleton));
         }
 
-        let logs = serde_json::to_string(&filtered_data).unwrap();
-        let _: String = tx.query_row(
-            OSQUERY_MS_LOG_INSERT_SQL,
-            params![
-                payload.node_key,
-                payload.log_type,
-                &logs,
-                serde_json::to_string(&applied_filters).unwrap()
-            ],
-            |row| row.get(0),
-        )?;
+        if persist_raw_logs {
+            let logs = serde_json::to_string(&filtered_data).unwrap();
+            let _: String = tx.query_row(
+                OSQUERY_MS_LOG_INSERT_SQL,
+                params![
+                    payload.node_key,
+                    payload.log_type,
+                    &logs,
+                    serde_json::to_string(&applied_filters).unwrap()
+                ],
+                |row| row.get(0),
+            )?;
+        }
 
         for (log, singleton) in &filtered_data {
             if *singleton {
@@ -346,13 +349,10 @@ pub fn process_log(
                                 ur.uniform_resource_id
                             FROM 
                                 uniform_resource AS ur
-                            JOIN 
-                                uniform_resource_edge AS ure 
-                                ON ur.uniform_resource_id = ure.uniform_resource_id
                             WHERE 
                                 ur.uri = 'osquery-ms'
-                                AND ure.node_id = ?
-                                AND json_extract(ur.content, '$.name') = ?;",
+                                AND json_extract(ur.frontmatter, '$.node_key') = ?1
+                                AND json_extract(ur.content, '$.name') = ?2;",
                         params![&payload.node_key, log_name],
                         |row| row.get(0),
                     )
@@ -373,6 +373,7 @@ pub fn process_log(
                             log,
                             &payload.node_key,
                             (&device_id, &ingest_session_id),
+                            persist_raw_logs,
                         )?;
                     }
                 }
@@ -382,6 +383,7 @@ pub fn process_log(
                     log,
                     &payload.node_key,
                     (&device_id, &ingest_session_id),
+                    persist_raw_logs,
                 )?;
             }
         }
@@ -402,6 +404,7 @@ fn insert_result_log(
     data: &Value,
     node_key: &str,
     ids: (&str, &str),
+    persist_raw_logs: bool,
 ) -> rusqlite::Result<()> {
     let uniform_resource_id: String = tx.query_row(
         INS_UR_SQL,
@@ -421,15 +424,16 @@ fn insert_result_log(
             data.to_string().len(),
             &None::<String>,
             &None::<String>,
-            &None::<String>,
+            json!({"node_key": node_key}).to_string(),
             &None::<String>,
             &None::<String>,
         ],
         |row| row.get(0),
     )?;
 
-    tx.execute(
-        "INSERT INTO uniform_resource_edge (
+    if persist_raw_logs {
+        tx.execute(
+            "INSERT INTO uniform_resource_edge (
         graph_name,
         nature,
         node_id,
@@ -443,15 +447,16 @@ fn insert_result_log(
         ? 
     ) ON CONFLICT (graph_name, nature, node_id, uniform_resource_id) DO UPDATE SET 
         elaboration = EXCLUDED.elaboration;",
-        params![
-            "osquery-ms",
-            "ingest_osquery-ms",
-            // we use node_key here for easy linkage between uniform_resource and ur_ingest_session_osquery_ms_log
-            node_key,
-            uniform_resource_id,
-            None::<&String>
-        ],
-    )?;
+            params![
+                "osquery-ms",
+                "ingest_osquery-ms",
+                // we use node_key here for easy linkage between uniform_resource and ur_ingest_session_osquery_ms_log
+                node_key,
+                uniform_resource_id,
+                None::<&String>
+            ],
+        )?;
+    }
     Ok(())
 }
 
