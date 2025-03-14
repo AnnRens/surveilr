@@ -153,6 +153,8 @@ surveilr osquery-ms --cert ./cert.pem --key ./key.pem --enroll-secret "<secret>"
 - `--host`: Defines the server's hostname or IP address. Defaults to localhost if not specified.
 - `--port`: Sets the HTTPS port for the server to listen on. The default port is 3000.
 - `http-port`: Assigns an HTTP port for the server. Traffic directed to this port is automatically redirected to the HTTPS port to ensure secure communication.
+- `persist_status_logs`: Denotes whether the server should store osQuery status logs in the RSSD.
+- `persist_raw_result_logs`: Specifies whether the server should store the raw result logs in the RSSD in the `ur_ingest_session_osquery_ms_log` table. When this is enabled combined with the option above, there'll be a considrable increase in the RSSD size.
 
 ### Full Example With Custom Arguments
 ```bash
