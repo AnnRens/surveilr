@@ -41,7 +41,7 @@ INSERT OR REPLACE INTO code_notebook_cell (
         'select * from arp_cache',
         'uyauueu9892982',
         'Address resolution cache, both static and dynamic (from ARP, NDP).',
-        '{"osquery-ms-interval": 60}'
+        '{"osquery-ms-interval":60,"results-uniform-resource-store-jq-filters":["del(.calendarTime, .unixTime, .action, .counter)"],"results-uniform-resource-captured-jq-filters":["{calendarTime, unixTime}"],"targets":["macos","windows","linux"],"singleton":false}'
     );
 ```
 
@@ -52,6 +52,44 @@ where:
 - `description` is a befitting description of the query.
 - `cell_governance` is a JSON field containing configuration settings for the query, most notably the interval, which determines how often the query runs. You can set the interval to any number of seconds.
 
+
+### Understanding `cell_governance` in Query Notebooks
+
+The `cell_governance` field within a query notebook is a powerful configuration tool that allows you to fine-tune how your queries are executed and how their results are processed. Think of it as a settings panel for each individual query cell. It's defined using JSON, enabling you to specify various parameters.
+
+Here's a breakdown of the available configuration options:
+
+**1. `osquery-ms-interval` (Execution Frequency)**
+
+* **Purpose:** This setting dictates how often a query should be executed, measured in milliseconds.
+* **Usage:** By specifying a value here, you control the polling frequency of your query. For example, `{"osquery-ms-interval": 60000}` would execute the query every 60 seconds (60,000 milliseconds).
+
+**2. `results-uniform-resource-store-jq-filters` (Post-Result Processing)**
+
+* **Purpose:** This is an array of [`jq`](https://jqlang.org/) filter expressions. `jq` is a lightweight and flexible command-line JSON processor. These filters are applied to the query results *after* they are received from osQuery, but *before* they are stored in the `uniform_resource` table.
+* **Functionality:** These filters allow you to:
+    * Remove unwanted fields.
+    * Transform data.
+    * Filter specific results.
+* **Default Filter:** By default, all queries include the following filter: `["del(.calendarTime, .unixTime, .action, .counter)"]`. This removes redundant timestamp and action-related fields.
+* **Customization:** You can add or modify filters to suit your needs. For instance, the "All Processes" query might include: `["del(.calendarTime, .unixTime, .action, .counter)", "del(.columns.elapsed_time, .columns.system_time)"]`.
+
+**3. `targets` (Platform Compatibility)**
+
+* **Purpose:** This array specifies the operating systems for which a query is valid.
+* **Supported Platforms:** `linux`, `macos`, and `windows`.
+* **Usage:** You can include any combination of these platforms in the array. For example:
+    * `["linux"]` (query runs only on Linux)
+    * `["windows", "macos"]` (query runs on Windows and macOS)
+    * `["linux", "macos", "windows"]` (query runs on all platforms)
+
+**4. `singleton` (Unique Result Storage)**
+
+* **Purpose:** This boolean setting determines how query results are stored in the RURS.
+* **`true`:** Only one instance of the query result is stored per `node_key`. Subsequent results for the same query on the same node will *update* the existing record, rather than creating a new one. The `updated_at` field will reflect the latest update.
+* **`false`:** Each query result is stored as a separate record.
+* **Example:** The "Server Uptime" query is typically a singleton because storing every uptime result would create unnecessary duplicates.
+* **Importance:** This prevents data redundancy and keeps the RURS clean, especially for queries that produce constantly changing results.
 
 ### Notebooks
 
@@ -134,6 +172,22 @@ To simplify the process, `surveilr` provides two endpoints that serve the `enrol
    ```bash
    curl https://osquery-ms.server.com/asset/enroll/secret-prime > ./enroll_secret.txt
    ```
+
+### Boundaries
+
+To specify what boundary this node belongs to, set the `SURVEILR_OSQUERY_BOUNDARY` environment variable. You can do this in a few ways:
+
+* **Using `/etc/environment`:** Add the line `SURVEILR_OSQUERY_BOUNDARY=<boundary>` to the `/etc/environment` file. This will make the variable persistent across reboots.
+* **Using `export`:** Execute the command `export SURVEILR_OSQUERY_BOUNDARY=<boundary>` in your terminal. This will set the variable for the current session.
+
+Replace `<boundary>` with the desired boundary name.
+
+After setting the variable, confirm it's correctly set by running:
+
+```bash
+echo $SURVEILR_OSQUERY_BOUNDARY
+```
+
 ### Enrollment Process
 Run the following command on each node you wish to manage:
 ```bash
@@ -149,32 +203,13 @@ sudo osqueryd --verbose --ephemeral --disable_database \
 ```
 
 ### Detailed Explanation of Arguments
-- `sudo osqueryd`: Runs the Osquery daemon with elevated privileges, necessary for system-level monitoring.
-
-- `--verbose`: Enables verbose logging for easier troubleshooting and monitoring of Osquery's activity.
-
-- `--ephemeral`: Runs Osquery without persistent storage. This is useful for environments where data persistence is managed externally.
-
-- `--disable_database`: Disables the local SQLite database, ensuring that all data is sent directly to the management server.
+- `sudo osqueryd`: Runs the osQuery daemon with elevated privileges, necessary for system-level monitoring.
 
 - `--tls_hostname osquery-ms.server.com`: Specifies the hostname and port of the `surveilr` management server. Replace `osquery-ms.server.com` with your server's actual address if different.
 
 - `--tls_server_certs /etc/ssl/certs/osQuery-cert.pem`: Points to the TLS certificate used to verify the server's identity, ensuring secure communication.
 
-- `--config_plugin tls`: Indicates that the configuration plugin uses TLS to fetch configurations from the server.
-
-- `--config_tls_endpoint /config`: Defines the HTTP endpoint on the server from which the node fetches its configuration.
-
-- `--logger_tls_endpoint /logger`: Sets the endpoint where Osquery sends its logs. This ensures that all logging data is securely transmitted to the management server.
-
-- `--logger_plugin tls`: Specifies that logging data is sent over TLS for security.
-
-- `--enroll_tls_endpoint /enroll`: Designates the enrollment endpoint on the server. This is where the node sends its enrollment request.
-
 - `--enroll_secret_path ./enroll_secret.txt`: Points to the file containing the enrollment secret key. This key must match the one configured on the `surveilr` server, either via the environment variable SURVEILR_OSQUERY_MS_ENROLL_SECRET or directly through the --enroll-secret argument.
-
-_Ensure that the enroll_secret.txt file contains the exact secret key used by the `surveilr osquery-ms` server to prevent enrollment failures._
-
 
 ## Node Enrollment and Configuration
 Once the node runs the above `osqueryd` command, it initiates the enrollment process with the `surveilr` management server. Upon successful enrollment, the node begins to receive configuration directives and scheduled queries from the server.
