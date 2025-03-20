@@ -14,6 +14,8 @@ pub struct CsvTransformer {
     pub reduce_data_duplication: bool,
     /// Reset the transformations
     pub reset_transforms: bool,
+    /// Optional tenant ID to be added to the transformed table
+    pub tenant_id: Option<String>,
 }
 
 impl CsvTransformer {
@@ -22,12 +24,14 @@ impl CsvTransformer {
         cmd: &str,
         reduce_data_duplication: bool,
         reset_transforms: bool,
+        tenant_id: Option<String>,
     ) -> Self {
         CsvTransformer {
             db_path: db_path.to_string(),
             cmd: cmd.to_string(),
             reduce_data_duplication,
             reset_transforms,
+            tenant_id,
         }
     }
 
@@ -94,19 +98,36 @@ impl Transformer for CsvTransformer {
                 )
             })?;
 
-            let permanent_table_sql = format!(
-                "DROP TABLE IF EXISTS '{}'; CREATE TABLE IF NOT EXISTS '{}' AS SELECT * FROM ur_csv_temp_table WHERE 1=0", name,
-                name
-            );
+            // Create permanent table with optional tenant_id column if needed
+            let permanent_table_sql = if self.tenant_id.is_some() {
+                format!(
+                    "DROP TABLE IF EXISTS '{}'; CREATE TABLE IF NOT EXISTS '{}' AS SELECT *, NULL as tenant_id FROM ur_csv_temp_table WHERE 1=0", 
+                    name, name
+                )
+            } else {
+                format!(
+                    "DROP TABLE IF EXISTS '{}'; CREATE TABLE IF NOT EXISTS '{}' AS SELECT * FROM ur_csv_temp_table WHERE 1=0", 
+                    name, name
+                )
+            };
+            
             tx.execute_batch(&permanent_table_sql).with_context(|| {
                 format!(
                     "Failed to create permanent table for resource {}",
                     resource.ur_id
                 )
             })?;
-            //TODO: 1. run a query to get the names of all columns, then create an alter table introducing a unique index called unique_rows
-            // then add ON CONFLICT IGNORE
-            let insert_sql = format!("INSERT INTO '{}' SELECT * FROM ur_csv_temp_table", name);
+
+            // Insert data with tenant_id if provided
+            let insert_sql = if let Some(tenant_id) = &self.tenant_id {
+                format!(
+                    "INSERT INTO '{}' SELECT *, '{}' as tenant_id FROM ur_csv_temp_table", 
+                    name, tenant_id
+                )
+            } else {
+                format!("INSERT INTO '{}' SELECT * FROM ur_csv_temp_table", name)
+            };
+            
             tx.execute_batch(&insert_sql).with_context(|| {
                 format!(
                     "Failed to copy data to permanent table for resource {}",

@@ -73,6 +73,7 @@ impl OrchestrationCommands {
                     cmd,
                     csv_args.reduce_data_duplication,
                     csv_args.reset_transforms,
+                    None,
                 );
                 Box::new(transformer)
             }
