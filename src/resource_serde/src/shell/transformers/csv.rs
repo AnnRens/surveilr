@@ -14,8 +14,10 @@ pub struct CsvTransformer {
     pub reduce_data_duplication: bool,
     /// Reset the transformations
     pub reset_transforms: bool,
-    /// Optional tenant ID to be added to the transformed table
+    /// Optional tenant ID for the transformation
     pub tenant_id: Option<String>,
+    /// Optional tenant name for the transformation
+    pub tenant_name: Option<String>,
 }
 
 impl CsvTransformer {
@@ -24,14 +26,16 @@ impl CsvTransformer {
         cmd: &str,
         reduce_data_duplication: bool,
         reset_transforms: bool,
-        tenant_id: Option<String>,
+        tenant_id: Option<&str>,
+        tenant_name: Option<&str>,
     ) -> Self {
         CsvTransformer {
             db_path: db_path.to_string(),
             cmd: cmd.to_string(),
             reduce_data_duplication,
             reset_transforms,
-            tenant_id,
+            tenant_id: tenant_id.map(|id| id.to_string()),
+            tenant_name: tenant_name.map(|name| name.to_string()),
         }
     }
 
@@ -43,6 +47,14 @@ impl CsvTransformer {
             }
         }
         None
+    }
+    
+    // Check if a table exists in the database
+    fn table_exists(&self, tx: &Transaction, table_name: &str) -> anyhow::Result<bool> {
+        let query = "SELECT name FROM sqlite_master WHERE type='table' AND name=?";
+        let mut stmt = tx.prepare(query)?;
+        let exists = stmt.exists([table_name])?;
+        Ok(exists)
     }
 }
 
@@ -70,6 +82,7 @@ impl Transformer for CsvTransformer {
     fn transform(&mut self, tx: &Transaction) -> anyhow::Result<Vec<super::TransformedContent>> {
         let resources = self.resources(tx)?;
         let mut transformed_contents = Vec::new();
+        let mut processed_tables = std::collections::HashSet::new();
 
         for resource in resources {
             let name = match self.get_file_name_without_extension(&resource.uri) {
@@ -98,34 +111,49 @@ impl Transformer for CsvTransformer {
                 )
             })?;
 
-            // Create permanent table with optional tenant_id column if needed
-            let permanent_table_sql = if self.tenant_id.is_some() {
-                format!(
-                    "DROP TABLE IF EXISTS '{}'; CREATE TABLE IF NOT EXISTS '{}' AS SELECT *, NULL as tenant_id FROM ur_csv_temp_table WHERE 1=0", 
-                    name, name
-                )
-            } else {
-                format!(
-                    "DROP TABLE IF EXISTS '{}'; CREATE TABLE IF NOT EXISTS '{}' AS SELECT * FROM ur_csv_temp_table WHERE 1=0", 
-                    name, name
-                )
-            };
+            let table_exists = self.table_exists(tx, &name)?;
             
-            tx.execute_batch(&permanent_table_sql).with_context(|| {
-                format!(
-                    "Failed to create permanent table for resource {}",
-                    resource.ur_id
-                )
-            })?;
+            if !table_exists || (self.reset_transforms && !processed_tables.contains(&name)) {
+                // If table doesn't exist or we're resetting and haven't processed this table yet,
+                // create a new table
+                let permanent_table_sql = format!(
+                    "DROP TABLE IF EXISTS '{}'; CREATE TABLE IF NOT EXISTS '{}' AS SELECT *, NULL as tenant_id, NULL as tenant_name FROM ur_csv_temp_table WHERE 1=0", 
+                    name,
+                    name
+                );
+                
+                tx.execute_batch(&permanent_table_sql).with_context(|| {
+                    format!(
+                        "Failed to create permanent table for resource {}",
+                        resource.ur_id
+                    )
+                })?;
+                
+                processed_tables.insert(name.clone());
+            }
 
-            // Insert data with tenant_id if provided
-            let insert_sql = if let Some(tenant_id) = &self.tenant_id {
-                format!(
-                    "INSERT INTO '{}' SELECT *, '{}' as tenant_id FROM ur_csv_temp_table", 
-                    name, tenant_id
-                )
-            } else {
-                format!("INSERT INTO '{}' SELECT * FROM ur_csv_temp_table", name)
+            // Insert data with tenant information if provided
+            let insert_sql = match (&self.tenant_id, &self.tenant_name) {
+                (Some(tenant_id), Some(tenant_name)) => format!(
+                    "INSERT INTO '{}' SELECT *, '{}' as tenant_id, '{}' as tenant_name FROM ur_csv_temp_table", 
+                    name,
+                    tenant_id,
+                    tenant_name
+                ),
+                (Some(tenant_id), None) => format!(
+                    "INSERT INTO '{}' SELECT *, '{}' as tenant_id, NULL as tenant_name FROM ur_csv_temp_table", 
+                    name,
+                    tenant_id
+                ),
+                (None, Some(tenant_name)) => format!(
+                    "INSERT INTO '{}' SELECT *, NULL as tenant_id, '{}' as tenant_name FROM ur_csv_temp_table", 
+                    name,
+                    tenant_name
+                ),
+                (None, None) => format!(
+                    "INSERT INTO '{}' SELECT *, NULL as tenant_id, NULL as tenant_name FROM ur_csv_temp_table", 
+                    name
+                ),
             };
             
             tx.execute_batch(&insert_sql).with_context(|| {

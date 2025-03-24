@@ -60,9 +60,6 @@ pub fn ingest_files(
         )
     })?;
 
-    // Store tenant_id for later use with CSV transformer
-    let tenant_id_for_csv = ingest_args.tenant_id.clone();
-
     // handle multitenancy
     if let (Some(tenant_id), Some(tenant_name)) = (&ingest_args.tenant_id, &ingest_args.tenant_name)
     {
@@ -377,14 +374,14 @@ pub fn ingest_files(
             }
         }
 
-        // transform csv with tenant ID if available
         if ingest_args.csv_transform_auto {
             let mut csv_transformer = CsvTransformer::new(
                 &ingest_args.state_db_fs_path,
                 &ingest_args.to_pretty_json()?,
                 true,
                 false,
-                tenant_id_for_csv, // Pass the tenant_id to the CSV transformer
+                ingest_args.tenant_id.as_deref(),
+                ingest_args.tenant_name.as_deref(),
             );
             csv_transformer
                 .transform(&tx)
