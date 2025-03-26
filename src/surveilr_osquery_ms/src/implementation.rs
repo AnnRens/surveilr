@@ -47,6 +47,13 @@ pub struct CellGovernance {
     pub policy: Option<CellGovernancePolicy>,
 }
 
+struct FilteredData {
+    log: Value,
+    singleton: bool,
+    cell_id: String,
+    query: String,
+}
+
 pub fn enroll_node(
     tx: &Transaction,
     payload: &EnrollRequest,
@@ -303,13 +310,14 @@ pub fn process_log(
 
             let mut data = entry.clone();
 
+            let (raw_cell_gov, cell_id, interpretable_code): (String, String, String) = tx.query_row(
+                "SELECT cell_governance, code_notebook_cell_id, interpretable_code FROM code_notebook_cell WHERE cell_name = ?1",
+                params![&log_name],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )?;
+
             let cell_governance: CellGovernance = {
-                let cell_gov: String = tx.query_row(
-                    "SELECT cell_governance FROM code_notebook_cell WHERE cell_name = ?1",
-                    params![&log_name],
-                    |row| row.get(0),
-                )?;
-                serde_json::from_str(&cell_gov)
+                serde_json::from_str(&raw_cell_gov)
                     .map_err(|err| rusqlite::Error::UserFunctionError(err.into()))?
             };
 
@@ -323,11 +331,21 @@ pub fn process_log(
                     }
                 });
 
-            filtered_data.push((data, cell_governance.singleton));
+            filtered_data.push(FilteredData {
+                log: data,
+                singleton: cell_governance.singleton,
+                query: interpretable_code,
+                cell_id,
+            });
         }
 
         if persist_raw_logs {
-            let logs = serde_json::to_string(&filtered_data).unwrap();
+            let logs = filtered_data
+                .iter()
+                .map(|d| d.log.clone())
+                .collect::<Vec<_>>();
+            let logs = serde_json::to_string(&logs).unwrap();
+
             let _: String = tx.query_row(
                 OSQUERY_MS_LOG_INSERT_SQL,
                 params![
@@ -340,8 +358,18 @@ pub fn process_log(
             )?;
         }
 
-        for (log, singleton) in &mut filtered_data {
-            log["osQueryMsNodeKey"] = Value::String(payload.node_key.clone());
+        for entry in &mut filtered_data {
+            let FilteredData {
+                log,
+                singleton,
+                cell_id,
+                query,
+            } = entry;
+
+            log["surveilrOsQueryMsNodeKey"] = Value::String(payload.node_key.clone());
+            log["query"] = Value::String(query.to_string());
+            log["surveilrCodeNotebookId"] = Value::String(cell_id.to_string());
+
             if *singleton {
                 let log_name = log["name"].as_str().unwrap();
                 let existing_ur_id: Option<String> = tx
@@ -352,9 +380,10 @@ pub fn process_log(
                                 uniform_resource AS ur
                             WHERE 
                                 ur.uri = 'osquery-ms:query-result'
-                                AND json_extract(ur.content, '$.osQueryMsNodeKey') = ?1
-                                AND json_extract(ur.content, '$.name') = ?2;",
-                        params![&payload.node_key, log_name],
+                                AND json_extract(ur.content, '$.surveilrOsQueryMsNodeKey') = ?1
+                                AND json_extract(ur.content, '$.name') = ?2
+                                AND json_extract(ur.content, '$.query') = ?3;",
+                        params![&payload.node_key, log_name, query.clone()],
                         |row| row.get(0),
                     )
                     .optional()?;
