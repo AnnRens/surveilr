@@ -374,13 +374,14 @@ pub fn ingest_files(
             }
         }
 
-        // transform csv
         if ingest_args.csv_transform_auto {
             let mut csv_transformer = CsvTransformer::new(
                 &ingest_args.state_db_fs_path,
                 &ingest_args.to_pretty_json()?,
                 true,
                 false,
+                ingest_args.tenant_id.as_deref(),
+                ingest_args.tenant_name.as_deref(),
             );
             csv_transformer
                 .transform(&tx)
