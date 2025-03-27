@@ -218,7 +218,11 @@ Once the node runs the above `osqueryd` command, it initiates the enrollment pro
 
 ## Visualize Results
 To visualize the results of the queries, `surveilr` offers a `web-ui` command which is web interface to visualize the results of the queries for dfferent nodes. To start, you only need to run:
-1. `surveilr shell https://surveilr.com/lib/std/package.sql`
+1. `surveilr shell https://surveilr.com/lib/pattern/osquery-ms/package.sql.ts`
 2. `surveilr web-ui -p 3050 --host <ip address of server>`
+
+## Load Extra Queries into the RSSD
+1. Add your queries into the pattern. Check [here](https://github.com/surveilr/www.surveilr.com/tree/main/lib/pattern/osquery-ms#adding-new-osquery-queries) for more guidance.
+2. Run: `surveilr shell https://surveilr.com/lib/pattern/osquery-ms/queries.sql.ts`
 
 Head to `http://locahost:3050` and a webpage will appear, click on the `osQuery Server Management` link and you'll be able to see the results of your quries.
