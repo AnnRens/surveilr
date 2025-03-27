@@ -198,6 +198,7 @@ sudo osqueryd --verbose --ephemeral --disable_database \
              --tls_server_certs /etc/ssl/certs/osQuery-cert.pem \
              --config_plugin tls \
              --config_tls_endpoint /config \
+             --config_refresh=60 \
              --logger_tls_endpoint /logger \
              --logger_plugin tls  \
              --enroll_tls_endpoint /enroll \
