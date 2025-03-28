@@ -224,6 +224,6 @@ To visualize the results of the queries, `surveilr` offers a `web-ui` command wh
 
 ## Load Extra Queries into the RSSD
 1. Add your queries into the pattern. Check [here](https://github.com/surveilr/www.surveilr.com/tree/main/lib/pattern/osquery-ms#adding-new-osquery-queries) for more guidance.
-2. Run: `surveilr shell https://surveilr.com/lib/pattern/osquery-ms/queries.sql.ts`
+2. Run: `surveilr shell https://surveilr.com/lib/pattern/osquery-ms/queries.sql.ts` or `deno run -A https://surveilr.com/lib/pattern/osquery-ms/queries.sql.ts |  surveilr shell`
 
 Head to `http://locahost:3050` and a webpage will appear, click on the `osQuery Server Management` link and you'll be able to see the results of your quries.
