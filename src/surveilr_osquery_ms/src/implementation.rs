@@ -283,10 +283,10 @@ pub fn process_log(
     persist_raw_logs: bool,
 ) -> rusqlite::Result<LogResponse> {
     update_node_last_seen(&tx, &payload.node_key)?;
-
+    
     if payload.log_type == "status" {
         if keep_status_logs {
-            add_log(&tx, payload)?;
+            add_log(&tx, payload, &vec![])?;
             tx.commit()?;
         }
         return Ok(LogResponse {
@@ -609,13 +609,14 @@ fn insert_result_log(
 //     Ok(LogResponse { node_invalid: true })
 // }
 
-fn add_log(tx: &Transaction, payload: &LogRequest) -> rusqlite::Result<String> {
+fn add_log(tx: &Transaction, payload: &LogRequest, applied_filters: &Vec<String>) -> rusqlite::Result<String> {
     tx.query_row(
         OSQUERY_MS_LOG_INSERT_SQL,
         params![
             payload.node_key,
             payload.log_type,
-            serde_json::to_string_pretty(&payload.data).unwrap()
+            serde_json::to_string_pretty(&payload.data).unwrap(),
+            serde_json::to_string(applied_filters).unwrap()
         ],
         |row| row.get(0),
     )
