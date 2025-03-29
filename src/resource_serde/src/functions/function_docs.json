@@ -462,5 +462,23 @@
     ],
     "return_type": "`bool` - Returns `true` if all functions are present, otherwise throws an error.",
     "version": "1.5.3"
+  },
+  {
+    "description": "Executes a stored query in a code notebook cell",
+    "name": "surveilr_notebook_cell_exec",
+    "parameters": [
+      {
+        "data_type": "",
+        "description": "`String` - The name of the notebook.",
+        "name": "notebook_name"
+      },
+      {
+        "data_type": "",
+        "description": "`String` - The name of the cell.",
+        "name": "cell_name"
+      }
+    ],
+    "return_type": "`bool` - `true` if the execution succeeds, `false` otherwise.",
+    "version": "1.7.17"
   }
 ]

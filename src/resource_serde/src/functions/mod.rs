@@ -556,6 +556,33 @@ fn surveilr_assert_tabular_object(conn: &ConnectionRef, name: &str) -> rusqlite:
 }
 
 #[generate_docs]
+/// # surveilr_notebook_cell_exec
+/// ## Description
+/// Executes a stored query in a code notebook cell
+/// ## Parameters
+/// - `notebook_name`: `String` - The name of the notebook.
+/// - `cell_name`: `String` - The name of the cell.
+/// ## Returns
+/// `bool` - `true` if the execution succeeds, `false` otherwise.
+/// ## Version
+/// 1.7.17
+fn surveilr_notebook_cell_exec(ctx: &rusqlite::functions::Context) -> rusqlite::Result<bool> {
+    assert_eq!(ctx.len(), 2, "called with unexpected number of arguments");
+    let notebook_name: String = ctx.get(0)?;
+    let cell_name: String = ctx.get(1)?;
+
+    let conn = unsafe { ctx.get_connection()? };
+
+    let mut stmt = conn.prepare(
+        "SELECT interpretable_code FROM code_notebook_cell WHERE notebook_name =?1 AND cell_name = ?2",
+    )?;
+
+    let query: String = stmt.query_row(params![notebook_name, cell_name], |row| row.get(0))?;
+    conn.execute_batch(&query)?;
+    Ok(true)
+}
+
+#[generate_docs]
 /// # surveilr_assert_tabular_column
 /// ## Description
 /// Verifies whether a table or view contains all the specified columns.
@@ -1017,6 +1044,13 @@ pub fn declare_functions(conn: &Connection) -> RusqliteResult<()> {
         2,
         FunctionFlags::SQLITE_UTF8,
         surveilr_osquery_ms_create_behaviour,
+    )?;
+
+    conn.create_scalar_function(
+        "surveilr_notebook_cell_exec",
+        2,
+        FunctionFlags::SQLITE_UTF8,
+        surveilr_notebook_cell_exec,
     )?;
 
     Ok(())
