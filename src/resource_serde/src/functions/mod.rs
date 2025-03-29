@@ -565,7 +565,7 @@ fn surveilr_assert_tabular_object(conn: &ConnectionRef, name: &str) -> rusqlite:
 /// ## Returns
 /// `bool` - `true` if the execution succeeds, `false` otherwise.
 /// ## Version
-/// 1.7.17
+/// 1.8.0
 fn surveilr_notebook_cell_exec(ctx: &rusqlite::functions::Context) -> rusqlite::Result<bool> {
     assert_eq!(ctx.len(), 2, "called with unexpected number of arguments");
     let notebook_name: String = ctx.get(0)?;
