@@ -3,7 +3,6 @@ use nickel_lang_core::{
     eval::cache::CacheImpl,
     program::Program,
     serialize::{self, ExportFormat},
-    term::RichTerm,
 };
 use serde_json::Value;
 use std::{
@@ -95,7 +94,7 @@ pub fn try_config_from_ncl_string(s: &str) -> UdiPgpResult<(UdiPgpConfig, PathBu
 }
 
 fn export(program: &mut Program<CacheImpl>, format: ExportFormat) -> Result<String, NickelError> {
-    let rt = program.eval_full_for_export().map(RichTerm::from)?;
+    let rt = program.eval_full_for_export()?;
     serialize::validate(format, &rt)?;
     Ok(serialize::to_string(format, &rt)?)
 }

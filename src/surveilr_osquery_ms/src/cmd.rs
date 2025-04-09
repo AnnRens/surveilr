@@ -335,7 +335,7 @@ impl OsqueryMsArgs {
                     println!("Carve request initiated for path: {}", path);
                     println!("Query ID: {}", query_id);
                     println!("The carve will begin when the node checks in next");
-                    println!("Monitor carve status with: ./surveilr osquery-ms --list-carves");
+                    println!("Monitor carve status with: surveilr osquery-ms list-carves");
 
                     Ok(())
                 }

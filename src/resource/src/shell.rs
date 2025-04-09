@@ -230,7 +230,7 @@ impl ShellExecutive for DenoTaskShellExecutive {
     ///
     /// * `command` - A string slice that holds the command to be executed.
     /// * `stdin_bytes` - A vector of bytes that will be written to the command's
-    ///    standard input.
+    ///   standard input.
     ///
     /// # Returns
     ///

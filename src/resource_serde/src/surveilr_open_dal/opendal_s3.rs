@@ -139,7 +139,7 @@ async fn list_s3_objects(operator: &Operator) -> OpenDalResult<Vec<FileMetadata>
         let size = metadata.content_length();
         let last_modified = metadata.last_modified().map(|dt| dt.to_string());
         let content = operator.read(entry.path()).await.ok().map(|c| c.to_vec());
-        let content_type = entry.path().split('.').last().map(|ext| ext.to_string());
+        let content_type = entry.path().split('.').next_back().map(|ext| ext.to_string());
         let digest = metadata.content_md5().map(hex::encode);
 
         results.push(FileMetadata {

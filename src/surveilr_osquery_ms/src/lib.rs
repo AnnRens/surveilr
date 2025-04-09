@@ -121,6 +121,8 @@ pub struct CarveInitResponse {
     pub session_id: String,
 }
 
+// TODO: Post of carved block 0 failed: Cannot parse JSON: Invalid value. Offset: 0
+// i get that error above, start from logging what we get as the post bidy in the carve endpoint tomorrow
 #[derive(Deserialize)]
 pub struct CarveBlockRequest {
     pub node_key: String,
