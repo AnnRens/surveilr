@@ -97,7 +97,7 @@ pub fn distributed_read(
     }
 
     // accelerate this node or not
-    let accelerate: Option<String> = tx
+    let accelerate: Option<i32> = tx
         .query_row(
             "SELECT accelerate FROM surveilr_osquery_ms_node WHERE node_key = ?1",
             params![payload.node_key],

@@ -89,7 +89,7 @@ pub struct DistributedReadRequest {
 pub struct DistributedReadResponse {
     pub queries: std::collections::HashMap<String, String>,
     pub discovery: Option<std::collections::HashMap<String, String>>,
-    pub accelerate: Option<String>,
+    pub accelerate: Option<i32>,
     pub node_invalid: bool,
 }
 
