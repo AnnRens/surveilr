@@ -16,6 +16,7 @@ common.workspace = true
 resource.workspace = true
 resource_serde.workspace = true
 clap.workspace = true
+base64.workspace = true
 include_dir = "0.7.3"
 tokio-rustls = "0.26.0"
 rustls = "0.23.20"

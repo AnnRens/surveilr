@@ -1,3 +1,5 @@
+use std::{collections::HashMap, sync::{Arc, Mutex}};
+
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -103,4 +105,50 @@ pub struct DistributedWriteRequest {
 #[derive(Serialize)]
 pub struct DistributedWriteResponse {
     pub node_invalid: bool,
+}
+
+#[derive(Deserialize)]
+pub struct CarveInitRequest {
+    pub node_key: String,
+    pub carve_id: String,
+    pub block_count: u32,
+    pub block_size: u32,
+    pub carve_size: u64,
+}
+
+#[derive(Serialize)]
+pub struct CarveInitResponse {
+    pub session_id: String,
+}
+
+#[derive(Deserialize)]
+pub struct CarveBlockRequest {
+    pub node_key: String,
+    pub session_id: String,
+    pub block_id: u32,
+    pub data: String,
+}
+
+#[derive(Serialize)]
+pub struct CarveBlockResponse {
+    pub success: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct CarveSession {
+    pub block_count: u32,
+    pub block_size: u32,
+    pub blocks_received: HashMap<u32, String>,
+    pub carve_size: u64,
+    pub carve_guid: String,
+    pub node_key: String,
+}
+
+#[derive(Debug, Clone)]
+
+pub struct Carver {
+    pub carve_dir: String,
+    pub file_carve_map: Arc<Mutex<HashMap<String, CarveSession>>>,
+    pub carve_max_size: u64,
+    pub carve_max_blocks: u32,
 }

@@ -23,6 +23,8 @@ use crate::{
 };
 
 pub mod distributed;
+pub mod carve;
+
 pub struct EnrollNodeRequestConfig {
     pub behaviour_name: Option<String>,
     pub notebook_name: Option<String>,

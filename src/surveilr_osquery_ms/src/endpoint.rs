@@ -2,12 +2,14 @@ use std::collections::HashMap;
 
 use crate::{
     implementation::{
+        carve::{continue_carve, start_carve},
         distributed::{distributed_read, distributed_write},
         enroll_node, fetch_config, process_log, EnrollNodeRequestConfig,
     },
     server::AppState,
-    ConfigRequest, ConfigResponse, DistributedReadRequest, DistributedReadResponse,
-    DistributedWriteRequest, DistributedWriteResponse, LogRequest, LogResponse,
+    CarveBlockRequest, CarveBlockResponse, CarveInitRequest, CarveInitResponse, ConfigRequest,
+    ConfigResponse, DistributedReadRequest, DistributedReadResponse, DistributedWriteRequest,
+    DistributedWriteResponse, LogRequest, LogResponse,
 };
 use axum::{extract::State, Json};
 
@@ -158,6 +160,61 @@ pub async fn distributed_write_endpoint(
         Err(err) => {
             eprintln!("Failed to process distributed write: {}", err);
             Json(DistributedWriteResponse { node_invalid: true })
+        }
+    }
+}
+
+pub async fn carve_init(
+    State(state): State<AppState>,
+    Json(payload): Json<CarveInitRequest>,
+) -> Json<CarveInitResponse> {
+    let db = state.db.clone();
+    let mut db_lock = db.lock().unwrap();
+    let tx = db_lock.init(None, None).unwrap();
+
+    match start_carve(&tx, &payload, &state.carver) {
+        Ok(response) => {
+            if let Err(err) = tx.commit() {
+                eprintln!("Failed to commit transaction: {}", err);
+                return Json(CarveInitResponse {
+                    session_id: String::new(),
+                });
+            }
+            Json(response)
+        }
+        Err(err) => {
+            eprintln!("Failed to initialize carve: {}", err);
+            Json(CarveInitResponse {
+                session_id: String::new(),
+            })
+        }
+    }
+}
+
+pub async fn carve_block(
+    State(state): State<AppState>,
+    Json(payload): Json<CarveBlockRequest>,
+) -> Json<CarveBlockResponse> {
+    let db = state.db.clone();
+    let mut db_lock = db.lock().unwrap();
+    let tx = db_lock.init(None, None).unwrap();
+
+    match continue_carve(
+        &tx,
+        &payload,
+        &state.carver.carve_dir,
+        &state.carver.file_carve_map,
+    ) {
+        Ok(response) => {
+            if let Err(err) = tx.commit() {
+                eprintln!("Failed to commit transaction: {}", err);
+                return Json(CarveBlockResponse { success: false });
+            }
+            Json(response)
+        }
+        Err(err) => {
+            eprintln!("Failed to process carve block: {}", err);
+            Json(CarveBlockResponse { success: false })
         }
     }
 }

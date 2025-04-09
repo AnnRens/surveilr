@@ -1,10 +1,14 @@
 use crate::cmd::OsqueryMsArgs;
-use crate::endpoint::{config, distributed_read_endpoint, distributed_write_endpoint, enroll, enrollment_secret_prime, logger};
+use crate::endpoint::{
+    carve_block, carve_init, config, distributed_read_endpoint, distributed_write_endpoint, enroll, enrollment_secret_prime, logger
+};
 use crate::functions::register_functions;
+use crate::Carver;
 use anyhow::{anyhow, Context};
-use tower_http::services::ServeFile;
+use std::collections::HashMap;
 use std::net::ToSocketAddrs;
 use std::path::PathBuf;
+use tower_http::services::ServeFile;
 
 use axum::routing::get;
 use axum::{
@@ -29,7 +33,8 @@ pub struct AppState {
     pub result_filters_notebook_name: Option<String>,
     pub policy_notebook_name: Option<String>,
     pub persist_status_logs: bool,
-    pub persist_raw_result_logs: bool
+    pub persist_raw_result_logs: bool,
+    pub carver: Carver,
 }
 
 pub async fn start(args: &OsqueryMsArgs) -> anyhow::Result<()> {
@@ -51,7 +56,13 @@ pub async fn start(args: &OsqueryMsArgs) -> anyhow::Result<()> {
         result_filters_notebook_name: Some(args.result_filters_notebook_name.clone()),
         policy_notebook_name: Some(args.policy_notebook_name.clone()),
         persist_status_logs: args.persist_status_logs,
-        persist_raw_result_logs: args.persist_raw_result_logs
+        persist_raw_result_logs: args.persist_raw_result_logs,
+        carver: Carver {
+            carve_dir: args.carve_dir.clone(),
+            file_carve_map: Arc::new(Mutex::new(HashMap::new())),
+            carve_max_size: args.carve_max_size,
+            carve_max_blocks: args.carve_max_blocks,
+        },
     };
 
     let provider = aws_lc_rs::default_provider();
@@ -71,9 +82,14 @@ pub async fn start(args: &OsqueryMsArgs) -> anyhow::Result<()> {
         .route("/config", post(config))
         .route("/logger", post(logger))
         .route("/asset/enroll/secret-prime", get(enrollment_secret_prime))
-        .route_service("/asset/enroll/cert-prime.pem", ServeFile::new(args.cert.clone()))
-        .route("/distributed_read", post(distributed_read_endpoint))  // Add this line
+        .route_service(
+            "/asset/enroll/cert-prime.pem",
+            ServeFile::new(args.cert.clone()),
+        )
+        .route("/distributed_read", post(distributed_read_endpoint)) 
         .route("/distributed_write", post(distributed_write_endpoint))
+        .route("/carve_init", post(carve_init))
+        .route("/carve_block", post(carve_block))
         // .layer(middleware::from_fn(request_logger))
         .with_state(app_state);
 

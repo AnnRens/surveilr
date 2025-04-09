@@ -10,9 +10,12 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::{
-    implementation::distributed::{
-        create_distributed_query, create_distributed_query_for_platform, get_query_results,
-        list_distributed_queries, set_node_accelerate,
+    implementation::{
+        carve::list_carves,
+        distributed::{
+            create_distributed_query, create_distributed_query_for_platform, get_query_results,
+            list_distributed_queries, set_node_accelerate,
+        },
     },
     server, DEFAULT_STATEDB_FS_PATH,
 };
@@ -73,6 +76,24 @@ pub enum OsqueryMsCommands {
         /// seconds to set for accelerated check-ins (omit to clear acceleration)
         #[arg(long)]
         seconds: Option<i32>,
+    },
+
+    /// initiate a file carve request on a node
+    RequestCarve {
+        /// node key to request the carve from
+        #[arg(long)]
+        node_key: String,
+
+        /// path to the file or directory to carve
+        #[arg(long)]
+        path: String,
+    },
+
+    /// list file carves
+    ListCarves {
+        /// filter by status (e.g., 'STARTING', 'IN_PROGRESS', 'COMPLETED')
+        #[arg(long)]
+        status: Option<String>,
     },
 }
 
@@ -135,6 +156,26 @@ pub struct OsqueryMsArgs {
     /// the secret key to be sent by nodes during enrollment. Defaults to a random generated secret.
     #[arg(short='e', long, env="SURVEILR_OSQUERY_MS_ENROLL_SECRET", default_value_t = OsqueryMsArgs::default_enroll_secret())]
     pub enroll_secret: String,
+
+    /// Directory to store carved files
+    #[arg(long, env = "SURVEILR_OSQUERY_CARVE_DIR", default_value = "./carves")]
+    pub carve_dir: String,
+
+    /// Maximum size in bytes for carved files (default 100MB)
+    #[arg(
+        long,
+        env = "SURVEILR_OSQUERY_CARVE_MAX_SIZE",
+        default_value = "104857600"
+    )]
+    pub carve_max_size: u64,
+
+    /// Maximum number of blocks per carved file (default 10000)
+    #[arg(
+        long,
+        env = "SURVEILR_OSQUERY_CARVE_MAX_BLOCKS",
+        default_value = "10000"
+    )]
+    pub carve_max_blocks: u32,
 
     #[command(subcommand)]
     pub command: Option<OsqueryMsCommands>,
@@ -271,6 +312,61 @@ impl OsqueryMsArgs {
                         println!("Node {} will check in every {} seconds", node_key, secs);
                     } else {
                         println!("Node {} acceleration cleared", node_key);
+                    }
+
+                    Ok(())
+                }
+                OsqueryMsCommands::RequestCarve { node_key, path } => {
+                    let mut conn = DbConn::new(self.state_db_fs_path.clone(), 0, None)?;
+                    let tx = conn.conn.transaction()?;
+
+                    let query_sql =
+                        format!("SELECT * FROM carves WHERE path = '{}' AND carve = 1", path);
+                    let query_id = create_distributed_query(
+                        &tx,
+                        node_key,
+                        &format!("carve_{}", path.replace("/", "_").replace("\\", "_")),
+                        &query_sql,
+                        None,
+                    )?;
+
+                    tx.commit()?;
+
+                    println!("Carve request initiated for path: {}", path);
+                    println!("Query ID: {}", query_id);
+                    println!("The carve will begin when the node checks in next");
+                    println!("Monitor carve status with: ./surveilr osquery-ms --list-carves");
+
+                    Ok(())
+                }
+                OsqueryMsCommands::ListCarves { status } => {
+                    let conn = DbConn::new(self.state_db_fs_path.clone(), 0, None)?;
+
+                    let carves = list_carves(&conn.conn, status.as_deref())?;
+
+                    if carves.is_empty() {
+                        println!("No file carves found");
+                    } else {
+                        println!("File Carves:");
+                        for carve in carves {
+                            println!("ID: {}", carve["id"]);
+                            println!("Node: {}", carve["node_key"]);
+                            println!("Carve GUID: {}", carve["carve_guid"]);
+                            println!("Status: {}", carve["status"]);
+                            println!("Size: {} bytes", carve["carve_size"]);
+                            println!(
+                                "Blocks: {}/{}",
+                                carve["received_blocks"], carve["block_count"]
+                            );
+                            if let Some(path) = carve["carve_path"].as_str() {
+                                println!("Path: {}", path);
+                            }
+                            println!("Started: {}", carve["start_time"]);
+                            if let Some(completion) = carve["completion_time"].as_str() {
+                                println!("Completed: {}", completion);
+                            }
+                            println!("---");
+                        }
                     }
 
                     Ok(())
