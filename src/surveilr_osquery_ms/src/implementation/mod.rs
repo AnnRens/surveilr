@@ -22,6 +22,7 @@ use crate::{
     BEHAVIOUR_CONFIG_SELECT_SQL, OSQUERY_MS_LOG_INSERT_SQL, OSQUERY_MS_NODE_INSERT_SQL,
 };
 
+pub mod distributed;
 pub struct EnrollNodeRequestConfig {
     pub behaviour_name: Option<String>,
     pub notebook_name: Option<String>,

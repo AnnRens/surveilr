@@ -1,7 +1,13 @@
+use std::collections::HashMap;
+
 use crate::{
-    implementation::{enroll_node, fetch_config, process_log, EnrollNodeRequestConfig},
+    implementation::{
+        distributed::{distributed_read, distributed_write},
+        enroll_node, fetch_config, process_log, EnrollNodeRequestConfig,
+    },
     server::AppState,
-    ConfigRequest, ConfigResponse, LogRequest, LogResponse,
+    ConfigRequest, ConfigResponse, DistributedReadRequest, DistributedReadResponse,
+    DistributedWriteRequest, DistributedWriteResponse, LogRequest, LogResponse,
 };
 use axum::{extract::State, Json};
 
@@ -48,7 +54,6 @@ pub async fn enroll(
     }
 
     Json(response)
-    // todo!()
 }
 
 pub async fn config(
@@ -83,7 +88,12 @@ pub async fn logger(
     let mut db = arc_db.lock().unwrap();
     let tx = db.init(None, None).unwrap();
 
-    match process_log(tx, &payload, state.persist_status_logs, state.persist_raw_result_logs) {
+    match process_log(
+        tx,
+        &payload,
+        state.persist_status_logs,
+        state.persist_raw_result_logs,
+    ) {
         Ok(response) => Json(response),
         Err(err) => {
             eprintln!("Failed to process log: {}", err);
@@ -94,4 +104,60 @@ pub async fn logger(
 
 pub async fn enrollment_secret_prime(State(state): State<AppState>) -> String {
     state.enroll_secret
+}
+
+pub async fn distributed_read_endpoint(
+    State(state): State<AppState>,
+    Json(payload): Json<DistributedReadRequest>,
+) -> Json<DistributedReadResponse> {
+    let db = state.db.clone();
+    let mut db_lock = db.lock().unwrap();
+    let tx = db_lock.init(None, None).unwrap();
+
+    match distributed_read(&tx, &payload) {
+        Ok(response) => {
+            if let Err(err) = tx.commit() {
+                eprintln!("Failed to commit transaction: {}", err);
+                return Json(DistributedReadResponse {
+                    queries: HashMap::new(),
+                    discovery: None,
+                    accelerate: None,
+                    node_invalid: true,
+                });
+            }
+            Json(response)
+        }
+        Err(err) => {
+            eprintln!("Failed to process distributed read: {}", err);
+            Json(DistributedReadResponse {
+                queries: HashMap::new(),
+                discovery: None,
+                accelerate: None,
+                node_invalid: true,
+            })
+        }
+    }
+}
+
+pub async fn distributed_write_endpoint(
+    State(state): State<AppState>,
+    Json(payload): Json<DistributedWriteRequest>,
+) -> Json<DistributedWriteResponse> {
+    let db = state.db.clone();
+    let mut db_lock = db.lock().unwrap();
+    let tx = db_lock.init(None, None).unwrap();
+
+    match distributed_write(&tx, &payload) {
+        Ok(response) => {
+            if let Err(err) = tx.commit() {
+                eprintln!("Failed to commit transaction: {}", err);
+                return Json(DistributedWriteResponse { node_invalid: true });
+            }
+            Json(response)
+        }
+        Err(err) => {
+            eprintln!("Failed to process distributed write: {}", err);
+            Json(DistributedWriteResponse { node_invalid: true })
+        }
+    }
 }

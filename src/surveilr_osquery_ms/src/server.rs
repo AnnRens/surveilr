@@ -1,6 +1,6 @@
-use crate::endpoint::{config, enroll, enrollment_secret_prime, logger};
+use crate::cmd::OsqueryMsArgs;
+use crate::endpoint::{config, distributed_read_endpoint, distributed_write_endpoint, enroll, enrollment_secret_prime, logger};
 use crate::functions::register_functions;
-use crate::OsqueryMsArgs;
 use anyhow::{anyhow, Context};
 use tower_http::services::ServeFile;
 use std::net::ToSocketAddrs;
@@ -72,6 +72,8 @@ pub async fn start(args: &OsqueryMsArgs) -> anyhow::Result<()> {
         .route("/logger", post(logger))
         .route("/asset/enroll/secret-prime", get(enrollment_secret_prime))
         .route_service("/asset/enroll/cert-prime.pem", ServeFile::new(args.cert.clone()))
+        .route("/distributed_read", post(distributed_read_endpoint))  // Add this line
+        .route("/distributed_write", post(distributed_write_endpoint))
         // .layer(middleware::from_fn(request_logger))
         .with_state(app_state);
 
