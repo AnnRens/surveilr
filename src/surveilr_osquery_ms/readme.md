@@ -227,3 +227,118 @@ To visualize the results of the queries, `surveilr` offers a `web-ui` command wh
 2. Run: `surveilr shell https://surveilr.com/lib/pattern/osquery-ms/queries.sql` or `deno run -A https://surveilr.com/lib/pattern/osquery-ms/queries.sql.ts |  surveilr shell`
 
 Head to `http://locahost:3050` and a webpage will appear, click on the `osQuery Server Management` link and you'll be able to see the results of your quries.
+
+# Distributed Queries
+
+## Overview
+
+The distributed query feature allows you to run on-demand queries across all nodes connected to the management server. This is particularly useful for incident response, security investigations, or gathering information that isn't included in your scheduled queries.
+
+## What You Can Do
+
+- Run SQL queries on specific nodes or groups of nodes
+- Target queries by platform (Windows, macOS, Linux)
+- Use discovery queries to run queries only on nodes that meet certain criteria
+- Speed up response times using the accelerate feature
+- Track the status of queries and view their results
+
+## Usage Examples
+
+### Creating Queries
+
+#### Query All Nodes
+
+To get a list of running processes from all nodes in your fleet:
+
+```bash
+surveilr osquery-ms distributed-query --name "process_list" --query "SELECT * FROM processes LIMIT 10"
+```
+
+This will:
+- Create a query named "process_list"
+- Run it on all registered nodes
+- Limit the results to 10 processes per node
+
+#### Query Specific Platforms
+
+To check for running services on Windows machines only:
+
+```bash
+surveilr osquery-ms distributed-query --name "windows_services" --query "SELECT * FROM services" --platform "windows"
+```
+
+This only sends the query to nodes running Windows.
+
+#### Query with Discovery
+
+To find Chrome extensions, but only on machines that have Chrome installed:
+
+```bash
+surveilr osquery-ms distributed-query --name "chrome_extensions" --query "SELECT * FROM chrome_extensions" --discovery "SELECT 1 FROM processes WHERE name LIKE '%chrome%'"
+```
+
+The discovery query checks if Chrome is running. If it is, the main query runs to collect extension information.
+
+#### Query a Specific Node
+
+To check network interfaces on a specific node:
+
+```bash
+surveilr osquery-ms distributed-query --name "network_interfaces" --query "SELECT * FROM interface_addresses" --node-key "abc123def456"
+```
+
+This sends the query only to the node with key "abc123def456".
+
+### Viewing Query Status and Results
+
+#### List All Queries
+
+To see all distributed queries:
+
+```bash
+surveilr osquery-ms list-queries
+```
+
+This shows all queries including their ID, name, status, and the SQL that was executed.
+
+#### Filter by Status
+
+To see only pending queries that haven't been picked up by nodes yet:
+
+```bash
+surveilr osquery-ms list-queries --status "PENDING"
+```
+
+Other status values include "SENT" (delivered to node) and "COMPLETE" (results received).
+
+#### View Query Results
+
+To see results for a specific query:
+
+```bash
+surveilr osquery-ms list-queries --query-id "1a2b3c4d-5e6f-7g8h-9i0j"
+```
+
+Replace the ID with your actual query ID from the list queries command.
+
+### Speeding Up Response Time
+
+#### Accelerate a Node
+
+To make a node check in more frequently for faster query results:
+
+```bash
+surveilr osquery-ms accelerate --node-key "abc123def456" --seconds 10
+```
+
+This makes the specified node check in every 10 seconds, instead of its normal interval.
+
+#### Remove Acceleration
+
+To return a node to its normal check-in schedule:
+
+```bash
+surveilr osquery-ms accelerate --node-key "abc123def456"
+```
+
+Omitting the seconds parameter clears the acceleration.
