@@ -195,6 +195,7 @@ pub async fn carve_block(
     State(state): State<AppState>,
     Json(payload): Json<CarveBlockRequest>,
 ) -> Json<CarveBlockResponse> {
+    // println!("{payload:#?}");
     let db = state.db.clone();
     let mut db_lock = db.lock().unwrap();
     let tx = db_lock.init(None, None).unwrap();

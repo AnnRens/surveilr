@@ -108,7 +108,6 @@ pub fn continue_carve(
     carve_dir: &str,
     file_carve_map: &Arc<Mutex<HashMap<String, CarveSession>>>,
 ) -> rusqlite::Result<CarveBlockResponse> {
-    // retrieve sess
     let mut file_carve_map = file_carve_map.lock().unwrap();
 
     let session = match file_carve_map.get_mut(&payload.session_id) {
@@ -121,17 +120,12 @@ pub fn continue_carve(
         }
     };
 
-    if session.node_key != payload.node_key {
-        return Err(Error::ModuleError(
-            "Node key does not match session".to_string(),
-        ));
-    }
+    let node_key = session.node_key.clone();
 
     if session.blocks_received.contains_key(&payload.block_id) {
         return Ok(CarveBlockResponse { success: true });
     }
 
-    // check if block ID is in range
     if payload.block_id >= session.block_count {
         return Err(Error::ModuleError(format!(
             "Block ID out of range: {} >= {}",
@@ -139,6 +133,7 @@ pub fn continue_carve(
         )));
     }
 
+    // save the block data
     session
         .blocks_received
         .insert(payload.block_id, payload.data.clone());
@@ -152,16 +147,15 @@ pub fn continue_carve(
         params![payload.session_id],
     )?;
 
-    // check if we've received all the blocks, if yesm reasemble file
+    // check if all blocks are complete, then reassemble file
     if session.blocks_received.len() as u32 == session.block_count {
-        let node_carve_dir = format!("{}/{}", carve_dir, session.node_key);
+        let node_carve_dir = format!("{}/{}", carve_dir, node_key);
         create_dir_all(&node_carve_dir).map_err(|e| {
             Error::ModuleError(format!("Failed to create node carve directory: {}", e))
         })?;
 
         let out_file_name = format!("{}/{}", node_carve_dir, session.carve_guid);
 
-        // first block to check if it's compressed
         let first_block_data = general_purpose::STANDARD
             .decode(session.blocks_received.get(&0).unwrap())
             .map_err(|e| Error::ModuleError(format!("Failed to decode base64: {}", e)))?;
