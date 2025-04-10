@@ -13,7 +13,7 @@
 { "steampipeawsMonthlyCostByAccount": "pkgx steampipe query \"select linked_account_id, period_start, blended_cost_amount :: numeric :: money, unblended_cost_amount :: numeric :: money, amortized_cost_amount :: numeric :: money, net_unblended_cost_amount :: numeric :: money, net_amortized_cost_amount :: numeric :: money from aws_cost_by_account_monthly order by linked_account_id, period_start\" --output json", "nature": "json" }
 
 ##AWS EC2 Instances
-{ "steampipeawsEC2Instances": "pkgx steampipe query \"select placement_availability_zone as az, instance_type, count(*) from aws_ec2_instance group by placement_availability_zone, instance_type\" --output json", "nature": "json" }
+{ "steampipeawsEC2Instances": "pkgx steampipe query \"select placement_availability_zone as az, instance_type, instance_id, account_id, instance_state, account_id, user_data, title, image_id, architecture, cpu_options_core_count, launch_time, platform_details, root_device_name, network_interfaces, count(*) from aws_ec2_instance group by placement_availability_zone, instance_type\" --output json", "nature": "json" }
 
 
 ###AWS IAM User Info
