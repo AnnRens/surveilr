@@ -7979,6 +7979,7 @@ dependencies = [
  "walkdir",
  "xmltojson",
  "zip",
+ "zstd",
 ]
 
 [[package]]

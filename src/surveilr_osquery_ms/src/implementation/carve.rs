@@ -5,11 +5,12 @@
 use base64::{engine::general_purpose, Engine as _};
 use rand::distributions::Alphanumeric;
 use rand::{thread_rng, Rng};
+use resource::Attachment;
 use rusqlite::{params, Error, OptionalExtension, Transaction};
 use serde_json::Value;
 use std::collections::HashMap;
 use std::fs::{create_dir_all, File};
-use std::io::Write;
+use std::io::{Read, Write};
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
@@ -196,13 +197,139 @@ pub fn continue_carve(
                 carve_path = ?,
                 updated_at = CURRENT_TIMESTAMP
              WHERE session_id = ?",
-            params![out_file_path, payload.session_id],
+            params![&out_file_path, payload.session_id],
         )?;
 
         file_carve_map.remove(&payload.session_id);
+        extract_and_print_carved_file(&out_file_path).unwrap();
     }
 
     Ok(CarveBlockResponse { success: true })
+}
+
+pub fn extract_and_print_carved_file(file_path: &str) -> anyhow::Result<()> {
+    println!("Examining carved file: {}", file_path);
+
+    // Check if the file exists
+    let path = Path::new(file_path);
+    if !path.exists() {
+        return Err(anyhow::anyhow!("File not found: {}", file_path));
+    }
+
+    // Get filename from path
+    let filename = path
+        .file_name()
+        .and_then(|name| name.to_str())
+        .ok_or_else(|| anyhow::anyhow!("Invalid filename"))?;
+
+    // Read the file content
+    let mut file = File::open(path)?;
+    let mut content = Vec::new();
+    file.read_to_end(&mut content)?;
+
+    println!("File size: {} bytes", content.len());
+
+    // Create an Attachment from the file
+    let attachment = Attachment {
+        name: Some(filename.to_string()),
+        uri: filename.to_string(),
+        nature: path
+            .extension()
+            .and_then(|ext| ext.to_str())
+            .map(String::from),
+        size: Some(content.len()),
+        content: Some(content),
+        checksum: None,
+    };
+
+    // Extract all files using the decompress method
+    match attachment.decompress() {
+        Ok(Some(attachments)) => {
+            println!("\nExtracted {} files from archive", attachments.len());
+            println!("=================================");
+
+            for (index, attachment) in attachments.iter().enumerate() {
+                println!(
+                    "\n[{}] File: {}",
+                    index + 1,
+                    attachment.name.as_deref().unwrap_or("unnamed")
+                );
+
+                if let Some(size) = attachment.size {
+                    println!("Size: {} bytes", size);
+                }
+
+                if let Some(nature) = &attachment.nature {
+                    println!("Type: {}", nature);
+                }
+
+                if let Some(checksum) = &attachment.checksum {
+                    println!("SHA1: {}", checksum);
+                }
+
+                if let Some(content) = &attachment.content {
+                    // Try to print as text if it seems like text
+                    if is_printable_text(content) {
+                        println!("\nContent (as text):");
+                        println!("--------------------");
+                        println!("{}", String::from_utf8_lossy(content));
+                    } else {
+                        // Just print some basic info for binary files
+                        println!(
+                            "Binary content, first 32 bytes: {:?}",
+                            content.iter().take(32).collect::<Vec<_>>()
+                        );
+                    }
+                    println!("--------------------");
+                } else {
+                    println!("No content available");
+                }
+            }
+
+            Ok(())
+        }
+        Ok(None) => {
+            println!("No files were extracted from the archive");
+            Ok(())
+        }
+        Err(err) => {
+            println!("Error extracting files: {}", err);
+            Err(err)
+        }
+    }
+}
+
+/// Helper function to determine if content is printable text
+fn is_printable_text(content: &[u8]) -> bool {
+    // Consider text if:
+    // - All bytes are ASCII printable characters, or
+    // - Common whitespace (newline, tab, carriage return), or
+    // - UTF-8 text with reasonable printable/control char ratio
+
+    // Quick check for ASCII text
+    if content
+        .iter()
+        .all(|&b| b.is_ascii_graphic() || b.is_ascii_whitespace())
+    {
+        return true;
+    }
+
+    // Check if it looks like UTF-8 with mostly printable chars
+    if let Ok(text) = std::str::from_utf8(content) {
+        // Count printable vs control characters
+        let total_chars = text.chars().count();
+        let control_chars = text
+            .chars()
+            .filter(|c| c.is_control() && *c != '\n' && *c != '\r' && *c != '\t')
+            .count();
+
+        // Allow up to 5% control characters
+        if total_chars > 0 && (control_chars as f64 / total_chars as f64) < 0.05 {
+            return true;
+        }
+    }
+
+    false
 }
 
 pub fn list_carves(

@@ -1,11 +1,13 @@
 use crate::cmd::OsqueryMsArgs;
 use crate::endpoint::{
-    carve_block, carve_init, config, distributed_read_endpoint, distributed_write_endpoint, enroll, enrollment_secret_prime, logger
+    carve_block, carve_init, config, distributed_read_endpoint, distributed_write_endpoint, enroll,
+    enrollment_secret_prime, logger,
 };
 use crate::functions::register_functions;
 use crate::Carver;
 use anyhow::{anyhow, Context};
 use std::collections::HashMap;
+use std::fs;
 use std::net::ToSocketAddrs;
 use std::path::PathBuf;
 use tower_http::services::ServeFile;
@@ -37,6 +39,24 @@ pub struct AppState {
     pub carver: Carver,
 }
 
+fn normalize_path(path: &str) -> std::io::Result<String> {
+    let path_buf = std::path::Path::new(path);
+    let absolute_path = if !path_buf.is_absolute() {
+        std::env::current_dir()?.join(path_buf)
+    } else {
+        path_buf.to_path_buf()
+    };
+
+    let absolute_path_str = absolute_path.to_string_lossy().into_owned();
+
+    if !absolute_path.exists() {
+        fs::create_dir_all(&absolute_path)?;
+        println!("Created directory: {}", absolute_path_str);
+    }
+
+    Ok(absolute_path_str)
+}
+
 pub async fn start(args: &OsqueryMsArgs) -> anyhow::Result<()> {
     let db_conn = DbConn::new(&args.state_db_fs_path, 0, None).with_context(|| {
         format!(
@@ -58,7 +78,7 @@ pub async fn start(args: &OsqueryMsArgs) -> anyhow::Result<()> {
         persist_status_logs: args.persist_status_logs,
         persist_raw_result_logs: args.persist_raw_result_logs,
         carver: Carver {
-            carve_dir: args.carve_dir.clone(),
+            carve_dir: normalize_path(&args.carve_dir)?,
             file_carve_map: Arc::new(Mutex::new(HashMap::new())),
             carve_max_size: args.carve_max_size,
             carve_max_blocks: args.carve_max_blocks,
@@ -86,7 +106,7 @@ pub async fn start(args: &OsqueryMsArgs) -> anyhow::Result<()> {
             "/asset/enroll/cert-prime.pem",
             ServeFile::new(args.cert.clone()),
         )
-        .route("/distributed_read", post(distributed_read_endpoint)) 
+        .route("/distributed_read", post(distributed_read_endpoint))
         .route("/distributed_write", post(distributed_write_endpoint))
         .route("/carve_init", post(carve_init))
         .route("/carve_block", post(carve_block))

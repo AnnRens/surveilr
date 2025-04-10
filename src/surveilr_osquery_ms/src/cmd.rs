@@ -158,7 +158,7 @@ pub struct OsqueryMsArgs {
     pub enroll_secret: String,
 
     /// Directory to store carved files
-    #[arg(long, env = "SURVEILR_OSQUERY_CARVE_DIR", default_value = "./carves")]
+    #[arg(long, env = "SURVEILR_OSQUERY_CARVE_DIR", default_value = "surveilr_osqueryms_carves")]
     pub carve_dir: String,
 
     /// Maximum size in bytes for carved files (default 100MB)

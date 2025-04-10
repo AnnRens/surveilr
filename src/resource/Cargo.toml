@@ -42,3 +42,4 @@ zip = { version = "2.2.0", default-features=false, features = ["bzip2", "deflate
 tar = "0.4.40"
 flate2 = "1.0.30"
 lopdf = "0.34.0"
+zstd = "0.13"
