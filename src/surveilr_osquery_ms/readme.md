@@ -194,15 +194,25 @@ echo $SURVEILR_OSQUERY_BOUNDARY
 Run the following command on each node you wish to manage:
 ```bash
 sudo osqueryd --verbose --ephemeral --disable_database \
-             --tls_hostname osquery-ms.server.com \
-             --tls_server_certs /etc/ssl/certs/osQuery-cert.pem \
-             --config_plugin tls \
-             --config_tls_endpoint /config \
-             --config_refresh=60 \
-             --logger_tls_endpoint /logger \
-             --logger_plugin tls  \
-             --enroll_tls_endpoint /enroll \
-             --enroll_secret_path ./enroll_secret.txt
+              --tls_hostname osquery-ms.server.com \
+              --tls_server_certs /etc/ssl/certs/osQuery-cert.pem \
+              --config_plugin tls \
+              --config_tls_endpoint /config \
+              --config_refresh=60 \
+              --logger_tls_endpoint /logger \
+              --logger_plugin tls  \
+              --enroll_tls_endpoint /enroll \
+              --config_refresh=60 \
+              --disable_distributed=true \
+              --distributed_tls_read_endpoint=/distributed_read \
+              --distributed_tls_write_endpoint=/distributed_write \ 
+              --disable_carver=false \
+              --carver_compression=true \
+              --carver_block_size=2000000 \
+              --carver_start_endpoint=/carve_init \
+              --carver_continue_endpoint=/carve_block \
+              --carver_disable_function=false \
+              --enroll_secret_path ./enroll_secret.txt
 ```
 
 ### Detailed Explanation of Arguments
@@ -363,7 +373,28 @@ File carving allows you to extract complete files from nodes for further analysi
 
 ## Quick Start
 
-### 1. Request a Carve
+### 1. Start the server
+Before you can use file carving, you need to start the `surveilr osquery-ms` management server:
+
+```bash
+surveilr osquery-ms --cert ./cert.pem --key ./key.pem --enroll-secret "<secret>"
+```
+
+The server requires specific arguments for file carving to work properly:
+
+| Argument | Description | Default | Required? |
+|----------|-------------|---------|-----------|
+| `--carve-dir` | Directory to store carved files | `$HOME/surveilr_osqueryms_carves` | No |
+| `--carve-max-size` | Maximum allowed size for carved files (bytes) | 104857600 (100MB) | No |
+| `--carve-max-blocks` | Maximum number of blocks per carved file | 10000 | No |
+
+For example, to start the server with a custom carve directory and larger size limit:
+
+```bash
+surveilr osquery-ms --cert ./cert.pem --key ./key.pem --enroll-secret "<secret>" --carve-dir "/opt/osquery/carves" --carve-max-size 209715200
+```
+
+### 2. Request a Carve
 
 To request a file from a specific endpoint:
 
@@ -376,7 +407,7 @@ This will:
 - Generate a distributed query ID for tracking
 - Create a carving session on the server
 
-### 2. Monitor Carve Status
+### 3. Monitor Carve Status
 
 Check the status of ongoing carves:
 
@@ -391,7 +422,7 @@ This shows:
 - Status (STARTING, IN_PROGRESS, COMPLETED, FAILED)
 - File path if completed
 
-### 3. Access Carved Files
+### 4. Access Carved Files
 
 Once a carve is completed, the files are automatically:
 - Extracted from the archive (handling .tar, .zip, .gz, .zst formats)
