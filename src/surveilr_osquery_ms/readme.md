@@ -342,3 +342,118 @@ surveilr osquery-ms accelerate --node-key "abc123def456"
 ```
 
 Omitting the seconds parameter clears the acceleration.
+
+
+# File Carving 
+
+## Overview
+
+File carving allows you to extract complete files from nodes for further analysis. This guide explains how to use the file carving feature in `surveilr osquery-ms` server. All carved files are automatically extracted and stored in the `uniform_resource` table.
+
+## How File Carving Works
+
+1. `surveilr osquery-ms` server sends a request to an endpoint to carve a specific file or directory.
+2. The node breaks the file into chunks and compresses it.
+3. The node securely transfers these chunks to the `surveilr osquery-ms` server.
+4. The `surveilr osquery-ms` reassembles the file and stores it in a designated directory.
+5. The `surveilr osquery-ms` server automatically extracts all files from the carved archive (including nested archives).
+6. Extracted files are stored in the `uniform_resource` table with appropriate metadata.
+7. Files become immediately available for queries, analysis, and processing
+
+
+## Quick Start
+
+### 1. Request a Carve
+
+To request a file from a specific endpoint:
+
+```bash
+surveilr osquery-ms request-carve --node-key "abc123def456" --path "/etc/passwd"
+```
+
+This will:
+- Send a carve request to the specified node
+- Generate a distributed query ID for tracking
+- Create a carving session on the server
+
+### 2. Monitor Carve Status
+
+Check the status of ongoing carves:
+
+```bash
+surveilr osquery-ms list-carves
+```
+
+This shows:
+- Carve ID and session ID
+- Source node
+- Number of blocks received vs. total
+- Status (STARTING, IN_PROGRESS, COMPLETED, FAILED)
+- File path if completed
+
+### 3. Access Carved Files
+
+Once a carve is completed, the files are automatically:
+- Extracted from the archive (handling .tar, .zip, .gz, .zst formats)
+- Recursively processed (extracting files from nested archives)
+- Stored in the `uniform_resource` table with complete metadata
+
+You can query the extracted files directly from the database:
+
+```sql
+SELECT uniform_resource_id, uri, nature, size_bytes, created_at
+FROM uniform_resource
+WHERE uri LIKE '/etc/%';
+```
+
+## Advanced Usage
+
+### Carving Directories
+
+To retrieve an entire directory:
+
+```bash
+surveilr osquery-ms request-carve --node-key "abc123def456" --path "/var/log"
+```
+
+osquery automatically compresses directories into tar archives before carving. `surveilr osquery-ms` will extract all files from the directory, preserving the original folder structure in the URI paths of the extracted files.
+
+### Filtering Carves by Status
+
+View carves in a specific state:
+
+```bash
+surveilr osquery-ms list-carves --status "IN_PROGRESS"
+```
+
+Available statuses:
+- `STARTING`: Carve request initiated
+- `IN_PROGRESS`: Blocks being transferred
+- `COMPLETED`: All blocks received, reassembled, and processed
+- `FAILED`: Error occurred during carving
+
+### Accelerating Carve Transfers
+
+To speed up carve transfers from a node:
+
+```bash
+surveilr osquery-ms accelerate --node-key "abc123def456" --seconds 10
+```
+
+This makes the node check in more frequently until the carve completes.
+
+## File Carving Architecture
+
+### File Structure
+
+Carved files are stored in this structure:
+```
+/path/to/carves/
+  ├── node_key_1/
+  │   ├── carve_guid_1.tar
+  │   └── carve_guid_2.zst
+  └── node_key_2/
+      └── carve_guid_3.tar
+```
+
+The path is always stored as an absolute path for reliable access.
