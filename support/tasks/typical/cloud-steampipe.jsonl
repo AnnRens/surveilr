@@ -19,3 +19,5 @@
 ###AWS IAM User Info
 { "steampipeawsIAMUserInfo": "pkgx steampipe query \"select name, user_id, path, create_date, password_last_used from aws_iam_user\" --output json", "nature": "json" }
 
+##AWS VPC
+{ "steampipeawsVPC": "pkgx steampipe query \"SELECT vpc_id, state, title, owner_id FROM aws_vpc\" --output json", "nature": "json" }
