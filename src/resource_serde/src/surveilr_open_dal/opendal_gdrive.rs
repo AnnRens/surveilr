@@ -56,7 +56,7 @@ unsafe impl VTabCursor for SurveilrGdriveCursor {
         let base_path = if args.len() > 1 {
             args.get::<String>(1)?
         } else {
-            String::from("/")
+            env::var("GDRIVE_BASE_PATH").unwrap_or_else(|_| "/".to_string())
         };
 
         let data = task::block_in_place(|| {
