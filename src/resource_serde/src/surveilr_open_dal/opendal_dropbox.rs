@@ -110,11 +110,9 @@ unsafe impl VTabCursor for SurveilrDropboxCursor {
 async fn list_dropbox_objects(operator: &Operator, path: &str) -> OpenDalResult<Vec<FileMetadata>> {
     let mut results = Vec::new();
 
-    // Ensure the path starts with `/` and has no trailing slash
     let normalized_path = if path.is_empty() || path == "/" {
-        "".to_string()  // Use empty string for root path
+        "".to_string()  
     } else {
-        // Ensure leading slash but remove trailing slash
         let clean_path = path.trim_matches('/');
         if clean_path.is_empty() {
             "".to_string()
@@ -123,7 +121,6 @@ async fn list_dropbox_objects(operator: &Operator, path: &str) -> OpenDalResult<
         }
     };
 
-    // Use the path directly as received from API without additional normalization
     let lister_builder = operator.lister_with(&normalized_path);
     
     let mut lister = lister_builder
@@ -141,7 +138,6 @@ async fn list_dropbox_objects(operator: &Operator, path: &str) -> OpenDalResult<
         let entry_path = entry.path();
         let entry_mode = entry.metadata().mode();
         
-        // Format the path with leading slash
         let full_path = if entry_path.starts_with('/') {
             entry_path.to_string()
         } else {
@@ -152,7 +148,6 @@ async fn list_dropbox_objects(operator: &Operator, path: &str) -> OpenDalResult<
             .file_name()
             .map(|s| s.to_string_lossy().to_string())
             .unwrap_or_else(|| {
-                // Handle directory paths that might end with slash
                 let clean_path = entry_path.trim_end_matches('/');
                 Path::new(clean_path)
                     .file_name()
@@ -177,15 +172,14 @@ async fn list_dropbox_objects(operator: &Operator, path: &str) -> OpenDalResult<
                 digest: metadata.content_md5().map(|md5| md5.to_string()),
             });
         } else if entry_mode == EntryMode::DIR {
-            // Add directory to results with appropriate metadata
             results.push(FileMetadata {
                 name,
                 path: full_path.clone(),
-                last_modified: None,  // Directories might not have last_modified
-                content: None,        // Directories don't have content
-                size: 0,              // Directories don't have size
-                content_type: Some("directory".to_string()),  // Mark as directory
-                digest: None,         // Directories don't have digest
+                last_modified: None,  
+                content: None,        
+                size: 0,              
+                content_type: Some("directory".to_string()),  
+                digest: None,        
             });
         }
     }
