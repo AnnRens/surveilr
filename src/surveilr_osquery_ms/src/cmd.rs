@@ -10,6 +10,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::{
+    get_all_node_keys,
     implementation::{
         carve::list_carves,
         distributed::{
@@ -80,13 +81,13 @@ pub enum OsqueryMsCommands {
 
     /// initiate a file carve request on a node
     RequestCarve {
-        /// node key to request the carve from
-        #[arg(long)]
-        node_key: String,
+        /// node key to request the carve from (optional - if omitted, carve from all nodes)
+        #[arg(short, long)]
+        node_key: Option<String>,
 
-        /// path to the file or directory to carve
-        #[arg(long)]
-        path: String,
+        /// paths to the files or directories to carve (can specify multiple times)
+        #[arg(short, long, required = true)]
+        path: Vec<String>,
     },
 
     /// list file carves
@@ -158,7 +159,11 @@ pub struct OsqueryMsArgs {
     pub enroll_secret: String,
 
     /// Directory to store carved files
-    #[arg(long, env = "SURVEILR_OSQUERY_CARVE_DIR", default_value = "surveilr_osqueryms_carves")]
+    #[arg(
+        long,
+        env = "SURVEILR_OSQUERY_CARVE_DIR",
+        default_value = "surveilr_osqueryms_carves"
+    )]
     pub carve_dir: String,
 
     /// Maximum size in bytes for carved files (default 100MB)
@@ -320,22 +325,69 @@ impl OsqueryMsArgs {
                     let mut conn = DbConn::new(self.state_db_fs_path.clone(), 0, None)?;
                     let tx = conn.conn.transaction()?;
 
-                    let query_sql =
-                        format!("SELECT * FROM carves WHERE path = '{}' AND carve = 1", path);
-                    let query_id = create_distributed_query(
-                        &tx,
-                        node_key,
-                        &format!("carve_{}", path.replace("/", "_").replace("\\", "_")),
-                        &query_sql,
-                        None,
-                    )?;
+                    if let Some(specific_node) = node_key {
+                        for file_path in path {
+                            let query_sql = format!(
+                                "SELECT * FROM carves WHERE path = '{}' AND carve = 1",
+                                file_path
+                            );
+                            let query_id = create_distributed_query(
+                                &tx,
+                                specific_node,
+                                &format!(
+                                    "carve_{}",
+                                    file_path.replace("/", "_").replace("\\", "_")
+                                ),
+                                &query_sql,
+                                None,
+                            )?;
+
+                            println!(
+                                "Carve request initiated for node {} path: {}",
+                                specific_node, file_path
+                            );
+                            println!("Query ID: {}", query_id);
+                        }
+                    } else {
+                        // carve from all nodes
+                        let node_keys = get_all_node_keys(&tx)?;
+
+                        if node_keys.is_empty() {
+                            println!("No active nodes found.");
+                            return Ok(());
+                        }
+
+                        println!("Initiating carve request on {} nodes", node_keys.len());
+
+                        for node_key in node_keys {
+                            for file_path in path {
+                                let query_sql = format!(
+                                    "SELECT * FROM carves WHERE path = '{}' AND carve = 1",
+                                    file_path
+                                );
+                                let query_id = create_distributed_query(
+                                    &tx,
+                                    &node_key,
+                                    &format!(
+                                        "carve_{}",
+                                        file_path.replace("/", "_").replace("\\", "_")
+                                    ),
+                                    &query_sql,
+                                    None,
+                                )?;
+
+                                println!(
+                                    "Carve request initiated for node {} path: {}",
+                                    node_key, file_path
+                                );
+                                println!("Query ID: {}", query_id);
+                            }
+                        }
+                    }
 
                     tx.commit()?;
-
-                    println!("Carve request initiated for path: {}", path);
-                    println!("Query ID: {}", query_id);
-                    println!("The carve will begin when the node checks in next");
-                    println!("Monitor carve status with: surveilr osquery-ms list-carves");
+                    println!("The carve(s) will begin when the node(s) check in next");
+                    println!("Monitor carve status with: ./surveilr osquery-ms --list-carves");
 
                     Ok(())
                 }

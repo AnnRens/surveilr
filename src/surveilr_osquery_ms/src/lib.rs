@@ -1,5 +1,6 @@
 use std::{collections::HashMap, sync::{Arc, Mutex}};
 
+use rusqlite::Transaction;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -121,8 +122,6 @@ pub struct CarveInitResponse {
     pub session_id: String,
 }
 
-// TODO: Post of carved block 0 failed: Cannot parse JSON: Invalid value. Offset: 0
-// i get that error above, start from logging what we get as the post bidy in the carve endpoint tomorrow
 #[derive(Deserialize, Debug)]
 pub struct CarveBlockRequest {
     pub session_id: String,
@@ -155,4 +154,18 @@ pub struct Carver {
     pub file_carve_map: Arc<Mutex<HashMap<String, CarveSession>>>,
     pub carve_max_size: u64,
     pub carve_max_blocks: u32,
+}
+
+
+fn get_all_node_keys(tx: &Transaction) -> rusqlite::Result<Vec<String>> {
+    let mut stmt = tx.prepare("SELECT node_key FROM surveilr_osquery_ms_node WHERE last_seen > datetime('now', '-1 day')")?;
+    
+    let node_keys_iter = stmt.query_map([], |row| row.get::<_, String>(0))?;
+    
+    let mut node_keys = Vec::new();
+    for node_key_result in node_keys_iter {
+        node_keys.push(node_key_result?);
+    }
+    
+    Ok(node_keys)
 }
