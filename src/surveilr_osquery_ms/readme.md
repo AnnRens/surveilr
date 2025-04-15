@@ -203,7 +203,7 @@ sudo osqueryd --verbose --ephemeral --disable_database \
               --logger_plugin tls  \
               --enroll_tls_endpoint /enroll \
               --config_refresh=60 \
-              --disable_distributed=true \
+              --disable_distributed=false \
               --distributed_tls_read_endpoint=/distributed_read \
               --distributed_tls_write_endpoint=/distributed_write \ 
               --disable_carver=false \
