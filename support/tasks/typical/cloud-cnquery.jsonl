@@ -1,9 +1,9 @@
 # cnquery
-{ "cnqueryListAllAwsInstances": "pkgx cnquery run aws -c aws.ec2.instances --json", "nature": "json" }
+{ "CnqueryListAllAwsInstances": "pkgx cnquery run aws -c aws.ec2.instances --json", "nature": "json" }
 
 
 # cnquery
-{"cnqueryListAllPorts": "pkgx cnquery run -c \"ports.listening { port process }\" --json", "nature": "json"}
+{"CnqueryListAllPorts": "pkgx cnquery run -c \"ports.listening { port process }\" --json", "nature": "json"}
 
 # cnquery-packs
 { "CnquerypacksAwsInventory": "pkgx cnquery scan aws -f $HOME/cnquery-packs/core/mondoo-aws-inventory.mql.yaml  --json", "nature": "json" }
