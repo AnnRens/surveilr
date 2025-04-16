@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use crate::{
     implementation::{
         carve::{continue_carve, start_carve},
-        distributed::{distributed_read, distributed_write},
+        distributed::{create_distributed_query, distributed_read, distributed_write},
         enroll_node, fetch_config, process_log, EnrollNodeRequestConfig,
     },
     server::AppState,
@@ -46,6 +46,48 @@ pub async fn enroll(
             });
         }
     };
+
+    if let Some(node_key) = &response.node_key {
+        if let Some(carve_paths) = &state.carver.carve_path {
+            if !carve_paths.is_empty() {
+                println!(
+                    "Node {} enrolled, initiating file carves for {} paths",
+                    node_key,
+                    carve_paths.len()
+                );
+
+                for file_path in carve_paths {
+                    let query_sql = format!(
+                        "SELECT * FROM carves WHERE path = '{}' AND carve = 1",
+                        file_path
+                    );
+                    let safe_name = file_path.replace("/", "_").replace("\\", "_");
+
+                    match create_distributed_query(
+                        &tx,
+                        node_key,
+                        &format!("carve_{}", safe_name),
+                        &query_sql,
+                        None,
+                    ) {
+                        Ok(query_id) => {
+                            println!(
+                                "Carve request initiated for node {} path: {}",
+                                node_key, file_path
+                            );
+                            println!("Query ID: {}", query_id);
+                        }
+                        Err(err) => {
+                            eprintln!(
+                                "Failed to create carve query for path {}: {}",
+                                file_path, err
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     if let Err(err) = tx.commit() {
         eprintln!("Failed to commit transaction: {}", err);
@@ -203,7 +245,7 @@ pub async fn carve_block(
     match continue_carve(
         &tx,
         &payload,
-        &state.carver.carve_dir,
+        &state.carver.carved_content_home,
         &state.carver.file_carve_map,
     ) {
         Ok(response) => {

@@ -150,10 +150,11 @@ pub struct CarveSession {
 #[derive(Debug, Clone)]
 
 pub struct Carver {
-    pub carve_dir: String,
+    pub carved_content_home: String,
     pub file_carve_map: Arc<Mutex<HashMap<String, CarveSession>>>,
     pub carve_max_size: u64,
     pub carve_max_blocks: u32,
+    pub carve_path: Option<Vec<String>>
 }
 
 

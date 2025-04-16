@@ -60,7 +60,7 @@ pub fn start_carve(
         .map(char::from)
         .collect();
 
-    let carve_path = Path::new(&carver.carve_dir);
+    let carve_path = Path::new(&carver.carved_content_home);
     if !carve_path.exists() {
         create_dir_all(carve_path)
             .map_err(|e| Error::ModuleError(format!("Failed to create carve directory: {}", e)))?;

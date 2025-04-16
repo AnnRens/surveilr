@@ -9,7 +9,7 @@ use anyhow::{anyhow, Context};
 use std::collections::HashMap;
 use std::fs;
 use std::net::ToSocketAddrs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use tower_http::services::ServeFile;
 
 use axum::routing::get;
@@ -40,21 +40,13 @@ pub struct AppState {
 }
 
 fn normalize_path(path: &str) -> std::io::Result<String> {
-    let path_buf = std::path::Path::new(path);
-    let absolute_path = if !path_buf.is_absolute() {
-        std::env::current_dir()?.join(path_buf)
-    } else {
-        path_buf.to_path_buf()
-    };
+    let path_buf = Path::new(path);
 
-    let absolute_path_str = absolute_path.to_string_lossy().into_owned();
-
-    if !absolute_path.exists() {
-        fs::create_dir_all(&absolute_path)?;
-        println!("Created directory: {}", absolute_path_str);
+    if !path_buf.exists() {
+        fs::create_dir_all(path)?;
     }
 
-    Ok(absolute_path_str)
+    Ok(path.to_string())
 }
 
 pub async fn start(args: &OsqueryMsArgs) -> anyhow::Result<()> {
@@ -78,10 +70,11 @@ pub async fn start(args: &OsqueryMsArgs) -> anyhow::Result<()> {
         persist_status_logs: args.persist_status_logs,
         persist_raw_result_logs: args.persist_raw_result_logs,
         carver: Carver {
-            carve_dir: normalize_path(&args.carve_dir)?,
+            carved_content_home: normalize_path(&args.carved_content_home)?,
             file_carve_map: Arc::new(Mutex::new(HashMap::new())),
             carve_max_size: args.carve_max_size,
             carve_max_blocks: args.carve_max_blocks,
+            carve_path: args.request_carve_path.clone(),
         },
     };
 

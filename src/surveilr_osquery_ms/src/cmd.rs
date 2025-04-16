@@ -1,4 +1,4 @@
-use std::{fs::File, io::BufReader};
+use std::{env, fs::File, io::BufReader};
 
 use clap::{Args, Subcommand};
 use rand::{distributions::Alphanumeric, thread_rng, Rng};
@@ -87,7 +87,7 @@ pub enum OsqueryMsCommands {
 
         /// paths to the files or directories to carve (can specify multiple times)
         #[arg(short, long, required = true)]
-        path: Vec<String>,
+        request_carve_path: Vec<String>,
     },
 
     /// list file carves
@@ -162,9 +162,9 @@ pub struct OsqueryMsArgs {
     #[arg(
         long,
         env = "SURVEILR_OSQUERY_CARVE_DIR",
-        default_value = "surveilr_osqueryms_carves"
+        default_value_t = OsqueryMsArgs::default_carved_content_home()
     )]
-    pub carve_dir: String,
+    pub carved_content_home: String,
 
     /// Maximum size in bytes for carved files (default 100MB)
     #[arg(
@@ -182,11 +182,20 @@ pub struct OsqueryMsArgs {
     )]
     pub carve_max_blocks: u32,
 
+    /// Paths to files to be carved when starting the server (can specify multiple times)
+    #[arg(long)]
+    pub request_carve_path: Option<Vec<String>>,
+
     #[command(subcommand)]
     pub command: Option<OsqueryMsCommands>,
 }
 
 impl OsqueryMsArgs {
+    fn default_carved_content_home() -> String {
+        let tmp_dir = env::temp_dir().join("surveilr-osquery-ms-carved/node");
+        tmp_dir.to_str().unwrap().to_string()
+    }
+
     fn default_enroll_secret() -> String {
         thread_rng()
             .sample_iter(&Alphanumeric)
@@ -321,12 +330,15 @@ impl OsqueryMsArgs {
 
                     Ok(())
                 }
-                OsqueryMsCommands::RequestCarve { node_key, path } => {
+                OsqueryMsCommands::RequestCarve {
+                    node_key,
+                    request_carve_path,
+                } => {
                     let mut conn = DbConn::new(self.state_db_fs_path.clone(), 0, None)?;
                     let tx = conn.conn.transaction()?;
 
                     if let Some(specific_node) = node_key {
-                        for file_path in path {
+                        for file_path in request_carve_path {
                             let query_sql = format!(
                                 "SELECT * FROM carves WHERE path = '{}' AND carve = 1",
                                 file_path
@@ -360,7 +372,7 @@ impl OsqueryMsArgs {
                         println!("Initiating carve request on {} nodes", node_keys.len());
 
                         for node_key in node_keys {
-                            for file_path in path {
+                            for file_path in request_carve_path {
                                 let query_sql = format!(
                                     "SELECT * FROM carves WHERE path = '{}' AND carve = 1",
                                     file_path
@@ -387,7 +399,7 @@ impl OsqueryMsArgs {
 
                     tx.commit()?;
                     println!("The carve(s) will begin when the node(s) check in next");
-                    println!("Monitor carve status with: ./surveilr osquery-ms --list-carves");
+                    println!("Monitor carve status with: surveilr osquery-ms list-carves");
 
                     Ok(())
                 }
