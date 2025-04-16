@@ -1,0 +1,228 @@
+[2025-04-12T21:33:38.745458+01:00] Registering surveilr_udi_dal_dropbox module
+[2025-04-12T21:33:38.812601+01:00] Connecting to SurveilrDropboxTable
+[2025-04-12T21:33:38.812830+01:00] best_index called
+[2025-04-12T21:33:38.813261+01:00] Found usable constraint on access_token
+[2025-04-12T21:33:38.813482+01:00] Found usable constraint on path_filter
+[2025-04-12T21:33:38.813777+01:00] Opening new cursor
+[2025-04-12T21:33:38.813881+01:00] Starting filter() method
+[2025-04-12T21:33:38.814123+01:00] Number of args: 2
+[2025-04-12T21:33:38.814232+01:00] Access token (truncated): sl.u.AFrAE9wVrQ6GYVy...
+[2025-04-12T21:33:38.814324+01:00] Using path_filter from args: '/'
+[2025-04-12T21:33:38.814520+01:00] Calling list_dropbox_objects with path: '/'
+[2025-04-12T21:33:38.814853+01:00] Initialized Dropbox with root: '/'
+[2025-04-12T21:33:38.821723+01:00] Operator created successfully
+[2025-04-12T21:33:38.821951+01:00] Entering list_dropbox_objects with path: '/'
+[2025-04-12T21:33:38.822079+01:00] Normalized path: ''
+[2025-04-12T21:33:38.822226+01:00] Setting up lister with parameters
+[2025-04-12T21:33:38.822432+01:00] Starting to list entries
+[2025-04-12T21:33:39.251284+01:00] Found entry: path='Mukhtar/', mode=DIR
+[2025-04-12T21:33:39.251622+01:00] Found entry: path='test/', mode=DIR
+[2025-04-12T21:33:39.554894+01:00] Found entry: path='Get Started with Dropbox Paper.url', mode=FILE
+[2025-04-12T21:33:40.680626+01:00] Found entry: path='Get Started with Dropbox.pdf', mode=FILE
+[2025-04-12T21:33:41.674715+01:00] Found entry: path='xml-to-json.surveilr[json].ts', mode=FILE
+[2025-04-12T21:33:42.730396+01:00] Found entry: path='table.json', mode=FILE
+[2025-04-12T21:33:43.649827+01:00] Found entry: path='unknown-extension.xyz', mode=FILE
+[2025-04-12T21:33:44.573475+01:00] Found entry: path='xml-to-json-mtm-types.ts', mode=FILE
+[2025-04-12T21:33:45.494292+01:00] Found entry: path='xml-to-json-mtm.xml', mode=FILE
+[2025-04-12T21:33:46.080672+01:00] Found 7 files and 2 directories
+[2025-04-12T21:33:46.080865+01:00] Returning 7 file entries
+[2025-04-12T21:33:46.082502+01:00] Retrieved 7 files
+[2025-04-12T21:33:46.082680+01:00] File 0: name='Get Started with Dropbox Paper.url', path='/Get Started with Dropbox Paper.url'
+[2025-04-12T21:33:46.082879+01:00] File 1: name='Get Started with Dropbox.pdf', path='/Get Started with Dropbox.pdf'
+[2025-04-12T21:33:46.083008+01:00] File 2: name='xml-to-json.surveilr[json].ts', path='/xml-to-json.surveilr[json].ts'
+[2025-04-12T21:33:46.083106+01:00] File 3: name='table.json', path='/table.json'
+[2025-04-12T21:33:46.083202+01:00] File 4: name='unknown-extension.xyz', path='/unknown-extension.xyz'
+[2025-04-12T21:37:01.005648+01:00] Registering surveilr_udi_dal_dropbox module
+[2025-04-12T21:37:01.087498+01:00] Connecting to SurveilrDropboxTable
+[2025-04-12T21:37:01.087742+01:00] best_index called
+[2025-04-12T21:37:01.088195+01:00] Found usable constraint on access_token
+[2025-04-12T21:37:01.088451+01:00] Found usable constraint on path_filter
+[2025-04-12T21:37:01.088750+01:00] Opening new cursor
+[2025-04-12T21:37:01.088852+01:00] Starting filter() method
+[2025-04-12T21:37:01.089097+01:00] Number of args: 2
+[2025-04-12T21:37:01.089210+01:00] Access token (truncated): sl.u.AFrAE9wVrQ6GYVy...
+[2025-04-12T21:37:01.089307+01:00] Using path_filter from args: '/'
+[2025-04-12T21:37:01.089400+01:00] Calling list_dropbox_objects with path: '/'
+[2025-04-12T21:37:01.089532+01:00] Initialized Dropbox with root: '/'
+[2025-04-12T21:37:01.107993+01:00] Operator created successfully
+[2025-04-12T21:37:01.108323+01:00] Entering list_dropbox_objects with path: '/'
+[2025-04-12T21:37:01.108470+01:00] Normalized path: ''
+[2025-04-12T21:37:01.108748+01:00] Setting up lister with parameters
+[2025-04-12T21:37:01.109060+01:00] Starting to list entries
+[2025-04-12T21:37:01.494547+01:00] Found entry: path='Mukhtar/', mode=DIR
+[2025-04-12T21:37:01.494911+01:00] Found entry: path='test/', mode=DIR
+[2025-04-12T21:37:01.798276+01:00] Found entry: path='Get Started with Dropbox Paper.url', mode=FILE
+[2025-04-12T21:37:02.822683+01:00] Found entry: path='Get Started with Dropbox.pdf', mode=FILE
+[2025-04-12T21:37:03.682014+01:00] Found entry: path='xml-to-json.surveilr[json].ts', mode=FILE
+[2025-04-12T21:37:04.519841+01:00] Found entry: path='table.json', mode=FILE
+[2025-04-12T21:37:05.593526+01:00] Found entry: path='unknown-extension.xyz', mode=FILE
+[2025-04-12T21:37:06.508290+01:00] Found entry: path='xml-to-json-mtm-types.ts', mode=FILE
+[2025-04-12T21:37:07.431470+01:00] Found entry: path='xml-to-json-mtm.xml', mode=FILE
+[2025-04-12T21:37:08.045249+01:00] Found 7 files and 2 directories
+[2025-04-12T21:37:08.045548+01:00] Returning 9 total entries
+[2025-04-12T21:37:08.048063+01:00] Retrieved 9 files
+[2025-04-12T21:37:08.048950+01:00] File 0: name='Mukhtar', path='/Mukhtar/'
+[2025-04-12T21:37:08.049138+01:00] File 1: name='test', path='/test/'
+[2025-04-12T21:37:08.049521+01:00] File 2: name='Get Started with Dropbox Paper.url', path='/Get Started with Dropbox Paper.url'
+[2025-04-12T21:37:08.049892+01:00] File 3: name='Get Started with Dropbox.pdf', path='/Get Started with Dropbox.pdf'
+[2025-04-12T21:37:08.050148+01:00] File 4: name='xml-to-json.surveilr[json].ts', path='/xml-to-json.surveilr[json].ts'
+[2025-04-12T21:54:14.360120+01:00] Registering surveilr_udi_dal_dropbox module
+[2025-04-12T21:54:14.456994+01:00] Connecting to SurveilrDropboxTable
+[2025-04-12T21:54:14.457217+01:00] best_index called
+[2025-04-12T21:54:14.457638+01:00] Found usable constraint on access_token
+[2025-04-12T21:54:14.457858+01:00] Found usable constraint on path_filter
+[2025-04-12T21:54:14.458145+01:00] Opening new cursor
+[2025-04-12T21:54:14.458249+01:00] Starting filter() method
+[2025-04-12T21:54:14.458486+01:00] Number of args: 2
+[2025-04-12T21:54:14.458590+01:00] Access token (truncated): sl.u.AFrAE9wVrQ6GYVy...
+[2025-04-12T21:54:14.458682+01:00] Using path_filter from args: '/'
+[2025-04-12T21:54:14.458772+01:00] Calling list_dropbox_objects with path: '/'
+[2025-04-12T21:54:14.458902+01:00] Initialized Dropbox with root: '/'
+[2025-04-12T21:54:14.465366+01:00] Operator created successfully
+[2025-04-12T21:54:14.465585+01:00] Entering list_dropbox_objects with path: '/'
+[2025-04-12T21:54:14.465756+01:00] Normalized path: ''
+[2025-04-12T21:54:14.466057+01:00] Setting up lister with parameters
+[2025-04-12T21:54:14.466309+01:00] Starting to list entries
+[2025-04-12T21:54:14.859458+01:00] Found entry: path='Mukhtar/', mode=DIR
+[2025-04-12T21:54:14.859786+01:00] Found entry: path='test/', mode=DIR
+[2025-04-12T21:54:15.134720+01:00] Found entry: path='Get Started with Dropbox Paper.url', mode=FILE
+[2025-04-12T21:54:16.203347+01:00] Found entry: path='Get Started with Dropbox.pdf', mode=FILE
+[2025-04-12T21:54:17.081282+01:00] Found entry: path='xml-to-json.surveilr[json].ts', mode=FILE
+[2025-04-12T21:54:18.005776+01:00] Found entry: path='table.json', mode=FILE
+[2025-04-12T21:54:19.129035+01:00] Found entry: path='unknown-extension.xyz', mode=FILE
+[2025-04-12T21:54:20.051059+01:00] Found entry: path='xml-to-json-mtm-types.ts', mode=FILE
+[2025-04-12T21:54:21.074158+01:00] Found entry: path='xml-to-json-mtm.xml', mode=FILE
+[2025-04-12T21:54:21.676959+01:00] Found 7 files and 2 directories
+[2025-04-12T21:54:21.677187+01:00] Returning 7 file entries
+[2025-04-12T21:54:21.677503+01:00] Retrieved 7 files
+[2025-04-12T21:54:21.680342+01:00] File 0: name='Get Started with Dropbox Paper.url', path='/Get Started with Dropbox Paper.url'
+[2025-04-12T21:54:21.680556+01:00] File 1: name='Get Started with Dropbox.pdf', path='/Get Started with Dropbox.pdf'
+[2025-04-12T21:54:21.680758+01:00] File 2: name='xml-to-json.surveilr[json].ts', path='/xml-to-json.surveilr[json].ts'
+[2025-04-12T21:54:21.680890+01:00] File 3: name='table.json', path='/table.json'
+[2025-04-12T21:54:21.681021+01:00] File 4: name='unknown-extension.xyz', path='/unknown-extension.xyz'
+[2025-04-12T21:57:10.012129+01:00] Registering surveilr_udi_dal_dropbox module
+[2025-04-12T21:57:10.107058+01:00] Connecting to SurveilrDropboxTable
+[2025-04-12T21:57:10.107285+01:00] best_index called
+[2025-04-12T21:57:10.107767+01:00] Found usable constraint on access_token
+[2025-04-12T21:57:10.108204+01:00] Found usable constraint on path_filter
+[2025-04-12T21:57:10.108543+01:00] Opening new cursor
+[2025-04-12T21:57:10.108712+01:00] Starting filter() method
+[2025-04-12T21:57:10.108935+01:00] Number of args: 2
+[2025-04-12T21:57:10.109082+01:00] Access token (truncated): sl.u.AFrAE9wVrQ6GYVy...
+[2025-04-12T21:57:10.110623+01:00] Using path_filter from args: '/'
+[2025-04-12T21:57:10.110973+01:00] Calling list_dropbox_objects with path: '/'
+[2025-04-12T21:57:10.111263+01:00] Initialized Dropbox with root: '/'
+[2025-04-12T21:57:10.119475+01:00] Operator created successfully
+[2025-04-12T21:57:10.119710+01:00] Entering list_dropbox_objects with path: '/'
+[2025-04-12T21:57:10.119836+01:00] Normalized path: ''
+[2025-04-12T21:57:10.119971+01:00] Setting up lister with parameters
+[2025-04-12T21:57:10.120184+01:00] Starting to list entries
+[2025-04-12T21:57:10.553263+01:00] Found entry: path='Mukhtar/', mode=DIR
+[2025-04-12T21:57:10.553656+01:00] Found entry: path='test/', mode=DIR
+[2025-04-12T21:57:11.117280+01:00] Found entry: path='Get Started with Dropbox Paper.url', mode=FILE
+[2025-04-12T21:57:12.289661+01:00] Found entry: path='Get Started with Dropbox.pdf', mode=FILE
+[2025-04-12T21:57:13.211482+01:00] Found entry: path='xml-to-json.surveilr[json].ts', mode=FILE
+[2025-04-12T21:57:14.095978+01:00] Found entry: path='table.json', mode=FILE
+[2025-04-12T21:57:15.205923+01:00] Found entry: path='unknown-extension.xyz', mode=FILE
+[2025-04-12T21:57:16.115447+01:00] Found entry: path='xml-to-json-mtm-types.ts', mode=FILE
+[2025-04-12T21:57:17.511303+01:00] Found entry: path='xml-to-json-mtm.xml', mode=FILE
+[2025-04-12T21:57:18.126564+01:00] Found 7 files and 2 directories
+[2025-04-12T21:57:18.126857+01:00] Returning 9 total entries
+[2025-04-12T21:57:18.128926+01:00] Retrieved 9 files
+[2025-04-12T21:57:18.129586+01:00] File 0: name='Mukhtar', path='/Mukhtar/'
+[2025-04-12T21:57:18.129862+01:00] File 1: name='test', path='/test/'
+[2025-04-12T21:57:18.130099+01:00] File 2: name='Get Started with Dropbox Paper.url', path='/Get Started with Dropbox Paper.url'
+[2025-04-12T21:57:18.130329+01:00] File 3: name='Get Started with Dropbox.pdf', path='/Get Started with Dropbox.pdf'
+[2025-04-12T21:57:18.130498+01:00] File 4: name='xml-to-json.surveilr[json].ts', path='/xml-to-json.surveilr[json].ts'
+[2025-04-12T21:57:58.961502+01:00] Registering surveilr_udi_dal_dropbox module
+[2025-04-12T21:57:59.046707+01:00] Connecting to SurveilrDropboxTable
+[2025-04-12T21:57:59.047119+01:00] best_index called
+[2025-04-12T21:57:59.048497+01:00] Found usable constraint on access_token
+[2025-04-12T21:57:59.048668+01:00] Found usable constraint on path_filter
+[2025-04-12T21:57:59.048916+01:00] Opening new cursor
+[2025-04-12T21:57:59.049058+01:00] Starting filter() method
+[2025-04-12T21:57:59.049301+01:00] Number of args: 2
+[2025-04-12T21:57:59.049454+01:00] Access token (truncated): sl.u.AFrAE9wVrQ6GYVy...
+[2025-04-12T21:57:59.049646+01:00] Using path_filter from args: '/Mukhtar/'
+[2025-04-12T21:57:59.049782+01:00] Calling list_dropbox_objects with path: '/Mukhtar/'
+[2025-04-12T21:57:59.050239+01:00] Initialized Dropbox with root: '/Mukhtar/'
+[2025-04-12T21:57:59.060456+01:00] Operator created successfully
+[2025-04-12T21:57:59.060768+01:00] Entering list_dropbox_objects with path: '/Mukhtar/'
+[2025-04-12T21:57:59.060938+01:00] Normalized path: '/Mukhtar'
+[2025-04-12T21:57:59.061229+01:00] Setting up lister with parameters
+[2025-04-12T21:57:59.061589+01:00] Starting to list entries
+[2025-04-12T21:57:59.393672+01:00] Found 0 files and 0 directories
+[2025-04-12T21:57:59.393846+01:00] Returning 0 total entries
+[2025-04-12T21:57:59.395406+01:00] Retrieved 0 files
+[2025-04-12T22:00:33.243130+01:00] Registering surveilr_udi_dal_dropbox module
+[2025-04-12T22:00:33.312064+01:00] Connecting to SurveilrDropboxTable
+[2025-04-12T22:00:33.312308+01:00] best_index called
+[2025-04-12T22:00:33.312787+01:00] Found usable constraint on access_token
+[2025-04-12T22:00:33.313004+01:00] Found usable constraint on path_filter
+[2025-04-12T22:00:33.313258+01:00] Opening new cursor
+[2025-04-12T22:00:33.313484+01:00] Starting filter() method
+[2025-04-12T22:00:33.313591+01:00] Number of args: 2
+[2025-04-12T22:00:33.313694+01:00] Access token (truncated): sl.u.AFrAE9wVrQ6GYVy...
+[2025-04-12T22:00:33.313813+01:00] Using path_filter from args: '/test/'
+[2025-04-12T22:00:33.313931+01:00] Calling list_dropbox_objects with path: '/test/'
+[2025-04-12T22:00:33.314058+01:00] Initialized Dropbox with root: '/test/'
+[2025-04-12T22:00:33.320764+01:00] Operator created successfully
+[2025-04-12T22:00:33.320994+01:00] Entering list_dropbox_objects with path: '/test/'
+[2025-04-12T22:00:33.321127+01:00] Normalized path: '/test'
+[2025-04-12T22:00:33.321268+01:00] Setting up lister with parameters
+[2025-04-12T22:00:33.321544+01:00] Starting to list entries
+[2025-04-12T22:00:33.714881+01:00] Found 0 files and 0 directories
+[2025-04-12T22:00:33.715175+01:00] Returning 0 total entries
+[2025-04-12T22:00:33.717550+01:00] Retrieved 0 files
+[2025-04-13T13:52:26.104520+01:00] Registering surveilr_udi_dal_dropbox module
+[2025-04-13T13:52:26.201437+01:00] Connecting to SurveilrDropboxTable
+[2025-04-13T13:52:26.201657+01:00] best_index called
+[2025-04-13T13:52:26.202072+01:00] Found usable constraint on access_token
+[2025-04-13T13:52:26.202181+01:00] Found usable constraint on path_filter
+[2025-04-13T13:52:26.202492+01:00] Opening new cursor
+[2025-04-13T13:52:26.202591+01:00] Starting filter() method
+[2025-04-13T13:52:26.202855+01:00] Number of args: 2
+[2025-04-13T13:52:26.203100+01:00] Access token (truncated): sl.u.AFrAE9wVrQ6GYVy...
+[2025-04-13T13:52:26.203335+01:00] Using path_filter from args: '/'
+[2025-04-13T13:52:26.203573+01:00] Calling list_dropbox_objects with path: '/'
+[2025-04-13T13:52:26.203858+01:00] Initialized Dropbox with root: '/'
+[2025-04-13T13:52:26.210686+01:00] Operator created successfully
+[2025-04-13T13:52:26.210926+01:00] Entering list_dropbox_objects with path: '/'
+[2025-04-13T13:52:26.211100+01:00] Normalized path: ''
+[2025-04-13T13:52:26.211356+01:00] Setting up lister with parameters
+[2025-04-13T13:52:26.211615+01:00] Starting to list entries
+[2025-04-13T13:52:26.574652+01:00] Error listing objects: Unexpected (permanent) at List::next, context: { uri: https://api.dropboxapi.com/2/files/list_folder, response: Parts { status: 401, version: HTTP/1.1, headers: {"content-type": "application/json", "cache-control": "no-cache", "content-security-policy": "sandbox allow-forms allow-scripts", "x-dropbox-request-id": "38fbff31315a4623bd1faa03da5f172f", "x-content-type-options": "nosniff", "x-dropbox-request-url": "/2/files/list_folder", "date": "Sun, 13 Apr 2025 12:52:26 GMT", "server": "envoy", "content-length": "81", "x-dropbox-response-origin": "far_remote"} }, service: dropbox, path: /, listed: 0 } => DropboxErrorResponse { error_summary: "expired_access_token/" }
+[2025-04-13T13:53:18.717320+01:00] Registering surveilr_udi_dal_dropbox module
+[2025-04-13T13:53:18.806636+01:00] Connecting to SurveilrDropboxTable
+[2025-04-13T13:53:18.806869+01:00] best_index called
+[2025-04-13T13:53:18.807383+01:00] Found usable constraint on access_token
+[2025-04-13T13:53:18.807579+01:00] Found usable constraint on path_filter
+[2025-04-13T13:53:18.807979+01:00] Opening new cursor
+[2025-04-13T13:53:18.808149+01:00] Starting filter() method
+[2025-04-13T13:53:18.813147+01:00] Number of args: 2
+[2025-04-13T13:53:18.813463+01:00] Access token (truncated): sl.u.AFrV_kBWevFm77L...
+[2025-04-13T13:53:18.813805+01:00] Using path_filter from args: '/'
+[2025-04-13T13:53:18.813984+01:00] Calling list_dropbox_objects with path: '/'
+[2025-04-13T13:53:18.814261+01:00] Initialized Dropbox with root: '/'
+[2025-04-13T13:53:18.821831+01:00] Operator created successfully
+[2025-04-13T13:53:18.822094+01:00] Entering list_dropbox_objects with path: '/'
+[2025-04-13T13:53:18.822287+01:00] Normalized path: ''
+[2025-04-13T13:53:18.822650+01:00] Setting up lister with parameters
+[2025-04-13T13:53:18.822969+01:00] Starting to list entries
+[2025-04-13T13:53:19.325386+01:00] Found entry: path='Mukhtar/', mode=DIR
+[2025-04-13T13:53:19.325780+01:00] Found entry: path='test/', mode=DIR
+[2025-04-13T13:53:19.823502+01:00] Found entry: path='Get Started with Dropbox Paper.url', mode=FILE
+[2025-04-13T13:53:21.362383+01:00] Found entry: path='Get Started with Dropbox.pdf', mode=FILE
+[2025-04-13T13:53:23.203804+01:00] Found entry: path='xml-to-json.surveilr[json].ts', mode=FILE
+[2025-04-13T13:53:24.922958+01:00] Found entry: path='table.json', mode=FILE
+[2025-04-13T13:53:26.171777+01:00] Found entry: path='unknown-extension.xyz', mode=FILE
+[2025-04-13T13:53:27.426006+01:00] Found entry: path='xml-to-json-mtm-types.ts', mode=FILE
+[2025-04-13T13:53:29.345975+01:00] Found entry: path='xml-to-json-mtm.xml', mode=FILE
+[2025-04-13T13:53:30.707877+01:00] Found 7 files and 2 directories
+[2025-04-13T13:53:30.708212+01:00] Returning 9 total entries
+[2025-04-13T13:53:30.710255+01:00] Retrieved 9 files
+[2025-04-13T13:53:30.710977+01:00] File 0: name='Mukhtar', path='/Mukhtar/'
+[2025-04-13T13:53:30.711195+01:00] File 1: name='test', path='/test/'
+[2025-04-13T13:53:30.711481+01:00] File 2: name='Get Started with Dropbox Paper.url', path='/Get Started with Dropbox Paper.url'
+[2025-04-13T13:53:30.711859+01:00] File 3: name='Get Started with Dropbox.pdf', path='/Get Started with Dropbox.pdf'
+[2025-04-13T13:53:30.712101+01:00] File 4: name='xml-to-json.surveilr[json].ts', path='/xml-to-json.surveilr[json].ts'
