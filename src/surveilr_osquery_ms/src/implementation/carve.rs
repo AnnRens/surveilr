@@ -20,7 +20,7 @@ use std::sync::{Arc, Mutex};
 use crate::implementation::{get_behaviour_and_device_id, start_session};
 use crate::{
     CarveBlockRequest, CarveBlockResponse, CarveInitRequest, CarveInitResponse, CarveSession,
-    Carver,
+    Carver, PostProcessType,
 };
 
 pub fn start_carve(
@@ -206,9 +206,69 @@ pub fn continue_carve(
 
         file_carve_map.remove(&payload.session_id);
 
-        let store_in_ur = true;
-        process_carved_file(tx, &out_file_path, &node_key, store_in_ur)
-            .map_err(|e| Error::ModuleError(format!("Failed to process carved file: {}", e)))?;
+        let elaboration = tx
+            .query_row(
+                "SELECT elaboration FROM surveilr_osquery_ms_distributed_query
+             JOIN surveilr_osquery_ms_carve ON surveilr_osquery_ms_distributed_query.query_name 
+                                          LIKE '%' || surveilr_osquery_ms_carve.carve_guid || '%'
+             WHERE surveilr_osquery_ms_carve.session_id = ?1",
+                params![payload.session_id],
+                |row| row.get::<_, Option<String>>(0),
+            )
+            .optional()?
+            .flatten();
+
+        let mut store_in_ur = false;
+        let mut post_process = None::<PostProcessType>;
+        let mut notebook_cell_id = None::<String>;
+
+        if let Some(metadata_str) = elaboration {
+            if let Ok(metadata_json) = serde_json::from_str::<serde_json::Value>(&metadata_str) {
+                if let Some(persist) = metadata_json.get("persist_as_ur") {
+                    if let Some(persist_bool) = persist.as_bool() {
+                        store_in_ur = persist_bool;
+                    }
+                }
+
+                if let Some(post) = metadata_json.get("post_process") {
+                    if let Ok(post_type) = serde_json::from_value::<PostProcessType>(post.clone()) {
+                        post_process = Some(post_type);
+                    }
+                }
+
+                if let Some(cell_id) = metadata_json.get("notebook_cell_id") {
+                    if let Some(cell_id_str) = cell_id.as_str() {
+                        notebook_cell_id = Some(cell_id_str.to_string());
+                    }
+                }
+            }
+        }
+
+        process_carved_file(
+            tx,
+            &out_file_path,
+            &node_key,
+            store_in_ur,
+            notebook_cell_id.clone(),
+        )
+        .map_err(|e| Error::ModuleError(format!("Failed to process carved file: {}", e)))?;
+
+        if let Some(post_type) = post_process {
+            if let Some(cell_id) = notebook_cell_id {
+                match post_type {
+                    PostProcessType::Sqlite => {
+                        let query = tx.query_row(
+                            "SELECT interpretable_code FROM code_notebook_cell WHERE code_notebook_cell_id = ?1",
+                            params![cell_id],
+                            |row| row.get::<_, String>(0),
+                        )?;
+                        tx.execute_batch(&query)?;
+                    }
+                    PostProcessType::CapturableExecutable => {}
+                    PostProcessType::LogTypical => {}
+                }
+            }
+        }
     }
 
     Ok(CarveBlockResponse { success: true })
@@ -219,9 +279,10 @@ pub fn process_carved_file(
     file_path: &str,
     node_key: &str,
     store_in_ur: bool,
+    notebook_id: Option<String>,
 ) -> anyhow::Result<()> {
     let extracted_files = extract_carved_files_to_disk(file_path)?;
-    create_or_update_manifest(tx, file_path, node_key, &extracted_files)?;
+    create_or_update_manifest(tx, file_path, node_key, &extracted_files, notebook_id)?;
 
     if store_in_ur {
         store_extracted_files_in_ur(tx, node_key, &extracted_files)?;
@@ -343,6 +404,7 @@ fn create_or_update_manifest(
     file_path: &str,
     node_key: &str,
     extracted_files: &[ExtractedFile],
+    notebook_id: Option<String>,
 ) -> anyhow::Result<()> {
     use serde_yaml;
     use std::fs;
@@ -381,6 +443,7 @@ fn create_or_update_manifest(
                     "extracted_files": extracted_files.iter().map(|f| f.path.clone()).collect::<Vec<_>>(),
                 },
                 "carve_time": Local::now().to_rfc3339(),
+                "notebook_id": notebook_id
             }))
         },
     )?;
