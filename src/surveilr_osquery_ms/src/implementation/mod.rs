@@ -2,6 +2,7 @@ use std::collections::HashSet;
 
 use anyhow::anyhow;
 use common::DEVICE;
+use distributed::create_scheduled_distributed_query;
 use jaq_core::{
     load::{Arena, File, Loader},
     Ctx, RcIter,
@@ -16,14 +17,15 @@ use rusqlite::{params, Error, OptionalExtension, Transaction};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 use sha1::{Digest, Sha1};
+use uuid::Uuid;
 
 use crate::{
-    ConfigResponse, EnrollRequest, EnrollResponse, LogRequest, LogResponse,
+    ConfigResponse, EnrollRequest, EnrollResponse, FileCarvingGovernance, LogRequest, LogResponse,
     BEHAVIOUR_CONFIG_SELECT_SQL, OSQUERY_MS_LOG_INSERT_SQL, OSQUERY_MS_NODE_INSERT_SQL,
 };
 
-pub mod distributed;
 pub mod carve;
+pub mod distributed;
 
 pub struct EnrollNodeRequestConfig {
     pub behaviour_name: Option<String>,
@@ -55,6 +57,92 @@ struct FilteredData {
     singleton: bool,
     cell_id: String,
     query: String,
+}
+
+const OSQUERY_MS_FILE_CARVE: &str = "osQuery MS File Carve";
+fn check_for_file_carving_notebooks(
+    tx: &Transaction,
+    node_key: &str,
+    platform: &str,
+) -> rusqlite::Result<()> {
+    let sql = format!(
+        "SELECT 
+            code_notebook_cell_id,
+            cell_name, 
+            cell_governance 
+        FROM 
+            code_notebook_cell 
+        WHERE 
+            notebook_name = '{OSQUERY_MS_FILE_CARVE}'"
+    );
+
+    let mut stmt = tx.prepare(&sql)?;
+
+    let rows = stmt.query_map([], |row| {
+        Ok((
+            row.get::<_, String>(0)?, // code_notebook_cell_id
+            row.get::<_, String>(1)?, // cell_name (path to carve)
+            row.get::<_, String>(2)?, // cell_governance (JSON)
+        ))
+    })?;
+
+    for row_result in rows {
+        let (cell_id, path, governance_json) = row_result?;
+
+        let governance: FileCarvingGovernance = match serde_json::from_str(&governance_json) {
+            Ok(gov) => gov,
+            Err(e) => {
+                eprintln!("Error parsing cell governance: {}", e);
+                continue;
+            }
+        };
+
+        let platform_lower = platform.to_lowercase();
+        if !governance
+            .targets
+            .iter()
+            .any(|t| t.to_lowercase() == platform_lower)
+        {
+            continue;
+        }
+
+        let query_sql = format!("SELECT * FROM carves WHERE path = '{}' AND carve = 1", path);
+        let query_name = format!(
+            "notebook_carve_{}",
+            Uuid::new_v4().to_string().replace("-", "")
+        );
+
+        let query_metadata = json!({
+            "source": "notebook",
+            "notebook_cell_id": cell_id,
+            "path": path,
+            "interval": governance.interval,
+            "post_process": governance.post_process_carved,
+            "persist_as_ur": governance.persist_carved_as_ur.unwrap_or(true)
+        });
+
+        match create_scheduled_distributed_query(
+            tx,
+            node_key,
+            &query_name,
+            &query_sql,
+            None,
+            governance.interval as i64,
+            &query_metadata.to_string(),
+        ) {
+            Ok(query_id) => {
+                println!(
+                    "Created notebook-based carve query {} for path {} on node {} (interval: {}s)",
+                    query_id, path, node_key, governance.interval
+                );
+            }
+            Err(e) => {
+                eprintln!("Failed to create carve query for path {}: {}", path, e);
+            }
+        }
+    }
+
+    Ok(())
 }
 
 pub fn enroll_node(
@@ -111,6 +199,13 @@ pub fn enroll_node(
         }
     };
 
+    let target = payload
+        .host_details
+        .osquery_info
+        .as_ref()
+        .map(|os| os.build_platform.clone())
+        .unwrap_or_default();
+
     let node_key: String = tx.query_row(
         OSQUERY_MS_NODE_INSERT_SQL,
         params![
@@ -135,15 +230,12 @@ pub fn enroll_node(
                 .as_ref()
                 .map(|os| os.version.clone())
                 .unwrap_or_default(),
-            payload
-                .host_details
-                .osquery_info
-                .as_ref()
-                .map(|os| os.build_platform.clone())
-                .unwrap_or_default(),
+            &target,
         ],
         |row| row.get(0),
     )?;
+
+    check_for_file_carving_notebooks(tx, &node_key, &target)?;
 
     Ok(EnrollResponse {
         node_key: Some(node_key),
@@ -286,7 +378,7 @@ pub fn process_log(
     persist_raw_logs: bool,
 ) -> rusqlite::Result<LogResponse> {
     update_node_last_seen(&tx, &payload.node_key)?;
-    
+
     if payload.log_type == "status" {
         if keep_status_logs {
             add_log(&tx, payload, &vec![])?;
@@ -492,127 +584,11 @@ fn insert_result_log(
     Ok(())
 }
 
-// pub fn process_log(tx: Transaction, payload: &LogRequest) -> rusqlite::Result<LogResponse> {
-//     update_node_last_seen(&tx, &payload.node_key)?;
-
-//     if payload.log_type == "status" {
-//         add_log(&tx, payload)?;
-//         tx.commit()?;
-//         return Ok(LogResponse {
-//             node_invalid: false,
-//         });
-//     }
-
-//     if payload.log_type == "result" {
-//         let (behavior_conf_json, device_id, behavior_id) =
-//             get_behaviour_and_device_id(&payload.node_key, &tx)?;
-
-//         let ingest_session_id = start_session(&tx, &behavior_id, &device_id, &behavior_conf_json)?;
-//         let data = payload.data.as_array().unwrap();
-
-//         let full_behaviour = Behaviour::from_surveilr_cli_json(&behavior_conf_json)
-//             .map_err(|err| rusqlite::Error::UserFunctionError(err.into()))?;
-
-//         let cell_governance: CellGovernance = {
-//             let cell_gov: String = tx.query_row(
-//                 "SELECT cell_governance FROM code_notebook_cell WHERE notebook_name = ?",
-//                 params![
-//                     full_behaviour
-//                         .surveilr_cli
-//                         .osquery_ms
-//                         .result_filters_notebook_name
-//                 ],
-//                 |row| row.get(0),
-//             )?;
-//             serde_json::from_str(&cell_gov)
-//                 .map_err(|err| rusqlite::Error::UserFunctionError(err.into()))?
-//         };
-
-//         for entry in data {
-//             let mut data = entry.clone();
-
-//             cell_governance
-//                 .res_ur_jq_filters
-//                 .iter()
-//                 .for_each(|program| {
-//                     if let Ok(res) = post_results_filtering(entry, program) {
-//                         data = res;
-//                     }
-//                 });
-
-//             // println!("{data}");
-//             let log_name = data["name"].as_str().unwrap();
-//             // find in the db using this query:FROM ur_ingest_session_osquery_ms_log AS l
-//     //   WHERE l.log_type = 'result'
-//     //   AND json_extract(l.log_data, '$.name') = 'log_name'
-//     // if it exists, update it by replacing the log_data column with incoming data
-//     // if not, follow the current process
-
-//             let surveilr_osquery_ms_log_id: String = tx.query_row(
-//                 OSQUERY_MS_LOG_INSERT_SQL,
-//                 params![payload.node_key, payload.log_type, &data],
-//                 |row| row.get(0),
-//             )?;
-
-//             let uniform_resource_id: String = tx.query_row(
-//                 INS_UR_SQL,
-//                 params![
-//                     &device_id,
-//                     &ingest_session_id,
-//                     &None::<String>,
-//                     "",
-//                     "json",
-//                     data,
-//                     {
-//                         let mut hasher = Sha1::new();
-//                         hasher.update(data.to_string().as_bytes());
-//                         format!("{:x}", hasher.finalize())
-//                     },
-//                     data.to_string().len(),
-//                     &None::<String>,
-//                     &None::<String>,
-//                     &None::<String>,
-//                     &None::<String>,
-//                     &None::<String>,
-//                 ],
-//                 |row| row.get(0),
-//             )?;
-
-//             tx.execute(
-//                 "INSERT INTO uniform_resource_edge (
-//                 graph_name,
-//                 nature,
-//                 node_id,
-//                 uniform_resource_id,
-//                 elaboration
-//             ) VALUES (
-//                 ?,
-//                 ?,
-//                 ?,
-//                 ?,
-//                 ?
-//             ) ON CONFLICT (graph_name, nature, node_id, uniform_resource_id) DO UPDATE SET
-//                 elaboration = EXCLUDED.elaboration;",
-//                 params![
-//                     "osquery-ms",
-//                     "ingest_osquery-ms",
-//                     surveilr_osquery_ms_log_id,
-//                     uniform_resource_id,
-//                     None::<&String>
-//                 ],
-//             )?;
-//         }
-
-//         tx.commit()?;
-//         return Ok(LogResponse {
-//             node_invalid: false,
-//         });
-//     }
-
-//     Ok(LogResponse { node_invalid: true })
-// }
-
-fn add_log(tx: &Transaction, payload: &LogRequest, applied_filters: &Vec<String>) -> rusqlite::Result<String> {
+fn add_log(
+    tx: &Transaction,
+    payload: &LogRequest,
+    applied_filters: &Vec<String>,
+) -> rusqlite::Result<String> {
     tx.query_row(
         OSQUERY_MS_LOG_INSERT_SQL,
         params![

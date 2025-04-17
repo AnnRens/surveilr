@@ -22,6 +22,31 @@ const BEHAVIOUR_CONFIG_SELECT_SQL: &str =
 const OSQUERY_MS_LOG_INSERT_SQL: &str = "INSERT INTO ur_ingest_session_osquery_ms_log (ur_ingest_session_osquery_ms_log_id, node_key, log_type, log_data, updated_at, applied_jq_filters) VALUES (ulid(), ?, ?, ?, CURRENT_TIMESTAMP, ?) 
 ON CONFLICT (node_key, log_data, log_type) DO UPDATE SET updated_at = CURRENT_TIMESTAMP
 RETURNING ur_ingest_session_osquery_ms_log_id;";
+const OSQUERY_DISTRIBUTED_INSERT_SQL: &str = "
+INSERT INTO surveilr_osquery_ms_distributed_query (
+            query_id,
+            node_key,
+            query_name,
+            query_sql,
+            discovery_query,
+            elaboration,
+            interval,
+            status,
+            created_at,
+            updated_at
+        ) VALUES (
+            ?1,
+            ?2,
+            ?3,
+            ?4,
+            ?5,
+            ?6,
+            ?7,
+            'PENDING',
+            CURRENT_TIMESTAMP,
+            CURRENT_TIMESTAMP
+)
+";
 #[derive(Deserialize)]
 pub struct EnrollRequest {
     pub enroll_secret: String,
@@ -155,6 +180,25 @@ pub struct Carver {
     pub carve_max_size: u64,
     pub carve_max_blocks: u32,
     pub carve_path: Option<Vec<String>>
+}
+
+#[derive(Deserialize, Serialize, Debug, Clone, PartialEq)]
+#[serde(rename_all = "kebab-case")]
+pub enum PostProcessType {
+    Sqlite,
+    CapturableExecutable,
+    LogTypical,
+}
+
+#[derive(Deserialize, Debug)]
+struct FileCarvingGovernance {
+    #[serde(rename = "osquery-ms-interval")]
+    interval: u64,
+    targets: Vec<String>,
+    #[serde(rename = "postProcessCarved")]
+    post_process_carved: Option<PostProcessType>,
+    #[serde(rename = "persistCarvedAsUR")]
+    persist_carved_as_ur: Option<bool>,
 }
 
 

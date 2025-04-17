@@ -7,7 +7,7 @@ use uuid::Uuid;
 
 use crate::{
     DistributedReadRequest, DistributedReadResponse, DistributedWriteRequest,
-    DistributedWriteResponse,
+    DistributedWriteResponse, OSQUERY_DISTRIBUTED_INSERT_SQL,
 };
 
 use super::update_node_last_seen;
@@ -222,26 +222,59 @@ pub fn create_distributed_query(
     let query_id = Uuid::new_v4().to_string();
 
     tx.execute(
-        "INSERT INTO surveilr_osquery_ms_distributed_query (
+        OSQUERY_DISTRIBUTED_INSERT_SQL,
+        params![
             query_id,
             node_key,
             query_name,
             query_sql,
             discovery_query,
-            status,
-            created_at,
-            updated_at
-        ) VALUES (
-            ?1,
-            ?2,
-            ?3,
-            ?4,
-            ?5,
-            'PENDING',
-            CURRENT_TIMESTAMP,
-            CURRENT_TIMESTAMP
-        )",
-        params![query_id, node_key, query_name, query_sql, discovery_query,],
+            &None::<String>,
+            3600
+        ],
+    )?;
+
+    Ok(query_id)
+}
+
+pub fn create_scheduled_distributed_query(
+    tx: &Transaction,
+    node_key: &str,
+    query_name: &str,
+    query_sql: &str,
+    discovery_query: Option<&str>,
+    interval: i64,
+    elaboration: &str,
+) -> rusqlite::Result<String> {
+    let exists: bool = tx
+        .query_row(
+            "SELECT 1 FROM surveilr_osquery_ms_node WHERE node_key = ?1",
+            params![node_key],
+            |_| Ok(true),
+        )
+        .optional()?
+        .unwrap_or(false);
+
+    if !exists {
+        return Err(Error::ModuleError(format!(
+            "Invalid node key: {}",
+            node_key
+        )));
+    }
+
+    let query_id = Uuid::new_v4().to_string();
+
+    tx.execute(
+        OSQUERY_DISTRIBUTED_INSERT_SQL,
+        params![
+            query_id,
+            node_key,
+            query_name,
+            query_sql,
+            discovery_query,
+            elaboration,
+            interval,
+        ],
     )?;
 
     Ok(query_id)
