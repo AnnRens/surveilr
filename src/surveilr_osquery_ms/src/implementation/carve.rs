@@ -3,12 +3,14 @@
 // before you change anything here, file carving is very very detailed, so please go through the example extremely well
 
 use base64::{engine::general_purpose, Engine as _};
+use chrono::Local;
 use rand::distributions::Alphanumeric;
 use rand::{thread_rng, Rng};
 use resource::Attachment;
 use resource_serde::ingest::INS_UR_SQL;
 use rusqlite::{params, Error, OptionalExtension, Transaction};
 use serde_json::Value;
+use sha1::{Digest, Sha1};
 use std::collections::HashMap;
 use std::fs::{create_dir_all, File};
 use std::io::{Read, Write};
@@ -204,23 +206,33 @@ pub fn continue_carve(
 
         file_carve_map.remove(&payload.session_id);
 
-        extract_carve_to_uniform_resource(tx, &out_file_path, &node_key).map_err(|e| {
-            Error::ModuleError(format!(
-                "Failed to insert carved file into uniform_resource: {}",
-                e
-            ))
-        })?;
+        let store_in_ur = true;
+        process_carved_file(tx, &out_file_path, &node_key, store_in_ur)
+            .map_err(|e| Error::ModuleError(format!("Failed to process carved file: {}", e)))?;
     }
 
     Ok(CarveBlockResponse { success: true })
 }
 
-pub fn extract_carve_to_uniform_resource(
+pub fn process_carved_file(
     tx: &Transaction,
     file_path: &str,
     node_key: &str,
+    store_in_ur: bool,
 ) -> anyhow::Result<()> {
-    use sha1::{Digest, Sha1};
+    let extracted_files = extract_carved_files_to_disk(file_path)?;
+    create_or_update_manifest(tx, file_path, node_key, &extracted_files)?;
+
+    if store_in_ur {
+        store_extracted_files_in_ur(tx, node_key, &extracted_files)?;
+    }
+
+    Ok(())
+}
+
+fn extract_carved_files_to_disk(file_path: &str) -> anyhow::Result<Vec<ExtractedFile>> {
+    use std::fs;
+
     let path = Path::new(file_path);
     if !path.exists() {
         return Err(anyhow::anyhow!("File not found: {}", file_path));
@@ -230,6 +242,10 @@ pub fn extract_carve_to_uniform_resource(
         .file_name()
         .and_then(|name| name.to_str())
         .ok_or_else(|| anyhow::anyhow!("Invalid filename"))?;
+
+    let node_dir = path
+        .parent()
+        .ok_or_else(|| anyhow::anyhow!("Unable to determine node directory"))?;
 
     let mut file = File::open(path)?;
     let mut content = Vec::new();
@@ -253,35 +269,149 @@ pub fn extract_carve_to_uniform_resource(
         Err(err) => return Err(anyhow::anyhow!("Error extracting attachments: {}", err)),
     };
 
+    let mut extracted_files = Vec::new();
+
     for attachment in attachments {
         let uri = attachment
             .name
             .clone()
             .unwrap_or_else(|| "unnamed_file".to_string());
+
+        let clean_uri = if uri.contains("osquery_carve_") {
+            // the extracted file from the archive usually includes patterns like /tmp/osquery_carve_GUID/actual/path
+            // so, we need to remove it first
+            if let Some(actual_path) = uri.split("/osquery_carve_").nth(1) {
+                if let Some(path_index) = actual_path.find('/') {
+                    actual_path[path_index..].to_string()
+                } else {
+                    Path::new(&uri)
+                        .file_name()
+                        .and_then(|f| f.to_str())
+                        .map(|s| s.to_string())
+                        .unwrap_or_else(|| "unnamed_file".to_string())
+                }
+            } else {
+                uri
+            }
+        } else {
+            uri
+        };
+
         let content = attachment.content.clone().unwrap_or_default();
+
         let content_digest = attachment.checksum.clone().unwrap_or_else(|| {
             let mut hasher = Sha1::new();
             hasher.update(&content);
             format!("{:x}", hasher.finalize())
         });
-        let size_bytes = attachment.size.unwrap_or(content.len()) as i64;
 
+        let size_bytes = attachment.size.unwrap_or(content.len());
         let nature = attachment.nature.clone();
 
-        let (behaviour, device_id, behaviour_id) = get_behaviour_and_device_id(node_key, tx)?;
-        let ingest_session_id = start_session(tx, &behaviour_id, &device_id, &behaviour)?;
+        let extract_path = node_dir.join(clean_uri.trim_start_matches('/'));
 
+        if let Some(parent) = extract_path.parent() {
+            fs::create_dir_all(parent)?;
+        }
+
+        fs::write(&extract_path, &content)?;
+
+        extracted_files.push(ExtractedFile {
+            path: extract_path.to_string_lossy().into_owned(),
+            uri: clean_uri,
+            content,
+            content_digest,
+            size_bytes,
+            nature,
+        });
+    }
+
+    Ok(extracted_files)
+}
+
+struct ExtractedFile {
+    path: String,
+    uri: String,
+    content: Vec<u8>,
+    content_digest: String,
+    size_bytes: usize,
+    nature: Option<String>,
+}
+
+fn create_or_update_manifest(
+    tx: &Transaction,
+    file_path: &str,
+    node_key: &str,
+    extracted_files: &[ExtractedFile],
+) -> anyhow::Result<()> {
+    use serde_yaml;
+    use std::fs;
+
+    let path = Path::new(file_path);
+
+    let node_dir = path
+        .parent()
+        .ok_or_else(|| anyhow::anyhow!("Unable to determine node directory"))?;
+
+    let node_info = tx.query_row(
+        "SELECT 
+            node_key, 
+            host_identifier, 
+            tls_cert_subject, 
+            os_version, 
+            platform, 
+            last_seen,
+            osquery_version,
+            osquery_build_platform
+        FROM surveilr_osquery_ms_node 
+        WHERE node_key = ?1",
+        params![node_key],
+        |row| {
+            Ok(serde_json::json!({
+                "node_key": row.get::<_, String>(0)?,
+                "host_identifier": row.get::<_, String>(1)?,
+                "tls_cert_subject": row.get::<_, Option<String>>(2)?,
+                "os_version": row.get::<_, String>(3)?,
+                "platform": row.get::<_, String>(4)?,
+                "last_seen": row.get::<_, String>(5)?,
+                "osquery_version": row.get::<_, String>(6)?,
+                "osquery_build_platform": row.get::<_, String>(7)?,
+                "carved_files": {
+                    "original_archive": file_path.to_string(),
+                    "extracted_files": extracted_files.iter().map(|f| f.path.clone()).collect::<Vec<_>>(),
+                },
+                "carve_time": Local::now().to_rfc3339(),
+            }))
+        },
+    )?;
+
+    let manifest_path = node_dir.join("MANIFEST.yml");
+    let manifest_content = serde_yaml::to_string(&node_info)?;
+    fs::write(&manifest_path, manifest_content)?;
+
+    Ok(())
+}
+
+fn store_extracted_files_in_ur(
+    tx: &Transaction,
+    node_key: &str,
+    extracted_files: &[ExtractedFile],
+) -> anyhow::Result<()> {
+    let (behaviour, device_id, behaviour_id) = get_behaviour_and_device_id(node_key, tx)?;
+    let ingest_session_id = start_session(tx, &behaviour_id, &device_id, &behaviour)?;
+
+    for file in extracted_files {
         let _ur_id = tx.query_row(
             INS_UR_SQL,
             params![
                 device_id,
                 ingest_session_id,
                 &None::<String>,
-                uri,
-                nature,
-                content,
-                content_digest,
-                size_bytes,
+                &file.uri,
+                &file.nature,
+                &file.content,
+                &file.content_digest,
+                file.size_bytes as i64,
                 &None::<String>,
                 &None::<String>,
                 &None::<String>,
@@ -291,6 +421,7 @@ pub fn extract_carve_to_uniform_resource(
             |row| row.get::<_, String>(0),
         )?;
     }
+
     Ok(())
 }
 

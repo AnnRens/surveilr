@@ -161,10 +161,17 @@ pub struct OsqueryMsArgs {
     /// Directory to store carved files
     #[arg(
         long,
-        env = "SURVEILR_OSQUERY_CARVE_DIR",
+        env = "SURVEILR_OSQUERY_CARVED_CONTENT_HOME",
         default_value_t = OsqueryMsArgs::default_carved_content_home()
     )]
     pub carved_content_home: String,
+
+    #[arg(
+        long,
+        env = "SURVEILR_OSQUERY_CARVED_POST_PROCESS_CAP_EXEC_HOME",
+        default_value_t = OsqueryMsArgs::default_carved_cap_exec_home()
+    )]
+    pub carved_post_process_cap_exec_home: String,
 
     /// Maximum size in bytes for carved files (default 100MB)
     #[arg(
@@ -193,6 +200,11 @@ pub struct OsqueryMsArgs {
 impl OsqueryMsArgs {
     fn default_carved_content_home() -> String {
         let tmp_dir = env::temp_dir().join("surveilr-osquery-ms-carved/node");
+        tmp_dir.to_str().unwrap().to_string()
+    }
+
+    fn default_carved_cap_exec_home() -> String {
+        let tmp_dir = env::temp_dir().join("surveilr-osquery-ms-carved/cap-exec");
         tmp_dir.to_str().unwrap().to_string()
     }
 
