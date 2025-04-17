@@ -34,12 +34,12 @@
 
 -- SELECT name, size, content_type FROM surveilr_udi_dal_s3();
 
--- SELECT name, path, size FROM surveilr_udi_dal_dropbox 
---     WHERE access_token = '' 
---     AND path_filter = '/my/folder'
+-- SELECT name, path, content_type FROM surveilr_udi_dal_dropbox();
 
-SELECT name, path, size 
-FROM surveilr_udi_dal_postgres('postgresql://testuser:testpassword@localhost:5432/testdb','storage_table');
+-- SELECT name, path, content_type FROM surveilr_udi_dal_gdrive);
+
+-- SELECT name, path, size 
+-- FROM surveilr_udi_dal_postgres('postgresql://testuser:testpassword@localhost:5432/testdb','storage_table');
 
 -- SELECT name, path, size 
 -- FROM surveilr_udi_dal_gdrive 

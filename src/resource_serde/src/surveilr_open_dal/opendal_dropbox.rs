@@ -56,17 +56,18 @@ unsafe impl VTabCursor for SurveilrDropboxCursor {
         let base_path = if args.len() > 1 {
             args.get::<String>(1)?
         } else {
-            String::from("/")
+            env::var("DROPBOX_BASE_PATH").unwrap_or_else(|_| "/".to_string())
         };
 
         let data = task::block_in_place(|| {
             let dropbox_builder = Dropbox::default()
                 .access_token(&access_token)
                 .root(&base_path);
-
-            let operator = Operator::new(dropbox_builder)
-                .map_err(|err| Error::ModuleError(err.to_string()))?
-                .finish();
+            
+            let operator = match Operator::new(dropbox_builder) {
+                Ok(op) => op.finish(),
+                Err(err) => return Err(Error::ModuleError(err.to_string())),
+            };
 
             tokio::runtime::Handle::current()
                 .block_on(list_dropbox_objects(&operator, &base_path))
@@ -109,8 +110,21 @@ unsafe impl VTabCursor for SurveilrDropboxCursor {
 async fn list_dropbox_objects(operator: &Operator, path: &str) -> OpenDalResult<Vec<FileMetadata>> {
     let mut results = Vec::new();
 
-    let mut lister = operator
-        .lister_with(path)
+    let normalized_path = if path.is_empty() || path == "/" {
+        "".to_string()  
+    } else {
+        let clean_path = path.trim_matches('/');
+        if clean_path.is_empty() {
+            "".to_string()
+        } else {
+            format!("/{}", clean_path)
+        }
+    };
+
+    let lister_builder = operator.lister_with(&normalized_path);
+    
+    let mut lister = lister_builder
+        .recursive(false)
         .metakey(
             Metakey::ContentLength
                 | Metakey::ContentMd5
@@ -119,88 +133,60 @@ async fn list_dropbox_objects(operator: &Operator, path: &str) -> OpenDalResult<
                 | Metakey::LastModified,
         )
         .await?;
-
+    
     while let Some(entry) = lister.try_next().await? {
-        match entry.metadata().mode() {
-            EntryMode::FILE => {
-                let name = Path::new(entry.path())
+        let entry_path = entry.path();
+        let entry_mode = entry.metadata().mode();
+        
+        let full_path = if entry_path.starts_with('/') {
+            entry_path.to_string()
+        } else {
+            format!("/{}", entry_path)
+        };
+
+        let name = Path::new(&full_path)
+            .file_name()
+            .map(|s| s.to_string_lossy().to_string())
+            .unwrap_or_else(|| {
+                let clean_path = entry_path.trim_end_matches('/');
+                Path::new(clean_path)
                     .file_name()
+                    .map(|s| s.to_string_lossy().to_string())
                     .unwrap_or_default()
-                    .to_string_lossy()
-                    .to_string();
-                let full_path = entry.path().to_string();
-                let metadata = operator.stat(&full_path).await?;
-                let content = operator.read(&full_path).await.ok();
-                
-                let size = metadata.content_length();
-                let last_modified = metadata.last_modified().map(|dt| dt.to_string());
-                let content_type = Path::new(&full_path)
+            });
+
+        if entry_mode == EntryMode::FILE {
+            let metadata = operator.stat(&full_path).await?;
+            let content = operator.read(&full_path).await.ok();
+
+            results.push(FileMetadata {
+                name,
+                path: full_path.clone(),
+                last_modified: metadata.last_modified().map(|dt| dt.to_string()),
+                content: content.map(|c| c.to_vec()),
+                size: metadata.content_length(),
+                content_type: Path::new(&full_path)
                     .extension()
                     .and_then(|ext| ext.to_str())
-                    .map(|ext| ext.to_string());
-                let digest = metadata.content_md5().map(|md5| md5.to_string());
-
-                results.push(FileMetadata {
-                    name,
-                    path: full_path,
-                    last_modified,
-                    content: content.map(|c| c.to_vec()),
-                    size,
-                    content_type,
-                    digest,
-                });
-            }
-            EntryMode::DIR => {
-                let mut sub_lister = operator
-                    .lister_with(entry.path())
-                    .metakey(
-                        Metakey::ContentLength
-                            | Metakey::ContentMd5
-                            | Metakey::ContentType
-                            | Metakey::Mode
-                            | Metakey::LastModified,
-                    )
-                    .await?;
-
-                while let Some(sub_entry) = sub_lister.try_next().await? {
-                    if sub_entry.metadata().mode() == EntryMode::FILE {
-                        let name = Path::new(sub_entry.path())
-                            .file_name()
-                            .unwrap_or_default()
-                            .to_string_lossy()
-                            .to_string();
-                        let full_path = sub_entry.path().to_string();
-                        let metadata = operator.stat(&full_path).await?;
-                        let content = operator.read(&full_path).await.ok();
-                        
-                        let size = metadata.content_length();
-                        let last_modified = metadata.last_modified().map(|dt| dt.to_string());
-                        let content_type = Path::new(&full_path)
-                            .extension()
-                            .and_then(|ext| ext.to_str())
-                            .map(|ext| ext.to_string());
-                        let digest = metadata.content_md5().map(|md5| md5.to_string());
-
-                        results.push(FileMetadata {
-                            name,
-                            path: full_path,
-                            last_modified,
-                            content: content.map(|c| c.to_vec()),
-                            size,
-                            content_type,
-                            digest,
-                        });
-                    }
-                }
-            }
-            EntryMode::Unknown => {
-                continue;
-            }
+                    .map(|ext| ext.to_string()),
+                digest: metadata.content_md5().map(|md5| md5.to_string()),
+            });
+        } else if entry_mode == EntryMode::DIR {
+            results.push(FileMetadata {
+                name,
+                path: full_path.clone(),
+                last_modified: None,  
+                content: None,        
+                size: 0,              
+                content_type: Some("directory".to_string()),  
+                digest: None,        
+            });
         }
     }
-
+    
     Ok(results)
 }
+
 
 impl CreateVTab<'_> for SurveilrDropboxTable {
     const KIND: VTabKind = VTabKind::EponymousOnly;
@@ -266,7 +252,6 @@ unsafe impl VTab<'_> for SurveilrDropboxTable {
         Ok(SurveilrDropboxCursor::new())
     }
 }
-
 
 #[generate_docs]
 /// # surveilr_udi_dal_dropbox
