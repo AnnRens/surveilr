@@ -22,3 +22,5 @@
 ##AWS VPC
 { "steampipeListAllAwsVPCs": "pkgx steampipe query \"SELECT vpc_id, arn, cidr_block, state, is_default, dhcp_options_id, owner_id, title, partition, region, account_id FROM aws_vpc\" --output json", "nature": "json" }
 
+###AWS ALB
+{ "SteampipeawsEC2ApplicationLoadBalancers": "pkgx steampipe query \"SELECT name, arn, type, scheme, canonical_hosted_zone_id, vpc_id, created_time, dns_name, ip_address_type, security_groups, load_balancer_attributes, title, region, account_id FROM aws_ec2_application_load_balancer\" --output json", "nature": "json" }
