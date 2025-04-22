@@ -209,7 +209,9 @@ pub async fn distributed_write_endpoint(
 pub async fn carve_init(
     State(state): State<AppState>,
     Json(payload): Json<CarveInitRequest>,
+    // Json(payload): Json<serde_json::Value>,
 ) -> Json<CarveInitResponse> {
+    // println!("{payload:#?}");
     let db = state.db.clone();
     let mut db_lock = db.lock().unwrap();
     let tx = db_lock.init(None, None).unwrap();
@@ -231,6 +233,7 @@ pub async fn carve_init(
             })
         }
     }
+    // todo!()
 }
 
 pub async fn carve_block(

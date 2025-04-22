@@ -1,0 +1,18 @@
+{
+    "surveilr-osquery-ms": {
+      "args": {
+        "state_db_fs_path": "/home/baasit/resource-surveillance/resource-surveillance.sqlite.db"
+      },
+      "device": { "device_id": "01JSC1JXJ5JFJBT3AYE5YHR9VC" },
+      "env": {
+        "current_dir": "/home/baasit/resource-surveillance"
+      },
+      "session": {
+        "osquery-node": { "id": "01JSC21HYSTEF5FWQK7HFGQS21", "hostName": "Abdulbaasit" },
+        "osquery-carved-file": {
+          "path": "/tmp/surveilr-osquery-ms-carved/node/01JSC21HYSTEF5FWQK7HFGQS21/var/log  /auth.log"
+        }
+      }
+    }
+  }
+  

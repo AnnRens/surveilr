@@ -95,7 +95,7 @@ impl Ingest {
         args: &IngestTasksArgs,
         lifecycle_sql: Option<Script>,
     ) -> anyhow::Result<()> {
-        match ingest::ingest_tasks(cli.debug, args, lifecycle_sql) {
+        match ingest::ingest_tasks(cli.debug, args, lifecycle_sql, None) {
             Ok(ingest_session_id) => {
                 if args.stats || args.stats_json {
                     let sql = r#"

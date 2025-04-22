@@ -8,6 +8,7 @@ study-files*/
 # surveilr CLI testing
 resource-surveillance*.sqlite.db*
 surveilr_osqueryms_carves/
+osquery-input.json
 
 # rust-specific
 /target

@@ -1,5 +1,3 @@
-// Add these functions to your implementation.rs file
-
 use rusqlite::{params, Error, OptionalExtension, Transaction};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;

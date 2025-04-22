@@ -22,6 +22,7 @@ pub fn ingest_tasks(
     debug: u8,
     ingest_args: &IngestTasksArgs,
     lifecycle_sql: Option<Script>,
+    input_string: Option<&str>,
 ) -> Result<String> {
     let mut dbc = DbConn::new(&ingest_args.state_db_fs_path, debug, None).with_context(|| {
         format!(
@@ -41,7 +42,16 @@ pub fn ingest_tasks(
         )
     })?;
 
-    let mut behavior = IngestTasksBehavior::from_stdin();
+    let mut behavior = if let Some(input) = input_string {
+        let lines: Vec<String> = input.lines().map(|s| s.to_string()).collect();
+        IngestTasksBehavior {
+            lines: lines.clone(),
+            encounterable: lines,
+        }
+    } else {
+        IngestTasksBehavior::from_stdin()
+    };
+
     let classifier = EncounterableResourcePathClassifier::default_from_conn(&tx)?;
     let (encounterable, resources) =
         ResourcesCollection::from_tasks_lines(&behavior.lines, &classifier, &None::<HashMap<_, _>>);

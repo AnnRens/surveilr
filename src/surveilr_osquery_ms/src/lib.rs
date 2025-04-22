@@ -133,13 +133,14 @@ pub struct DistributedWriteResponse {
     pub node_invalid: bool,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Debug)]
 pub struct CarveInitRequest {
     pub node_key: String,
     pub carve_id: String,
     pub block_count: u32,
     pub block_size: u32,
     pub carve_size: u64,
+    pub request_id: String, 
 }
 
 #[derive(Serialize)]
@@ -183,10 +184,12 @@ pub struct Carver {
 }
 
 #[derive(Deserialize, Serialize, Debug, Clone, PartialEq)]
-#[serde(rename_all = "kebab-case")]
 pub enum PostProcessType {
+    #[serde(rename = "sqlite")]
     Sqlite,
+    #[serde(rename = "capturable-executable")]
     CapturableExecutable,
+    #[serde(rename = "log-typical")]
     LogTypical,
 }
 

@@ -7,7 +7,8 @@ use chrono::Local;
 use rand::distributions::Alphanumeric;
 use rand::{thread_rng, Rng};
 use resource::Attachment;
-use resource_serde::ingest::INS_UR_SQL;
+use resource_serde::cmd::IngestTasksArgs;
+use resource_serde::ingest::{ingest_tasks, INS_UR_SQL};
 use rusqlite::{params, Error, OptionalExtension, Transaction};
 use serde_json::Value;
 use sha1::{Digest, Sha1};
@@ -28,6 +29,8 @@ pub fn start_carve(
     payload: &CarveInitRequest,
     carver: &Carver,
 ) -> rusqlite::Result<CarveInitResponse> {
+    // println!("Carve Init Request: {payload:#?}");
+
     let exists: bool = tx
         .query_row(
             "SELECT 1 FROM surveilr_osquery_ms_node WHERE node_key = ?1",
@@ -41,7 +44,7 @@ pub fn start_carve(
         return Err(Error::ModuleError("Invalid node key".to_string()));
     }
 
-    // check carve size and block count
+    // Check size limits
     if payload.carve_size > carver.carve_max_size {
         return Err(Error::ModuleError(format!(
             "Carve size exceeds maximum allowed size: {} > {}",
@@ -81,6 +84,18 @@ pub fn start_carve(
         },
     );
 
+    let elaboration: Option<String> = tx
+        .query_row(
+            "SELECT dq.query_id, dq.elaboration
+     FROM surveilr_osquery_ms_distributed_result dr
+     JOIN surveilr_osquery_ms_distributed_query dq ON dr.query_id = dq.query_id
+     WHERE json_extract(dr.results, '$[0].carve_guid') = ? 
+     AND dr.node_key = ?",
+            params![payload.carve_id, payload.node_key],
+            |row| row.get(1),
+        )
+        .optional()?;
+
     tx.execute(
         "INSERT INTO surveilr_osquery_ms_carve (
             surveilr_osquery_ms_carve_id,
@@ -92,15 +107,17 @@ pub fn start_carve(
             block_size,
             received_blocks,
             status,
-            start_time
-        ) VALUES (ulid(), ?, ?, ?, ?, ?, ?, 0, 'STARTING', CURRENT_TIMESTAMP)",
+            start_time,
+            elaboration
+        ) VALUES (ulid(), ?, ?, ?, ?, ?, ?, 0, 'STARTING', CURRENT_TIMESTAMP, ?)",
         params![
             payload.node_key,
             session_id,
             payload.carve_id,
             payload.carve_size,
             payload.block_count,
-            payload.block_size
+            payload.block_size,
+            elaboration
         ],
     )?;
 
@@ -206,23 +223,25 @@ pub fn continue_carve(
 
         file_carve_map.remove(&payload.session_id);
 
-        let elaboration = tx
+        let query_metadata: Option<String> = tx
             .query_row(
-                "SELECT elaboration FROM surveilr_osquery_ms_distributed_query
-             JOIN surveilr_osquery_ms_carve ON surveilr_osquery_ms_distributed_query.query_name 
-                                          LIKE '%' || surveilr_osquery_ms_carve.carve_guid || '%'
-             WHERE surveilr_osquery_ms_carve.session_id = ?1",
+                "SELECT elaboration
+             FROM surveilr_osquery_ms_carve 
+             WHERE session_id = ?1",
                 params![payload.session_id],
                 |row| row.get::<_, Option<String>>(0),
             )
             .optional()?
-            .flatten();
+            .unwrap_or(None);
 
+        // println!("carve continua: {query_metadata:#?}");
+
+        // Parse processing instructions
         let mut store_in_ur = false;
         let mut post_process = None::<PostProcessType>;
-        let mut notebook_cell_id = None::<String>;
+        let mut final_notebook_cell_id = None;
 
-        if let Some(metadata_str) = elaboration {
+        if let Some(metadata_str) = query_metadata.clone() {
             if let Ok(metadata_json) = serde_json::from_str::<serde_json::Value>(&metadata_str) {
                 if let Some(persist) = metadata_json.get("persist_as_ur") {
                     if let Some(persist_bool) = persist.as_bool() {
@@ -230,15 +249,15 @@ pub fn continue_carve(
                     }
                 }
 
-                if let Some(post) = metadata_json.get("post_process") {
-                    if let Ok(post_type) = serde_json::from_value::<PostProcessType>(post.clone()) {
-                        post_process = Some(post_type);
+                if let Some(cell_id) = metadata_json.get("notebook_cell_id") {
+                    if let Some(id) = cell_id.as_str() {
+                        final_notebook_cell_id = Some(id.to_string());
                     }
                 }
 
-                if let Some(cell_id) = metadata_json.get("notebook_cell_id") {
-                    if let Some(cell_id_str) = cell_id.as_str() {
-                        notebook_cell_id = Some(cell_id_str.to_string());
+                if let Some(post) = metadata_json.get("post_process") {
+                    if let Ok(post_type) = serde_json::from_value::<PostProcessType>(post.clone()) {
+                        post_process = Some(post_type);
                     }
                 }
             }
@@ -249,12 +268,17 @@ pub fn continue_carve(
             &out_file_path,
             &node_key,
             store_in_ur,
-            notebook_cell_id.clone(),
+            final_notebook_cell_id.clone(),
         )
         .map_err(|e| Error::ModuleError(format!("Failed to process carved file: {}", e)))?;
 
+        // Apply notebook-specific processing if we have the info
         if let Some(post_type) = post_process {
-            if let Some(cell_id) = notebook_cell_id {
+            if let Some(cell_id) = final_notebook_cell_id {
+                println!(
+                    "Applying post-processing of type {:?} for cell ID {}",
+                    post_type, cell_id
+                );
                 match post_type {
                     PostProcessType::Sqlite => {
                         let query = tx.query_row(
@@ -262,16 +286,73 @@ pub fn continue_carve(
                             params![cell_id],
                             |row| row.get::<_, String>(0),
                         )?;
+                        println!("Executing SQL from notebook cell: {}", cell_id);
                         tx.execute_batch(&query)?;
                     }
-                    PostProcessType::CapturableExecutable => {}
-                    PostProcessType::LogTypical => {}
+                    PostProcessType::CapturableExecutable => {
+                        println!("Processing executable from notebook cell: {}", cell_id);
+                        process_executable(tx, &out_file_path, &node_key, &cell_id)?;
+                    }
+                    PostProcessType::LogTypical => {
+                        println!(
+                            "Standard logging for carved file from notebook cell: {}",
+                            cell_id
+                        );
+                    }
                 }
             }
         }
     }
 
     Ok(CarveBlockResponse { success: true })
+}
+
+fn process_executable(
+    tx: &Transaction,
+    file_path: &str,
+    node_key: &str,
+    cell_id: &str,
+) -> rusqlite::Result<()> {
+    let interpretable_code = tx.query_row(
+        "SELECT interpretable_code FROM code_notebook_cell WHERE code_notebook_cell_id = ?1",
+        params![cell_id],
+        |row| row.get::<_, String>(0),
+    )?;
+
+    let path = Path::new(file_path);
+    if !path.exists() {
+        return Err(Error::ModuleError(format!(
+            "Executable file not found: {}",
+            file_path
+        )));
+    }
+
+    let state_db_fs_path =
+        tx.query_row("PRAGMA database_list", [], |row| row.get::<_, String>(2))?;
+
+    let ingest_args = IngestTasksArgs {
+        state_db_fs_path,
+        state_db_init_sql: Vec::new(),
+        stdin: true,
+        stats: false,
+        stats_json: false,
+    };
+
+    let task_with_metadata = format!(
+        "# Carved File: {}\n# Node Key: {}\n# Notebook Cell ID: {}\n\n{}",
+        file_path, node_key, cell_id, interpretable_code
+    );
+    // println!("{task_with_metadata}");
+
+    match ingest_tasks(0, &ingest_args, None, Some(&task_with_metadata)) {
+        Ok(ingest_session_id) => {
+            println!("{ingest_session_id:#?}");
+        }
+        Err(e) => {
+            eprintln!("{e}");
+        }
+    };
+    Ok(())
 }
 
 pub fn process_carved_file(

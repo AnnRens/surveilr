@@ -132,8 +132,8 @@ fn check_for_file_carving_notebooks(
         ) {
             Ok(query_id) => {
                 println!(
-                    "Created notebook-based carve query {} for path {} on node {} (interval: {}s)",
-                    query_id, path, node_key, governance.interval
+                    "Created notebook-based carve query for path {} on node {} (interval: {}s, query_id: {})",
+                    path, node_key, governance.interval, query_id
                 );
             }
             Err(e) => {
