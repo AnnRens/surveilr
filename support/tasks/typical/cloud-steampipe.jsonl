@@ -27,4 +27,4 @@
 
 
 ###AWS VPC Security Groups
-{ "SteampipeawsVPCSecurityGroups": "pkgx steampipe query \"SELECT group_id, group_name, title, arn, description, vpc_id, owner_id, ip_permissions, region, account_id, sp_connection_name FROM aws_vpc_security_group\" --output json", "nature": "json" }
+{ "SteampipeawsVPCSecurityGroups": "pkgx steampipe query \"SELECT group_id, group_name, title, arn, description, vpc_id, owner_id, ip_permissions, region, account_id FROM aws_vpc_security_group\" --output json", "nature": "json" }
