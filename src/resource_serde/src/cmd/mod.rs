@@ -1,6 +1,7 @@
 use self::{imap::IngestImapArgs, plm::IngestPlmArgs};
 use anyhow::anyhow;
 use clap::{Args, Subcommand};
+use rusqlite::Transaction;
 use serde::Serialize;
 
 const DEFAULT_STATEDB_FS_PATH: &str = "resource-surveillance.sqlite.db";
@@ -12,6 +13,11 @@ pub mod imap;
 pub mod plm;
 pub mod transform;
 
+pub struct CarverTaskParams<'a> {
+    pub tx: &'a Transaction<'a>,
+    pub input_string: &'a str,
+    pub db_path: &'a str,
+}
 /// Admin / maintenance utilities
 #[derive(Debug, Serialize, Args, Clone)]
 pub struct AdminArgs {

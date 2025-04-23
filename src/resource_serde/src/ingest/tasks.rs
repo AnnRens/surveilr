@@ -5,11 +5,13 @@ use super::{
     UniformResourceWriterEntry, UniformResourceWriterState, INS_UR_INGEST_SESSION_FINISH_SQL,
     INS_UR_INGEST_SESSION_SQL, INS_UR_IS_TASK_SQL,
 };
+use crate::cmd::CarverTaskParams;
 use crate::cmd::IngestTasksArgs;
 use crate::script::Script;
 use anyhow::{Context, Result};
 use resource::collection::ResourcesCollection;
 use rusqlite::params;
+use rusqlite::Transaction;
 use serde_json::json;
 use tracing::debug;
 use tracing::error;
@@ -22,19 +24,47 @@ pub fn ingest_tasks(
     debug: u8,
     ingest_args: &IngestTasksArgs,
     lifecycle_sql: Option<Script>,
-    input_string: Option<&str>,
+    carver_task_params: Option<&CarverTaskParams>,
 ) -> Result<String> {
-    let mut dbc = DbConn::new(&ingest_args.state_db_fs_path, debug, None).with_context(|| {
-        format!(
-            "[ingest_tasks] SQLite transaction in {}",
-            ingest_args.state_db_fs_path
-        )
-    })?;
-    let db_fs_path = dbc.db_fs_path.clone();
+    if let Some(c) = carver_task_params {
+        let tx = c.tx;
+        let db_fs_path = c.db_path.to_string();
 
-    // putting everything inside a transaction improves performance significantly
-    let tx = dbc.init(Some(&ingest_args.state_db_init_sql), lifecycle_sql)?;
-    let (device_id, _device_name) = upserted_device(&tx, &common::DEVICE).with_context(|| {
+        let ingest_session_id = process_ingest_task(tx, &db_fs_path, ingest_args, c.input_string)?;
+
+        Ok(ingest_session_id)
+    } else {
+        let mut dbc =
+            DbConn::new(&ingest_args.state_db_fs_path, debug, None).with_context(|| {
+                format!(
+                    "[ingest_tasks] SQLite transaction in {}",
+                    ingest_args.state_db_fs_path
+                )
+            })?;
+
+        let db_fs_path = dbc.db_fs_path.clone();
+        let tx = dbc.init(Some(&ingest_args.state_db_init_sql), lifecycle_sql)?;
+
+        let ingest_session_id = process_ingest_task(&tx, &db_fs_path, ingest_args, "")?;
+
+        tx.commit().with_context(|| {
+            format!(
+                "[ingest_tasks] unable to perform final commit in {}",
+                db_fs_path
+            )
+        })?;
+
+        Ok(ingest_session_id)
+    }
+}
+
+fn process_ingest_task(
+    tx: &Transaction,
+    db_fs_path: &str,
+    ingest_args: &IngestTasksArgs,
+    input_string: &str,
+) -> Result<String> {
+    let (device_id, _device_name) = upserted_device(tx, &common::DEVICE).with_context(|| {
         format!(
             "[ingest_tasks] upserted_device {} in {}",
             common::DEVICE.name,
@@ -42,8 +72,8 @@ pub fn ingest_tasks(
         )
     })?;
 
-    let mut behavior = if let Some(input) = input_string {
-        let lines: Vec<String> = input.lines().map(|s| s.to_string()).collect();
+    let mut behavior = if !input_string.is_empty() {
+        let lines: Vec<String> = input_string.lines().map(|s| s.to_string()).collect();
         IngestTasksBehavior {
             lines: lines.clone(),
             encounterable: lines,
@@ -52,7 +82,7 @@ pub fn ingest_tasks(
         IngestTasksBehavior::from_stdin()
     };
 
-    let classifier = EncounterableResourcePathClassifier::default_from_conn(&tx)?;
+    let classifier = EncounterableResourcePathClassifier::default_from_conn(tx)?;
     let (encounterable, resources) =
         ResourcesCollection::from_tasks_lines(&behavior.lines, &classifier, &None::<HashMap<_, _>>);
     behavior.encounterable = encounterable;
@@ -81,7 +111,7 @@ pub fn ingest_tasks(
                 "[ingest_tasks] inserting UR walk session using {} in {}",
                 INS_UR_INGEST_SESSION_SQL, db_fs_path
             )
-        })?;
+        }).unwrap();
 
     debug!("Walk Session: {ingest_session_id}");
 
@@ -91,11 +121,11 @@ pub fn ingest_tasks(
             .to_string_lossy()
             .to_string();
 
-        let mut ingest_stmts = IngestContext::from_conn(&tx, &ingest_args.state_db_fs_path)
+        let mut ingest_stmts = IngestContext::from_conn(tx, &ingest_args.state_db_fs_path)
             .with_context(|| format!("[ingest_tasks] ingest_stmts in {}", db_fs_path))?;
 
         let mut urw_state = UniformResourceWriterState {
-            state_db_fs_path: &db_fs_path,
+            state_db_fs_path: db_fs_path,
             ingest_files_behavior: None,
             env_current_dir: &env_current_dir,
             device_id: &device_id,
@@ -141,19 +171,19 @@ pub fn ingest_tasks(
                                 Ok(_) => {
                                     ur_status = Some(String::from("EXECUTED_CAPTURED_SQL"));
                                     ur_diagnostics = Some(serde_json::to_string_pretty(&json!({
-                                            "instance": "UniformResourceWriterAction::CapturedExecutableSqlOutput(err)",
-                                            "SQL": sql_script
-                                        })).unwrap());
+                                        "instance": "UniformResourceWriterAction::CapturedExecutableSqlOutput(err)",
+                                        "SQL": sql_script
+                                    })).unwrap());
                                     None
                                 }
                                 Err(err) => {
                                     ur_status = Some(String::from("ERROR"));
                                     ur_diagnostics = Some(serde_json::to_string_pretty(&json!({
-                                            "instance": "UniformResourceWriterAction::CapturedExecutableSqlOutput(err)",
-                                            "message": "Error executing batched SQL",
-                                            "error": err.to_string(),
-                                            "SQL": sql_script
-                                        })).unwrap());
+                                        "instance": "UniformResourceWriterAction::CapturedExecutableSqlOutput(err)",
+                                        "message": "Error executing batched SQL",
+                                        "error": err.to_string(),
+                                        "SQL": sql_script
+                                    })).unwrap());
                                     None
                                 }
                             }
@@ -161,9 +191,9 @@ pub fn ingest_tasks(
                         _ => {
                             ur_status = Some(String::from("ERROR"));
                             captured_executable = Some(
-                                r#"{ "error": "captured_executable should never be set in this condition" }"#
-                                    .to_owned(),
-                            );
+                            r#"{ "error": "captured_executable should never be set in this condition" }"#
+                                .to_owned(),
+                        );
                             None
                         }
                     };
@@ -178,8 +208,8 @@ pub fn ingest_tasks(
                         Ok(_) => {}
                         Err(err) => {
                             error!( "[ingest_tasks] unable to insert UR task entry for {} in {}: {} ({})",
-                            &inserted.uri, db_fs_path, err, INS_UR_IS_TASK_SQL
-                            )
+                        &inserted.uri, db_fs_path, err, INS_UR_IS_TASK_SQL
+                        )
                         }
                     }
                 }
@@ -199,14 +229,6 @@ pub fn ingest_tasks(
             )
         }
     }
-
-    // putting everything inside a transaction improves performance significantly
-    tx.commit().with_context(|| {
-        format!(
-            "[ingest_tasks] unable to perform final commit in {}",
-            db_fs_path
-        )
-    })?;
 
     Ok(ingest_session_id)
 }

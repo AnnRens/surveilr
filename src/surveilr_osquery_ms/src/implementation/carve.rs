@@ -7,7 +7,7 @@ use chrono::Local;
 use rand::distributions::Alphanumeric;
 use rand::{thread_rng, Rng};
 use resource::Attachment;
-use resource_serde::cmd::IngestTasksArgs;
+use resource_serde::cmd::{CarverTaskParams, IngestTasksArgs};
 use resource_serde::ingest::{ingest_tasks, INS_UR_SQL};
 use rusqlite::{params, Error, OptionalExtension, Transaction};
 use serde_json::Value;
@@ -331,7 +331,7 @@ fn process_executable(
         tx.query_row("PRAGMA database_list", [], |row| row.get::<_, String>(2))?;
 
     let ingest_args = IngestTasksArgs {
-        state_db_fs_path,
+        state_db_fs_path: state_db_fs_path.clone(),
         state_db_init_sql: Vec::new(),
         stdin: true,
         stats: false,
@@ -343,8 +343,13 @@ fn process_executable(
         file_path, node_key, cell_id, interpretable_code
     );
     // println!("{task_with_metadata}");
+    let task_params = CarverTaskParams {
+        tx,
+        input_string: &task_with_metadata,
+        db_path: &state_db_fs_path,
+    };
 
-    match ingest_tasks(0, &ingest_args, None, Some(&task_with_metadata)) {
+    match ingest_tasks(0, &ingest_args, None, Some(&task_params)) {
         Ok(ingest_session_id) => {
             println!("{ingest_session_id:#?}");
         }
