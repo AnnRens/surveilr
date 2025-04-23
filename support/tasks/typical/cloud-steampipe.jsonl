@@ -24,3 +24,7 @@
 
 ###AWS ALB
 { "SteampipeawsEC2ApplicationLoadBalancers": "pkgx steampipe query \"SELECT name, arn, type, scheme, canonical_hosted_zone_id, vpc_id, created_time, dns_name, ip_address_type, security_groups, load_balancer_attributes, title, region, account_id FROM aws_ec2_application_load_balancer\" --output json", "nature": "json" }
+
+
+###AWS VPC Security Groups
+{ "SteampipeawsVPCSecurityGroups": "pkgx steampipe query \"SELECT group_id, group_name, title, arn, description, vpc_id, owner_id, ip_permissions, region, account_id, sp_connection_name FROM aws_vpc_security_group\" --output json", "nature": "json" }
