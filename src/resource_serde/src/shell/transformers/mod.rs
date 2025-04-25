@@ -8,10 +8,12 @@ use sha1::{Digest, Sha1};
 
 mod csv;
 mod html;
+mod md;
 
 use crate::{ingest::INS_UR_TRANSFORM_SQL, persist::DbConn};
 pub use csv::CsvTransformer;
 pub use html::HtmlTransformer;
+pub use md::MarkdownTransformer;
 
 use super::orchestration::{
     ExecutionNature, InsertableOrchestrableData, OrchestratedItem, SessionExecution, SessionState,

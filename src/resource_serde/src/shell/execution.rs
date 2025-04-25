@@ -33,6 +33,7 @@ use super::{
     TRANSFORM_CSV,
     TRANSFORM_HTML,
     TRANSFORM_XML,
+    TRANSFORM_MARKDOWN,
     VERIFICATION,
 };
 
@@ -361,6 +362,7 @@ impl SurveilrExecution {
                     OrchestrationNature::TransformCsv => (nature.to_string(), TRANSFORM_CSV),
                     OrchestrationNature::TransformHtml => (nature.to_string(), TRANSFORM_HTML),
                     OrchestrationNature::TransformXml => (nature.to_string(), TRANSFORM_XML),
+                    OrchestrationNature::TransformMarkdown => (nature.to_string(), TRANSFORM_MARKDOWN),
                     OrchestrationNature::VandV => (nature.to_string(), VERIFICATION),
                     OrchestrationNature::Notebook => (nature.to_string(), NOTEBOOK),
                 }
