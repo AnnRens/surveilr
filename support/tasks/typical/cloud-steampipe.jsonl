@@ -15,7 +15,6 @@
 ##AWS EC2 Instances
 { "SteampipeawsEC2Instances": "pkgx steampipe query \"SELECT placement_availability_zone AS az, instance_type, instance_id, account_id, instance_state, user_data, title, image_id, architecture, cpu_options_core_count, launch_time, platform_details, root_device_name, network_interfaces, COUNT(*) FROM aws_ec2_instance GROUP BY placement_availability_zone, instance_type, instance_id, account_id, instance_state, user_data, title, image_id, architecture, cpu_options_core_count, launch_time, platform_details, root_device_name, network_interfaces\" --output json", "nature": "json" }
 
-
 ###AWS IAM User Info
 { "SteampipeawsIAMUserInfo": "pkgx steampipe query \"SELECT user_id,name,path,arn,create_date,mfa_enabled,password_last_used,permissions_boundary_type,partition,region,account_id FROM aws_iam_user\" --output json", "nature": "json" }
 
@@ -25,6 +24,37 @@
 ###AWS ALB
 { "SteampipeawsEC2ApplicationLoadBalancers": "pkgx steampipe query \"SELECT name, arn, type, scheme, canonical_hosted_zone_id, vpc_id, created_time, dns_name, ip_address_type, security_groups, load_balancer_attributes, title, region, account_id FROM aws_ec2_application_load_balancer\" --output json", "nature": "json" }
 
-
 ###AWS VPC Security Groups
 { "SteampipeawsVPCSecurityGroups": "pkgx steampipe query \"SELECT group_id, group_name, title, arn, description, vpc_id, owner_id, ip_permissions, region, account_id FROM aws_vpc_security_group\" --output json", "nature": "json" }
+
+
+### ECS
+{ "SteampipeAwsEcsClusterInfo": "pkgx steampipe query \"SELECT cluster_arn, cluster_name, active_services_count, attachments, attachments_status, status FROM aws_ecs_cluster\" --output json", "nature": "json" }
+{ "SteampipeAwsEcsServiceInfo": "pkgx steampipe query \"SELECT service_name, arn, cluster_arn, task_definition, status FROM aws_ecs_service\" --output json", "nature": "json" }
+{ "SteampipeAwsEcsTaskInfo": "pkgx steampipe query \"SELECT cluster_name, desired_status, launch_type, task_arn FROM aws_ecs_task\" --output json", "nature": "json" }
+
+
+### RDS
+{ "SteampipeAwsRdsDbClusterInfo": "pkgx steampipe query \"SELECT db_cluster_identifier, allocated_storage, kms_key_id FROM aws_rds_db_cluster WHERE kms_key_id IS NULL\" --output json", "nature": "json" }
+{ "SteampipeAwsRdsDbInstanceInfo": "pkgx steampipe query \"SELECT db_instance_identifier, class, engine, engine_version, publicly_accessible FROM aws_rds_db_instance\" --output json", "nature": "json" }
+
+
+### VPC Peering
+{ "SteampipeAwsVpcPeeringConnectionInfo": "pkgx steampipe query \"SELECT id, accepter_owner_id, accepter_region, accepter_vpc_id, expiration_time, requester_owner_id, requester_region, requester_vpc_id FROM aws_vpc_peering_connection\" --output json", "nature": "json" }
+
+
+### Fargate ECS
+{ "SteampipeAwsEksFargateProfileInfo": "pkgx steampipe query \"SELECT fargate_profile_name, fargate_profile_arn, cluster_name, created_at, status, tags FROM aws_eks_fargate_profile\" --output json", "nature": "json" }
+
+
+### SQS
+{ "SteampipeAwsSqsQueueInfo": "pkgx steampipe query \"SELECT title, delay_seconds, max_message_size, receive_wait_time_seconds, message_retention_seconds, visibility_timeout_seconds FROM aws_sqs_queue\" --output json", "nature": "json" }
+
+
+### Target Group
+{ "SteampipeAwsEc2TargetGroupInfo": "pkgx steampipe query \"SELECT target_group_name, target_type, load_balancer_arns, vpc_id FROM aws_ec2_target_group\" --output json", "nature": "json" }
+
+
+### ACM Certificate
+{ "SteampipeAwsAcmCertificateInfo": "pkgx steampipe query \"SELECT certificate_arn, domain_name, failure_reason, in_use_by, status, key_algorithm FROM aws_acm_certificate\" --output json", "nature": "json" }
+
