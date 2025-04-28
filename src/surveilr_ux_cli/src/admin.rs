@@ -300,32 +300,29 @@ impl Admin {
             println!("{sql_script}");
             Ok(())
         } else {
-            // First, initialize the target database
             self.init(
                 &args.state_db_fs_path,
                 &args.state_db_init_sql,
                 args.remove_existing_first,
                 false,
-                None,  // No SQL script yet
+                None, 
                 lifecycle_sql.clone(),
             )?;
             
-            // Now open the target database to check schemas
+            // Open the target database to check schemas
             let target_conn = Connection::open(&args.state_db_fs_path)?;
             
-            // For each source database, add missing columns to target
             for db_path in &db_paths {
                 let source_conn = Connection::open(db_path)?;
                 
                 for merge_table in &merge_tables {
-                    // Check if table exists in source
                     let source_table_exists: bool = source_conn.prepare(&format!(
                         "SELECT name FROM sqlite_master WHERE type='table' AND name='{}'",
                         merge_table
                     ))?.exists([])?;
                     
                     if !source_table_exists {
-                        continue;  // Skip if table doesn't exist in source
+                        continue; 
                     }
                     
                     // Check if table exists in target
@@ -335,10 +332,9 @@ impl Admin {
                     ))?.exists([])?;
                     
                     if !target_table_exists {
-                        continue;  // Skip if table doesn't exist in target (should be created by init)
+                        continue; 
                     }
-                    
-                    // Get column list for source table
+
                     let mut stmt = source_conn.prepare(&format!("PRAGMA table_info({})", merge_table))?;
                     let source_columns: Vec<(String, String)> = stmt.query_map([], |row| {
                         let name: String = row.get(1)?;
@@ -369,7 +365,6 @@ impl Admin {
                             match target_conn.execute(&alter_sql, []) {
                                 Ok(_) => println!("Column added successfully"),
                                 Err(e) => {
-                                    // Just warn and continue
                                     println!("Warning: Error adding column: {}", e);
                                 }
                             }
@@ -378,32 +373,27 @@ impl Admin {
                 }
             }
             
-            // Now, let's modify our SQL to use explicit column lists for the problematic table
             for db_path in &db_paths {
                 let source_conn = Connection::open(db_path)?;
                 let db_path_sql_identifier = common::format::to_sql_friendly_identifier(db_path);
                 
-                // Check if the problematic table exists in this source
                 let table_exists: bool = source_conn.prepare(
                     "SELECT name FROM sqlite_master WHERE type='table' AND name='ur_ingest_session_plm_acct_project_issue'"
                 )?.exists([])?;
                 
                 if table_exists {
-                    // Get column list from source
                     let mut stmt = source_conn.prepare("PRAGMA table_info(ur_ingest_session_plm_acct_project_issue)")?;
                     let source_columns: Vec<String> = stmt.query_map([], |row| {
                         let name: String = row.get(1)?;
                         Ok(name)
                     })?.collect::<Result<Vec<_>, _>>()?;
                     
-                    // Get column list from target
                     let mut stmt = target_conn.prepare("PRAGMA table_info(ur_ingest_session_plm_acct_project_issue)")?;
                     let target_columns: Vec<String> = stmt.query_map([], |row| {
                         let name: String = row.get(1)?;
                         Ok(name)
                     })?.collect::<Result<Vec<_>, _>>()?;
                     
-                    // Find common columns
                     let common_columns: Vec<String> = source_columns.iter()
                         .filter(|c| target_columns.contains(c))
                         .cloned()
@@ -422,17 +412,15 @@ impl Admin {
                         db_path_sql_identifier
                     );
                     
-                    // Replace in sql_script
                     sql_script = sql_script.replace(&pattern, &replacement);
                 }
             }
             
-            // Now do the actual merge with the modified SQL
             self.init(
                 &args.state_db_fs_path,
                 &args.state_db_init_sql,
-                false, // Don't remove existing
-                false, // No device
+                false,
+                false, 
                 Some(sql_script.as_str()),
                 lifecycle_sql,
             )
