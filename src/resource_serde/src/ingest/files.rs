@@ -244,6 +244,7 @@ pub fn ingest_files(
                 ingest_fs_path_id: Some(&ingest_fs_path_id),
                 resources: &resources,
                 ingest_stmts: &mut ingest_stmts,
+                carver_state: None
             };
 
             for resource_result in resources.uniform_resources() {

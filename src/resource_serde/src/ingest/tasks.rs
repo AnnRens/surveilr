@@ -6,6 +6,7 @@ use super::{
     INS_UR_INGEST_SESSION_SQL, INS_UR_IS_TASK_SQL,
 };
 use crate::cmd::CarverTaskParams;
+use crate::cmd::CarverTaskState;
 use crate::cmd::IngestTasksArgs;
 use crate::script::Script;
 use anyhow::{Context, Result};
@@ -30,7 +31,13 @@ pub fn ingest_tasks(
         let tx = c.tx;
         let db_fs_path = c.db_path.to_string();
 
-        let ingest_session_id = process_ingest_task(tx, &db_fs_path, ingest_args, c.input_string)?;
+        let ingest_session_id = process_ingest_task(
+            tx,
+            &db_fs_path,
+            ingest_args,
+            c.input_string,
+            Some(c.state.clone()),
+        )?;
 
         Ok(ingest_session_id)
     } else {
@@ -45,7 +52,7 @@ pub fn ingest_tasks(
         let db_fs_path = dbc.db_fs_path.clone();
         let tx = dbc.init(Some(&ingest_args.state_db_init_sql), lifecycle_sql)?;
 
-        let ingest_session_id = process_ingest_task(&tx, &db_fs_path, ingest_args, "")?;
+        let ingest_session_id = process_ingest_task(&tx, &db_fs_path, ingest_args, "", None)?;
 
         tx.commit().with_context(|| {
             format!(
@@ -63,6 +70,7 @@ fn process_ingest_task(
     db_fs_path: &str,
     ingest_args: &IngestTasksArgs,
     input_string: &str,
+    carver_state: Option<CarverTaskState>,
 ) -> Result<String> {
     let (device_id, _device_name) = upserted_device(tx, &common::DEVICE).with_context(|| {
         format!(
@@ -111,7 +119,8 @@ fn process_ingest_task(
                 "[ingest_tasks] inserting UR walk session using {} in {}",
                 INS_UR_INGEST_SESSION_SQL, db_fs_path
             )
-        }).unwrap();
+        })
+        .unwrap();
 
     debug!("Walk Session: {ingest_session_id}");
 
@@ -133,6 +142,7 @@ fn process_ingest_task(
             ingest_fs_path_id: None,
             resources: &resources,
             ingest_stmts: &mut ingest_stmts,
+            carver_state,
         };
 
         for resource_result in resources.uniform_resources() {

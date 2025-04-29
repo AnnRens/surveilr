@@ -13,11 +13,20 @@ pub mod imap;
 pub mod plm;
 pub mod transform;
 
+#[derive(Debug, Clone)]
+pub struct CarverTaskState {
+    pub node_id: String,
+    pub host_name: String,
+    pub carved_file_path: String,
+}
+
 pub struct CarverTaskParams<'a> {
     pub tx: &'a Transaction<'a>,
     pub input_string: &'a str,
     pub db_path: &'a str,
+    pub state: CarverTaskState
 }
+
 /// Admin / maintenance utilities
 #[derive(Debug, Serialize, Args, Clone)]
 pub struct AdminArgs {
