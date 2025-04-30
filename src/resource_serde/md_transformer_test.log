@@ -1,0 +1,256 @@
+=== Markdown Transformer Test ===
+Sample Markdown Document:
+# Markdown Test Document
+
+This is a paragraph with **bold** and *italic* text.
+
+## Section 1
+Content for section 1.
+
+- List item 1
+- [ ] Todo item (not done)
+- [x] Completed task
+
+```rust
+fn main() {
+    println!("Hello, world!");
+}
+```
+
+### Subsection 1.1
+More content here.
+
+## Section 2
+Another section with content.
+
+[Link to example](https://example.com)
+
+
+=== Testing full document conversion ===
+Successfully converted document to JSON:
+{
+  "items": [
+    {
+      "document": [
+        {
+          "section": {
+            "body": [
+              {
+                "paragraph": "This is a paragraph with **bold** and _italic_ text."
+              },
+              {
+                "section": {
+                  "body": [
+                    {
+                      "paragraph": "Content for section 1."
+                    },
+                    {
+                      "list": [
+                        {
+                          "item": [
+                            {
+                              "paragraph": "List item 1"
+                            }
+                          ]
+                        },
+                        {
+                          "checked": false,
+                          "item": [
+                            {
+                              "paragraph": "Todo item (not done)"
+                            }
+                          ]
+                        },
+                        {
+                          "checked": true,
+                          "item": [
+                            {
+                              "paragraph": "Completed task"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "code_block": {
+                        "code": "fn main() {\n    println!(\"Hello, world!\");\n}",
+                        "language": "rust",
+                        "type": "code"
+                      }
+                    },
+                    {
+                      "section": {
+                        "body": [
+                          {
+                            "paragraph": "More content here."
+                          }
+                        ],
+                        "depth": 3,
+                        "title": "Subsection 1.1"
+                      }
+                    }
+                  ],
+                  "depth": 2,
+                  "title": "Section 1"
+                }
+              },
+              {
+                "section": {
+                  "body": [
+                    {
+                      "paragraph": "Another section with content."
+                    },
+                    {
+                      "paragraph": "[Link to example][1]"
+                    }
+                  ],
+                  "depth": 2,
+                  "title": "Section 2"
+                }
+              }
+            ],
+            "depth": 1,
+            "title": "Markdown Test Document"
+          }
+        }
+      ]
+    }
+  ],
+  "links": {
+    "1": {
+      "url": "https://example.com"
+    }
+  }
+}
+
+=== Testing heading selector ===
+Successfully selected headings:
+[
+  {
+    "items": [
+      {
+        "section": {
+          "body": [
+            {
+              "paragraph": "This is a paragraph with **bold** and _italic_ text."
+            },
+            {
+              "section": {
+                "body": [
+                  {
+                    "paragraph": "Content for section 1."
+                  },
+                  {
+                    "list": [
+                      {
+                        "item": [
+                          {
+                            "paragraph": "List item 1"
+                          }
+                        ]
+                      },
+                      {
+                        "checked": false,
+                        "item": [
+                          {
+                            "paragraph": "Todo item (not done)"
+                          }
+                        ]
+                      },
+                      {
+                        "checked": true,
+                        "item": [
+                          {
+                            "paragraph": "Completed task"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "code_block": {
+                      "code": "fn main() {\n    println!(\"Hello, world!\");\n}",
+                      "language": "rust",
+                      "type": "code"
+                    }
+                  },
+                  {
+                    "section": {
+                      "body": [
+                        {
+                          "paragraph": "More content here."
+                        }
+                      ],
+                      "depth": 3,
+                      "title": "Subsection 1.1"
+                    }
+                  }
+                ],
+                "depth": 2,
+                "title": "Section 1"
+              }
+            },
+            {
+              "section": {
+                "body": [
+                  {
+                    "paragraph": "Another section with content."
+                  },
+                  {
+                    "paragraph": "[Link to example][1]"
+                  }
+                ],
+                "depth": 2,
+                "title": "Section 2"
+              }
+            }
+          ],
+          "depth": 1,
+          "title": "Markdown Test Document"
+        }
+      }
+    ],
+    "links": {
+      "1": {
+        "url": "https://example.com"
+      }
+    }
+  }
+]
+
+=== Testing code block selector ===
+Successfully selected code blocks:
+[
+  {
+    "items": [
+      {
+        "code_block": {
+          "code": "fn main() {\n    println!(\"Hello, world!\");\n}",
+          "language": "rust",
+          "type": "code"
+        }
+      }
+    ]
+  }
+]
+
+=== Testing todo item selector ===
+Successfully selected todo items:
+[
+  {
+    "items": [
+      {
+        "list_item": {
+          "item": [
+            {
+              "paragraph": "List item 1"
+            }
+          ]
+        }
+      }
+    ]
+  }
+]
+
+=== Test Complete ===
+Results written to: md_transformer_test.log

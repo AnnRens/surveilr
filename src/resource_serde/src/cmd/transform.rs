@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     shell::orchestration::orchestration_args::OrchestrationCommands,
-    shell::transformers::{CsvTransformer, HtmlTransformer, Transformer},
+    shell::transformers::{CsvTransformer, HtmlTransformer, MarkdownTransformer, Transformer},
 };
 
 /// Resource transformation utilities for CSV data stored in the RSSD.
@@ -53,6 +53,28 @@ pub struct TransformHtmlArgs {
     pub format: Format,
 }
 
+/// Resource transformation utilities for Markdown data stored in the RSSD.
+#[derive(Debug, Serialize, Args, Clone, Deserialize)]
+pub struct TransformMarkdownArgs {
+    /// Indicates if all current transforms should be deleted before running the transform.
+    #[arg(short, long, default_value = "false")]
+    pub reset_transforms: bool,
+
+    /// Nulls out the `content` table in `uniform_resource` for those content which were transformed to tables.
+    #[arg(short = 'm', long, default_value = "true")]
+    pub reduce_data_duplication: bool,
+
+    /// List of Markdown query selectors with names and values.
+    /// e.g. --md-select="headers:# *" to select all headers
+    /// i.e, select all markdown headers
+    #[arg(long = "md-select")]
+    pub md_select: Vec<String>,
+
+    /// Format the content should be transformed into
+    #[arg(short, long, default_value = "json")]
+    pub format: Format,
+}
+
 #[derive(Debug, Serialize, Clone, ValueEnum, Default, Deserialize)]
 /// Format the content should be transformed into
 pub enum Format {
@@ -86,6 +108,16 @@ impl OrchestrationCommands {
                 );
                 tr.set_reduce_data_duplication(html_args.reduce_data_duplication);
                 tr.set_resource_transforms(html_args.reset_transforms);
+                Box::new(tr)
+            }
+            OrchestrationCommands::TransformMarkdown(md_args) => {
+                let mut tr = MarkdownTransformer::new(
+                    md_args.md_select.to_vec(),
+                    state_db_fs_path.to_string(),
+                    cmd.to_string(),
+                );
+                tr.set_reduce_data_duplication(md_args.reduce_data_duplication);
+                tr.set_resource_transforms(md_args.reset_transforms);
                 Box::new(tr)
             }
             _ => return Err(anyhow!("Unsupported transformer type")),
