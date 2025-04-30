@@ -310,12 +310,145 @@ impl Admin {
                 &args.state_db_init_sql,
                 args.remove_existing_first,
                 false,
+                None,  
+                lifecycle_sql.clone(),
+            )?;
+            
+            let target_conn = Connection::open(&args.state_db_fs_path)?;
+            
+            for db_path in &db_paths {
+                let source_conn = Connection::open(db_path)?;
+                
+                for merge_table in &merge_tables {
+                    let source_table_exists: bool = source_conn.prepare(&format!(
+                        "SELECT name FROM sqlite_master WHERE type='table' AND name='{}'",
+                        merge_table
+                    ))?.exists([])?;
+                    
+                    if !source_table_exists {
+                        continue; 
+                    }
+                    
+                    let target_table_exists: bool = target_conn.prepare(&format!(
+                        "SELECT name FROM sqlite_master WHERE type='table' AND name='{}'",
+                        merge_table
+                    ))?.exists([])?;
+                    
+                    if !target_table_exists {
+                        continue;  
+                    }
+                    
+                    let mut stmt = source_conn.prepare(&format!("PRAGMA table_info({})", merge_table))?;
+                    let source_columns: Vec<(String, String)> = stmt.query_map([], |row| {
+                        let name: String = row.get(1)?;
+                        let column_type: String = row.get(2)?;
+                        Ok((name, column_type))
+                    })?.collect::<Result<Vec<_>, _>>()?;
+                    
+                    let mut stmt = target_conn.prepare(&format!("PRAGMA table_info({})", merge_table))?;
+                    let target_columns_vec: Vec<(String, String)> = stmt.query_map([], |row| {
+                        let name: String = row.get(1)?;
+                        let column_type: String = row.get(2)?;
+                        Ok((name, column_type))
+                    })?.collect::<Result<Vec<_>, _>>()?;
+                    
+                    let target_columns: HashMap<String, String> = target_columns_vec.into_iter().collect();
+                    
+                    for (col_name, col_type) in source_columns {
+                        if !target_columns.contains_key(&col_name) {
+                            println!("Adding missing column '{}' to table '{}'", col_name, merge_table);
+                            
+                            let alter_sql = format!(
+                                "ALTER TABLE {} ADD COLUMN {} {}",
+                                merge_table, col_name, col_type
+                            );
+                            
+                            match target_conn.execute(&alter_sql, []) {
+                                Ok(_) => println!("Column added successfully"),
+                                Err(e) => {
+                                    println!("Warning: Error adding column: {}", e);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            
+            for db_path in &db_paths {
+                let source_conn = Connection::open(db_path)?;
+                let db_path_sql_identifier = common::format::to_sql_friendly_identifier(db_path);
+                
+                for merge_table in &merge_tables {
+                    let table_exists: bool = source_conn.prepare(&format!(
+                        "SELECT name FROM sqlite_master WHERE type='table' AND name='{}'",
+                        merge_table
+                    ))?.exists([])?;
+                    
+                    if table_exists {
+                        let mut stmt = source_conn.prepare(&format!("PRAGMA table_info({})", merge_table))?;
+                        let source_columns: Vec<String> = stmt.query_map([], |row| {
+                            let name: String = row.get(1)?;
+                            Ok(name)
+                        })?.collect::<Result<Vec<_>, _>>()?;
+                        
+                        let mut stmt = target_conn.prepare(&format!("PRAGMA table_info({})", merge_table))?;
+                        let target_columns: Vec<String> = stmt.query_map([], |row| {
+                            let name: String = row.get(1)?;
+                            Ok(name)
+                        })?.collect::<Result<Vec<_>, _>>()?;
+                        
+                        let common_columns: Vec<String> = source_columns.iter()
+                            .filter(|c| target_columns.contains(c))
+                            .cloned()
+                            .collect();
+                        
+                        if common_columns.is_empty() {
+                            continue;
+                        }
+                        
+                        let quoted_columns: Vec<String> = common_columns.iter()
+                            .map(|col| {
+                                let reserved_keywords = ["from", "to", "table", "order", "group", "by", "where", 
+                                                        "select", "insert", "update", "delete", "join", "limit", 
+                                                        "offset", "having", "case", "when", "then", "else", "end"];
+                                
+                                if reserved_keywords.contains(&col.to_lowercase().as_str()) {
+                                    format!("\"{}\"", col)  
+                                } else {
+                                    col.clone()
+                                }
+                            })
+                            .collect();
+                        
+                        let pattern = format!(
+                            "INSERT OR IGNORE INTO {} SELECT * FROM {}.{}",
+                            merge_table, db_path_sql_identifier, merge_table
+                        );
+                        
+                        let replacement = format!(
+                            "INSERT OR IGNORE INTO {} ({}) SELECT {} FROM {}.{}",
+                            merge_table,
+                            quoted_columns.join(", "),  
+                            quoted_columns.join(", "),  
+                            db_path_sql_identifier,
+                            merge_table
+                        );
+                        
+                        sql_script = sql_script.replace(&pattern, &replacement);
+                    }
+                }
+            }
+            
+            self.init(
+                &args.state_db_fs_path,
+                &args.state_db_init_sql,
+                false, 
+                false,
                 Some(sql_script.as_str()),
                 lifecycle_sql,
             )
         }
     }
-
     fn credentials(&self, cmd: &CredentialsCommands) -> anyhow::Result<()> {
         match cmd {
             CredentialsCommands::Microsoft365 {
@@ -395,7 +528,7 @@ impl AdminTest {
 
         let mut dbc = DbConn::new(state_db_fs_path, 0, None)?;
         let tx = dbc.init(Some(state_db_init_sql), lifecycle_sql)?;
-        tx.commit()?; // in case the database was created
+        tx.commit()?; 
 
         let mut statement = dbc
             .conn
