@@ -310,11 +310,10 @@ impl Admin {
                 &args.state_db_init_sql,
                 args.remove_existing_first,
                 false,
-                None, 
+                None,  
                 lifecycle_sql.clone(),
             )?;
             
-            // Open the target database to check schemas
             let target_conn = Connection::open(&args.state_db_fs_path)?;
             
             for db_path in &db_paths {
@@ -330,16 +329,15 @@ impl Admin {
                         continue; 
                     }
                     
-                    // Check if table exists in target
                     let target_table_exists: bool = target_conn.prepare(&format!(
                         "SELECT name FROM sqlite_master WHERE type='table' AND name='{}'",
                         merge_table
                     ))?.exists([])?;
                     
                     if !target_table_exists {
-                        continue; 
+                        continue;  
                     }
-
+                    
                     let mut stmt = source_conn.prepare(&format!("PRAGMA table_info({})", merge_table))?;
                     let source_columns: Vec<(String, String)> = stmt.query_map([], |row| {
                         let name: String = row.get(1)?;
@@ -347,7 +345,6 @@ impl Admin {
                         Ok((name, column_type))
                     })?.collect::<Result<Vec<_>, _>>()?;
                     
-                    // Get column list for target table
                     let mut stmt = target_conn.prepare(&format!("PRAGMA table_info({})", merge_table))?;
                     let target_columns_vec: Vec<(String, String)> = stmt.query_map([], |row| {
                         let name: String = row.get(1)?;
@@ -357,7 +354,6 @@ impl Admin {
                     
                     let target_columns: HashMap<String, String> = target_columns_vec.into_iter().collect();
                     
-                    // Add missing columns to target
                     for (col_name, col_type) in source_columns {
                         if !target_columns.contains_key(&col_name) {
                             println!("Adding missing column '{}' to table '{}'", col_name, merge_table);
@@ -382,50 +378,72 @@ impl Admin {
                 let source_conn = Connection::open(db_path)?;
                 let db_path_sql_identifier = common::format::to_sql_friendly_identifier(db_path);
                 
-                let table_exists: bool = source_conn.prepare(
-                    "SELECT name FROM sqlite_master WHERE type='table' AND name='ur_ingest_session_plm_acct_project_issue'"
-                )?.exists([])?;
-                
-                if table_exists {
-                    let mut stmt = source_conn.prepare("PRAGMA table_info(ur_ingest_session_plm_acct_project_issue)")?;
-                    let source_columns: Vec<String> = stmt.query_map([], |row| {
-                        let name: String = row.get(1)?;
-                        Ok(name)
-                    })?.collect::<Result<Vec<_>, _>>()?;
+                for merge_table in &merge_tables {
+                    let table_exists: bool = source_conn.prepare(&format!(
+                        "SELECT name FROM sqlite_master WHERE type='table' AND name='{}'",
+                        merge_table
+                    ))?.exists([])?;
                     
-                    let mut stmt = target_conn.prepare("PRAGMA table_info(ur_ingest_session_plm_acct_project_issue)")?;
-                    let target_columns: Vec<String> = stmt.query_map([], |row| {
-                        let name: String = row.get(1)?;
-                        Ok(name)
-                    })?.collect::<Result<Vec<_>, _>>()?;
-                    
-                    let common_columns: Vec<String> = source_columns.iter()
-                        .filter(|c| target_columns.contains(c))
-                        .cloned()
-                        .collect();
-                    
-                    // Create a modified SQL string to replace the problematic INSERT
-                    let pattern = format!(
-                        "INSERT OR IGNORE INTO ur_ingest_session_plm_acct_project_issue SELECT * FROM {}.ur_ingest_session_plm_acct_project_issue",
-                        db_path_sql_identifier
-                    );
-                    
-                    let replacement = format!(
-                        "INSERT OR IGNORE INTO ur_ingest_session_plm_acct_project_issue ({}) SELECT {} FROM {}.ur_ingest_session_plm_acct_project_issue",
-                        common_columns.join(", "),
-                        common_columns.join(", "),
-                        db_path_sql_identifier
-                    );
-                    
-                    sql_script = sql_script.replace(&pattern, &replacement);
+                    if table_exists {
+                        let mut stmt = source_conn.prepare(&format!("PRAGMA table_info({})", merge_table))?;
+                        let source_columns: Vec<String> = stmt.query_map([], |row| {
+                            let name: String = row.get(1)?;
+                            Ok(name)
+                        })?.collect::<Result<Vec<_>, _>>()?;
+                        
+                        let mut stmt = target_conn.prepare(&format!("PRAGMA table_info({})", merge_table))?;
+                        let target_columns: Vec<String> = stmt.query_map([], |row| {
+                            let name: String = row.get(1)?;
+                            Ok(name)
+                        })?.collect::<Result<Vec<_>, _>>()?;
+                        
+                        let common_columns: Vec<String> = source_columns.iter()
+                            .filter(|c| target_columns.contains(c))
+                            .cloned()
+                            .collect();
+                        
+                        if common_columns.is_empty() {
+                            continue;
+                        }
+                        
+                        let quoted_columns: Vec<String> = common_columns.iter()
+                            .map(|col| {
+                                let reserved_keywords = ["from", "to", "table", "order", "group", "by", "where", 
+                                                        "select", "insert", "update", "delete", "join", "limit", 
+                                                        "offset", "having", "case", "when", "then", "else", "end"];
+                                
+                                if reserved_keywords.contains(&col.to_lowercase().as_str()) {
+                                    format!("\"{}\"", col)  
+                                } else {
+                                    col.clone()
+                                }
+                            })
+                            .collect();
+                        
+                        let pattern = format!(
+                            "INSERT OR IGNORE INTO {} SELECT * FROM {}.{}",
+                            merge_table, db_path_sql_identifier, merge_table
+                        );
+                        
+                        let replacement = format!(
+                            "INSERT OR IGNORE INTO {} ({}) SELECT {} FROM {}.{}",
+                            merge_table,
+                            quoted_columns.join(", "),  
+                            quoted_columns.join(", "),  
+                            db_path_sql_identifier,
+                            merge_table
+                        );
+                        
+                        sql_script = sql_script.replace(&pattern, &replacement);
+                    }
                 }
             }
             
             self.init(
                 &args.state_db_fs_path,
                 &args.state_db_init_sql,
-                false,
                 false, 
+                false,
                 Some(sql_script.as_str()),
                 lifecycle_sql,
             )
@@ -510,7 +528,7 @@ impl AdminTest {
 
         let mut dbc = DbConn::new(state_db_fs_path, 0, None)?;
         let tx = dbc.init(Some(state_db_init_sql), lifecycle_sql)?;
-        tx.commit()?; // in case the database was created
+        tx.commit()?; 
 
         let mut statement = dbc
             .conn
