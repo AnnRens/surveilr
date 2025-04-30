@@ -3,7 +3,7 @@ use clap::{Args, Subcommand, ValueEnum};
 use serde::Serialize;
 use std::str::FromStr;
 
-use crate::cmd::transform::{TransformCsvArgs, TransformHtmlArgs, TransformXmlArgs};
+use crate::cmd::transform::{TransformCsvArgs, TransformHtmlArgs, TransformXmlArgs, TransformMarkdownArgs};
 use crate::script::Script;
 use crate::shell::{SurveilrExecution, DEFAULT_STATEDB_FS_PATH};
 
@@ -17,6 +17,7 @@ pub enum OrchNature {
     TransformCsv,
     TransformHtml,
     TransformXml,
+    TransformMarkdown,
 }
 
 impl ValueEnum for OrchNature {
@@ -27,6 +28,7 @@ impl ValueEnum for OrchNature {
             OrchNature::TransformCsv,
             OrchNature::TransformHtml,
             OrchNature::TransformXml,
+            OrchNature::TransformMarkdown,
         ]
     }
 
@@ -47,6 +49,12 @@ impl ValueEnum for OrchNature {
             OrchNature::TransformXml => clap::builder::PossibleValue::new("surveilr-transform-xml")
                 .alias("transform-xml")
                 .alias("xml"),
+            OrchNature::TransformMarkdown => {
+                clap::builder::PossibleValue::new("surveilr-transform-md")
+                    .alias("transform-md")
+                    .alias("md")
+                    .alias("markdown")
+            }
         })
     }
 }
@@ -57,14 +65,11 @@ impl FromStr for OrchNature {
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         match s {
             "v&v" => Ok(OrchNature::VandV),
-            "deidentification" => Ok(OrchNature::Deidentification),
-            "dd" => Ok(OrchNature::Deidentification),
-            "transform-csv" => Ok(OrchNature::TransformCsv),
-            "surveilr-transform-csv" => Ok(OrchNature::TransformCsv),
-            "transform-html" => Ok(OrchNature::TransformHtml),
-            "surveilr-transform-html" => Ok(OrchNature::TransformHtml),
-            "transform-xml" => Ok(OrchNature::TransformXml),
-            "surveilr-transform-xml" => Ok(OrchNature::TransformXml),
+            "deidentification" | "dd" => Ok(OrchNature::Deidentification),
+            "transform-csv" | "surveilr-transform-csv" | "csv" => Ok(OrchNature::TransformCsv),
+            "transform-html" | "surveilr-transform-html" | "html" => Ok(OrchNature::TransformHtml),
+            "transform-xml" | "surveilr-transform-xml" | "xml" => Ok(OrchNature::TransformXml),
+            "transform-md" | "surveilr-transform-md" | "markdown" | "md" => Ok(OrchNature::TransformMarkdown),
             _ => Err(format!("'{}' is not a valid value for OrchNature", s)),
         }
     }
@@ -72,17 +77,14 @@ impl FromStr for OrchNature {
 
 impl std::fmt::Display for OrchNature {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(
-            f,
-            "{}",
-            match self {
-                OrchNature::VandV => "v&v",
-                OrchNature::Deidentification => "deidentification",
-                OrchNature::TransformCsv => "surveilr-transform-csv",
-                OrchNature::TransformHtml => "surveilr-transform-html",
-                OrchNature::TransformXml => "surveilr-transform-xml",
-            }
-        )
+        match self {
+            OrchNature::VandV => write!(f, "v&v"),
+            OrchNature::Deidentification => write!(f, "deidentification"),
+            OrchNature::TransformCsv => write!(f, "surveilr-transform-csv"),
+            OrchNature::TransformHtml => write!(f, "surveilr-transform-html"),
+            OrchNature::TransformXml => write!(f, "surveilr-transform-xml"),
+            OrchNature::TransformMarkdown => write!(f, "surveilr-transform-md"),
+        }
     }
 }
 
@@ -94,9 +96,11 @@ impl From<OrchNature> for OrchestrationNature {
             OrchNature::TransformCsv => OrchestrationNature::TransformCsv,
             OrchNature::TransformHtml => OrchestrationNature::TransformHtml,
             OrchNature::TransformXml => OrchestrationNature::TransformXml,
+            OrchNature::TransformMarkdown => OrchestrationNature::TransformMarkdown,
         }
     }
 }
+
 
 /// Enable RSSDs to execute SQL-based validation and log "issues," "warnings," and other notifications into the orchestration tables.
 #[derive(Debug, Args, Clone, Serialize)]
@@ -165,7 +169,7 @@ pub enum OrchestrationCommands {
     TransformCsv(TransformCsvArgs),
     TransformHtml(TransformHtmlArgs),
     TransformXml(TransformXmlArgs),
-    TransformMarkdown,
+    TransformMarkdown(TransformMarkdownArgs),
 }
 
 impl OrchestrationArgs {
@@ -179,6 +183,7 @@ impl OrchestrationArgs {
                 match command {
                     OrchestrationCommands::TransformCsv(_) |
                     OrchestrationCommands::TransformHtml(_) |
+                    OrchestrationCommands::TransformMarkdown(_) |
                     OrchestrationCommands::TransformXml(_) => {
                         let mut transformer = command.create_transformer(
                             &self.state_db_fs_path,
@@ -192,28 +197,42 @@ impl OrchestrationArgs {
                         sessions_reporting.display_orchestration_sessions(sessions);
                     }
                     OrchestrationCommands::Notebooks { notebook, cell, arg } => {
-                        let mut exec = SurveilrExecution::from_notebook_args(&self.state_db_fs_path, notebook, cell, arg, self.to_pretty_json()?);
-                        exec.start(lifecycle_sql.clone()).await.context("[shell]: starting notebook orchestration")?;
+                        let mut exec = SurveilrExecution::from_notebook_args(
+                            &self.state_db_fs_path, 
+                            notebook, 
+                            cell, 
+                            arg, 
+                            self.to_pretty_json()?
+                        );
+                        exec.start(lifecycle_sql.clone())
+                            .await
+                            .context("[shell]: starting notebook orchestration")?;
                     }
-                    _ => anyhow::bail!("Unsupported command"),
                 }
             }
             (Some(_nature), None) => {
                 let mut exec = SurveilrExecution::from(self.clone());
                 exec.with_scripts(&self.scripts).await?;
-                exec.start(lifecycle_sql.clone()).await.context("[shell]: starting orchestration")?;
+                exec.start(lifecycle_sql.clone())
+                    .await
+                    .context("[shell]: starting orchestration")?;
             }
             (Some(nature), Some(command)) => {
                 match command {
                     OrchestrationCommands::Sessions => {
-                        let sessions_reporting = SessionReport::new(&self.state_db_fs_path, Some(nature.clone().into()));
+                        let sessions_reporting = SessionReport::new(
+                            &self.state_db_fs_path, 
+                            Some((*nature).clone().into())
+                        );
                         let sessions = sessions_reporting.fetch_orchestration_sessions()?;
                         sessions_reporting.display_orchestration_sessions(sessions);
                     }
-                    _ => anyhow::bail!("Unsupported command"),
+                    _ => anyhow::bail!("Using both nature and command is only supported for Sessions"),
                 }
             }
-            _ => anyhow::bail!("Use either a nature or transform to orchestrate. `surveilr orchestrate -n <nature>` or `surveilr orchestrate transform`")
+            (None, None) => anyhow::bail!(
+                "Use either a nature or transform to orchestrate. `surveilr orchestrate -n <nature>` or `surveilr orchestrate transform`"
+            ),
         };
 
         Ok(())

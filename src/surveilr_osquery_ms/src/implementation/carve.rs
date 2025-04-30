@@ -7,7 +7,7 @@ use chrono::Local;
 use rand::distributions::Alphanumeric;
 use rand::{thread_rng, Rng};
 use resource::Attachment;
-use resource_serde::cmd::{CarverTaskParams, IngestTasksArgs};
+use resource_serde::cmd::{CarverTaskParams, CarverTaskState, IngestTasksArgs};
 use resource_serde::ingest::{ingest_tasks, INS_UR_SQL};
 use rusqlite::{params, Error, OptionalExtension, Transaction};
 use serde_json::Value;
@@ -307,6 +307,91 @@ pub fn continue_carve(
     Ok(CarveBlockResponse { success: true })
 }
 
+// fn process_executable(
+//     tx: &Transaction,
+//     file_path: &str,
+//     node_key: &str,
+//     cell_id: &str,
+// ) -> rusqlite::Result<()> {
+//     //todo: find the path file(use notebook name) in the node_key dir to execute the interpretable code upon, instead of file_path, take in the content home dir
+//     let interpretable_code = tx.query_row(
+//         "SELECT interpretable_code FROM code_notebook_cell WHERE code_notebook_cell_id = ?1",
+//         params![cell_id],
+//         |row| row.get::<_, String>(0),
+//     )?;
+
+//     let node_hostname: String = tx.query_row(
+//         "SELECT 
+//             host_identifier
+//         FROM surveilr_osquery_ms_node 
+//         WHERE node_key = ?1",
+//         params![node_key],
+//         |row| row.get(0),
+//     )?;
+
+//     let path = Path::new(file_path);
+//     if !path.exists() {
+//         return Err(Error::ModuleError(format!(
+//             "Executable file not found: {}",
+//             file_path
+//         )));
+//     }
+
+//     let state_db_fs_path =
+//         tx.query_row("PRAGMA database_list", [], |row| row.get::<_, String>(2))?;
+
+//     let ingest_args = IngestTasksArgs {
+//         state_db_fs_path: state_db_fs_path.clone(),
+//         state_db_init_sql: Vec::new(),
+//         stdin: true,
+//         stats: false,
+//         stats_json: false,
+//     };
+
+//     let task_with_metadata = format!(
+//         "# Carved File: {}\n# Node Key: {}\n# Notebook Cell ID: {}\n\n{}",
+//         file_path, node_key, cell_id, interpretable_code
+//     );
+//     // println!("{task_with_metadata}");
+//     let task_params = CarverTaskParams {
+//         tx,
+//         input_string: &task_with_metadata,
+//         db_path: &state_db_fs_path,
+//         state: CarverTaskState {
+//             carved_file_path: file_path.to_string(),
+//             node_id: node_key.to_string(),
+//             host_name: node_hostname,
+//         },
+//     };
+
+//     match ingest_tasks(0, &ingest_args, None, Some(&task_params)) {
+//         Ok(_ingest_session_id) => {
+//             // println!("{ingest_session_id:#?}");
+//         }
+//         Err(e) => {
+//             eprintln!("{e}");
+//         }
+//     };
+//     Ok(())
+// }
+
+pub fn process_carved_file(
+    tx: &Transaction,
+    file_path: &str,
+    node_key: &str,
+    store_in_ur: bool,
+    notebook_id: Option<String>,
+) -> anyhow::Result<()> {
+    let extracted_files = extract_carved_files_to_disk(tx, file_path)?;
+    create_or_update_manifest(tx, file_path, node_key, &extracted_files, notebook_id)?;
+
+    if store_in_ur {
+        store_extracted_files_in_ur(tx, node_key, &extracted_files)?;
+    }
+
+    Ok(())
+}
+
 fn process_executable(
     tx: &Transaction,
     file_path: &str,
@@ -319,65 +404,121 @@ fn process_executable(
         |row| row.get::<_, String>(0),
     )?;
 
-    let path = Path::new(file_path);
-    if !path.exists() {
-        return Err(Error::ModuleError(format!(
-            "Executable file not found: {}",
-            file_path
-        )));
+    let node_hostname: String = tx.query_row(
+        "SELECT 
+            host_identifier
+        FROM surveilr_osquery_ms_node 
+        WHERE node_key = ?1",
+        params![node_key],
+        |row| row.get(0),
+    )?;
+
+    let archive_path = Path::new(file_path);
+    let extracted_dir = archive_path.parent().unwrap().to_path_buf();
+
+    let mut stmt = tx.prepare(
+        "SELECT path FROM surveilr_osquery_ms_carved_extracted_file WHERE carve_guid = ?1",
+    )?;
+    let extracted_files = stmt.query_map(
+        params![archive_path.file_stem().unwrap().to_string_lossy()],
+        |row| row.get::<_, String>(0),
+    )?;
+
+    let mut files_processed = 0;
+
+    for file_result in extracted_files {
+        let extracted_file_path = file_result?;
+
+        println!("Processing extracted file: {}", extracted_file_path);
+
+        let params = CarverTaskParams {
+            tx,
+            input_string: &interpretable_code,
+            db_path: &tx.query_row("PRAGMA database_list", [], |row| row.get::<_, String>(2))?,
+            state: CarverTaskState {
+                carved_file_path: extracted_file_path.clone(),
+                node_id: node_key.to_string(),
+                host_name: node_hostname.clone(),
+            },
+        };
+
+        match ingest_tasks(
+            0,
+            &IngestTasksArgs {
+                state_db_fs_path: params.db_path.to_string(),
+                state_db_init_sql: Vec::new(),
+                stdin: true,
+                stats: false,
+                stats_json: false,
+            },
+            None,
+            Some(&params),
+        ) {
+            Ok(ingest_session_id) => {
+                println!(
+                    "Successfully processed file {} with ingest session: {}",
+                    extracted_file_path, ingest_session_id
+                );
+                files_processed += 1;
+            }
+            Err(e) => {
+                eprintln!(
+                    "Error processing extracted file {}: {}",
+                    extracted_file_path, e
+                );
+            }
+        };
     }
 
-    let state_db_fs_path =
-        tx.query_row("PRAGMA database_list", [], |row| row.get::<_, String>(2))?;
+    if files_processed == 0 {
+        println!(
+            "No individual files processed, trying to process directory: {}",
+            extracted_dir.display()
+        );
+    }
 
-    let ingest_args = IngestTasksArgs {
-        state_db_fs_path: state_db_fs_path.clone(),
-        state_db_init_sql: Vec::new(),
-        stdin: true,
-        stats: false,
-        stats_json: false,
-    };
+    //     let dir_params = CarverTaskParams {
+    //         tx,
+    //         input_string: &interpretable_code,
+    //         db_path: &tx.query_row("PRAGMA database_list", [], |row| row.get::<_, String>(2))?,
+    //         state: CarverTaskState {
+    //             carved_file_path: file_path.to_string(),
+    //             node_id: node_key.to_string(),
+    //             host_name: node_hostname,
+    //         },
+    //     };
 
-    let task_with_metadata = format!(
-        "# Carved File: {}\n# Node Key: {}\n# Notebook Cell ID: {}\n\n{}",
-        file_path, node_key, cell_id, interpretable_code
-    );
-    // println!("{task_with_metadata}");
-    let task_params = CarverTaskParams {
-        tx,
-        input_string: &task_with_metadata,
-        db_path: &state_db_fs_path,
-    };
+    //     match ingest_tasks(
+    //         0,
+    //         &IngestTasksArgs {
+    //             state_db_fs_path: dir_params.db_path.to_string(),
+    //             state_db_init_sql: Vec::new(),
+    //             stdin: false,
+    //             stats: false,
+    //             stats_json: false,
+    //         },
+    //         None,
+    //         Some(&dir_params),
+    //     ) {
+    //         Ok(ingest_session_id) => {
+    //             println!(
+    //                 "Successfully processed directory with ingest session: {}",
+    //                 ingest_session_id
+    //             );
+    //         }
+    //         Err(e) => {
+    //             eprintln!("Error processing directory: {}", e);
+    //         }
+    //     };
+    // }
 
-    match ingest_tasks(0, &ingest_args, None, Some(&task_params)) {
-        Ok(ingest_session_id) => {
-            println!("{ingest_session_id:#?}");
-        }
-        Err(e) => {
-            eprintln!("{e}");
-        }
-    };
     Ok(())
 }
 
-pub fn process_carved_file(
+fn extract_carved_files_to_disk(
     tx: &Transaction,
     file_path: &str,
-    node_key: &str,
-    store_in_ur: bool,
-    notebook_id: Option<String>,
-) -> anyhow::Result<()> {
-    let extracted_files = extract_carved_files_to_disk(file_path)?;
-    create_or_update_manifest(tx, file_path, node_key, &extracted_files, notebook_id)?;
-
-    if store_in_ur {
-        store_extracted_files_in_ur(tx, node_key, &extracted_files)?;
-    }
-
-    Ok(())
-}
-
-fn extract_carved_files_to_disk(file_path: &str) -> anyhow::Result<Vec<ExtractedFile>> {
+) -> anyhow::Result<Vec<ExtractedFile>> {
     use std::fs;
 
     let path = Path::new(file_path);
@@ -390,6 +531,7 @@ fn extract_carved_files_to_disk(file_path: &str) -> anyhow::Result<Vec<Extracted
         .and_then(|name| name.to_str())
         .ok_or_else(|| anyhow::anyhow!("Invalid filename"))?;
 
+    let carve_guid = path.file_stem().unwrap().to_string_lossy().to_string();
     let node_dir = path
         .parent()
         .ok_or_else(|| anyhow::anyhow!("Unable to determine node directory"))?;
@@ -471,6 +613,25 @@ fn extract_carved_files_to_disk(file_path: &str) -> anyhow::Result<Vec<Extracted
             size_bytes,
             nature,
         });
+    }
+
+    for file in &extracted_files {
+        tx.execute(
+            "INSERT INTO surveilr_osquery_ms_carved_extracted_file (
+                surveilr_osquery_ms_carved_extracted_file_id, 
+                carve_guid, 
+                path, 
+                size_bytes, 
+                content_digest, 
+                extracted_at
+            ) VALUES (ulid(), ?, ?, ?, ?, CURRENT_TIMESTAMP)",
+            params![
+                carve_guid,
+                file.path,
+                file.size_bytes as i64,
+                file.content_digest,
+            ],
+        )?;
     }
 
     Ok(extracted_files)

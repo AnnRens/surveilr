@@ -17,6 +17,7 @@ pub enum OrchestrationNature {
     TransformCsv,
     TransformHtml,
     TransformXml,
+    TransformMarkdown,
     Notebook,
 }
 
@@ -27,6 +28,7 @@ impl Display for OrchestrationNature {
             OrchestrationNature::TransformCsv => f.write_str("surveilr-transform-csv"),
             OrchestrationNature::TransformHtml => f.write_str("surveilr-transform-html"),
             OrchestrationNature::TransformXml => f.write_str("surveilr-transform-xml"),
+            OrchestrationNature::TransformMarkdown => f.write_str("surveilr-transform-markdown"),
             OrchestrationNature::VandV => f.write_str("V&V"),
             OrchestrationNature::Notebook => f.write_str("notebook"),
         }

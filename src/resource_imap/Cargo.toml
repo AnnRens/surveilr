@@ -23,7 +23,7 @@ sha1.workspace = true
 
 # This isn't needed for macos releases
 [target.'cfg(any(target_os = "linux", target_os = "windows"))'.dependencies]
-aws-lc-rs = { version = "1.7.1", features = ["bindgen"]}
+aws-lc-rs = { version = "1.13.0", features = ["bindgen"]}
 
 [dependencies.async-imap]
 version = "0.10.2"

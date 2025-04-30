@@ -1,4 +1,4 @@
-use crate::{cmd::IngestFilesArgs, shell::transformers::UniformResourceTransformerElaboration};
+use crate::{cmd::{CarverTaskState, IngestFilesArgs}, shell::transformers::UniformResourceTransformerElaboration};
 use anyhow::{Context, Result};
 use autometrics::autometrics;
 use resource::{
@@ -269,6 +269,7 @@ pub struct UniformResourceWriterState<'a, 'conn> {
     ingest_stmts: &'a mut IngestContext<'conn>,
     ingest_files_behavior: Option<&'a IngestFilesBehavior>,
     ingest_fs_path_id: Option<&'a String>,
+    carver_state: Option<CarverTaskState>,
 }
 
 impl UniformResourceWriterState<'_, '_> {
@@ -278,19 +279,38 @@ impl UniformResourceWriterState<'_, '_> {
         } else {
             json!(null)
         };
-        let ctx = json!({
-            "surveilr-ingest": {
-                "args": { "state_db_fs_path": self.state_db_fs_path },
-                "env": { "current_dir": self.env_current_dir },
-                "behavior": self.ingest_files_behavior,
-                "device": { "device_id": self.device_id },
-                "session": {
-                    "walk-session-id": self.ingest_session_id,
-                    "walk-path-id": self.ingest_fs_path_id,
-                    "dir-entry": path,
-                },
+        let ctx = match &self.carver_state {
+            Some(c) => {
+                json!({
+                    "surveilr-osquery-ms": {
+                        "args": { "state_db_fs_path": self.state_db_fs_path },
+                        "env": { "current_dir": self.env_current_dir },
+                        "device": { "device_id": self.device_id },
+                        "session": {
+                            "osquery-node": { "id": c.node_id, "hostName": c.host_name },
+                            "osquery-carved-file": {
+                                "path": c.carved_file_path
+                            }
+                        },
+                    }
+                })
             }
-        });
+            None => {
+                json!({
+                    "surveilr-ingest": {
+                        "args": { "state_db_fs_path": self.state_db_fs_path },
+                        "env": { "current_dir": self.env_current_dir },
+                        "behavior": self.ingest_files_behavior,
+                        "device": { "device_id": self.device_id },
+                        "session": {
+                            "walk-session-id": self.ingest_session_id,
+                            "walk-path-id": self.ingest_fs_path_id,
+                            "dir-entry": path,
+                        },
+                    }
+                })
+            }
+        };
         ShellStdIn::Json(ctx)
     }
 }

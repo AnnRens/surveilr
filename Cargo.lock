@@ -907,46 +907,41 @@ dependencies = [
 
 [[package]]
 name = "aws-lc-fips-sys"
-version = "0.13.0"
+version = "0.13.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "59057b878509d88952425fe694a2806e468612bde2d71943f3cd8034935b5032"
+checksum = "2d9c2e952a1f57e8cbc78b058a968639e70c4ce8b9c0a5e6363d4e5670eed795"
 dependencies = [
  "bindgen",
  "cc",
  "cmake",
  "dunce",
  "fs_extra",
- "libc",
- "paste",
  "regex",
 ]
 
 [[package]]
 name = "aws-lc-rs"
-version = "1.12.0"
+version = "1.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f409eb70b561706bf8abba8ca9c112729c481595893fd06a2dd9af8ed8441148"
+checksum = "19b756939cb2f8dc900aa6dcd505e6e2428e9cae7ff7b028c49e3946efa70878"
 dependencies = [
  "aws-lc-fips-sys",
  "aws-lc-sys",
- "paste",
  "untrusted 0.7.1",
  "zeroize",
 ]
 
 [[package]]
 name = "aws-lc-sys"
-version = "0.24.0"
+version = "0.28.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8478a5c29ead3f3be14aff8a202ad965cf7da6856860041bfca271becf8ba48b"
+checksum = "bfa9b6986f250236c27e5a204062434a773a13243d2ffc2955f37bdba4c5c6a1"
 dependencies = [
  "bindgen",
  "cc",
  "cmake",
  "dunce",
  "fs_extra",
- "libc",
- "paste",
 ]
 
 [[package]]
@@ -1620,7 +1615,7 @@ dependencies = [
 
 [[package]]
 name = "common"
-version = "1.8.1"
+version = "1.8.2"
 dependencies = [
  "anyhow",
  "assert_cmd",
@@ -3870,7 +3865,7 @@ dependencies = [
 
 [[package]]
 name = "generate_docs_macro_derive"
-version = "1.8.1"
+version = "1.8.2"
 dependencies = [
  "quote",
  "serde_json",
@@ -5745,6 +5740,24 @@ name = "md5"
 version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "490cc448043f947bae3cbee9c203358d62dbee0db12107a74be5c30ccfd09771"
+
+[[package]]
+name = "mdq"
+version = "0.4.1"
+source = "git+https://github.com/yshavit/mdq?tag=v0.4.1#050bf5daea51c85f51828bf0468edee842738f3e"
+dependencies = [
+ "clap",
+ "indoc",
+ "markdown",
+ "memchr",
+ "paste",
+ "pest",
+ "pest_derive",
+ "regex",
+ "serde",
+ "serde_json",
+ "toml 0.8.8",
+]
 
 [[package]]
 name = "memchr"
@@ -7940,7 +7953,7 @@ dependencies = [
 
 [[package]]
 name = "resource"
-version = "1.8.1"
+version = "1.8.2"
 dependencies = [
  "anyhow",
  "assert_cmd",
@@ -7984,7 +7997,7 @@ dependencies = [
 
 [[package]]
 name = "resource_imap"
-version = "1.8.1"
+version = "1.8.2"
 dependencies = [
  "anyhow",
  "async-imap",
@@ -8008,7 +8021,7 @@ dependencies = [
 
 [[package]]
 name = "resource_plm"
-version = "1.8.1"
+version = "1.8.2"
 dependencies = [
  "anyhow",
  "async-recursion",
@@ -8028,7 +8041,7 @@ dependencies = [
 
 [[package]]
 name = "resource_serde"
-version = "1.8.1"
+version = "1.8.2"
 dependencies = [
  "ammonia",
  "anyhow",
@@ -8057,6 +8070,7 @@ dependencies = [
  "lazy_static",
  "libsqlite3-sys",
  "markdown",
+ "mdq",
  "opendal",
  "opentelemetry 0.27.0",
  "pretty_assertions",
@@ -9870,7 +9884,7 @@ checksum = "81cdd64d312baedb58e21336b31bc043b77e01cc99033ce76ef539f78e965ebc"
 
 [[package]]
 name = "surveilr"
-version = "1.8.1"
+version = "1.8.2"
 dependencies = [
  "anyhow",
  "autometrics",
@@ -9905,7 +9919,7 @@ dependencies = [
 
 [[package]]
 name = "surveilr_deno_core"
-version = "1.8.1"
+version = "1.8.2"
 dependencies = [
  "anyhow",
  "clap",
@@ -9930,7 +9944,7 @@ dependencies = [
 
 [[package]]
 name = "surveilr_extensions_docs_macro"
-version = "1.8.1"
+version = "1.8.2"
 dependencies = [
  "quote",
  "reqwest 0.12.8",
@@ -9940,7 +9954,7 @@ dependencies = [
 
 [[package]]
 name = "surveilr_osquery_ms"
-version = "1.8.1"
+version = "1.8.2"
 dependencies = [
  "anyhow",
  "aws-lc-rs",
@@ -11153,7 +11167,7 @@ checksum = "ed646292ffc8188ef8ea4d1e0e0150fb15a5c2e12ad9b8fc191ae7a8a7f3c4b9"
 
 [[package]]
 name = "udi_pgp"
-version = "1.8.1"
+version = "1.8.2"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -11198,7 +11212,7 @@ dependencies = [
 
 [[package]]
 name = "udi_pgp_osquery"
-version = "1.8.1"
+version = "1.8.2"
 dependencies = [
  "anyhow",
  "async-trait",
