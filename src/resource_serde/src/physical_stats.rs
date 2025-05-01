@@ -16,7 +16,7 @@ struct PhysicalStatTable {
     conn: Rc<RefCell<Connection>>,
 }
 
-/// Register the "console_information_schema_table_physical" module.
+/// Register the "console_information_schema_table_physi cal" module.
 pub fn load_module(conn: &Connection) -> Result<()> {
     let aux: Option<()> = None;
     conn.create_module(
@@ -26,38 +26,39 @@ pub fn load_module(conn: &Connection) -> Result<()> {
     )
 }
 
-/// A cursor for the Table statistics virtual table
+/// Type definition for table statistics row data
+type TableStatRow = (
+    String,  
+    i64,     
+    i64,   
+    i64,    
+    i32,     
+    i32,   
+    i32,    
+    i32,    
+    i32, 
+    i32, 
+    i32, 
+    f64,   
+    f64,   
+    i32,   
+    i32, 
+    i32, 
+    i32,  
+    i32, 
+    i32,
+    i32, 
+    i32, 
+    i32,  
+    i32,   
+    i32,  
+);
+
 #[repr(C)]
 struct PhysicalStatCursor {
-    /// Base class. Must be first
     base: ffi::sqlite3_vtab_cursor,
     conn: Rc<RefCell<Connection>>,
-    rows: Vec<(
-        String,
-        i64,
-        i64,
-        i64,
-        i32,
-        i32,
-        i32,
-        i32,
-        i32,
-        i32,
-        i32,
-        f64,
-        f64,
-        i32,
-        i32,
-        i32,
-        i32,
-        i32,
-        i32,
-        i32,
-        i32,
-        i32,
-        i32,
-        i32,
-    )>,
+    rows: Vec<TableStatRow>,
     current_row: usize,
 }
 
