@@ -11,6 +11,11 @@
 
 ## AWS Monthly Cost Info by Account
 { "SteampipeawsMonthlyCostByAccount": "steampipe query \"select linked_account_id, period_start, period_end, blended_cost_amount :: numeric :: money, unblended_cost_amount :: numeric :: money, amortized_cost_amount :: numeric :: money, net_unblended_cost_amount :: numeric :: money, net_amortized_cost_amount :: numeric :: money from aws_cost_by_account_monthly order by linked_account_id, period_start\" --output json", "nature": "json" }
+## AWS Daily Cost by Service
+{ "SteampipeAwsCostByServiceDaily": "steampipe query \"SELECT period_start, period_end, account_id, service, region, amortized_cost_amount, usage_quantity_amount FROM aws_cost_by_service_daily\" --output json", "nature": "json" }
+## AWS Monthly Cost by Service
+{ "SteampipeAwsCostByServiceMonthly": "steampipe query \"SELECT period_start, period_end, account_id, service, region, amortized_cost_amount, usage_quantity_amount FROM aws_cost_by_service_monthly\" --output json", "nature": "json" }
+
 
 ##AWS EC2 Instances
 { "SteampipeawsEC2Instances": "steampipe query \"SELECT placement_availability_zone AS az, instance_type, instance_id, account_id, instance_state, user_data, title, image_id, architecture, cpu_options_core_count, launch_time, platform_details, root_device_name, network_interfaces, COUNT(*) FROM aws_ec2_instance GROUP BY placement_availability_zone, instance_type, instance_id, account_id, instance_state, user_data, title, image_id, architecture, cpu_options_core_count, launch_time, platform_details, root_device_name, network_interfaces\" --output json", "nature": "json" }
