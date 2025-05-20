@@ -1,4 +1,54 @@
 use indoc::indoc;
+use std::collections::HashMap;
+use tracing::{info, warn};
+
+pub fn ensure_schema_compatibility(conn: &rusqlite::Connection) -> anyhow::Result<()> {
+    let expected_schemas = [
+        ("ur_ingest_session_plm_acct_project_issue", vec![
+            ("elaboration", "TEXT"), 
+            // Add any other columns that might be missing in older versions
+        ]),
+        // Add other tables that might need schema updates
+    ];
+    
+    for (table_name, expected_columns) in expected_schemas.iter() {
+        let table_exists: bool = conn.prepare(&format!(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name='{}'",
+            table_name
+        ))?.exists([])?;
+        
+        if !table_exists {
+            continue;
+        }
+        
+        let mut stmt = conn.prepare(&format!("PRAGMA table_info({})", table_name))?;
+        let existing_columns: HashMap<String, String> = stmt.query_map([], |row| {
+            let name: String = row.get(1)?;
+            let col_type: String = row.get(2)?;
+            Ok((name, col_type))
+        })?.collect::<Result<Vec<_>, _>>()?.into_iter().collect();
+        
+        for (col_name, col_type) in expected_columns {
+            if !existing_columns.contains_key(*col_name) {
+                info!("Adding missing column '{}' to table '{}'", col_name, table_name);
+                
+                let alter_sql = format!(
+                    "ALTER TABLE {} ADD COLUMN {} {}",
+                    table_name, col_name, col_type
+                );
+                
+                match conn.execute(&alter_sql, []) {
+                    Ok(_) => info!("Column added successfully"),
+                    Err(e) => {
+                        warn!("Warning: Error adding column: {}", e);
+                    }
+                }
+            }
+        }
+    }
+    
+    Ok(())
+}
 
 // separate the SQL from the execute so we can use it in logging, errors, etc.
 pub const INS_UR_INGEST_SESSION_SQL: &str = indoc! {"
