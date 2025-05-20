@@ -57,8 +57,11 @@ pub struct IngestContext<'conn> {
 }
 
 impl<'conn> IngestContext<'conn> {
+
     // #[autometrics]
     pub fn from_conn(conn: &'conn Connection, db_fs_path: &str) -> Result<IngestContext<'conn>> {
+        ensure_schema_compatibility(conn).with_context(|| 
+            format!("[IngestContext::from_conn] schema compatibility check failed for {}", db_fs_path))?;
         let ins_ur_isfsp_stmt = conn.prepare(INS_UR_ISFSP_SQL).with_context(|| {
             format!(
                 "[IngestContext::from_conn] unable to create `ins_ur_isfsp_stmt` SQL {} in {}",
