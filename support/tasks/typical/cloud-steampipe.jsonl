@@ -63,3 +63,15 @@
 ### ACM Certificate
 { "SteampipeAwsAcmCertificateInfo": "steampipe query \"SELECT certificate_arn, domain_name, failure_reason, in_use_by, status, key_algorithm FROM aws_acm_certificate\" --output json", "nature": "json" }
 
+
+###AWS Cloudwatch:
+# Steampipe
+{ "SteampipeListAllAwsCloudWatchAlarms": "steampipe query \"select name, state_value, metric_name, actions_enabled, comparison_operator, namespace, statistic from aws_cloudwatch_alarm\" --output json", "nature": "json" }
+{ "SteampipeListAllAwsEbsVolumesNotEncrypted": "steampipe query \"select volume_id, encrypted from aws_ebs_volume where not encrypted\" --output json", "nature": "json" }
+
+##AWS Backup Framework Info
+{ "SteampipeawsBackupFrameworkInfo": "steampipe query \"select account_id, arn, creation_time, deployment_status, framework_controls, framework_description, framework_name, framework_status, number_of_controls, region, tags from aws_backup_framework\" --output json", "nature": "json"}
+
+##AWS Backup Job Info
+{ "SteampipeawsBackupJobInfo": "steampipe query \"select resource_type, count(*) from aws_backup_job group by resource_type\" --output json", "nature": "json"}
+
