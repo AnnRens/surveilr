@@ -1,4 +1,4 @@
-FROM ubuntu:18.04 AS build
+FROM ubuntu:16.04 AS build
 
 # Copy Deno binary
 COPY --from=denoland/deno:bin-2.0.4 /deno /usr/local/bin/deno
