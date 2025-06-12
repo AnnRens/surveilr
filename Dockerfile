@@ -1,4 +1,4 @@
-FROM ubuntu:16.04 AS build
+FROM ubuntu:18.04 AS build
 
 # Copy Deno binary
 COPY --from=denoland/deno:bin-2.0.4 /deno /usr/local/bin/deno
@@ -29,7 +29,10 @@ RUN apt-get update && \
     wget \
     python3 \
     python3-pip \
-    python3-venv && \
+    python3-venv \
+    jq \
+    libjq-dev \
+    libonig-dev && \
     add-apt-repository ppa:ubuntu-toolchain-r/test && \
     apt-get update && \
     apt-get install -y gcc-9 g++-9 && \
@@ -51,38 +54,43 @@ RUN update-ca-certificates && \
 RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
 ENV PATH="/root/.cargo/bin:${PATH}"
 
-# 🔹 Manually compile Oniguruma (libonig) from source for static linking
-RUN git clone https://github.com/kkos/oniguruma.git && \
-    cd oniguruma && \
-    autoreconf -fi && \
-    ./configure --enable-static --disable-shared --prefix=/usr/local && \
-    make -j$(nproc) && \
-    make install && \
-    cd .. && rm -rf oniguruma
+# # 🔹 Manually compile Oniguruma (libonig) from source for static linking
+# RUN git clone https://github.com/kkos/oniguruma.git && \
+#     cd oniguruma && \
+#     autoreconf -fi && \
+#     ./configure --enable-static --disable-shared --prefix=/usr/local && \
+#     make -j$(nproc) && \
+#     make install && \
+#     cd .. && rm -rf oniguruma
 
-# 🔹 Manually build jq with proper autotools setup (no bundled feature)
-RUN git clone --recurse-submodules https://github.com/stedolan/jq.git && \
-    cd jq && \
-    autoreconf -fi && \
-    ./configure --disable-maintainer-mode --enable-static --disable-shared && \
-    make -j$(nproc) && \
-    make install && \
-    cd .. && \
-    rm -rf jq
+# # 🔹 Manually build jq with proper autotools setup (no bundled feature)
+# RUN git clone --recurse-submodules https://github.com/stedolan/jq.git && \
+#     cd jq && \
+#     autoreconf -fi && \
+#     ./configure --disable-maintainer-mode --enable-static --disable-shared && \
+#     make -j$(nproc) && \
+#     make install && \
+#     cd .. && \
+#     rm -rf jq
 
-# 🔹 Set pkg-config file manually for jq
-RUN echo "prefix=/usr/local" > /usr/local/lib/pkgconfig/jq.pc && \
-    echo "exec_prefix=\${prefix}" >> /usr/local/lib/pkgconfig/jq.pc && \
-    echo "libdir=\${exec_prefix}/lib" >> /usr/local/lib/pkgconfig/jq.pc && \
-    echo "includedir=\${prefix}/include" >> /usr/local/lib/pkgconfig/jq.pc && \
-    echo "" >> /usr/local/lib/pkgconfig/jq.pc && \
-    echo "Name: jq" >> /usr/local/lib/pkgconfig/jq.pc && \
-    echo "Description: Lightweight and flexible JSON processor" >> /usr/local/lib/pkgconfig/jq.pc && \
-    echo "Version: 1.7" >> /usr/local/lib/pkgconfig/jq.pc && \
-    echo "Libs: -L\${libdir} -ljq -lonig" >> /usr/local/lib/pkgconfig/jq.pc && \
-    echo "Cflags: -I\${includedir}" >> /usr/local/lib/pkgconfig/jq.pc
+# RUN echo "prefix=/usr/local" > /usr/local/lib/pkgconfig/jq.pc && \
+#     echo "exec_prefix=\${prefix}" >> /usr/local/lib/pkgconfig/jq.pc && \
+#     echo "libdir=\${exec_prefix}/lib" >> /usr/local/lib/pkgconfig/jq.pc && \
+#     echo "includedir=\${prefix}/include" >> /usr/local/lib/pkgconfig/jq.pc && \
+#     echo "" >> /usr/local/lib/pkgconfig/jq.pc && \
+#     echo "Name: jq" >> /usr/local/lib/pkgconfig/jq.pc && \
+#     echo "Description: Lightweight and flexible JSON processor" >> /usr/local/lib/pkgconfig/jq.pc && \
+#     # Get the jq version, and add it to the .pc file
+#     JQ_VERSION=$(jq --version 2>&1 | awk '{print $2}') && \
+#     echo "Version: ${JQ_VERSION}" >> /usr/local/lib/pkgconfig/jq.pc && \
+#     echo "Libs: -L\${libdir} -ljq -lonig" >> /usr/local/lib/pkgconfig/jq.pc && \
+#     echo "Cflags: -I\${includedir}" >> /usr/local/lib/pkgconfig/jq.pc
 
-# 🔹 Set environment variables for Rust to find libraries
+# # 🔹 Set environment variables for Rust to find Oniguruma and jq
+# ENV JQ_LIB_DIR=/usr/local/lib
+# ENV JQ_LIB_STATIC=1
+# ENV ONIG_LIB_DIR=/usr/local/lib
+# ENV ONIG_LIB_STATIC=1
 ENV RUSTFLAGS="-L /usr/local/lib"
 
 # 🔹 Build OpenSSL for Rust static linking
@@ -97,13 +105,14 @@ RUN wget https://www.openssl.org/source/openssl-1.1.1.tar.gz && \
 
 ENV OPENSSL_STATIC=true
 ENV OPENSSL_DIR=/usr/local/openssl
-ENV PKG_CONFIG_PATH=/usr/local/openssl/lib/pkgconfig:/usr/local/lib/pkgconfig
+ENV PKG_CONFIG_PATH=/usr/local/openssl/lib/pkgconfig
+ENV PKG_CONFIG_PATH="${PKG_CONFIG_PATH}:/usr/local/lib/pkgconfig"
 
 WORKDIR /usr/src/resource-surveillance
 
 COPY . .
 
-# 🔹 Optional checks
+# 🔹 Verify Oniguruma and jq installation
 # RUN ls -l /usr/local/lib/libonig.a && \
 #     ls -l /usr/local/lib/libjq.a && \
 #     pkg-config --modversion oniguruma && \
@@ -112,4 +121,5 @@ COPY . .
 # RUN cargo install just
 # RUN just extensions
 
+# Command to run the Deno application
 CMD ["deno", "run", "-A", "./scripts/release.ts"]
