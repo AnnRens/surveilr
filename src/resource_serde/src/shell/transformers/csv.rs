@@ -158,10 +158,22 @@ impl Transformer for CsvTransformer {
             // Generate content hash for duplicate detection
             let content_hash = self.generate_content_hash(&resource.content);
 
+            // Check if table exists (needed for various logic below)
+            let table_exists = self.table_exists(tx, &name)?;
+
             // Check if we should skip processing due to duplicate content
-            if self.reduce_data_duplication && !self.reset_transforms && self.content_already_processed(tx, &resource.ur_id, &content_hash)? {
-                println!("Skipping {} - content unchanged", resource.uri);
-                continue;
+            if self.reduce_data_duplication && !self.reset_transforms {
+                if self.content_already_processed(tx, &resource.ur_id, &content_hash)? {
+                    println!("Skipping {} - content unchanged", resource.uri);
+                    continue;
+                } else {
+                    // Content has changed, so we need to clear existing data for this resource
+                    // before inserting the updated content
+                    if table_exists {
+                        println!("Content changed for {} - replacing existing data", resource.uri);
+                        self.clear_table_data(tx, &name, &resource.ur_id)?;
+                    }
+                }
             }
 
             let temp_file = NamedTempFile::new()?;
@@ -181,8 +193,6 @@ impl Transformer for CsvTransformer {
                     resource.ur_id
                 )
             })?;
-
-            let table_exists = self.table_exists(tx, &name)?;
             
             if !table_exists || (self.reset_transforms && !processed_tables.contains(&name)) {
                 // If table doesn't exist or we're resetting and haven't processed this table yet,
@@ -204,6 +214,9 @@ impl Transformer for CsvTransformer {
             } else if self.reset_transforms {
                 // Clear existing data for this resource if resetting
                 self.clear_table_data(tx, &name, &resource.ur_id)?;
+            } else if self.reduce_data_duplication && table_exists {
+                // If we reach here, it means content has changed and we already cleared the data above
+                // No additional action needed, just proceed with insertion
             }
 
             // Insert data with tenant information and uniform_resource_id
