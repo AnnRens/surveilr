@@ -66,7 +66,7 @@ impl CsvTransformer {
     }
 
     // Check if content has already been processed by comparing hashes
-    fn content_already_processed(&self, tx: &Transaction, ur_id: &str, content_hash: &str) -> anyhow::Result<bool> {
+    fn content_already_processed(&self, tx: &Transaction, ur_id: &str, table_name: &str, content_hash: &str) -> anyhow::Result<bool> {
         // Check if uniform_resource_transform_log table exists, create if not
         let create_log_table = r#"
             CREATE TABLE IF NOT EXISTS uniform_resource_transform_log (
@@ -82,10 +82,10 @@ impl CsvTransformer {
         
         tx.execute_batch(create_log_table)?;
 
-        // Check if this content hash has been processed for this resource
-        let query = "SELECT 1 FROM uniform_resource_transform_log WHERE uniform_resource_id = ? AND content_hash = ?";
+        // Check if this content hash has been processed for this specific resource and table
+        let query = "SELECT 1 FROM uniform_resource_transform_log WHERE uniform_resource_id = ? AND table_name = ? AND content_hash = ?";
         let mut stmt = tx.prepare(query)?;
-        let exists = stmt.exists([ur_id, content_hash])?;
+        let exists = stmt.exists([ur_id, table_name, content_hash])?;
         Ok(exists)
     }
 
@@ -106,17 +106,83 @@ impl CsvTransformer {
         Ok(())
     }
 
-    // Clear existing data for a table (used when reset_transforms is true)
-    fn clear_table_data(&self, tx: &Transaction, table_name: &str, ur_id: &str) -> anyhow::Result<()> {
-        // Remove existing data for this specific resource
-        let delete_sql = format!("DELETE FROM '{}' WHERE uniform_resource_id = ?", table_name);
-        tx.execute(&delete_sql, [ur_id])?;
+    // Clear existing data for a table (used when reset_transforms is true or content changes)
+    fn clear_table_data(&self, tx: &Transaction, table_name: &str, _ur_id: &str) -> anyhow::Result<()> {
+        // Simply delete all data from the table, don't drop the table structure
+        // This preserves the table schema while removing all data
+        let delete_sql = format!("DELETE FROM '{}'", table_name);
+        tx.execute(&delete_sql, [])?;
         
-        // Also remove from log
-        let delete_log = "DELETE FROM uniform_resource_transform_log WHERE uniform_resource_id = ? AND table_name = ?";
-        tx.execute(delete_log, [ur_id, table_name])?;
+        // Also remove from log for this table completely  
+        let delete_log = "DELETE FROM uniform_resource_transform_log WHERE table_name = ?";
+        tx.execute(delete_log, [table_name])?;
         
         Ok(())
+    }
+
+    // NEW: Separate method to handle different files with same name
+    // This method determines if we need to use ur_id suffix for table naming
+    fn should_use_unique_table_name(&self, tx: &Transaction, current_uri: &str, current_ur_id: &str) -> anyhow::Result<bool> {
+        let current_base_name = match self.get_file_name_without_extension(current_uri) {
+            Some(name) => name,
+            None => return Ok(false),
+        };
+        
+        let resources = self.resources(tx)?;
+        
+        // Check if there are other resources with the same filename but different URI path
+        // (not just different ur_id, but actually different file paths)
+        for resource in resources {
+            if resource.ur_id != current_ur_id && resource.uri != current_uri {
+                if let Some(base_name) = self.get_file_name_without_extension(&resource.uri) {
+                    if base_name == current_base_name {
+                        return Ok(true);
+                    }
+                }
+            }
+        }
+        
+        Ok(false)
+    }
+
+    // NEW: Separate method to determine the correct table name
+    fn determine_table_name(&self, tx: &Transaction, uri: &str, ur_id: &str) -> anyhow::Result<String> {
+        let base_name = match self.get_file_name_without_extension(uri) {
+            Some(name) => name,
+            None => format!("uniform_resource_{}", ur_id),
+        };
+
+        let base_name = common::format::to_sql_friendly_identifier(&base_name);
+
+        // Use unique table name only if there are truly different files with same filename
+        if self.should_use_unique_table_name(tx, uri, ur_id)? {
+            Ok(format!("uniform_resource_{}_{}", base_name, ur_id))
+        } else {
+            Ok(format!("uniform_resource_{}", base_name))
+        }
+    }
+
+    // NEW: Separate method to handle content change detection and table clearing
+    fn handle_content_update(&self, tx: &Transaction, ur_id: &str, table_name: &str, content_hash: &str) -> anyhow::Result<bool> {
+        // If we're not reducing data duplication or we're resetting, always process
+        if !self.reduce_data_duplication || self.reset_transforms {
+            return Ok(true);
+        }
+
+        // Check if content has already been processed
+        if self.content_already_processed(tx, ur_id, table_name, content_hash)? {
+            return Ok(false); // Skip processing
+        }
+
+        // Content has changed - clear existing data and process
+        if self.table_exists(tx, table_name)? {
+            println!("Content changed for resource {} - updating existing data", ur_id);
+            self.clear_table_data(tx, table_name, ur_id)?;
+        } else {
+            println!("Processing resource {} - new content", ur_id);
+        }
+
+        Ok(true)
     }
 }
 
@@ -147,23 +213,22 @@ impl Transformer for CsvTransformer {
         let mut processed_tables = std::collections::HashSet::new();
 
         for resource in resources {
-            let name = match self.get_file_name_without_extension(&resource.uri) {
-                Some(name) => name,
-                None => format!("uniform_resource_{}", resource.ur_id),
-            };
-
-            let name = common::format::to_sql_friendly_identifier(&name);
-            let name = format!("uniform_resource_{}", name);
+            // Determine the appropriate table name
+            let table_name = self.determine_table_name(tx, &resource.uri, &resource.ur_id)?;
 
             // Generate content hash for duplicate detection
             let content_hash = self.generate_content_hash(&resource.content);
 
-            // Check if we should skip processing due to duplicate content
-            if self.reduce_data_duplication && !self.reset_transforms && self.content_already_processed(tx, &resource.ur_id, &content_hash)? {
+            // Handle content update logic - this will return false if we should skip processing
+            if !self.handle_content_update(tx, &resource.ur_id, &table_name, &content_hash)? {
                 println!("Skipping {} - content unchanged", resource.uri);
                 continue;
             }
 
+            // Check if table exists (needed for table creation logic)
+            let table_exists = self.table_exists(tx, &table_name)?;
+
+            // Create temporary CSV file
             let temp_file = NamedTempFile::new()?;
             let temp_file_path = temp_file.path().with_extension("csv");
 
@@ -181,16 +246,13 @@ impl Transformer for CsvTransformer {
                     resource.ur_id
                 )
             })?;
-
-            let table_exists = self.table_exists(tx, &name)?;
             
-            if !table_exists || (self.reset_transforms && !processed_tables.contains(&name)) {
-                // If table doesn't exist or we're resetting and haven't processed this table yet,
-                // create a new table
+            // Create table if it doesn't exist or if we're resetting and haven't processed this table yet
+            if !table_exists || (self.reset_transforms && !processed_tables.contains(&table_name)) {
                 let permanent_table_sql = format!(
                     "DROP TABLE IF EXISTS '{}'; CREATE TABLE IF NOT EXISTS '{}' AS SELECT *, NULL as tenant_id, NULL as tenant_name, NULL as uniform_resource_id FROM ur_csv_temp_table WHERE 1=0", 
-                    name,
-                    name
+                    table_name,
+                    table_name
                 );
                 
                 tx.execute_batch(&permanent_table_sql).with_context(|| {
@@ -200,36 +262,36 @@ impl Transformer for CsvTransformer {
                     )
                 })?;
                 
-                processed_tables.insert(name.clone());
+                processed_tables.insert(table_name.clone());
             } else if self.reset_transforms {
                 // Clear existing data for this resource if resetting
-                self.clear_table_data(tx, &name, &resource.ur_id)?;
+                self.clear_table_data(tx, &table_name, &resource.ur_id)?;
             }
 
             // Insert data with tenant information and uniform_resource_id
             let insert_sql = match (&self.tenant_id, &self.tenant_name) {
                 (Some(tenant_id), Some(tenant_name)) => format!(
                     "INSERT INTO '{}' SELECT *, '{}' as tenant_id, '{}' as tenant_name, '{}' as uniform_resource_id FROM ur_csv_temp_table", 
-                    name,
+                    table_name,
                     tenant_id,
                     tenant_name,
                     resource.ur_id
                 ),
                 (Some(tenant_id), None) => format!(
                     "INSERT INTO '{}' SELECT *, '{}' as tenant_id, NULL as tenant_name, '{}' as uniform_resource_id FROM ur_csv_temp_table", 
-                    name,
+                    table_name,
                     tenant_id,
                     resource.ur_id
                 ),
                 (None, Some(tenant_name)) => format!(
                     "INSERT INTO '{}' SELECT *, NULL as tenant_id, '{}' as tenant_name, '{}' as uniform_resource_id FROM ur_csv_temp_table", 
-                    name,
+                    table_name,
                     tenant_name,
                     resource.ur_id
                 ),
                 (None, None) => format!(
                     "INSERT INTO '{}' SELECT *, NULL as tenant_id, NULL as tenant_name, '{}' as uniform_resource_id FROM ur_csv_temp_table", 
-                    name,
+                    table_name,
                     resource.ur_id
                 ),
             };
@@ -242,11 +304,11 @@ impl Transformer for CsvTransformer {
             })?;
 
             // Log that this content has been processed
-            self.log_processed_content(tx, &resource.ur_id, &name, &content_hash)?;
+            self.log_processed_content(tx, &resource.ur_id, &table_name, &content_hash)?;
 
             let elaboration = UniformResourceTransformerElaboration {
                 uniform_resource_id: resource.ur_id.clone(),
-                new_table: Some(name.clone()),
+                new_table: Some(table_name.clone()),
                 from_nature: String::from("csv"),
                 to_nature: String::from("table"),
                 cmd: self.cli_command().to_string(),
