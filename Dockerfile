@@ -1,6 +1,7 @@
 FROM ubuntu:12.04.5 AS build
 
-# Using bash release script instead of Deno
+# Copy Deno binary
+COPY --from=denoland/deno:bin-2.0.4 /deno /usr/local/bin/deno
 
 # 🔹 Update repository sources to old-releases for Ubuntu 10.04
 RUN sed -i 's/archive.ubuntu.com/old-releases.ubuntu.com/g' /etc/apt/sources.list && \
@@ -37,8 +38,6 @@ RUN mkdir -p /var/lib/apt/lists/partial && \
     sed -i 's/security.ubuntu.com/old-releases.ubuntu.com/g' /etc/apt/sources.list && \
     apt-get update && \
     apt-get install -y cmake && \
-    # Try to install jq if available, otherwise we'll need to handle it differently
-    apt-get install -y jq || echo "jq not available in Ubuntu 12.04" && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
@@ -98,4 +97,4 @@ COPY . .
 # RUN cargo install just
 # RUN just extensions
 
-CMD ["./release.sh"]
+CMD ["deno", "run", "-A", "./scripts/release.ts"]
