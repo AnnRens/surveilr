@@ -1,4 +1,4 @@
-FROM ubuntu:12.04 AS build
+FROM ubuntu:12.04.5 AS build
 
 # Copy Deno binary
 COPY --from=denoland/deno:bin-2.0.4 /deno /usr/local/bin/deno
