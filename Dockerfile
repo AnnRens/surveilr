@@ -1,7 +1,7 @@
 FROM ubuntu:12.04.5 AS build
 
 # Copy Deno binary
-COPY --from=denoland/deno:bin-2.0.4 /deno /usr/local/bin/deno
+COPY --from=denoland/deno:bin-1.17.3 /deno /usr/local/bin/deno
 
 # 🔹 Update repository sources to old-releases for Ubuntu 10.04
 RUN sed -i 's/archive.ubuntu.com/old-releases.ubuntu.com/g' /etc/apt/sources.list && \
