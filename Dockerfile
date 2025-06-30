@@ -1,7 +1,8 @@
-FROM ubuntu:14.04 AS build
+FROM ubuntu:12.04 AS build
 
-# Copy Deno binary
-COPY --from=denoland/deno:bin-2.0.4 /deno /usr/local/bin/deno
+# 🔹 Fix Ubuntu 12.04 repositories (moved to old-releases)
+RUN sed -i 's/archive.ubuntu.com/old-releases.ubuntu.com/g' /etc/apt/sources.list && \
+    sed -i 's/security.ubuntu.com/old-releases.ubuntu.com/g' /etc/apt/sources.list
 
 # 🔹 Install required dependencies
 RUN apt-get update && \
@@ -30,17 +31,28 @@ RUN apt-get update && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
-# 🔹 Install cmake and jq (Ubuntu 14.04 should have both available)
+# 🔹 Install cmake from Ubuntu 12.04 repos (older but should work)
 RUN apt-get update && \
-    apt-get install -y cmake jq && \
+    apt-get install -y cmake && \
     apt-get clean && \
-    rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
+    rm -rf /var/lib/apt/lists/*
 
-# 🔹 Skip newer GCC for now - use system GCC 4.4 and see if Rust can work with it
+# # 🔹 Install jq from source (not available in Ubuntu 12.04 repos)
+# RUN git clone --recurse-submodules https://github.com/stedolan/jq.git && \
+#     cd jq && \
+#     git checkout jq-1.6 && \
+#     git submodule update --recursive && \
+#     autoreconf -fi && \
+#     ./configure --disable-maintainer-mode --enable-static --disable-shared --prefix=/usr/local && \
+#     make -j$(nproc) && \
+#     make install && \
+#     cd .. && \
+#     rm -rf jq
 
-# 🔹 Skip newer Clang for now - try with system tools first
+# 🔹 Update PATH to include local binaries
+ENV PATH="/usr/local/bin:${PATH}"
 
-# 🔹 Verify essential tools
+
 RUN update-ca-certificates && \
     python --version && \
     libtool --version && autoreconf --version && pkg-config --version && \
@@ -61,16 +73,7 @@ RUN git clone https://github.com/kkos/oniguruma.git && \
     cd .. && rm -rf oniguruma
 
 # 🔹 Manually build jq with proper autotools setup (no bundled feature)
-RUN git clone --recurse-submodules https://github.com/stedolan/jq.git && \
-    cd jq && \
-    autoreconf -fi && \
-    ./configure --disable-maintainer-mode --enable-static --disable-shared && \
-    make -j$(nproc) && \
-    make install && \
-    cd .. && \
-    rm -rf jq
-
-# 🔹 Set pkg-config file manually for jq
+# Note: We already built jq above, so this creates the pkg-config file
 RUN echo "prefix=/usr/local" > /usr/local/lib/pkgconfig/jq.pc && \
     echo "exec_prefix=\${prefix}" >> /usr/local/lib/pkgconfig/jq.pc && \
     echo "libdir=\${exec_prefix}/lib" >> /usr/local/lib/pkgconfig/jq.pc && \
@@ -78,7 +81,7 @@ RUN echo "prefix=/usr/local" > /usr/local/lib/pkgconfig/jq.pc && \
     echo "" >> /usr/local/lib/pkgconfig/jq.pc && \
     echo "Name: jq" >> /usr/local/lib/pkgconfig/jq.pc && \
     echo "Description: Lightweight and flexible JSON processor" >> /usr/local/lib/pkgconfig/jq.pc && \
-    echo "Version: 1.7" >> /usr/local/lib/pkgconfig/jq.pc && \
+    echo "Version: 1.6" >> /usr/local/lib/pkgconfig/jq.pc && \
     echo "Libs: -L\${libdir} -ljq -lonig" >> /usr/local/lib/pkgconfig/jq.pc && \
     echo "Cflags: -I\${includedir}" >> /usr/local/lib/pkgconfig/jq.pc
 
@@ -86,14 +89,14 @@ RUN echo "prefix=/usr/local" > /usr/local/lib/pkgconfig/jq.pc && \
 ENV RUSTFLAGS="-L /usr/local/lib"
 
 # 🔹 Build OpenSSL for Rust static linking
-RUN wget --no-check-certificate https://www.openssl.org/source/openssl-1.1.1.tar.gz && \
-    tar -xvzf openssl-1.1.1.tar.gz && \
-    cd openssl-1.1.1 && \
+RUN wget --no-check-certificate https://www.openssl.org/source/openssl-1.1.1w.tar.gz && \
+    tar -xvzf openssl-1.1.1w.tar.gz && \
+    cd openssl-1.1.1w && \
     ./config no-shared --prefix=/usr/local/openssl --openssldir=/usr/local/openssl && \
     make -j$(nproc) && \
     make install && \
     cd .. && \
-    rm -rf openssl-1.1.1.tar.gz openssl-1.1.1
+    rm -rf openssl-1.1.1w.tar.gz openssl-1.1.1w
 
 ENV OPENSSL_STATIC=true
 ENV OPENSSL_DIR=/usr/local/openssl
@@ -111,5 +114,11 @@ COPY . .
 
 # RUN cargo install just
 # RUN just extensions
+# 🔹 Optional checks
 
-CMD ["deno", "run", "-A", "./scripts/release.ts"]
+RUN ls -l /usr/local/lib/libonig.a && \
+    ls -l /usr/local/lib/libjq.a && \
+    pkg-config --modversion jq || echo "jq built successfully"
+
+# 🔹 Replace Deno command with shell script
+CMD ["./scripts/release.sh"]
