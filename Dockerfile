@@ -1,12 +1,10 @@
-FROM ubuntu:12.04.5 AS build
+FROM ubuntu:14.04 AS build
 
 # Copy Deno binary
-COPY --from=denoland/deno:bin-1.17.3 /deno /usr/local/bin/deno
+COPY --from=denoland/deno:bin-2.0.4 /deno /usr/local/bin/deno
 
-# 🔹 Update repository sources to old-releases for Ubuntu 10.04
-RUN sed -i 's/archive.ubuntu.com/old-releases.ubuntu.com/g' /etc/apt/sources.list && \
-    sed -i 's/security.ubuntu.com/old-releases.ubuntu.com/g' /etc/apt/sources.list && \
-    apt-get update && \
+# 🔹 Install required dependencies
+RUN apt-get update && \
     apt-get install -y \
     curl \
     autoconf \
@@ -32,12 +30,9 @@ RUN sed -i 's/archive.ubuntu.com/old-releases.ubuntu.com/g' /etc/apt/sources.lis
     apt-get clean && \
     rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
-# 🔹 Install cmake (use system version, Ubuntu 12.04 has cmake 2.8)
-RUN mkdir -p /var/lib/apt/lists/partial && \
-    sed -i 's/archive.ubuntu.com/old-releases.ubuntu.com/g' /etc/apt/sources.list && \
-    sed -i 's/security.ubuntu.com/old-releases.ubuntu.com/g' /etc/apt/sources.list && \
-    apt-get update && \
-    apt-get install -y cmake && \
+# 🔹 Install cmake and jq (Ubuntu 14.04 should have both available)
+RUN apt-get update && \
+    apt-get install -y cmake jq && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
@@ -65,7 +60,27 @@ RUN git clone https://github.com/kkos/oniguruma.git && \
     make install && \
     cd .. && rm -rf oniguruma
 
-# 🔹 Skip jq build for now due to autotools compatibility issues with Ubuntu 12.04
+# 🔹 Manually build jq with proper autotools setup (no bundled feature)
+RUN git clone --recurse-submodules https://github.com/stedolan/jq.git && \
+    cd jq && \
+    autoreconf -fi && \
+    ./configure --disable-maintainer-mode --enable-static --disable-shared && \
+    make -j$(nproc) && \
+    make install && \
+    cd .. && \
+    rm -rf jq
+
+# 🔹 Set pkg-config file manually for jq
+RUN echo "prefix=/usr/local" > /usr/local/lib/pkgconfig/jq.pc && \
+    echo "exec_prefix=\${prefix}" >> /usr/local/lib/pkgconfig/jq.pc && \
+    echo "libdir=\${exec_prefix}/lib" >> /usr/local/lib/pkgconfig/jq.pc && \
+    echo "includedir=\${prefix}/include" >> /usr/local/lib/pkgconfig/jq.pc && \
+    echo "" >> /usr/local/lib/pkgconfig/jq.pc && \
+    echo "Name: jq" >> /usr/local/lib/pkgconfig/jq.pc && \
+    echo "Description: Lightweight and flexible JSON processor" >> /usr/local/lib/pkgconfig/jq.pc && \
+    echo "Version: 1.7" >> /usr/local/lib/pkgconfig/jq.pc && \
+    echo "Libs: -L\${libdir} -ljq -lonig" >> /usr/local/lib/pkgconfig/jq.pc && \
+    echo "Cflags: -I\${includedir}" >> /usr/local/lib/pkgconfig/jq.pc
 
 # 🔹 Set environment variables for Rust to find libraries
 ENV RUSTFLAGS="-L /usr/local/lib"
