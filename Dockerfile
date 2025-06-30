@@ -104,6 +104,7 @@ ENV PKG_CONFIG_PATH=/usr/local/openssl/lib/pkgconfig:/usr/local/lib/pkgconfig
 
 WORKDIR /usr/src/resource-surveillance
 
+COPY . .
 COPY scripts/release.sh ./scripts/release.sh
 COPY scripts/upload.sh ./scripts/upload.sh
 RUN chmod +x ./scripts/release.sh ./scripts/upload.sh
