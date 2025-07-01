@@ -1,6 +1,6 @@
 FROM ubuntu:14.04 AS build
 
-# 🔹 Install required dependencies for Ubuntu 14.04
+# 🔹 Install required dependencies for Ubuntu 14.04 (simplified for rustls)
 RUN apt-get update && \
     apt-get install -y \
     curl \
@@ -22,11 +22,8 @@ RUN apt-get update && \
     python \
     python-dev \
     python-setuptools \
-    libssl-dev \
-    libcurl4-openssl-dev \
     musl-tools \
-    musl-dev \
-    linux-libc-dev && \
+    musl-dev && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
@@ -90,19 +87,16 @@ RUN echo "prefix=/usr/local/musl" > /usr/local/musl/lib/pkgconfig/jq.pc && \
     echo "Libs: -L\${libdir} -ljq -lonig" >> /usr/local/musl/lib/pkgconfig/jq.pc && \
     echo "Cflags: -I\${includedir}" >> /usr/local/musl/lib/pkgconfig/jq.pc
 
-# 🔹 Use system OpenSSL and create musl-compatible setup
-RUN mkdir -p /usr/local/musl-openssl/lib /usr/local/musl-openssl/include && \
-    cp -r /usr/include/openssl /usr/local/musl-openssl/include/ && \
-    cp /usr/lib/x86_64-linux-gnu/libssl.a /usr/local/musl-openssl/lib/ 2>/dev/null || echo "Using system SSL" && \
-    cp /usr/lib/x86_64-linux-gnu/libcrypto.a /usr/local/musl-openssl/lib/ 2>/dev/null || echo "Using system crypto"
+# 🔹 Skip OpenSSL entirely - we'll use rustls instead
 
-# 🔹 Set environment variables for musl static linking (simplified)
+# 🔹 Set environment variables for musl static linking (rustls - no OpenSSL needed)
 ENV CC_x86_64_unknown_linux_musl=musl-gcc
 ENV CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER=musl-gcc
 ENV PKG_CONFIG_PATH=/usr/local/musl/lib/pkgconfig
+ENV PKG_CONFIG_ALLOW_CROSS=1
 ENV RUSTFLAGS="-L /usr/local/musl/lib"
 
-# 🔹 Set target-specific environment variables for musl (simplified)
+# 🔹 Set target-specific environment variables for musl (rustls)
 ENV CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_RUSTFLAGS="-L /usr/local/musl/lib"
 
 WORKDIR /usr/src/resource-surveillance
@@ -114,7 +108,7 @@ COPY scripts/release.sh ./scripts/release.sh
 COPY scripts/upload.sh ./scripts/upload.sh
 RUN chmod +x ./scripts/release.sh ./scripts/upload.sh
 
-# 🔹 Optional: Verify musl libraries are available (simplified)
+# 🔹 Optional: Verify musl libraries are available (rustls - no OpenSSL)
 RUN ls -l /usr/local/musl/lib/libonig.a && \
     ls -l /usr/local/musl/lib/libjq.a
 
