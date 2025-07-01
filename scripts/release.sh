@@ -83,8 +83,8 @@ main() {
         cd "$src_dir"
     fi
     
-    # Define targets (matching the original script - x86_64-unknown-linux-gnu)
-    local targets=("x86_64-unknown-linux-gnu")
+    # Define targets - using musl for maximum compatibility
+    local targets=("x86_64-unknown-linux-musl")
     
     echo "{ \"targets\": [\"${targets[*]}\"], \"ghTag\": \"$gh_tag\", \"ghToken\": \"[REDACTED]\" }"
     
@@ -92,13 +92,21 @@ main() {
     for rust_target in "${targets[@]}"; do
         log_step "Processing target: $rust_target"
         
-        # Setup toolchain
+        # Setup toolchain (components already installed in Dockerfile)
         log_step "Setting up toolchain for $rust_target"
         if [ -n "$toolchain_version" ]; then
             rustup default "$toolchain_version"
         fi
-        rustup target add "$rust_target"
-        rustup component add rustfmt
+        
+        # Check if target is already installed, add if not
+        if ! rustup target list --installed | grep -q "$rust_target"; then
+            rustup target add "$rust_target"
+        fi
+        
+        # Check if rustfmt is already installed, add if not  
+        if ! rustup component list --installed | grep -q "rustfmt"; then
+            rustup component add rustfmt
+        fi
         
         log_step "Building for target: $rust_target"
         
@@ -149,26 +157,14 @@ main() {
             
             log_step "Saving $output..."
             
-            # Package based on target (matching original script logic exactly)
-            if [ "$rust_target" = "x86_64-unknown-linux-musl" ]; then
-                log_step "Packaging $binary for $rust_target..."
-                local tar_name="resource-surveillance_${gh_tag}_${rust_target}.tar.gz"
-                tar -czvf "$output_dir/$tar_name" -C "$(dirname "$output")" "$(basename "$output")"
-                uploadFileToGithub "$gh_token" "$gh_tag" "$output_dir/$tar_name"
-            elif [ "$rust_target" = "x86_64-unknown-linux-gnu" ]; then
-                log_step "Packaging $binary for $rust_target..."
-                local tar_name="resource-surveillance_${gh_tag}_${rust_target}.tar.gz"
-                tar -czvf "$output_dir/$tar_name" -C "$(dirname "$output")" "$(basename "$output")"
-                uploadFileToGithub "$gh_token" "$gh_tag" "$output_dir/$tar_name"
-            elif [ "$rust_target" = "x86_64-pc-windows-gnu" ]; then
-                log_step "Packaging $binary for Windows..."
-                local zip_name="resource-surveillance_${gh_tag}_${rust_target}.zip"
-                zip "$output_dir/$zip_name" "$output"
-                uploadFileToGithub "$gh_token" "$gh_tag" "$output_dir/$zip_name"
-            else
-                log_error "Unsupported target for packaging: $rust_target"
-                exit 1
-            fi
+            # Package based on target - musl always creates tar.gz
+            log_step "Packaging $binary for $rust_target..."
+            local package_name="resource-surveillance_${gh_tag}_${rust_target}"
+            local tar_name="${package_name}.tar.gz"
+            local tar_path="$output_dir/$tar_name"
+            
+            tar -czvf "$tar_path" -C "$(dirname "$output")" "$(basename "$output")"
+            uploadFileToGithub "$gh_token" "$gh_tag" "$tar_path"
             
             # Clean up binary (matching original)
             rm "$output"

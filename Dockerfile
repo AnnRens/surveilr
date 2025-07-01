@@ -1,10 +1,6 @@
-FROM ubuntu:12.04 AS build
+FROM ubuntu:14.04 AS build
 
-# 🔹 Fix Ubuntu 12.04 repositories (moved to old-releases)
-RUN sed -i 's/archive.ubuntu.com/old-releases.ubuntu.com/g' /etc/apt/sources.list && \
-    sed -i 's/security.ubuntu.com/old-releases.ubuntu.com/g' /etc/apt/sources.list
-
-# 🔹 Install required dependencies
+# 🔹 Install required dependencies for Ubuntu 14.04
 RUN apt-get update && \
     apt-get install -y \
     curl \
@@ -27,101 +23,100 @@ RUN apt-get update && \
     python-dev \
     python-setuptools \
     libssl-dev \
-    libcurl4-openssl-dev && \
+    libcurl4-openssl-dev \
+    musl-tools \
+    musl-dev \
+    linux-libc-dev && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
-# 🔹 Install cmake from Ubuntu 12.04 repos (older but should work)
+# 🔹 Install cmake and jq (Ubuntu 14.04 has these)
 RUN apt-get update && \
-    apt-get install -y cmake && \
+    apt-get install -y cmake jq && \
     apt-get clean && \
-    rm -rf /var/lib/apt/lists/*
+    rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
-# # 🔹 Install jq from source (not available in Ubuntu 12.04 repos)
-# RUN git clone --recurse-submodules https://github.com/stedolan/jq.git && \
-#     cd jq && \
-#     git checkout jq-1.6 && \
-#     git submodule update --recursive && \
-#     autoreconf -fi && \
-#     ./configure --disable-maintainer-mode --enable-static --disable-shared --prefix=/usr/local && \
-#     make -j$(nproc) && \
-#     make install && \
-#     cd .. && \
-#     rm -rf jq
-
-# 🔹 Update PATH to include local binaries
-ENV PATH="/usr/local/bin:${PATH}"
-
-
+# 🔹 Verify essential tools
 RUN update-ca-certificates && \
     python --version && \
-    libtool --version && autoreconf --version && pkg-config --version && \
+    libtool --version && \
+    autoreconf --version && \
+    pkg-config --version && \
     cmake --version && \
-    gcc --version
+    gcc --version && \
+    jq --version
 
-# 🔹 Install Rust
+# 🔹 Install Rust with musl support
 RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
 ENV PATH="/root/.cargo/bin:${PATH}"
 
-# 🔹 Manually compile Oniguruma (libonig) from source for static linking
+# 🔹 Add musl target for static linking (this is the key!)
+RUN rustup target add x86_64-unknown-linux-musl
+RUN rustup component add rustfmt
+
+# 🔹 Verify Rust installation
+RUN rustc --version && cargo --version
+RUN rustup target list --installed | grep musl
+
+# 🔹 Manually compile Oniguruma for musl static linking
 RUN git clone https://github.com/kkos/oniguruma.git && \
     cd oniguruma && \
     autoreconf -fi && \
-    ./configure --enable-static --disable-shared --prefix=/usr/local && \
+    CC=musl-gcc ./configure --enable-static --disable-shared --prefix=/usr/local/musl && \
     make -j$(nproc) && \
     make install && \
     cd .. && rm -rf oniguruma
 
-# 🔹 Manually build jq with proper autotools setup (no bundled feature)
-# Note: We already built jq above, so this creates the pkg-config file
-RUN echo "prefix=/usr/local" > /usr/local/lib/pkgconfig/jq.pc && \
-    echo "exec_prefix=\${prefix}" >> /usr/local/lib/pkgconfig/jq.pc && \
-    echo "libdir=\${exec_prefix}/lib" >> /usr/local/lib/pkgconfig/jq.pc && \
-    echo "includedir=\${prefix}/include" >> /usr/local/lib/pkgconfig/jq.pc && \
-    echo "" >> /usr/local/lib/pkgconfig/jq.pc && \
-    echo "Name: jq" >> /usr/local/lib/pkgconfig/jq.pc && \
-    echo "Description: Lightweight and flexible JSON processor" >> /usr/local/lib/pkgconfig/jq.pc && \
-    echo "Version: 1.6" >> /usr/local/lib/pkgconfig/jq.pc && \
-    echo "Libs: -L\${libdir} -ljq -lonig" >> /usr/local/lib/pkgconfig/jq.pc && \
-    echo "Cflags: -I\${includedir}" >> /usr/local/lib/pkgconfig/jq.pc
-
-# 🔹 Set environment variables for Rust to find libraries
-ENV RUSTFLAGS="-L /usr/local/lib"
-
-# 🔹 Build OpenSSL for Rust static linking
-RUN wget --no-check-certificate https://www.openssl.org/source/openssl-1.1.1w.tar.gz && \
-    tar -xvzf openssl-1.1.1w.tar.gz && \
-    cd openssl-1.1.1w && \
-    ./config no-shared --prefix=/usr/local/openssl --openssldir=/usr/local/openssl && \
+# 🔹 Build jq for musl static linking
+RUN git clone --recurse-submodules https://github.com/stedolan/jq.git && \
+    cd jq && \
+    autoreconf -fi && \
+    CC=musl-gcc ./configure --disable-maintainer-mode --enable-static --disable-shared --prefix=/usr/local/musl && \
     make -j$(nproc) && \
     make install && \
     cd .. && \
-    rm -rf openssl-1.1.1w.tar.gz openssl-1.1.1w
+    rm -rf jq
 
-ENV OPENSSL_STATIC=true
-ENV OPENSSL_DIR=/usr/local/openssl
-ENV PKG_CONFIG_PATH=/usr/local/openssl/lib/pkgconfig:/usr/local/lib/pkgconfig
+# 🔹 Set pkg-config for musl libraries
+RUN mkdir -p /usr/local/musl/lib/pkgconfig
+RUN echo "prefix=/usr/local/musl" > /usr/local/musl/lib/pkgconfig/jq.pc && \
+    echo "exec_prefix=\${prefix}" >> /usr/local/musl/lib/pkgconfig/jq.pc && \
+    echo "libdir=\${exec_prefix}/lib" >> /usr/local/musl/lib/pkgconfig/jq.pc && \
+    echo "includedir=\${prefix}/include" >> /usr/local/musl/lib/pkgconfig/jq.pc && \
+    echo "" >> /usr/local/musl/lib/pkgconfig/jq.pc && \
+    echo "Name: jq" >> /usr/local/musl/lib/pkgconfig/jq.pc && \
+    echo "Description: Lightweight and flexible JSON processor" >> /usr/local/musl/lib/pkgconfig/jq.pc && \
+    echo "Version: 1.7" >> /usr/local/musl/lib/pkgconfig/jq.pc && \
+    echo "Libs: -L\${libdir} -ljq -lonig" >> /usr/local/musl/lib/pkgconfig/jq.pc && \
+    echo "Cflags: -I\${includedir}" >> /usr/local/musl/lib/pkgconfig/jq.pc
+
+# 🔹 Use system OpenSSL and create musl-compatible setup
+RUN mkdir -p /usr/local/musl-openssl/lib /usr/local/musl-openssl/include && \
+    cp -r /usr/include/openssl /usr/local/musl-openssl/include/ && \
+    cp /usr/lib/x86_64-linux-gnu/libssl.a /usr/local/musl-openssl/lib/ 2>/dev/null || echo "Using system SSL" && \
+    cp /usr/lib/x86_64-linux-gnu/libcrypto.a /usr/local/musl-openssl/lib/ 2>/dev/null || echo "Using system crypto"
+
+# 🔹 Set environment variables for musl static linking (simplified)
+ENV CC_x86_64_unknown_linux_musl=musl-gcc
+ENV CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER=musl-gcc
+ENV PKG_CONFIG_PATH=/usr/local/musl/lib/pkgconfig
+ENV RUSTFLAGS="-L /usr/local/musl/lib"
+
+# 🔹 Set target-specific environment variables for musl (simplified)
+ENV CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_RUSTFLAGS="-L /usr/local/musl/lib"
 
 WORKDIR /usr/src/resource-surveillance
 
 COPY . .
+
+# 🔹 Copy the bash scripts (updated for musl)
 COPY scripts/release.sh ./scripts/release.sh
 COPY scripts/upload.sh ./scripts/upload.sh
 RUN chmod +x ./scripts/release.sh ./scripts/upload.sh
 
-# 🔹 Optional checks
-# RUN ls -l /usr/local/lib/libonig.a && \
-#     ls -l /usr/local/lib/libjq.a && \
-#     pkg-config --modversion oniguruma && \
-#     pkg-config --modversion jq
+# 🔹 Optional: Verify musl libraries are available (simplified)
+RUN ls -l /usr/local/musl/lib/libonig.a && \
+    ls -l /usr/local/musl/lib/libjq.a
 
-# RUN cargo install just
-# RUN just extensions
-# 🔹 Optional checks
-
-RUN ls -l /usr/local/lib/libonig.a && \
-    ls -l /usr/local/lib/libjq.a && \
-    pkg-config --modversion jq || echo "jq built successfully"
-
-# 🔹 Replace Deno command with shell script
+# 🔹 Use bash script for musl builds
 CMD ["./scripts/release.sh"]

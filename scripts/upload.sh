@@ -180,7 +180,7 @@ uploadBinaries() {
     cd "$releases_dir"
     ls -la
     
-    # Upload all matching files
+    # Upload all matching files (updated for musl naming)
     for file in resource-surveillance*"$gh_tag"*; do
         if [ -f "$file" ]; then
             log_step "Uploading $file..."
