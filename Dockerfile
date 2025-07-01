@@ -1,116 +1,106 @@
-FROM ubuntu:14.04 AS build
+FROM ubuntu:18.04 AS build
 
-# 🔹 Install required dependencies for Ubuntu 14.04 (simplified for rustls)
+# 🔹 Install required dependencies for Ubuntu 18.04 (matching working version)
 RUN apt-get update && \
     apt-get install -y \
+    software-properties-common \
     curl \
     autoconf \
     automake \
     libtool \
+    libtool-bin \
+    autoconf-archive \
     build-essential \
     gcc \
     g++ \
     zlib1g-dev \
     libglib2.0-dev \
     pkg-config \
+    cmake \
+    clang \
+    libclang-dev \
+    llvm-dev \
     git \
     sqlite3 \
     libsqlite3-dev \
     zip \
     unzip \
     wget \
-    python \
-    python-dev \
-    python-setuptools \
+    python3 \
+    python3-pip \
+    python3-venv \
+    jq \
+    libjq-dev \
+    libonig-dev \
     musl-tools \
     musl-dev && \
+    add-apt-repository ppa:ubuntu-toolchain-r/test && \
+    apt-get update && \
+    apt-get install -y gcc-9 g++-9 && \
+    update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-9 60 && \
+    update-alternatives --install /usr/bin/g++ g++ /usr/bin/g++-9 60 && \
+    update-alternatives --set gcc /usr/bin/gcc-9 && \
+    update-alternatives --set g++ /usr/bin/g++-9 && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
-# 🔹 Install cmake and jq (Ubuntu 14.04 has these)
-RUN apt-get update && \
-    apt-get install -y cmake jq && \
-    apt-get clean && \
-    rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
+# 🔹 Create musl-g++ symlink (Ubuntu doesn't provide this by default)
+RUN ln -s /usr/bin/musl-gcc /usr/bin/musl-g++
 
-# 🔹 Verify essential tools
+# 🔹 Verify essential tools (like the working version)
 RUN update-ca-certificates && \
-    python --version && \
-    libtool --version && \
-    autoreconf --version && \
-    pkg-config --version && \
-    cmake --version && \
-    gcc --version && \
-    jq --version
+    ln -sf /usr/bin/python3 /usr/bin/python && \
+    ln -sf /usr/bin/pip3 /usr/bin/pip && \
+    python --version && pip --version && \
+    libtool --version && autoreconf --version && pkg-config --version && \
+    clang --version
 
-# 🔹 Install Rust with musl support
-RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+# 🔹 Install Rust with minimal components
+RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
 ENV PATH="/root/.cargo/bin:${PATH}"
 
-# 🔹 Add musl target for static linking (this is the key!)
+# 🔹 Add musl target for static linking
 RUN rustup target add x86_64-unknown-linux-musl
 RUN rustup component add rustfmt
 
-# 🔹 Verify Rust installation
-RUN rustc --version && cargo --version
-RUN rustup target list --installed | grep musl
+# 🔹 Use system packages for jq and oniguruma (like working version)
+ENV RUSTFLAGS="-L /usr/local/lib"
 
-# 🔹 Manually compile Oniguruma for musl static linking
-RUN git clone https://github.com/kkos/oniguruma.git && \
-    cd oniguruma && \
-    autoreconf -fi && \
-    CC=musl-gcc ./configure --enable-static --disable-shared --prefix=/usr/local/musl && \
-    make -j$(nproc) && \
-    make install && \
-    cd .. && rm -rf oniguruma
-
-# 🔹 Build jq for musl static linking
-RUN git clone --recurse-submodules https://github.com/stedolan/jq.git && \
-    cd jq && \
-    autoreconf -fi && \
-    CC=musl-gcc ./configure --disable-maintainer-mode --enable-static --disable-shared --prefix=/usr/local/musl && \
+# 🔹 Build OpenSSL for Rust static linking (like working version)
+RUN wget --no-check-certificate https://www.openssl.org/source/openssl-1.1.1.tar.gz && \
+    tar -xvzf openssl-1.1.1.tar.gz && \
+    cd openssl-1.1.1 && \
+    ./config no-shared --prefix=/usr/local/openssl --openssldir=/usr/local/openssl && \
     make -j$(nproc) && \
     make install && \
     cd .. && \
-    rm -rf jq
+    rm -rf openssl-1.1.1.tar.gz openssl-1.1.1
 
-# 🔹 Set pkg-config for musl libraries
-RUN mkdir -p /usr/local/musl/lib/pkgconfig
-RUN echo "prefix=/usr/local/musl" > /usr/local/musl/lib/pkgconfig/jq.pc && \
-    echo "exec_prefix=\${prefix}" >> /usr/local/musl/lib/pkgconfig/jq.pc && \
-    echo "libdir=\${exec_prefix}/lib" >> /usr/local/musl/lib/pkgconfig/jq.pc && \
-    echo "includedir=\${prefix}/include" >> /usr/local/musl/lib/pkgconfig/jq.pc && \
-    echo "" >> /usr/local/musl/lib/pkgconfig/jq.pc && \
-    echo "Name: jq" >> /usr/local/musl/lib/pkgconfig/jq.pc && \
-    echo "Description: Lightweight and flexible JSON processor" >> /usr/local/musl/lib/pkgconfig/jq.pc && \
-    echo "Version: 1.7" >> /usr/local/musl/lib/pkgconfig/jq.pc && \
-    echo "Libs: -L\${libdir} -ljq -lonig" >> /usr/local/musl/lib/pkgconfig/jq.pc && \
-    echo "Cflags: -I\${includedir}" >> /usr/local/musl/lib/pkgconfig/jq.pc
+# 🔹 Set environment variables (like working version + musl support)
+ENV OPENSSL_STATIC=true
+ENV OPENSSL_DIR=/usr/local/openssl
+ENV PKG_CONFIG_PATH=/usr/local/openssl/lib/pkgconfig
+ENV PKG_CONFIG_PATH="${PKG_CONFIG_PATH}:/usr/local/lib/pkgconfig"
 
-# 🔹 Skip OpenSSL entirely - we'll use rustls instead
-
-# 🔹 Set environment variables for musl static linking (rustls - no OpenSSL needed)
+# 🔹 Add musl-specific environment variables
 ENV CC_x86_64_unknown_linux_musl=musl-gcc
+ENV CXX_x86_64_unknown_linux_musl=musl-g++
 ENV CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER=musl-gcc
-ENV PKG_CONFIG_PATH=/usr/local/musl/lib/pkgconfig
 ENV PKG_CONFIG_ALLOW_CROSS=1
-ENV RUSTFLAGS="-L /usr/local/musl/lib"
+ENV LIBCLANG_PATH=/usr/lib/x86_64-linux-gnu
+ENV BINDGEN_EXTRA_CLANG_ARGS="-I/usr/include"
 
-# 🔹 Set target-specific environment variables for musl (rustls)
-ENV CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_RUSTFLAGS="-L /usr/local/musl/lib"
+# 🔹 Set target-specific environment variables for musl
+ENV CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_RUSTFLAGS="-L /usr/local/lib"
 
 WORKDIR /usr/src/resource-surveillance
 
 COPY . .
 
-# 🔹 Copy the bash scripts (updated for musl)
+# 🔹 Copy the bash scripts (replaces Deno)
 COPY scripts/release.sh ./scripts/release.sh
 COPY scripts/upload.sh ./scripts/upload.sh
 RUN chmod +x ./scripts/release.sh ./scripts/upload.sh
 
-# 🔹 Optional: Verify musl libraries are available (rustls - no OpenSSL)
-RUN ls -l /usr/local/musl/lib/libonig.a && \
-    ls -l /usr/local/musl/lib/libjq.a
-
-# 🔹 Use bash script for musl builds
+# 🔹 Use bash script instead of Deno
 CMD ["./scripts/release.sh"]

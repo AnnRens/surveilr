@@ -83,7 +83,7 @@ main() {
         cd "$src_dir"
     fi
     
-    # Define targets - using musl for maximum compatibility
+    # Define targets - start with musl, fallback to glibc
     local targets=("x86_64-unknown-linux-musl")
     
     echo "{ \"targets\": [\"${targets[*]}\"], \"ghTag\": \"$gh_tag\", \"ghToken\": \"[REDACTED]\" }"
