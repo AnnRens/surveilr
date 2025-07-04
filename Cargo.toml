@@ -95,9 +95,11 @@ reqwest = { version = "0.12.4", default-features = false, features = [
   "blocking",
   "stream",
   "rustls-tls",
+  "rustls-tls-webpki-roots",
 ] }
 indoc = "2.0.4"
-openssl = { version = "0.10", features = ["vendored"] }
+rustls = "0.23"
+webpki-roots = "0.26"
 
 ## workspaces members
 surveilr_ux_cli = { path = "src/surveilr_ux_cli" }

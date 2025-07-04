@@ -66,21 +66,8 @@ RUN rustup component add rustfmt
 # 🔹 Use system packages for jq and oniguruma (like working version)
 ENV RUSTFLAGS="-L /usr/local/lib"
 
-# 🔹 Build OpenSSL for Rust static linking (like working version)
-RUN wget --no-check-certificate https://www.openssl.org/source/openssl-1.1.1.tar.gz && \
-    tar -xvzf openssl-1.1.1.tar.gz && \
-    cd openssl-1.1.1 && \
-    ./config no-shared --prefix=/usr/local/openssl --openssldir=/usr/local/openssl && \
-    make -j$(nproc) && \
-    make install && \
-    cd .. && \
-    rm -rf openssl-1.1.1.tar.gz openssl-1.1.1
-
-# 🔹 Set environment variables (like working version + musl support)
-ENV OPENSSL_STATIC=true
-ENV OPENSSL_DIR=/usr/local/openssl
-ENV PKG_CONFIG_PATH=/usr/local/openssl/lib/pkgconfig
-ENV PKG_CONFIG_PATH="${PKG_CONFIG_PATH}:/usr/local/lib/pkgconfig"
+# 🔹 Set environment variables for musl static linking (rustls only)
+ENV PKG_CONFIG_PATH="/usr/local/lib/pkgconfig"
 
 # 🔹 Add musl-specific environment variables
 ENV CC_x86_64_unknown_linux_musl=musl-gcc
@@ -90,14 +77,8 @@ ENV PKG_CONFIG_ALLOW_CROSS=1
 ENV LIBCLANG_PATH=/usr/lib/x86_64-linux-gnu
 ENV BINDGEN_EXTRA_CLANG_ARGS="-I/usr/include"
 
-# 🔹 Set target-specific environment variables for musl
-ENV CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_RUSTFLAGS="-L /usr/local/lib -L /usr/local/openssl/lib -C target-feature=+crt-static"
-
-# 🔹 Configure aws-lc-sys for musl cross-compilation
-ENV CMAKE_C_COMPILER=musl-gcc
-ENV CMAKE_CXX_COMPILER=musl-g++
-ENV CC=musl-gcc
-ENV CXX=musl-g++
+# 🔹 Set target-specific environment variables for musl (rustls only)
+ENV CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_RUSTFLAGS="-L /usr/local/lib -C target-feature=+crt-static"
 
 WORKDIR /usr/src/resource-surveillance
 
