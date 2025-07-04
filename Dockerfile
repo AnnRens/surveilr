@@ -33,7 +33,9 @@ RUN apt-get update && \
     libjq-dev \
     libonig-dev \
     musl-tools \
-    musl-dev && \
+    musl-dev \
+    libssl-dev \
+    openssl && \
     add-apt-repository ppa:ubuntu-toolchain-r/test && \
     apt-get update && \
     apt-get install -y gcc-9 g++-9 && \
@@ -63,21 +65,9 @@ RUN rustup component add rustfmt
 # 🔹 Use system packages for jq and oniguruma (like working version)
 ENV RUSTFLAGS="-L /usr/local/lib"
 
-# 🔹 Build OpenSSL for Rust static linking (like working version)
-RUN wget --no-check-certificate https://www.openssl.org/source/openssl-1.1.1.tar.gz && \
-    tar -xvzf openssl-1.1.1.tar.gz && \
-    cd openssl-1.1.1 && \
-    ./config no-shared --prefix=/usr/local/openssl --openssldir=/usr/local/openssl && \
-    make -j$(nproc) && \
-    make install && \
-    cd .. && \
-    rm -rf openssl-1.1.1.tar.gz openssl-1.1.1
-
-# 🔹 Set environment variables for musl static linking
-ENV OPENSSL_STATIC=true
-ENV OPENSSL_DIR=/usr/local/openssl
-ENV PKG_CONFIG_PATH=/usr/local/openssl/lib/pkgconfig
-ENV PKG_CONFIG_PATH="${PKG_CONFIG_PATH}:/usr/local/lib/pkgconfig"
+# 🔹 Set environment variables for musl static linking with OpenSSL support
+ENV PKG_CONFIG_PATH="/usr/lib/pkgconfig:/usr/lib/x86_64-linux-gnu/pkgconfig:/usr/local/lib/pkgconfig"
+ENV OPENSSL_DIR="/usr"
 
 # 🔹 Configure musl cross-compilation
 ENV CC_x86_64_unknown_linux_musl=musl-gcc
@@ -87,9 +77,10 @@ ENV PKG_CONFIG_ALLOW_CROSS=1
 ENV LIBCLANG_PATH=/usr/lib/x86_64-linux-gnu
 ENV BINDGEN_EXTRA_CLANG_ARGS="-I/usr/include"
 
-# 🔹 Set musl-specific build flags
-ENV CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_RUSTFLAGS="-L /usr/local/lib -C target-feature=+crt-static"
+# 🔹 Set musl-specific build flags with OpenSSL static linking
+ENV CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_RUSTFLAGS="-L /usr/lib/x86_64-linux-gnu -L /usr/local/lib -C target-feature=+crt-static"
 ENV RUSTFLAGS="-C target-feature=+crt-static"
+ENV OPENSSL_STATIC=1
 
 WORKDIR /usr/src/resource-surveillance
 
