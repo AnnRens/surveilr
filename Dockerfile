@@ -1,8 +1,6 @@
-# Ubuntu 14.04 build for glibc 2.19 compatibility
-# This provides Ubuntu 12.04+ compatibility (glibc 2.15+) without musl complications
-FROM ubuntu:14.04 AS build
+FROM ubuntu:18.04 AS build
 
-# 🔹 Install required dependencies for Ubuntu 14.04
+# 🔹 Install required dependencies for Ubuntu 18.04 (matching working version)
 RUN apt-get update && \
     apt-get install -y \
     software-properties-common \
@@ -10,49 +8,62 @@ RUN apt-get update && \
     autoconf \
     automake \
     libtool \
+    libtool-bin \
+    autoconf-archive \
     build-essential \
     gcc \
     g++ \
     zlib1g-dev \
     libglib2.0-dev \
     pkg-config \
+    cmake \
+    clang \
+    libclang-dev \
+    llvm-dev \
     git \
     sqlite3 \
     libsqlite3-dev \
     zip \
     unzip \
     wget \
-    python \
-    python-dev \
-    python-setuptools \
-    libssl-dev \
-    libcurl4-openssl-dev && \
+    python3 \
+    python3-pip \
+    python3-venv \
+    jq \
+    libjq-dev \
+    libonig-dev \
+    musl-tools \
+    musl-dev && \
+    add-apt-repository ppa:ubuntu-toolchain-r/test && \
+    apt-get update && \
+    apt-get install -y gcc-9 g++-9 && \
+    update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-9 60 && \
+    update-alternatives --install /usr/bin/g++ g++ /usr/bin/g++-9 60 && \
+    update-alternatives --set gcc /usr/bin/gcc-9 && \
+    update-alternatives --set g++ /usr/bin/g++-9 && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
-# 🔹 Install cmake and jq 
-RUN apt-get update && \
-    apt-get install -y cmake jq && \
-    apt-get clean && \
-    rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
-
-# 🔹 Verify tools
+# 🔹 Verify essential tools (like the working version)
 RUN update-ca-certificates && \
-    python --version && \
-    libtool --version && \
-    cmake --version && \
-    gcc --version && \
-    jq --version
+    ln -sf /usr/bin/python3 /usr/bin/python && \
+    ln -sf /usr/bin/pip3 /usr/bin/pip && \
+    python --version && pip --version && \
+    libtool --version && autoreconf --version && pkg-config --version && \
+    clang --version
 
-# 🔹 Install Rust with compatible toolchain for Ubuntu 14.04
-RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain 1.70.0
+# 🔹 Install Rust with minimal components
+RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
 ENV PATH="/root/.cargo/bin:${PATH}"
 
-# 🔹 Add target and components
-RUN rustup target add x86_64-unknown-linux-gnu
+# 🔹 Add musl target for static linking
+RUN rustup target add x86_64-unknown-linux-musl
 RUN rustup component add rustfmt
 
-# 🔹 Build OpenSSL for static linking (same version as before)
+# 🔹 Use system packages for jq and oniguruma (like working version)
+ENV RUSTFLAGS="-L /usr/local/lib"
+
+# 🔹 Build OpenSSL for Rust static linking (like working version)
 RUN wget --no-check-certificate https://www.openssl.org/source/openssl-1.1.1.tar.gz && \
     tar -xvzf openssl-1.1.1.tar.gz && \
     cd openssl-1.1.1 && \
@@ -62,17 +73,32 @@ RUN wget --no-check-certificate https://www.openssl.org/source/openssl-1.1.1.tar
     cd .. && \
     rm -rf openssl-1.1.1.tar.gz openssl-1.1.1
 
-# 🔹 Set environment for static linking with glibc 2.19 (compatible with glibc 2.15+)
+# 🔹 Set environment variables for musl static linking
 ENV OPENSSL_STATIC=true
 ENV OPENSSL_DIR=/usr/local/openssl
-ENV PKG_CONFIG_PATH=/usr/local/openssl/lib/pkgconfig:/usr/local/lib/pkgconfig
+ENV PKG_CONFIG_PATH=/usr/local/openssl/lib/pkgconfig
+ENV PKG_CONFIG_PATH="${PKG_CONFIG_PATH}:/usr/local/lib/pkgconfig"
+
+# 🔹 Configure musl cross-compilation
+ENV CC_x86_64_unknown_linux_musl=musl-gcc
+ENV CXX_x86_64_unknown_linux_musl=musl-g++
+ENV CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER=musl-gcc
+ENV PKG_CONFIG_ALLOW_CROSS=1
+ENV LIBCLANG_PATH=/usr/lib/x86_64-linux-gnu
+ENV BINDGEN_EXTRA_CLANG_ARGS="-I/usr/include"
+
+# 🔹 Set musl-specific build flags
+ENV CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_RUSTFLAGS="-L /usr/local/lib -C target-feature=+crt-static"
 ENV RUSTFLAGS="-C target-feature=+crt-static"
 
 WORKDIR /usr/src/resource-surveillance
 
 COPY . .
+
+# 🔹 Copy the bash scripts (replaces Deno)
 COPY scripts/release.sh ./scripts/release.sh
 COPY scripts/upload.sh ./scripts/upload.sh
 RUN chmod +x ./scripts/release.sh ./scripts/upload.sh
 
+# 🔹 Use bash script instead of Deno
 CMD ["./scripts/release.sh"]

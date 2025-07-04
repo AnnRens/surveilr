@@ -83,8 +83,8 @@ main() {
         cd "$src_dir"
     fi
     
-    # Define targets - x86_64-unknown-linux-gnu with glibc 2.19 from Ubuntu 14.04
-    local targets=("x86_64-unknown-linux-gnu")
+    # Define targets - musl for maximum compatibility with older systems
+    local targets=("x86_64-unknown-linux-musl")
     
     echo "{ \"targets\": [\"${targets[*]}\"], \"ghTag\": \"$gh_tag\", \"ghToken\": \"[REDACTED]\" }"
     
@@ -129,11 +129,12 @@ main() {
         for binary in $binaries; do
             log_step "Building $binary..."
             
-            # Set environment variables (matching original script exactly)
+            # Set environment variables for musl static linking
             export RUST_BACKTRACE=1
             export PKG_CONFIG_PATH="/usr/lib/pkgconfig"
             export LIBSQLITE3_FLAGS="-DSQLITE_ENABLE_MATH_FUNCTIONS"
             export CARGO_TARGET_DIR="./target"
+            export RUSTFLAGS="-C target-feature=+crt-static"
             
             # Build with features (matching original)
             local features="--features=all"
