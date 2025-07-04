@@ -33,9 +33,7 @@ RUN apt-get update && \
     libjq-dev \
     libonig-dev \
     musl-tools \
-    musl-dev \
-    libssl-dev \
-    openssl && \
+    musl-dev && \
     add-apt-repository ppa:ubuntu-toolchain-r/test && \
     apt-get update && \
     apt-get install -y gcc-9 g++-9 && \
@@ -45,6 +43,9 @@ RUN apt-get update && \
     update-alternatives --set g++ /usr/bin/g++-9 && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
+
+# 🔹 Create musl-g++ symlink (Ubuntu doesn't provide this by default)
+RUN ln -s /usr/bin/musl-gcc /usr/bin/musl-g++
 
 # 🔹 Verify essential tools (like the working version)
 RUN update-ca-certificates && \
@@ -65,7 +66,23 @@ RUN rustup component add rustfmt
 # 🔹 Use system packages for jq and oniguruma (like working version)
 ENV RUSTFLAGS="-L /usr/local/lib"
 
-# 🔹 Configure musl cross-compilation
+# 🔹 Build OpenSSL for Rust static linking (like working version)
+RUN wget --no-check-certificate https://www.openssl.org/source/openssl-1.1.1.tar.gz && \
+    tar -xvzf openssl-1.1.1.tar.gz && \
+    cd openssl-1.1.1 && \
+    ./config no-shared --prefix=/usr/local/openssl --openssldir=/usr/local/openssl && \
+    make -j$(nproc) && \
+    make install && \
+    cd .. && \
+    rm -rf openssl-1.1.1.tar.gz openssl-1.1.1
+
+# 🔹 Set environment variables (like working version + musl support)
+ENV OPENSSL_STATIC=true
+ENV OPENSSL_DIR=/usr/local/openssl
+ENV PKG_CONFIG_PATH=/usr/local/openssl/lib/pkgconfig
+ENV PKG_CONFIG_PATH="${PKG_CONFIG_PATH}:/usr/local/lib/pkgconfig"
+
+# 🔹 Add musl-specific environment variables
 ENV CC_x86_64_unknown_linux_musl=musl-gcc
 ENV CXX_x86_64_unknown_linux_musl=musl-g++
 ENV CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER=musl-gcc
@@ -73,9 +90,8 @@ ENV PKG_CONFIG_ALLOW_CROSS=1
 ENV LIBCLANG_PATH=/usr/lib/x86_64-linux-gnu
 ENV BINDGEN_EXTRA_CLANG_ARGS="-I/usr/include"
 
-# 🔹 Set musl-specific build flags with vendored OpenSSL
-ENV CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_RUSTFLAGS="-L /usr/local/lib -C target-feature=+crt-static"
-ENV RUSTFLAGS="-C target-feature=+crt-static"
+# 🔹 Set target-specific environment variables for musl
+ENV CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_RUSTFLAGS="-L /usr/local/lib"
 
 WORKDIR /usr/src/resource-surveillance
 
