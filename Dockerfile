@@ -65,10 +65,6 @@ RUN rustup component add rustfmt
 # 🔹 Use system packages for jq and oniguruma (like working version)
 ENV RUSTFLAGS="-L /usr/local/lib"
 
-# 🔹 Set environment variables for musl static linking with OpenSSL support
-ENV PKG_CONFIG_PATH="/usr/lib/pkgconfig:/usr/lib/x86_64-linux-gnu/pkgconfig:/usr/local/lib/pkgconfig"
-ENV OPENSSL_DIR="/usr"
-
 # 🔹 Configure musl cross-compilation
 ENV CC_x86_64_unknown_linux_musl=musl-gcc
 ENV CXX_x86_64_unknown_linux_musl=musl-g++
@@ -77,10 +73,9 @@ ENV PKG_CONFIG_ALLOW_CROSS=1
 ENV LIBCLANG_PATH=/usr/lib/x86_64-linux-gnu
 ENV BINDGEN_EXTRA_CLANG_ARGS="-I/usr/include"
 
-# 🔹 Set musl-specific build flags with OpenSSL static linking
-ENV CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_RUSTFLAGS="-L /usr/lib/x86_64-linux-gnu -L /usr/local/lib -C target-feature=+crt-static"
+# 🔹 Set musl-specific build flags with vendored OpenSSL
+ENV CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_RUSTFLAGS="-L /usr/local/lib -C target-feature=+crt-static"
 ENV RUSTFLAGS="-C target-feature=+crt-static"
-ENV OPENSSL_STATIC=1
 
 WORKDIR /usr/src/resource-surveillance
 
