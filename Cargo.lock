@@ -1615,7 +1615,7 @@ dependencies = [
 
 [[package]]
 name = "common"
-version = "1.8.8"
+version = "1.8.7"
 dependencies = [
  "anyhow",
  "assert_cmd",
@@ -3865,7 +3865,7 @@ dependencies = [
 
 [[package]]
 name = "generate_docs_macro_derive"
-version = "1.8.8"
+version = "1.8.7"
 dependencies = [
  "quote",
  "serde_json",
@@ -7953,7 +7953,7 @@ dependencies = [
 
 [[package]]
 name = "resource"
-version = "1.8.8"
+version = "1.8.7"
 dependencies = [
  "anyhow",
  "assert_cmd",
@@ -7997,7 +7997,7 @@ dependencies = [
 
 [[package]]
 name = "resource_imap"
-version = "1.8.8"
+version = "1.8.7"
 dependencies = [
  "anyhow",
  "async-imap",
@@ -8021,7 +8021,7 @@ dependencies = [
 
 [[package]]
 name = "resource_plm"
-version = "1.8.8"
+version = "1.8.7"
 dependencies = [
  "anyhow",
  "async-recursion",
@@ -8041,7 +8041,7 @@ dependencies = [
 
 [[package]]
 name = "resource_serde"
-version = "1.8.8"
+version = "1.8.7"
 dependencies = [
  "ammonia",
  "anyhow",
@@ -9884,7 +9884,7 @@ checksum = "81cdd64d312baedb58e21336b31bc043b77e01cc99033ce76ef539f78e965ebc"
 
 [[package]]
 name = "surveilr"
-version = "1.8.8"
+version = "1.8.7"
 dependencies = [
  "anyhow",
  "autometrics",
@@ -9919,7 +9919,7 @@ dependencies = [
 
 [[package]]
 name = "surveilr_deno_core"
-version = "1.8.8"
+version = "1.8.7"
 dependencies = [
  "anyhow",
  "clap",
@@ -9944,7 +9944,7 @@ dependencies = [
 
 [[package]]
 name = "surveilr_extensions_docs_macro"
-version = "1.8.8"
+version = "1.8.7"
 dependencies = [
  "quote",
  "reqwest 0.12.8",
@@ -9954,7 +9954,7 @@ dependencies = [
 
 [[package]]
 name = "surveilr_osquery_ms"
-version = "1.8.8"
+version = "1.8.7"
 dependencies = [
  "anyhow",
  "aws-lc-rs",
@@ -11167,7 +11167,7 @@ checksum = "ed646292ffc8188ef8ea4d1e0e0150fb15a5c2e12ad9b8fc191ae7a8a7f3c4b9"
 
 [[package]]
 name = "udi_pgp"
-version = "1.8.8"
+version = "1.8.7"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -11212,7 +11212,7 @@ dependencies = [
 
 [[package]]
 name = "udi_pgp_osquery"
-version = "1.8.8"
+version = "1.8.7"
 dependencies = [
  "anyhow",
  "async-trait",

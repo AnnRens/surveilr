@@ -91,7 +91,13 @@ ENV LIBCLANG_PATH=/usr/lib/x86_64-linux-gnu
 ENV BINDGEN_EXTRA_CLANG_ARGS="-I/usr/include"
 
 # 🔹 Set target-specific environment variables for musl
-ENV CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_RUSTFLAGS="-L /usr/local/lib"
+ENV CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_RUSTFLAGS="-L /usr/local/lib -L /usr/local/openssl/lib -C target-feature=+crt-static"
+
+# 🔹 Configure aws-lc-sys for musl cross-compilation
+ENV CMAKE_C_COMPILER=musl-gcc
+ENV CMAKE_CXX_COMPILER=musl-g++
+ENV CC=musl-gcc
+ENV CXX=musl-g++
 
 WORKDIR /usr/src/resource-surveillance
 
