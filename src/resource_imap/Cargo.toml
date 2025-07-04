@@ -22,8 +22,7 @@ tokio-rustls = "0.26.0"
 sha1.workspace = true
 
 # This isn't needed for macos releases
-[target.'cfg(any(target_os = "linux", target_os = "windows"))'.dependencies]
-aws-lc-rs = { version = "1.13.0", features = ["bindgen"]}
+# Using rustls instead of aws-lc-rs for musl compatibility
 
 [dependencies.async-imap]
 version = "0.10.2"
