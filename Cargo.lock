@@ -906,11 +906,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "aws-lc-fips-sys"
+version = "0.13.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2608e5a7965cc9d58c56234d346c9c89b824c4c8652b6f047b3bd0a777c0644f"
+dependencies = [
+ "bindgen",
+ "cc",
+ "cmake",
+ "dunce",
+ "fs_extra",
+ "regex",
+]
+
+[[package]]
 name = "aws-lc-rs"
 version = "1.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "19b756939cb2f8dc900aa6dcd505e6e2428e9cae7ff7b028c49e3946efa70878"
 dependencies = [
+ "aws-lc-fips-sys",
  "aws-lc-sys",
  "untrusted 0.7.1",
  "zeroize",
@@ -7987,6 +8002,7 @@ dependencies = [
  "anyhow",
  "async-imap",
  "async-trait",
+ "aws-lc-rs",
  "futures-util",
  "graph-rs-sdk",
  "indicatif",
@@ -9941,6 +9957,7 @@ name = "surveilr_osquery_ms"
 version = "1.8.8"
 dependencies = [
  "anyhow",
+ "aws-lc-rs",
  "axum",
  "axum-server",
  "base64 0.22.1",
