@@ -129,12 +129,11 @@ main() {
         for binary in $binaries; do
             log_step "Building $binary..."
             
-            # Set environment variables for musl static linking
+            # Set environment variables (matching original script exactly)
             export RUST_BACKTRACE=1
             export PKG_CONFIG_PATH="/usr/lib/pkgconfig"
             export LIBSQLITE3_FLAGS="-DSQLITE_ENABLE_MATH_FUNCTIONS"
             export CARGO_TARGET_DIR="./target"
-            export RUSTFLAGS="-C target-feature=+crt-static"
             
             # Build with features (matching original)
             local features="--features=all"
