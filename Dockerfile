@@ -44,7 +44,7 @@ RUN update-ca-certificates && \
     jq --version
 
 # 🔹 Install Rust 1.75 (supports Cargo.lock v4, works on Ubuntu 14.04)
-RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain 1.75.0
+RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
 ENV PATH="/root/.cargo/bin:${PATH}"
 
 # 🔹 Add target and components
