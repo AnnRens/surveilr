@@ -25,7 +25,10 @@ RUN apt-get update && \
     python-dev \
     python-setuptools \
     libssl-dev \
-    libcurl4-openssl-dev && \
+    libcurl4-openssl-dev \
+    clang \
+    libclang-dev \
+    llvm-dev && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
