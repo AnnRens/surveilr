@@ -83,8 +83,8 @@ main() {
         cd "$src_dir"
     fi
     
-    # Define targets - musl for maximum compatibility with older systems
-    local targets=("x86_64-unknown-linux-musl")
+    # Define targets - x86_64-unknown-linux-gnu with glibc 2.19 from Ubuntu 14.04
+    local targets=("x86_64-unknown-linux-gnu")
     
     echo "{ \"targets\": [\"${targets[*]}\"], \"ghTag\": \"$gh_tag\", \"ghToken\": \"[REDACTED]\" }"
     
