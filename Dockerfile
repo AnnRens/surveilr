@@ -15,8 +15,6 @@ RUN apt-get update && \
     zlib1g-dev \
     libglib2.0-dev \
     pkg-config \
-    cmake \
-    clang \
     git \
     sqlite3 \
     libsqlite3-dev \
@@ -27,39 +25,18 @@ RUN apt-get update && \
     python-dev \
     python-setuptools \
     libssl-dev \
-    libcurl4-openssl-dev && \
-    add-apt-repository ppa:ubuntu-toolchain-r/test && \
-    wget -O - https://apt.llvm.org/llvm-snapshot.gpg.key | apt-key add - && \
-    add-apt-repository "deb http://apt.llvm.org/trusty/ llvm-toolchain-trusty-6.0 main" && \
-    apt-get update && \
-    apt-get install -y gcc-9 g++-9 clang-6.0 libclang-6.0-dev llvm-6.0-dev && \
-    update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-9 60 && \
-    update-alternatives --install /usr/bin/g++ g++ /usr/bin/g++-9 60 && \
-    update-alternatives --install /usr/bin/clang clang /usr/bin/clang-6.0 60 && \
-    update-alternatives --set gcc /usr/bin/gcc-9 && \
-    update-alternatives --set g++ /usr/bin/g++-9 && \
-    update-alternatives --set clang /usr/bin/clang-6.0 && \
+    libcurl4-openssl-dev \
+    clang \
+    libclang-dev \
+    llvm-dev && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
-# 🔹 Install jq and newer cmake
+# 🔹 Install cmake and jq 
 RUN apt-get update && \
-    apt-get install -y jq && \
+    apt-get install -y cmake jq && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
-
-# 🔹 Install newer cmake (3.16) from source
-RUN wget --no-check-certificate https://cmake.org/files/v3.16/cmake-3.16.0-Linux-x86_64.tar.gz && \
-    tar -xzf cmake-3.16.0-Linux-x86_64.tar.gz && \
-    rm -rf /usr/local/man && \
-    cp -r cmake-3.16.0-Linux-x86_64/* /usr/local/ && \
-    rm -rf cmake-3.16.0-Linux-x86_64 cmake-3.16.0-Linux-x86_64.tar.gz && \
-    rm -f /usr/bin/cmake && \
-    ln -s /usr/local/bin/cmake /usr/bin/cmake
-
-# 🔹 Update PATH to use newer cmake
-ENV PATH="/usr/local/bin:${PATH}"
-ENV CMAKE="/usr/local/bin/cmake"
 
 # 🔹 Verify tools
 RUN update-ca-certificates && \
@@ -92,7 +69,6 @@ ENV OPENSSL_STATIC=true
 ENV OPENSSL_DIR=/usr/local/openssl
 ENV PKG_CONFIG_PATH=/usr/local/openssl/lib/pkgconfig:/usr/local/lib/pkgconfig
 ENV RUSTFLAGS="-C target-feature=+crt-static"
-ENV LIBCLANG_PATH=/usr/lib/llvm-6.0/lib
 
 WORKDIR /usr/src/resource-surveillance
 

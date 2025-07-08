@@ -4,7 +4,7 @@ use surveilr::{service_management, Cli};
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     // Install default crypto provider for rustls
-    rustls::crypto::ring::default_provider().install_default()
+    rustls::crypto::aws_lc_rs::default_provider().install_default()
         .map_err(|_| anyhow::anyhow!("Failed to install default crypto provider"))?;
     let cli = Cli::parse();
 
