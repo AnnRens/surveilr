@@ -348,6 +348,9 @@ impl PLM for GithubPLM {
     }
 
     async fn init(&mut self) -> anyhow::Result<()> {
+        // Install default crypto provider for rustls
+        let _ = rustls::crypto::ring::default_provider().install_default();
+        
         let mut builder = octocrab::Octocrab::builder();
 
         if let Some(token) = &self.token {
