@@ -35,4 +35,4 @@ chrono.workspace = true
 
 # This isn't needed for macos releases
 [target.'cfg(any(target_os = "linux", target_os = "windows"))'.dependencies]
-aws-lc-rs = { version = "1.13.0", features = ["bindgen"]}
+ring = "0.17"
