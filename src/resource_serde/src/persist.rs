@@ -1,6 +1,7 @@
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 use std::path::Path;
+use std::time::Duration;
 
 use anyhow::{anyhow, Context, Result};
 use autometrics::autometrics;
@@ -128,6 +129,12 @@ impl DbConn {
         db_init_sql: Option<&[String]>,
         lifecycle_script: Option<Script>,
     ) -> Result<rusqlite::Transaction> {
+        // Set busy timeout before starting transaction
+        // This will make SQLite wait up to the specified duration when the database is locked
+        // instead of immediately returning SQLITE_BUSY
+        self.conn
+            .busy_timeout(Duration::from_secs(30)) // Wait up to 30 seconds
+            .with_context(|| format!("[DbConn::init] Setting busy timeout in {}", self.db_fs_path))?;
         // putting everything inside a transaction improves performance significantly
         let tx = self
             .conn
