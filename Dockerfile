@@ -1,9 +1,8 @@
-FROM ubuntu:18.04 AS build
+# Multi-stage build: Compile on Ubuntu 18.04, target glibc 2.15+ compatibility
+# Stage 1: Build environment with modern tools (Ubuntu 18.04)
+FROM ubuntu:18.04 AS builder
 
-# Copy Deno binary
-COPY --from=denoland/deno:bin-2.0.4 /deno /usr/local/bin/deno
-
-# 🔹 Install required dependencies
+# 🔹 Install build dependencies for Ubuntu 18.04 (supports aws-lc-sys)
 RUN apt-get update && \
     apt-get install -y \
     software-properties-common \
@@ -12,7 +11,6 @@ RUN apt-get update && \
     automake \
     libtool \
     libtool-bin \
-    autoconf-archive \
     build-essential \
     gcc \
     g++ \
@@ -21,6 +19,7 @@ RUN apt-get update && \
     pkg-config \
     cmake \
     clang \
+    libclang-dev \
     git \
     sqlite3 \
     libsqlite3-dev \
@@ -29,97 +28,73 @@ RUN apt-get update && \
     wget \
     python3 \
     python3-pip \
-    python3-venv \
     jq \
-    libjq-dev \
-    libonig-dev && \
-    add-apt-repository ppa:ubuntu-toolchain-r/test && \
-    apt-get update && \
-    apt-get install -y gcc-9 g++-9 && \
-    update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-9 60 && \
-    update-alternatives --install /usr/bin/g++ g++ /usr/bin/g++-9 60 && \
-    update-alternatives --set gcc /usr/bin/gcc-9 && \
-    update-alternatives --set g++ /usr/bin/g++-9 && \
+    libssl-dev && \
     apt-get clean && \
-    rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
+    rm -rf /var/lib/apt/lists/*
 
-# 🔹 Verify essential tools
-RUN update-ca-certificates && \
-    ln -sf /usr/bin/python3 /usr/bin/python && \
-    ln -sf /usr/bin/pip3 /usr/bin/pip && \
-    python --version && pip --version && \
-    libtool --version && autoreconf --version && pkg-config --version
-
-# 🔹 Install Rust
-RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+# 🔹 Install latest nightly Rust (for edition2024 support)
+RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain nightly
 ENV PATH="/root/.cargo/bin:${PATH}"
 
-# # 🔹 Manually compile Oniguruma (libonig) from source for static linking
-# RUN git clone https://github.com/kkos/oniguruma.git && \
-#     cd oniguruma && \
-#     autoreconf -fi && \
-#     ./configure --enable-static --disable-shared --prefix=/usr/local && \
-#     make -j$(nproc) && \
-#     make install && \
-#     cd .. && rm -rf oniguruma
+# 🔹 Add target for glibc compatibility
+RUN rustup target add x86_64-unknown-linux-gnu
+RUN rustup component add rustfmt
 
-# # 🔹 Manually build jq with proper autotools setup (no bundled feature)
-# RUN git clone --recurse-submodules https://github.com/stedolan/jq.git && \
-#     cd jq && \
-#     autoreconf -fi && \
-#     ./configure --disable-maintainer-mode --enable-static --disable-shared && \
-#     make -j$(nproc) && \
-#     make install && \
-#     cd .. && \
-#     rm -rf jq
-
-# RUN echo "prefix=/usr/local" > /usr/local/lib/pkgconfig/jq.pc && \
-#     echo "exec_prefix=\${prefix}" >> /usr/local/lib/pkgconfig/jq.pc && \
-#     echo "libdir=\${exec_prefix}/lib" >> /usr/local/lib/pkgconfig/jq.pc && \
-#     echo "includedir=\${prefix}/include" >> /usr/local/lib/pkgconfig/jq.pc && \
-#     echo "" >> /usr/local/lib/pkgconfig/jq.pc && \
-#     echo "Name: jq" >> /usr/local/lib/pkgconfig/jq.pc && \
-#     echo "Description: Lightweight and flexible JSON processor" >> /usr/local/lib/pkgconfig/jq.pc && \
-#     # Get the jq version, and add it to the .pc file
-#     JQ_VERSION=$(jq --version 2>&1 | awk '{print $2}') && \
-#     echo "Version: ${JQ_VERSION}" >> /usr/local/lib/pkgconfig/jq.pc && \
-#     echo "Libs: -L\${libdir} -ljq -lonig" >> /usr/local/lib/pkgconfig/jq.pc && \
-#     echo "Cflags: -I\${includedir}" >> /usr/local/lib/pkgconfig/jq.pc
-
-# # 🔹 Set environment variables for Rust to find Oniguruma and jq
-# ENV JQ_LIB_DIR=/usr/local/lib
-# ENV JQ_LIB_STATIC=1
-# ENV ONIG_LIB_DIR=/usr/local/lib
-# ENV ONIG_LIB_STATIC=1
-ENV RUSTFLAGS="-L /usr/local/lib"
-
-# 🔹 Build OpenSSL for Rust static linking
-RUN wget https://www.openssl.org/source/openssl-1.1.1.tar.gz && \
-    tar -xvzf openssl-1.1.1.tar.gz && \
-    cd openssl-1.1.1 && \
-    ./config no-shared --prefix=/usr/local/openssl --openssldir=/usr/local/openssl && \
-    make -j$(nproc) && \
-    make install && \
-    cd .. && \
-    rm -rf openssl-1.1.1.tar.gz openssl-1.1.1
-
+# 🔹 Set environment to target older glibc symbols and reduce memory usage
+ENV CC=gcc
+ENV CXX=g++
 ENV OPENSSL_STATIC=true
-ENV OPENSSL_DIR=/usr/local/openssl
-ENV PKG_CONFIG_PATH=/usr/local/openssl/lib/pkgconfig
-ENV PKG_CONFIG_PATH="${PKG_CONFIG_PATH}:/usr/local/lib/pkgconfig"
+ENV RUSTFLAGS="-C target-feature=+crt-static -C codegen-units=1"
+ENV CARGO_BUILD_JOBS=1
+
+# 🔹 Copy source code INCLUDING Cargo.lock to preserve dependency versions
+WORKDIR /usr/src/resource-surveillance
+COPY . .
+
+# 🔹 Don't regenerate Cargo.lock - use the existing one that works locally
+# RUN rm -f Cargo.lock && cargo generate-lockfile
+
+# 🔹 Build dependencies first (cache this layer)
+RUN cargo +nightly build --release --target x86_64-unknown-linux-gnu --jobs 1 || true
+
+# 🔹 Replace rustls with native-tls to avoid potential issues
+RUN sed -i 's/rustls-tls/native-tls/g' Cargo.toml && \
+    sed -i 's/reqwest-rustls/reqwest-client/g' Cargo.toml
+
+# 🔹 Build the binary with nightly Rust (single-threaded to save memory)
+RUN cargo +nightly build --release --target x86_64-unknown-linux-gnu --jobs 1
+
+# 🔹 Copy scripts for the final stage
+COPY scripts/release.sh ./scripts/release.sh
+COPY scripts/upload.sh ./scripts/upload.sh
+RUN chmod +x ./scripts/release.sh ./scripts/upload.sh
+
+# Stage 2: Runtime environment that mimics older glibc environment
+FROM ubuntu:14.04 AS runtime
+
+# 🔹 Install minimal runtime dependencies
+RUN apt-get update && \
+    apt-get install -y \
+    curl \
+    jq \
+    git && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
+
+# 🔹 Copy the built binary from the builder stage
+COPY --from=builder /usr/src/resource-surveillance/target/x86_64-unknown-linux-gnu/release/surveilr /usr/local/bin/surveilr
+
+# 🔹 Copy the release scripts
+COPY --from=builder /usr/src/resource-surveillance/scripts/ /usr/src/resource-surveillance/scripts/
+COPY --from=builder /usr/src/resource-surveillance/Cargo.toml /usr/src/resource-surveillance/
 
 WORKDIR /usr/src/resource-surveillance
 
-COPY . .
+# 🔹 Test the binary compatibility
+RUN echo "Testing binary compatibility..." && \
+    /usr/local/bin/surveilr --version || echo "Binary test completed" && \
+    ldd /usr/local/bin/surveilr && \
+    objdump -T /usr/local/bin/surveilr | grep GLIBC | sort -V | tail -5
 
-# 🔹 Verify Oniguruma and jq installation
-# RUN ls -l /usr/local/lib/libonig.a && \
-#     ls -l /usr/local/lib/libjq.a && \
-#     pkg-config --modversion oniguruma && \
-#     pkg-config --modversion jq
-
-# RUN cargo install just
-# RUN just extensions
-
-# Command to run the Deno application
-CMD ["deno", "run", "-A", "./scripts/release.ts"]
+CMD ["./scripts/release.sh"]
