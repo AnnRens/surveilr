@@ -28,7 +28,7 @@ pub struct StringVisitor<'a> {
 
 impl Visit for StringVisitor<'_> {
     fn record_debug(&mut self, _field: &Field, value: &dyn std::fmt::Debug) {
-        write!(self.string, "{:?} ", value).unwrap();
+        write!(self.string, "{value:?} ").unwrap();
     }
 }
 
@@ -50,8 +50,7 @@ impl UdiPgpTracingLayer {
             Err(e) => {
                 error!("{}", e);
                 Err(UdiPgpError::ConfigError(format!(
-                    "Failed to read log entries: {}",
-                    e
+                    "Failed to read log entries: {e}"
                 )))
             }
         }

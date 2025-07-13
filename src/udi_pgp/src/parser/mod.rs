@@ -116,8 +116,7 @@ impl UdiPgpQueryParser {
             let mut rssd_config: RSSDStorageConfig = serde_json::from_str(&rssd_text_config)
                 .map_err(|e| {
                     UdiPgpError::RSSDStorageError(format!(
-                        "failed to extract surveilr RSSD storage config from query: {}",
-                        e
+                        "failed to extract surveilr RSSD storage config from query: {e}"
                     ))
                 })?;
             rssd_config.sql = Some(query.to_string());
@@ -214,7 +213,7 @@ impl UdiPgpQueryParser {
             other => Err(PgWireError::UserError(Box::new(ErrorInfo::new(
                 "WARNING".to_string(),
                 "1111".to_string(),
-                format!("Expected CREATE, got: {}", other),
+                format!("Expected CREATE, got: {other}"),
             )))),
         }
     }
@@ -228,7 +227,7 @@ impl UdiPgpQueryParser {
             other => Err(PgWireError::UserError(Box::new(ErrorInfo::new(
                 "WARNING".to_string(),
                 "1111".to_string(),
-                format!("Expected SELECT, got: {}", other),
+                format!("Expected SELECT, got: {other}"),
             )))),
         }
     }

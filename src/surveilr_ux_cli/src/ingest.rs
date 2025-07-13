@@ -78,8 +78,7 @@ impl Ingest {
                             rusqlite::params![ingest_session_id],
                         )?;
                         println!(
-                            "\n==> `ur_ingest_session_files_stats` for session ID '{}':\n{}",
-                            ingest_session_id, table
+                            "\n==> `ur_ingest_session_files_stats` for session ID '{ingest_session_id}':\n{table}"
                         )
                     }
                 }

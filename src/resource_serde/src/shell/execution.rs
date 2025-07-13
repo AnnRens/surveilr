@@ -318,7 +318,7 @@ impl SurveilrExecution {
                     rusqlite::types::Value::Null => "NULL".to_string(),
                     rusqlite::types::Value::Blob(_) => "BLOB".to_string(),
                 };
-                println!("{}: {}", column_name, output);
+                println!("{column_name}: {output}");
             }
             println!("-----------------------------");
         }

@@ -118,7 +118,7 @@ async fn list_postgres_objects(operator: &Operator, conn_string: &str, table_nam
     
     tokio::spawn(async move {
         if let Err(e) = connection.await {
-            eprintln!("connection error: {}", e);
+            eprintln!("connection error: {e}");
         }
     });
     

@@ -88,7 +88,7 @@ pub fn get_schema(
                 UdiPgpError::SchemaError(table.to_string(), err.to_string())
             })?;
 
-        let query = format!(".schema {}", table);
+        let query = format!(".schema {table}");
         stdin.write_all(query.as_bytes())?;
 
         let output = child_process.wait_with_output()?;
@@ -96,15 +96,13 @@ pub fn get_schema(
         if !output.status.success() {
             let error_message = String::from_utf8_lossy(&output.stderr);
             let err = format!(
-                "Failed to generate schema for: {table}. Osquery error: {}",
-                error_message
+                "Failed to generate schema for: {table}. Osquery error: {error_message}"
             );
             error!("{}", err);
             return Err(UdiPgpError::SchemaError(
                 table.to_string(),
                 format!(
-                    "Failed to generate schema. Osquery Error: {}",
-                    error_message
+                    "Failed to generate schema. Osquery Error: {error_message}"
                 ),
             ));
         }
@@ -114,10 +112,9 @@ pub fn get_schema(
         let query = format_schema_query(&output_str);
         if query.is_empty() {
             let err = format!(
-    "Failed to generate schema for the specified tables in the query: {:?}. 
+    "Failed to generate schema for the specified tables in the query: {tables:?}. 
     This error usually occurs if osquery cannot interpret the table definition due to syntax errors or unsupported tables. 
-    If you're using an ATC file, make sure this table definition is present in the file.",
-    tables
+    If you're using an ATC file, make sure this table definition is present in the file."
 );
             error!("{}", err);
             return Err(UdiPgpError::QueryExecutionError(err));

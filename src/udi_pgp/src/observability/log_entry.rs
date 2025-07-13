@@ -70,8 +70,8 @@ impl Write for QueryLogEntry {
 impl Visit for QueryLogEntry {
     fn record_debug(&mut self, field: &Field, value: &dyn std::fmt::Debug) {
         match field.name() {
-            "query_id" => self.query_id = format!("{:?}", value),
-            "query_text" => self.query_text = format!("{:?}", value),
+            "query_id" => self.query_id = format!("{value:?}"),
+            "query_text" => self.query_text = format!("{value:?}"),
             _ => {}
         };
     }

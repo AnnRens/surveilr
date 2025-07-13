@@ -60,7 +60,7 @@ pub async fn ingest_imap(args: &IngestImapArgs, lifecycle_sql: Option<Script>) -
 
     {
         let mut ingest_stmts = IngestContext::from_conn(&tx, db_fs_path)
-            .with_context(|| format!("[ingest_imap] ingest_stmts in {}", db_fs_path))?;
+            .with_context(|| format!("[ingest_imap] ingest_stmts in {db_fs_path}"))?;
         let acct_id: String = ingest_stmts.ur_ingest_session_imap_account_stmt.query_row(
             params![
                 ingest_session_id,
@@ -104,8 +104,7 @@ WHERE ur_ingest_session_id = ?1;",
         Ok(_) => {}
         Err(err) => {
             eprintln!(
-                "[ingest_imap] unable to execute ingest session end time: {}",
-                err
+                "[ingest_imap] unable to execute ingest session end time: {err}"
             )
         }
     }

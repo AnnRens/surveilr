@@ -95,7 +95,7 @@ impl NotebookOrchestration {
                     params![session_id, key, value],
                 ).context("Failed to insert args into temp table")?;
             } else {
-                eprintln!("Invalid argument format: {}", arg);
+                eprintln!("Invalid argument format: {arg}");
             }
         }
         Ok(())

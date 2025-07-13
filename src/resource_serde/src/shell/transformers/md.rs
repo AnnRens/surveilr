@@ -32,8 +32,7 @@ impl MarkdownTransformer {
                     Some((parts[0].to_string(), parts[1].to_string()))
                 } else {
                     eprintln!(
-                        "Warning: Invalid md_select format '{}'. Expected format 'name:selector'.",
-                        s
+                        "Warning: Invalid md_select format '{s}'. Expected format 'name:selector'."
                     );
                     None
                 }
@@ -144,7 +143,7 @@ impl Transformer for MarkdownTransformer {
                         });
                     }
                     Err(err) => {
-                        eprintln!("Error converting Markdown to JSON: {}", err);
+                        eprintln!("Error converting Markdown to JSON: {err}");
                         continue; 
                     }
                 }
@@ -153,7 +152,7 @@ impl Transformer for MarkdownTransformer {
                     match self.query_markdown(&markdown, md_selector) {
                         Ok(elements_json_values) => {
                             if !elements_json_values.is_empty() {
-                                let uri = format!("md-select:{}", select_query_name);
+                                let uri = format!("md-select:{select_query_name}");
                                 tcs.push(TransformedContent {
                                     ur_id: ur_id.clone(),
                                     uri,
@@ -161,13 +160,12 @@ impl Transformer for MarkdownTransformer {
                                     elaboration: ur_transform_elaboration.clone(),
                                 });
                             } else {
-                                eprintln!("Warning: Selector '{}' matched no elements", md_selector);
+                                eprintln!("Warning: Selector '{md_selector}' matched no elements");
                             }
                         }
                         Err(err) => {
                             eprintln!(
-                                "Error applying selector '{}': {}",
-                                md_selector, err
+                                "Error applying selector '{md_selector}': {err}"
                             );
                             continue; 
                         }

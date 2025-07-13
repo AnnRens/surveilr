@@ -113,7 +113,7 @@ pub async fn start(args: &OsqueryMsArgs) -> anyhow::Result<()> {
         .next()
         .ok_or_else(|| anyhow::anyhow!("Failed to parse https address"))?;
 
-    println!("Listening on https://{}", https_addr);
+    println!("Listening on https://{https_addr}");
 
     tokio::spawn(redirect_http_to_https(
         host,
@@ -157,7 +157,7 @@ async fn redirect_http_to_https(host: String, ports: Ports) {
         match make_https(host, uri, ports) {
             Ok(uri) => Ok(Redirect::permanent(&uri.to_string())),
             Err(error) => {
-                eprintln!("failed to convert URI to HTTPS, {}", error);
+                eprintln!("failed to convert URI to HTTPS, {error}");
                 Err(StatusCode::BAD_REQUEST)
             }
         }
@@ -171,7 +171,7 @@ async fn redirect_http_to_https(host: String, ports: Ports) {
         .unwrap();
 
     let listener = tokio::net::TcpListener::bind(addr).await.unwrap();
-    println!("Listening on http://{}", addr);
+    println!("Listening on http://{addr}");
 
     axum::serve(listener, redirect.into_make_service())
         .await

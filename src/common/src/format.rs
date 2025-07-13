@@ -62,7 +62,7 @@ pub fn to_sql_friendly_identifier(input: &str) -> String {
     // Ensure the identifier does not start with a number.
     if let Some(c) = result.chars().next() {
         if c.is_ascii_digit() {
-            return format!("_{}", result);
+            return format!("_{result}");
         }
     }
 

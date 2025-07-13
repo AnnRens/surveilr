@@ -170,7 +170,7 @@ fn surveilr_version(ctx: &rusqlite::functions::Context) -> RusqliteResult<String
     let surveilr_version = env!("CARGO_PKG_VERSION");
     let (mut version_str, mut version_json) = internal_dependencies_versions();
     version_json["surveilr"] = json!(surveilr_version);
-    version_str.push_str(&format!("\nsurveilr: {}", surveilr_version));
+    version_str.push_str(&format!("\nsurveilr: {surveilr_version}"));
     Ok(serde_json::to_string_pretty(&version_json).unwrap())
 }
 
@@ -242,7 +242,7 @@ fn surveilr_ensure_extension(ctx: &rusqlite::functions::Context) -> RusqliteResu
     fn is_extension_loaded(conn: &Connection, extension_name: &str) -> bool {
         conn.query_row(
             "SELECT COUNT(*) FROM pragma_compile_options WHERE compile_options LIKE ?1",
-            [format!("%{}%", extension_name)],
+            [format!("%{extension_name}%")],
             |row| row.get::<_, i32>(0),
         )
         .unwrap_or(0)
@@ -598,7 +598,7 @@ fn surveilr_assert_tabular_column(
     name: &str,
     columns: &Vec<String>,
 ) -> rusqlite::Result<bool> {
-    let mut stmt = conn.prepare(&format!("PRAGMA table_info({})", name))?;
+    let mut stmt = conn.prepare(&format!("PRAGMA table_info({name})"))?;
     let column_names: Vec<String> = stmt
         .query_map(params![], |row| row.get(1))?
         .filter_map(Result::ok)
@@ -782,7 +782,7 @@ fn surveilr_mask_dob(ctx: &rusqlite::functions::Context) -> RusqliteResult<Strin
 
     let input = ctx.get::<String>(0)?;
     let year: String = input.split('-').next().unwrap_or("").to_string();
-    Ok(format!("{}-**-**", year))
+    Ok(format!("{year}-**-**"))
 }
 
 #[generate_docs]
@@ -914,7 +914,7 @@ pub fn declare_functions(conn: &Connection) -> RusqliteResult<()> {
             if exists {
                 Ok(true)
             } else {
-                println!("Table or view '{}' does not exist", name);
+                println!("Table or view '{name}' does not exist");
                 Ok(false)
             }
         },
@@ -933,8 +933,7 @@ pub fn declare_functions(conn: &Connection) -> RusqliteResult<()> {
                 Ok(true)
             } else {
                 println!(
-                    "Table or view '{}' does not have all the specified columns",
-                    name
+                    "Table or view '{name}' does not have all the specified columns"
                 );
                 Ok(false)
             }

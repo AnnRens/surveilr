@@ -122,9 +122,7 @@ impl OsquerySupplier {
         schema: &mut HashMap<String, OsquerySchema>,
     ) {
         if stmt.columns.len() == 1 && stmt.columns.first().is_some_and(|c| c.name == "*") {
-            stmt.columns = schema
-                .iter()
-                .map(|(_, schema)| ColumnMetadata {
+            stmt.columns = schema.values().map(|schema| ColumnMetadata {
                     name: schema.name.clone(),
                     expr_type: ExpressionType::Standard,
                     alias: None,
@@ -190,7 +188,7 @@ impl OsquerySupplier {
         let cid = col_schema
             .cid
             .parse::<i16>()
-            .map_err(|e| UdiPgpError::QueryExecutionError(format!("Failed to parse cid: {}", e)))?;
+            .map_err(|e| UdiPgpError::QueryExecutionError(format!("Failed to parse cid: {e}")))?;
 
         let name = match &col.alias {
             Some(alias) => alias.to_string(),
@@ -252,7 +250,7 @@ impl OsquerySupplier {
                 ) -> UdiPgpResult<String> {
                     let keypair = SshKey::generate_random().map_err(UdiPgpError::from)?;
                     let access = SshTunnelAccess {
-                        connection_string: format!("{}@{}", user, host),
+                        connection_string: format!("{user}@{host}"),
                         keypair,
                     };
                     let (session, _) = access.create_tunnel(&addr).await?;

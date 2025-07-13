@@ -64,7 +64,7 @@ pub fn ingest_files(
     if let (Some(tenant_id), Some(tenant_name)) = (&ingest_args.tenant_id, &ingest_args.tenant_name)
     {
         let party_type_id = select_organization_party_id(&tx, "Organization")
-            .with_context(|| format!("[ingest_files] party_type_id in {}", db_fs_path))?;
+            .with_context(|| format!("[ingest_files] party_type_id in {db_fs_path}"))?;
 
         if check_for_tenant_id(&tx, tenant_id).is_err() {
             let new_party_id: String = tx
@@ -75,8 +75,7 @@ pub fn ingest_files(
                 )
                 .with_context(|| {
                     format!(
-                        "[ingest_files] inserting party details using {} in {}",
-                        PARTY_INS_SQL, db_fs_path
+                        "[ingest_files] inserting party details using {PARTY_INS_SQL} in {db_fs_path}"
                     )
                 })?;
 
@@ -88,8 +87,7 @@ pub fn ingest_files(
                 )
                 .with_context(|| {
                     format!(
-                        "[ingest_files] inserting organization details using {} in {}",
-                        ORGANIZATION_INS_SQL, db_fs_path
+                        "[ingest_files] inserting organization details using {ORGANIZATION_INS_SQL} in {db_fs_path}"
                     )
                 })?;
 
@@ -101,8 +99,7 @@ pub fn ingest_files(
                 )
                 .with_context(|| {
                     format!(
-                        "[ingest_files] inserting device_party details using {} in {}",
-                        DEVICE_PARTY_INS_SQL, db_fs_path
+                        "[ingest_files] inserting device_party details using {DEVICE_PARTY_INS_SQL} in {db_fs_path}"
                     )
                 })?;
         } else {
@@ -114,8 +111,7 @@ pub fn ingest_files(
                 )
                 .with_context(|| {
                     format!(
-                        "[ingest_files] inserting device_party details using {} in {}",
-                        DEVICE_PARTY_INS_SQL, db_fs_path
+                        "[ingest_files] inserting device_party details using {DEVICE_PARTY_INS_SQL} in {db_fs_path}"
                     )
                 })?;
         }
@@ -127,11 +123,11 @@ pub fn ingest_files(
     let mut behaviour = Behaviour::new();
     let (mut file_ingestion_behaviour, mut behaviour_id) = behaviour
         .with_file_ingestion_behaviour(&device_id, ingest_args, &tx)
-        .with_context(|| format!("[ingest_files] behavior issue {}", db_fs_path))?;
+        .with_context(|| format!("[ingest_files] behavior issue {db_fs_path}"))?;
 
     if !ingest_args.include_state_db_in_ingestion {
         let canonical_db_fs_path = std::fs::canonicalize(std::path::Path::new(&db_fs_path))
-            .with_context(|| format!("[ingest_files] unable to canonicalize in {}", db_fs_path))?;
+            .with_context(|| format!("[ingest_files] unable to canonicalize in {db_fs_path}"))?;
         let canonical_db_fs_path = canonical_db_fs_path.to_string_lossy().to_string();
         let mut wal_path = std::path::PathBuf::from(&canonical_db_fs_path);
         let mut db_journal_path = std::path::PathBuf::from(&canonical_db_fs_path);
@@ -153,8 +149,7 @@ pub fn ingest_files(
             .save(&tx, &device_id, save_behavior_name)
             .with_context(|| {
                 format!(
-                    "[ingest_files] saving {} in {}",
-                    save_behavior_name, db_fs_path
+                    "[ingest_files] saving {save_behavior_name} in {db_fs_path}"
                 )
             })?;
 
@@ -188,8 +183,7 @@ pub fn ingest_files(
         )
         .with_context(|| {
             format!(
-                "[ingest_files] inserting UR walk session using {} in {}",
-                INS_UR_INGEST_SESSION_SQL, db_fs_path
+                "[ingest_files] inserting UR walk session using {INS_UR_INGEST_SESSION_SQL} in {db_fs_path}"
             )
         })?;
 
@@ -202,14 +196,13 @@ pub fn ingest_files(
             .to_string();
 
         let mut ingest_stmts = IngestContext::from_conn(&tx, &ingest_args.state_db_fs_path)
-            .with_context(|| format!("[ingest_files] ingest_stmts in {}", db_fs_path))?;
+            .with_context(|| format!("[ingest_files] ingest_stmts in {db_fs_path}"))?;
 
         for root_path in &file_ingestion_behaviour.root_fs_paths {
             let canonical_path_buf = std::fs::canonicalize(std::path::Path::new(&root_path))
                 .with_context(|| {
                     format!(
-                        "[ingest_files] unable to canonicalize {} in {}",
-                        root_path, db_fs_path
+                        "[ingest_files] unable to canonicalize {root_path} in {db_fs_path}"
                     )
                 })?;
             let canonical_path = canonical_path_buf.into_os_string().into_string().unwrap();
@@ -402,8 +395,7 @@ pub fn ingest_files(
     // putting everything inside a transaction improves performance significantly
     tx.commit().with_context(|| {
         format!(
-            "[ingest_files] unable to perform final commit in {}",
-            db_fs_path
+            "[ingest_files] unable to perform final commit in {db_fs_path}"
         )
     })?;
 

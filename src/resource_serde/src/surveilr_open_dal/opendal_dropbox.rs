@@ -117,7 +117,7 @@ async fn list_dropbox_objects(operator: &Operator, path: &str) -> OpenDalResult<
         if clean_path.is_empty() {
             "".to_string()
         } else {
-            format!("/{}", clean_path)
+            format!("/{clean_path}")
         }
     };
 
@@ -141,7 +141,7 @@ async fn list_dropbox_objects(operator: &Operator, path: &str) -> OpenDalResult<
         let full_path = if entry_path.starts_with('/') {
             entry_path.to_string()
         } else {
-            format!("/{}", entry_path)
+            format!("/{entry_path}")
         };
 
         let name = Path::new(&full_path)

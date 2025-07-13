@@ -63,8 +63,7 @@ impl FromStr for IntrospectionTable {
           "udi_pgp_observe_query_exec" => Ok(IntrospectionTable::QueryExec),
             other => {
                 Err(IntrospectionError::TableError(format!(
-                    "Expected one of `udi_pgp_supplier`, `udi_pgp_observe_query_exec`, `udi_pgp_config`. Got: {}",
-                    other
+                    "Expected one of `udi_pgp_supplier`, `udi_pgp_observe_query_exec`, `udi_pgp_config`. Got: {other}"
                 )))
             }
       }

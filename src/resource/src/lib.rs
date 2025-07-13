@@ -297,7 +297,7 @@ impl FlaggableRegEx {
         Ok(FlaggableRegEx {
             regex: regex::Regex::new(&pfre.regex)?,
             flags: bitflags::parser::from_str(&pfre.flags)
-                .map_err(|e| anyhow::Error::msg(format!("{}", e)))?,
+                .map_err(|e| anyhow::Error::msg(format!("{e}")))?,
             nature: pfre.nature.clone(),
         })
     }
@@ -519,7 +519,7 @@ impl EncounteredResourceMetaData {
                     .map(chrono::DateTime::<chrono::Utc>::from);
             }
             Err(err) => {
-                let context = format!("ResourceContentMetaData::from_fs_path({:?})", fs_path,);
+                let context = format!("ResourceContentMetaData::from_fs_path({fs_path:?})",);
                 return Err(anyhow::Error::new(err).context(context));
             }
         }
@@ -553,7 +553,7 @@ impl EncounteredResourceMetaData {
                 metadata
             }
             Err(err) => {
-                let context = format!("ResourceContentMetaData::from_vfs_path({:?})", vfs_path);
+                let context = format!("ResourceContentMetaData::from_vfs_path({vfs_path:?})");
                 return Err(anyhow::Error::new(err).context(context));
             }
         };

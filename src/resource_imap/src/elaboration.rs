@@ -46,7 +46,7 @@ impl ImapElaboration {
         pb.set_style(ProgressStyle::default_bar()
                     .template("{spinner:.green} [{elapsed_precise}] [{bar:40.cyan/blue}] {pos:>7}/{len:7} {msg}").unwrap()
                     .progress_chars("##-"));
-        pb.set_message(format!("Processing Messages in folder: {}", folder_name));
+        pb.set_message(format!("Processing Messages in folder: {folder_name}"));
         self.pb = Some(pb);
     }
 }

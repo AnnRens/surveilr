@@ -13,15 +13,14 @@ pub fn ensure_schema_compatibility(conn: &rusqlite::Connection) -> anyhow::Resul
     
     for (table_name, expected_columns) in expected_schemas.iter() {
         let table_exists: bool = conn.prepare(&format!(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name='{}'",
-            table_name
+            "SELECT name FROM sqlite_master WHERE type='table' AND name='{table_name}'"
         ))?.exists([])?;
         
         if !table_exists {
             continue;
         }
         
-        let mut stmt = conn.prepare(&format!("PRAGMA table_info({})", table_name))?;
+        let mut stmt = conn.prepare(&format!("PRAGMA table_info({table_name})"))?;
         let existing_columns: HashMap<String, String> = stmt.query_map([], |row| {
             let name: String = row.get(1)?;
             let col_type: String = row.get(2)?;
@@ -33,8 +32,7 @@ pub fn ensure_schema_compatibility(conn: &rusqlite::Connection) -> anyhow::Resul
                 info!("Adding missing column '{}' to table '{}'", col_name, table_name);
                 
                 let alter_sql = format!(
-                    "ALTER TABLE {} ADD COLUMN {} {}",
-                    table_name, col_name, col_type
+                    "ALTER TABLE {table_name} ADD COLUMN {col_name} {col_type}"
                 );
                 
                 match conn.execute(&alter_sql, []) {

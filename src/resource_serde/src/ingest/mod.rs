@@ -61,175 +61,150 @@ impl<'conn> IngestContext<'conn> {
     // #[autometrics]
     pub fn from_conn(conn: &'conn Connection, db_fs_path: &str) -> Result<IngestContext<'conn>> {
         ensure_schema_compatibility(conn).with_context(|| 
-            format!("[IngestContext::from_conn] schema compatibility check failed for {}", db_fs_path))?;
+            format!("[IngestContext::from_conn] schema compatibility check failed for {db_fs_path}"))?;
         let ins_ur_isfsp_stmt = conn.prepare(INS_UR_ISFSP_SQL).with_context(|| {
             format!(
-                "[IngestContext::from_conn] unable to create `ins_ur_isfsp_stmt` SQL {} in {}",
-                INS_UR_ISFSP_SQL, db_fs_path
+                "[IngestContext::from_conn] unable to create `ins_ur_isfsp_stmt` SQL {INS_UR_ISFSP_SQL} in {db_fs_path}"
             )
         })?;
         let ins_ur_stmt = conn.prepare(INS_UR_SQL).with_context(|| {
             format!(
-                "[IngestContext::from_conn] unable to create `ins_ur_stmt` SQL {} in {}",
-                INS_UR_SQL, db_fs_path
+                "[IngestContext::from_conn] unable to create `ins_ur_stmt` SQL {INS_UR_SQL} in {db_fs_path}"
             )
         })?;
         let ins_ur_transform_stmt = conn.prepare(INS_UR_TRANSFORM_SQL).with_context(|| {
             format!(
-                "[IngestContext::from_conn] unable to create `ins_ur_transform_stmt` SQL {} in {}",
-                INS_UR_TRANSFORM_SQL, db_fs_path
+                "[IngestContext::from_conn] unable to create `ins_ur_transform_stmt` SQL {INS_UR_TRANSFORM_SQL} in {db_fs_path}"
             )
         })?;
         let ins_ur_isfsp_entry_stmt = conn.prepare(INS_UR_ISFSP_ENTRY_SQL).with_context(|| {
             format!(
-                "[IngestContext::from_conn] unable to create `ins_ur_isfsp_entry_stmt` SQL {} in {}",
-                INS_UR_ISFSP_ENTRY_SQL, db_fs_path
+                "[IngestContext::from_conn] unable to create `ins_ur_isfsp_entry_stmt` SQL {INS_UR_ISFSP_ENTRY_SQL} in {db_fs_path}"
             )
         })?;
         let ins_ur_istask_entry_stmt = conn.prepare(INS_UR_IS_TASK_SQL).with_context(|| {
             format!(
-                "[IngestContext::from_conn] unable to create `ins_ur_istask_entry_stmt` SQL {} in {}",
-                INS_UR_ISFSP_ENTRY_SQL, db_fs_path
+                "[IngestContext::from_conn] unable to create `ins_ur_istask_entry_stmt` SQL {INS_UR_ISFSP_ENTRY_SQL} in {db_fs_path}"
             )
         })?;
 
         let ur_ingest_session_imap_account_stmt = conn.prepare(INS_UR_INGEST_SESSION_IMAP_ACCT).with_context(|| {
             format!(
-                "[IngestContext::from_conn] unable to create `ur_ingest_session_imap_account_stmt` SQL {} in {}",
-                INS_UR_ISFSP_ENTRY_SQL, db_fs_path
+                "[IngestContext::from_conn] unable to create `ur_ingest_session_imap_account_stmt` SQL {INS_UR_ISFSP_ENTRY_SQL} in {db_fs_path}"
             )
         })?;
 
         let ur_ingest_session_imap_acct_folder_stmt = conn.prepare(INS_UR_INGEST_SESSION_IMAP_ACCT_FOLDER).with_context(|| {
             format!(
-                "[IngestContext::from_conn] unable to create `ur_ingest_session_imap_acct_folder_stmt` SQL {} in {}",
-                INS_UR_ISFSP_ENTRY_SQL, db_fs_path
+                "[IngestContext::from_conn] unable to create `ur_ingest_session_imap_acct_folder_stmt` SQL {INS_UR_ISFSP_ENTRY_SQL} in {db_fs_path}"
             )
         })?;
 
         let ur_ingest_session_imap_acct_folder_message_stmt = conn.prepare(INS_UR_INGEST_SESSION_IMAP_ACCT_FOLDER_MESSAGE).with_context(|| {
             format!(
-                "[IngestContext::from_conn] unable to create `ur_ingest_session_imap_acct_folder_message_stmt` SQL {} in {}",
-                INS_UR_ISFSP_ENTRY_SQL, db_fs_path
+                "[IngestContext::from_conn] unable to create `ur_ingest_session_imap_acct_folder_message_stmt` SQL {INS_UR_ISFSP_ENTRY_SQL} in {db_fs_path}"
             )
         })?;
 
         let ur_ingest_session_plm_account_stmt = conn.prepare(INS_UR_INGEST_SESSION_PLM_ACCOUNT_SQL).with_context(|| {
             format!(
-                "[IngestContext::from_conn] unable to create `ur_ingest_session_plm_account_stmt` SQL {} in {}",
-                INS_UR_ISFSP_ENTRY_SQL, db_fs_path
+                "[IngestContext::from_conn] unable to create `ur_ingest_session_plm_account_stmt` SQL {INS_UR_ISFSP_ENTRY_SQL} in {db_fs_path}"
             )
         })?;
 
         let ur_ingest_session_plm_acct_project_stmt = conn.prepare(INS_UR_INGEST_SESSION_ISSUE_PLM_PROJECT_SQL).with_context(|| {
             format!(
-                "[IngestContext::from_conn] unable to create `ur_ingest_session_plm_account_project_stmt` SQL {} in {}",
-                INS_UR_ISFSP_ENTRY_SQL, db_fs_path
+                "[IngestContext::from_conn] unable to create `ur_ingest_session_plm_account_project_stmt` SQL {INS_UR_ISFSP_ENTRY_SQL} in {db_fs_path}"
             )
         })?;
 
         let ur_ingest_session_plm_acct_project_issue_stmt = conn.prepare(INS_UR_INGEST_SESSION_ISSUE_ACCT_PROJECT_ISSUE_SQL).with_context(|| {
             format!(
-                "[IngestContext::from_conn] unable to create `ur_ingest_session_plm_account_project_stmt` SQL {} in {}",
-                INS_UR_ISFSP_ENTRY_SQL, db_fs_path
+                "[IngestContext::from_conn] unable to create `ur_ingest_session_plm_account_project_stmt` SQL {INS_UR_ISFSP_ENTRY_SQL} in {db_fs_path}"
             )
         })?;
 
         let ur_ingest_session_plm_acct_label_stmt = conn.prepare(INS_UR_INGEST_SESSION_PLM_ACCT_LABEL_SQL).with_context(|| {
             format!(
-                "[IngestContext::from_conn] unable to create `ur_ingest_session_plm_acct_label_stmt` SQL {} in {}",
-                INS_UR_ISFSP_ENTRY_SQL, db_fs_path
+                "[IngestContext::from_conn] unable to create `ur_ingest_session_plm_acct_label_stmt` SQL {INS_UR_ISFSP_ENTRY_SQL} in {db_fs_path}"
             )
         })?;
 
         let ur_ingest_session_plm_milestone_stmt = conn.prepare(INS_UR_INGEST_SESSION_PLM_MILESTONE_SQL).with_context(|| {
             format!(
-                "[IngestContext::from_conn] unable to create `ur_ingest_session_plm_milestone_stmt` SQL {} in {}",
-                INS_UR_ISFSP_ENTRY_SQL, db_fs_path
+                "[IngestContext::from_conn] unable to create `ur_ingest_session_plm_milestone_stmt` SQL {INS_UR_ISFSP_ENTRY_SQL} in {db_fs_path}"
             )
         })?;
 
         let ur_ingest_session_plm_acct_relationship_stmt = conn.prepare(INS_UR_INGEST_SESSION_PLM_ACCT_RELATIONSHIP_SQL).with_context(|| {
             format!(
-                "[IngestContext::from_conn] unable to create `ur_ingest_session_plm_acct_relationship_stmt` SQL {} in {}",
-                INS_UR_ISFSP_ENTRY_SQL, db_fs_path
+                "[IngestContext::from_conn] unable to create `ur_ingest_session_plm_acct_relationship_stmt` SQL {INS_UR_ISFSP_ENTRY_SQL} in {db_fs_path}"
             )
         })?;
 
         let ur_ingest_session_plm_user_stmt = conn.prepare(INS_UR_INGEST_SESSION_PLM_USER).with_context(|| {
             format!(
-                "[IngestContext::from_conn] unable to create `ur_ingest_session_plm_user_stmt` SQL {} in {}",
-                INS_UR_ISFSP_ENTRY_SQL, db_fs_path
+                "[IngestContext::from_conn] unable to create `ur_ingest_session_plm_user_stmt` SQL {INS_UR_ISFSP_ENTRY_SQL} in {db_fs_path}"
             )
         })?;
 
         let ur_ingest_session_plm_comment_stmt = conn.prepare(INS_UR_INGEST_SESSION_PLM_COMMENT).with_context(|| {
             format!(
-                "[IngestContext::from_conn] unable to create `ur_ingest_session_plm_comment_stmt` SQL {} in {}",
-                INS_UR_ISFSP_ENTRY_SQL, db_fs_path
+                "[IngestContext::from_conn] unable to create `ur_ingest_session_plm_comment_stmt` SQL {INS_UR_ISFSP_ENTRY_SQL} in {db_fs_path}"
             )
         })?;
 
         let ur_ingest_session_plm_reaction_stmt = conn.prepare(INS_UR_INGEST_SESSION_PLM_REACTION_SQL).with_context(|| {
             format!(
-                "[IngestContext::from_conn] unable to create `ur_ingest_session_plm_reaction_stmt` SQL {} in {}",
-                INS_UR_ISFSP_ENTRY_SQL, db_fs_path
+                "[IngestContext::from_conn] unable to create `ur_ingest_session_plm_reaction_stmt` SQL {INS_UR_ISFSP_ENTRY_SQL} in {db_fs_path}"
             )
         })?;
 
         let ur_ingest_session_plm_issue_reaction_stmt = conn.prepare(INS_UR_INGEST_SESSION_PLM_ISSUE_REACTION_SQL).with_context(|| {
             format!(
-                "[IngestContext::from_conn] unable to create `ur_ingest_session_plm_issue_reaction_stmt` SQL {} in {}",
-                INS_UR_ISFSP_ENTRY_SQL, db_fs_path
+                "[IngestContext::from_conn] unable to create `ur_ingest_session_plm_issue_reaction_stmt` SQL {INS_UR_ISFSP_ENTRY_SQL} in {db_fs_path}"
             )
         })?;
 
         let ur_ingest_session_plm_issue_type_stmt = conn.prepare(INS_UR_INGEST_SESSION_PLM_ISSUE_TYPE_SQL).with_context(|| {
             format!(
-                "[IngestContext::from_conn] unable to create `ur_ingest_session_plm_issue_type_stmt` SQL {} in {}",
-                INS_UR_ISFSP_ENTRY_SQL, db_fs_path
+                "[IngestContext::from_conn] unable to create `ur_ingest_session_plm_issue_type_stmt` SQL {INS_UR_ISFSP_ENTRY_SQL} in {db_fs_path}"
             )
         })?;
 
         let ur_ingest_session_attachment_stmt = conn.prepare(UR_INGEST_ATTACHMENT_SQL).with_context(|| {
             format!(
-                "[IngestContext::from_conn] unable to create `ur_ingest_session_attachment_stmt` SQL {} in {}",
-                INS_UR_ISFSP_ENTRY_SQL, db_fs_path
+                "[IngestContext::from_conn] unable to create `ur_ingest_session_attachment_stmt` SQL {INS_UR_ISFSP_ENTRY_SQL} in {db_fs_path}"
             )
         })?;
 
         let device_party_ins_stmt = conn.prepare(DEVICE_PARTY_INS_SQL).with_context(|| {
             format!(
-                "[IngestContext::from_conn] unable to create `device_party_stmt` SQL {} in {}",
-                DEVICE_PARTY_INS_SQL, db_fs_path
+                "[IngestContext::from_conn] unable to create `device_party_stmt` SQL {DEVICE_PARTY_INS_SQL} in {db_fs_path}"
             )
         })?;
 
         let party_ins_stmt = conn.prepare(PARTY_INS_SQL).with_context(|| {
             format!(
-                "[IngestContext::from_conn] unable to create `party_ins_stmt` SQL {} in {}",
-                PARTY_INS_SQL, db_fs_path
+                "[IngestContext::from_conn] unable to create `party_ins_stmt` SQL {PARTY_INS_SQL} in {db_fs_path}"
             )
         })?;
 
         let organization_ins_stmt = conn.prepare(ORGANIZATION_INS_SQL).with_context(|| {
             format!(
-                "[IngestContext::from_conn] unable to create `organization_ins_stmt` SQL {} in {}",
-                ORGANIZATION_INS_SQL, db_fs_path
+                "[IngestContext::from_conn] unable to create `organization_ins_stmt` SQL {ORGANIZATION_INS_SQL} in {db_fs_path}"
             )
         })?;
 
         let ur_graph_edge_ins_stmt = conn.prepare(UR_GRAPH_EDGE_INS_SQL).with_context(|| {
             format!(
-                "[IngestContext::from_conn] unable to create `ur_graph_edge_ins_stmt` SQL {} in {}",
-                UR_GRAPH_EDGE_INS_SQL, db_fs_path
+                "[IngestContext::from_conn] unable to create `ur_graph_edge_ins_stmt` SQL {UR_GRAPH_EDGE_INS_SQL} in {db_fs_path}"
             )
         })?;
 
         let ur_graph_node_ins_stmt = conn.prepare(UR_GRAPH_NODE_INS_SQL).with_context(|| {
             format!(
-                "[IngestContext::from_conn] unable to create `ur_graph_node_ins_stmt` SQL {} in {}",
-                UR_GRAPH_NODE_INS_SQL, db_fs_path
+                "[IngestContext::from_conn] unable to create `ur_graph_node_ins_stmt` SQL {UR_GRAPH_NODE_INS_SQL} in {db_fs_path}"
             )
         })?;
 

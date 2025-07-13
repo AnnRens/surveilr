@@ -110,7 +110,7 @@ impl CsvTransformer {
     fn clear_table_data(&self, tx: &Transaction, table_name: &str, _ur_id: &str) -> anyhow::Result<()> {
         // Simply delete all data from the table, don't drop the table structure
         // This preserves the table schema while removing all data
-        let delete_sql = format!("DELETE FROM '{}'", table_name);
+        let delete_sql = format!("DELETE FROM '{table_name}'");
         tx.execute(&delete_sql, [])?;
         
         // Also remove from log for this table completely  
@@ -149,16 +149,16 @@ impl CsvTransformer {
     fn determine_table_name(&self, tx: &Transaction, uri: &str, ur_id: &str) -> anyhow::Result<String> {
         let base_name = match self.get_file_name_without_extension(uri) {
             Some(name) => name,
-            None => format!("uniform_resource_{}", ur_id),
+            None => format!("uniform_resource_{ur_id}"),
         };
 
         let base_name = common::format::to_sql_friendly_identifier(&base_name);
 
         // Use unique table name only if there are truly different files with same filename
         if self.should_use_unique_table_name(tx, uri, ur_id)? {
-            Ok(format!("uniform_resource_{}_{}", base_name, ur_id))
+            Ok(format!("uniform_resource_{base_name}_{ur_id}"))
         } else {
-            Ok(format!("uniform_resource_{}", base_name))
+            Ok(format!("uniform_resource_{base_name}"))
         }
     }
 
@@ -176,10 +176,10 @@ impl CsvTransformer {
 
         // Content has changed - clear existing data and process
         if self.table_exists(tx, table_name)? {
-            println!("Content changed for resource {} - updating existing data", ur_id);
+            println!("Content changed for resource {ur_id} - updating existing data");
             self.clear_table_data(tx, table_name, ur_id)?;
         } else {
-            println!("Processing resource {} - new content", ur_id);
+            println!("Processing resource {ur_id} - new content");
         }
 
         Ok(true)
@@ -250,9 +250,7 @@ impl Transformer for CsvTransformer {
             // Create table if it doesn't exist or if we're resetting and haven't processed this table yet
             if !table_exists || (self.reset_transforms && !processed_tables.contains(&table_name)) {
                 let permanent_table_sql = format!(
-                    "DROP TABLE IF EXISTS '{}'; CREATE TABLE IF NOT EXISTS '{}' AS SELECT *, NULL as tenant_id, NULL as tenant_name, NULL as uniform_resource_id FROM ur_csv_temp_table WHERE 1=0", 
-                    table_name,
-                    table_name
+                    "DROP TABLE IF EXISTS '{table_name}'; CREATE TABLE IF NOT EXISTS '{table_name}' AS SELECT *, NULL as tenant_id, NULL as tenant_name, NULL as uniform_resource_id FROM ur_csv_temp_table WHERE 1=0"
                 );
                 
                 tx.execute_batch(&permanent_table_sql).with_context(|| {

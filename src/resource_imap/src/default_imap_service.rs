@@ -80,7 +80,7 @@ impl SessionAbstraction for SessionHolder {
         // let messsages_stream = self.session.fetch(sequence_set, query).await?;
         // Ok(messsages_stream.try_collect().await?)
         let uids = self.session.search(query).await?;
-        let uids: Vec<_> = uids.into_iter().map(|v: u32| format!("{}", v)).collect();
+        let uids: Vec<_> = uids.into_iter().map(|v: u32| format!("{v}")).collect();
 
         let messsages_stream = self
             .session
@@ -479,9 +479,9 @@ impl ImapResource for DefaultImapService {
             start = start.saturating_sub(fetch_size);
 
             let fetch_range = if start > 0 {
-                format!("{}:{}", start, end)
+                format!("{start}:{end}")
             } else {
-                format!("1:{}", end)
+                format!("1:{end}")
             };
             debug!("Fetching emails in range: {fetch_range}");
 

@@ -54,7 +54,7 @@ impl SessionReport {
                 orchestration_session";
 
         let query = if self.nature.is_some() {
-            format!("{} WHERE orchestration_nature_id = ?", base_query)
+            format!("{base_query} WHERE orchestration_nature_id = ?")
         } else {
             base_query.to_string()
         };
@@ -95,6 +95,6 @@ impl SessionReport {
         let rows = sessions.iter().map(|session| session.as_row());
 
         let table = as_ascii_table(headers, rows);
-        println!("{}", table);
+        println!("{table}");
     }
 }

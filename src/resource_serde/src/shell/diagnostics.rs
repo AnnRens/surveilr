@@ -76,15 +76,15 @@ impl SurveilrExecutionDiagnostic {
         }
 
         if let Some(arguments) = &summary.orchestration_arguments {
-            detailed_log.push_str(&format!("Orchestration Arguments: {}\n", arguments));
+            detailed_log.push_str(&format!("Orchestration Arguments: {arguments}\n"));
         }
 
         if let Some(diagnostics) = &summary.diagnostics {
-            detailed_log.push_str(&format!("Diagnostics: {}\n", diagnostics));
+            detailed_log.push_str(&format!("Diagnostics: {diagnostics}\n"));
         }
 
         if let Some(details) = &summary.additional_details {
-            detailed_log.push_str(&format!("Additional Details: {}\n", details));
+            detailed_log.push_str(&format!("Additional Details: {details}\n"));
         }
 
         let mut stmt = conn.prepare(
@@ -111,7 +111,7 @@ impl SurveilrExecutionDiagnostic {
             ));
 
             if let Some(remediation) = err.remediation {
-                error_details.push_str(&format!("Suggested Remediation: {}\n", remediation));
+                error_details.push_str(&format!("Suggested Remediation: {remediation}\n"));
             }
         }
         if !error_details.is_empty() {
@@ -159,7 +159,7 @@ impl SurveilrExecutionDiagnostic {
             ));
 
             if let Some(error) = log.error_message {
-                detailed_log.push_str(&format!("Error Message: {}\n", error));
+                detailed_log.push_str(&format!("Error Message: {error}\n"));
             }
         }
         diagnostics["execution_logs"] = json!(execution_logs);
@@ -195,11 +195,11 @@ impl SurveilrExecutionDiagnostic {
             ));
 
             if let Some(error) = summary.error_message {
-                detailed_log.push_str(&format!("Error Message: {}\n", error));
+                detailed_log.push_str(&format!("Error Message: {error}\n"));
             }
 
             if let Some(details) = summary.script_details {
-                detailed_log.push_str(&format!("Script Details: {}\n", details));
+                detailed_log.push_str(&format!("Script Details: {details}\n"));
             }
         }
         diagnostics["script_summaries"] = json!(script_summaries);
@@ -215,7 +215,7 @@ impl SurveilrExecutionDiagnostic {
         )?;
 
         // add detailed_log to diagnostics_md
-        println!("{}", detailed_log);
+        println!("{detailed_log}");
 
         Ok(())
     }

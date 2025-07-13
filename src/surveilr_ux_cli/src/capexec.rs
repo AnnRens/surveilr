@@ -122,7 +122,7 @@ impl CapturableExec {
         markdown.push(
             root_paths
                 .iter()
-                .fold("".to_string(), |_acc, x| format!("- `{}`\n", x)),
+                .fold("".to_string(), |_acc, x| format!("- `{x}`\n")),
         );
 
         markdown.push("\nCapturable Executables RegExes\n".to_string());
@@ -135,7 +135,7 @@ impl CapturableExec {
                         .contains(EncounterableResourceFlags::CAPTURABLE_EXECUTABLE)
                 })
                 .map(|f| f.regex.clone())
-                .fold("".to_string(), |_acc, x| format!("- `{}`\n", x)),
+                .fold("".to_string(), |_acc, x| format!("- `{x}`\n")),
         );
 
         markdown.push("\nCapturable Executables Batched SQL RegExes\n".to_string());
@@ -145,7 +145,7 @@ impl CapturableExec {
                 .iter()
                 .filter(|f| f.flags.contains(EncounterableResourceFlags::CAPTURABLE_SQL))
                 .map(|f| f.regex.clone())
-                .fold("".to_string(), |_acc, x| format!("- `{}`\n", x)),
+                .fold("".to_string(), |_acc, x| format!("- `{x}`\n")),
         );
 
         markdown.push("\nIgnore Entries\n".to_string());
@@ -158,7 +158,7 @@ impl CapturableExec {
                         .contains(EncounterableResourceFlags::IGNORE_RESOURCE)
                 })
                 .map(|f| f.regex.clone())
-                .fold("".to_string(), |_acc, x| format!("- `{}`\n", x)),
+                .fold("".to_string(), |_acc, x| format!("- `{x}`\n")),
         );
         markdown.push("\n".to_string());
 
@@ -167,7 +167,7 @@ impl CapturableExec {
                 Ok(ur) => {
                     if let UniformResource::CapturableExec(cer) = &ur {
                         let path = ur.uri().clone();
-                        markdown.push(format!("## {}\n\n", path)); // TODO: replace with just the filename
+                        markdown.push(format!("## {path}\n\n")); // TODO: replace with just the filename
                                                                    // markdown.push(format!("- `{}`\n", path));
 
                         match &cer.executable {
@@ -177,8 +177,8 @@ impl CapturableExec {
                                 nature,
                                 is_batched_sql,
                             ) => {
-                                markdown.push(format!("- Nature: `{}`\n", nature));
-                                markdown.push(format!("- Batched SQL?: `{}`\n", is_batched_sql));
+                                markdown.push(format!("- Nature: `{nature}`\n"));
+                                markdown.push(format!("- Batched SQL?: `{is_batched_sql}`\n"));
 
                                 let synthetic_stdin = json!({
                                     "surveilr-ingest": {
@@ -199,7 +199,7 @@ impl CapturableExec {
                                         markdown.push(format!("- `{:?}`\n\n", shell_result.status));
 
                                         markdown.push("\nSTDOUT\n".to_string());
-                                        markdown.push(format!("```{}\n", nature));
+                                        markdown.push(format!("```{nature}\n"));
                                         markdown.push(format!("{}\n", shell_result.stdout));
                                         markdown.push("```\n".to_string());
                                         markdown
@@ -223,7 +223,7 @@ impl CapturableExec {
                                     Err(err) => {
                                         markdown.push("\nRust Error\n".to_string());
                                         markdown.push("```\n".to_string());
-                                        markdown.push(format!("{:?}\n", err));
+                                        markdown.push(format!("{err:?}\n"));
                                         markdown.push("```\n".to_string());
                                     }
                                 }
@@ -235,7 +235,7 @@ impl CapturableExec {
                     }
                 }
                 Err(e) => {
-                    markdown.push(format!("\nRust Error\n```\n{}\n```", e));
+                    markdown.push(format!("\nRust Error\n```\n{e}\n```"));
                 }
             }
         }
@@ -309,8 +309,8 @@ impl CapturableExecTest {
                     (uri.clone(), &unknown_nature, &false)
                 }
             };
-            println!("src: {}", src);
-            println!("nature: {} (is batch SQL: {})", nature, is_batch_sql);
+            println!("src: {src}");
+            println!("nature: {nature} (is batch SQL: {is_batch_sql})");
             let mut emitted = 0;
 
             if nature == "json" {
@@ -326,7 +326,7 @@ impl CapturableExecTest {
             if emitted == 0 {
                 match ce.executed_result_as_text(stdin) {
                     Ok((stdout_text, _nature, _is_batch_sql)) => {
-                        println!("{}", stdout_text)
+                        println!("{stdout_text}")
                     }
                     Err(error_json) => {
                         eprintln!("{}", serde_json::to_string_pretty(&error_json).unwrap())
@@ -334,7 +334,7 @@ impl CapturableExecTest {
                 }
             }
         } else {
-            eprintln!("Unable to classify {} as a capturable executable.", fs_path)
+            eprintln!("Unable to classify {fs_path} as a capturable executable.")
         }
 
         Ok(())
@@ -380,7 +380,7 @@ impl CapturableExecTest {
                                             );
                                         }
                                         Err(err) => {
-                                            eprintln!("ERROR in JSON -- did you remember to have your command output JSON?\n{:?}", err);
+                                            eprintln!("ERROR in JSON -- did you remember to have your command output JSON?\n{err:?}");
                                         }
                                     }
                                 }
@@ -389,7 +389,7 @@ impl CapturableExecTest {
                                         println!("{stdout}");
                                     }
                                     Err(err) => {
-                                        eprintln!("ERROR in text\n{:?}", err);
+                                        eprintln!("ERROR in text\n{err:?}");
                                     }
                                 },
                             },
@@ -403,7 +403,7 @@ impl CapturableExecTest {
                     }
                 },
                 Err(e) => {
-                    eprintln!("Error processing a ingest_tasks resource: {}", e);
+                    eprintln!("Error processing a ingest_tasks resource: {e}");
                 }
             }
         }

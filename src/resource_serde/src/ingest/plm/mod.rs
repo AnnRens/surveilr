@@ -76,7 +76,7 @@ pub async fn ingest_plm(args: &IngestPlmArgs, lifecycle_sql: Option<Script>) -> 
 
     {
         let mut ingest_stmts = IngestContext::from_conn(&tx, db_fs_path)
-            .with_context(|| format!("[ingest_issues] ingest_stmts in {}", db_fs_path))?;
+            .with_context(|| format!("[ingest_issues] ingest_stmts in {db_fs_path}"))?;
 
         let acct_id: String = ingest_stmts.ur_ingest_session_plm_account_stmt.query_row(
             params![&ingest_session_id, plm.product_name(), plm.org_name(),],

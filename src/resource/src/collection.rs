@@ -48,8 +48,7 @@ impl ResourcesCollection {
                     physical_fs_root_path = canonical.to_string_lossy().to_string();
                 } else {
                     eprintln!(
-                        "Error canonicalizing {}, trying original",
-                        physical_fs_root_path_orig
+                        "Error canonicalizing {physical_fs_root_path_orig}, trying original"
                     );
                     physical_fs_root_path = physical_fs_root_path_orig.to_string();
                 }

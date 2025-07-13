@@ -30,8 +30,7 @@ impl HtmlTransformer {
                     Some((parts[0].to_string(), parts[1].to_string()))
                 } else {
                     eprintln!(
-                        "Warning: Invalid css_select format '{}'. Expected format 'name:selector'.",
-                        s
+                        "Warning: Invalid css_select format '{s}'. Expected format 'name:selector'."
                     );
                     None
                 }
@@ -140,7 +139,7 @@ impl Transformer for HtmlTransformer {
                         })
                         .collect::<anyhow::Result<Vec<serde_json::Value>>>()?;
 
-                    let uri = format!("css-select:{}", select_query_name);
+                    let uri = format!("css-select:{select_query_name}");
                     tcs.push(TransformedContent {
                         ur_id: ur_id.clone(),
                         uri,

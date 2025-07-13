@@ -56,7 +56,7 @@ impl UdiPgpSshTarget {
                 error!("{}", err);
                 self.status = Some(TargetStatus {
                     is_accessible: false,
-                    reason: Some(format!("{}", err)),
+                    reason: Some(format!("{err}")),
                 });
             }
         };
@@ -91,8 +91,7 @@ impl FromStr for UdiPgpSshTarget {
 
         if !s.starts_with("ssh://") {
             return Err(SshConnectionParseError(format!(
-                "connection string should start with `ssh://`: {}",
-                s
+                "connection string should start with `ssh://`: {s}"
             )));
         }
 
@@ -100,22 +99,20 @@ impl FromStr for UdiPgpSshTarget {
 
         let (user, rest) = s.split_once('@').ok_or_else(|| {
             SshConnectionParseError(format!(
-                "connection string should have the format `ssh://user@address`: {}",
-                s
+                "connection string should have the format `ssh://user@address`: {s}"
             ))
         })?;
 
         if user.is_empty() {
             return Err(SshConnectionParseError(format!(
-                "user cannot be empty: {}",
-                s
+                "user cannot be empty: {s}"
             )));
         }
 
         let (host, port_str) = rest.rsplit_once(':').unwrap_or((rest, ""));
         let port = if !port_str.is_empty() {
             Some(port_str.parse().map_err(|_| {
-                SshConnectionParseError(format!("port should be a valid number: {}", port_str))
+                SshConnectionParseError(format!("port should be a valid number: {port_str}"))
             })?)
         } else {
             None
@@ -123,8 +120,7 @@ impl FromStr for UdiPgpSshTarget {
 
         if host.is_empty() {
             return Err(SshConnectionParseError(format!(
-                "host cannot be empty: {}",
-                s
+                "host cannot be empty: {s}"
             )));
         }
 

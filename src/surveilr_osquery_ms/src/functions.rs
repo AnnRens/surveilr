@@ -33,12 +33,12 @@ pub fn register_functions(dbc: Arc<Mutex<DbConn>>, secret: &str) -> Result<()> {
                 };
 
                 let mut binding = dbc_clone.lock().map_err(|err| {
-                    eprintln!("Failed to initialize DB transaction: {}", err);
+                    eprintln!("Failed to initialize DB transaction: {err}");
                     rusqlite::Error::UserFunctionError(err.to_string().into())
                 })?;
 
                 let tx = binding.init(None, None).map_err(|err| {
-                    eprintln!("Failed to initialize DB transaction: {}", err);
+                    eprintln!("Failed to initialize DB transaction: {err}");
                     rusqlite::Error::UserFunctionError(err.into())
                 })?;
 
@@ -48,7 +48,7 @@ pub fn register_functions(dbc: Arc<Mutex<DbConn>>, secret: &str) -> Result<()> {
                         Ok(serde_json::to_string(&response).unwrap())
                     }
                     Err(err) => {
-                        eprintln!("Enrollment failed: {}", err);
+                        eprintln!("Enrollment failed: {err}");
                         Err(rusqlite::Error::UserFunctionError(Box::new(err)))
                     }
                 }
@@ -66,19 +66,19 @@ pub fn register_functions(dbc: Arc<Mutex<DbConn>>, secret: &str) -> Result<()> {
                 let node_key: String = ctx.get(0)?;
 
                 let mut binding = dbc_clone.lock().map_err(|err| {
-                    eprintln!("Failed to initialize DB transaction: {}", err);
+                    eprintln!("Failed to initialize DB transaction: {err}");
                     rusqlite::Error::UserFunctionError(err.to_string().into())
                 })?;
 
                 let tx = binding.init(None, None).map_err(|err| {
-                    eprintln!("Failed to initialize DB transaction: {}", err);
+                    eprintln!("Failed to initialize DB transaction: {err}");
                     rusqlite::Error::UserFunctionError(err.into())
                 })?;
 
                 match surveilr_osquery_ms_fetch_config(&tx, &node_key) {
                     Ok(response) => Ok(serde_json::to_string(&response).unwrap()),
                     Err(err) => {
-                        eprintln!("Fetch config failed: {}", err);
+                        eprintln!("Fetch config failed: {err}");
                         Err(rusqlite::Error::UserFunctionError(Box::new(err)))
                     }
                 }
@@ -101,25 +101,25 @@ pub fn register_functions(dbc: Arc<Mutex<DbConn>>, secret: &str) -> Result<()> {
                     log_type,
                     node_key,
                     data: serde_json::from_str(&data).map_err(|err| {
-                        eprintln!("Failed to convert argument to JSON: {}", err);
+                        eprintln!("Failed to convert argument to JSON: {err}");
                         rusqlite::Error::UserFunctionError(err.into())
                     })?,
                 };
 
                 let mut binding = dbc_clone.lock().map_err(|err| {
-                    eprintln!("Failed to initialize DB transaction: {}", err);
+                    eprintln!("Failed to initialize DB transaction: {err}");
                     rusqlite::Error::UserFunctionError(err.to_string().into())
                 })?;
 
                 let tx = binding.init(None, None).map_err(|err| {
-                    eprintln!("Failed to initialize DB transaction: {}", err);
+                    eprintln!("Failed to initialize DB transaction: {err}");
                     rusqlite::Error::UserFunctionError(err.into())
                 })?;
 
                 match surveilr_osquery_ms_add_log(tx, &payload) {
                     Ok(response) => Ok(serde_json::to_string(&response).unwrap()),
                     Err(err) => {
-                        eprintln!("Add log failed: {}", err);
+                        eprintln!("Add log failed: {err}");
                         Err(rusqlite::Error::UserFunctionError(Box::new(err)))
                     }
                 }

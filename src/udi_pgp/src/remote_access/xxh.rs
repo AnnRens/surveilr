@@ -128,7 +128,7 @@ impl XxhSession {
 
         if !output.status.success() {
             let error_message = String::from_utf8_lossy(&output.stderr);
-            let err = format!("Failed to exexcute query with xxh: {}", error_message);
+            let err = format!("Failed to exexcute query with xxh: {error_message}");
             error!("{}", err);
             return Err(XxhError::CommandFailed(error_message.to_string()));
         }

@@ -196,8 +196,7 @@ impl MsftGraphApiEmail {
             .await
             .with_context(|| {
                 format!(
-                    "[ingest_imap]: microsoft_365. Failed to get attachments for message {}",
-                    message_id
+                    "[ingest_imap]: microsoft_365. Failed to get attachments for message {message_id}"
                 )
             })?;
 
@@ -219,8 +218,7 @@ impl MsftGraphApiEmail {
                 .await
                 .with_context(|| {
                     format!(
-                        "[ingest_imap]: microsoft_365. Failed to get attachments for message {}",
-                        message_id
+                        "[ingest_imap]: microsoft_365. Failed to get attachments for message {message_id}"
                     )
                 })?;
 
@@ -265,8 +263,7 @@ impl MsftGraphApiEmail {
             .await
             .with_context(|| {
                 format!(
-                    "[ingest_imap]: microsoft_365. Failed to get emails in the {} folder",
-                    folder
+                    "[ingest_imap]: microsoft_365. Failed to get emails in the {folder} folder"
                 )
             })?;
 

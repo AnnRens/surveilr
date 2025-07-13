@@ -89,8 +89,7 @@ pub async fn execute(cli: &Cli) -> anyhow::Result<()> {
         Some(lifecycle) => {
             let script = process_script(lifecycle).await.with_context(|| {
                 format!(
-                    "[cli initialization] failed to process lifecycle sql: {}",
-                    lifecycle
+                    "[cli initialization] failed to process lifecycle sql: {lifecycle}"
                 )
             })?;
             Some(script)

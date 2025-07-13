@@ -15,7 +15,7 @@ pub fn generate_docs(_attr: TokenStream, item: TokenStream) -> TokenStream {
     debug_log.push_str(&format!("Processing function: {}\n", input.sig.ident));
 
     let func_name = input.sig.ident.to_string();
-    debug_log.push_str(&format!("Function name: {}\n", func_name));
+    debug_log.push_str(&format!("Function name: {func_name}\n"));
 
     let docs = input
         .attrs
@@ -26,7 +26,7 @@ pub fn generate_docs(_attr: TokenStream, item: TokenStream) -> TokenStream {
         .collect::<Vec<_>>()
         .join("\n");
 
-    debug_log.push_str(&format!("Combined Docs:\n{}\n", docs));
+    debug_log.push_str(&format!("Combined Docs:\n{docs}\n"));
 
     let mut description = String::new();
     let mut parameters = Vec::new();
@@ -36,10 +36,10 @@ pub fn generate_docs(_attr: TokenStream, item: TokenStream) -> TokenStream {
     let mut current_section = None;
 
     for line in docs.lines().map(str::trim) {
-        debug_log.push_str(&format!("Processing line: {}\n", line));
+        debug_log.push_str(&format!("Processing line: {line}\n"));
         if line.starts_with("## ") {
             current_section = Some(line.trim_start_matches("## ").to_string());
-            debug_log.push_str(&format!("Detected section: {:?}\n", current_section));
+            debug_log.push_str(&format!("Detected section: {current_section:?}\n"));
         } else if let Some(section) = &current_section {
             match section.as_str() {
                 "Description" => description.push_str(line.trim_start_matches("/// ").trim()),
@@ -47,7 +47,7 @@ pub fn generate_docs(_attr: TokenStream, item: TokenStream) -> TokenStream {
                     if line.starts_with("-") {
                         let param_line = line.trim_start_matches("-").trim();
                         parameters.push(param_line.to_string());
-                        debug_log.push_str(&format!("Parameter line: {}\n", param_line));
+                        debug_log.push_str(&format!("Parameter line: {param_line}\n"));
                     }
                 }
                 "Returns" => {
@@ -62,15 +62,14 @@ pub fn generate_docs(_attr: TokenStream, item: TokenStream) -> TokenStream {
     }
 
     debug_log.push_str(&format!(
-        "Parsed Sections:\nDescription: {}\nParameters: {:?}\nReturn Type: {}\nVersion: {}\n",
-        description, parameters, return_type, version
+        "Parsed Sections:\nDescription: {description}\nParameters: {parameters:?}\nReturn Type: {return_type}\nVersion: {version}\n"
     ));
 
     let parameter_objects: Vec<_> = parameters
         .iter()
         .map(|param| {
             let parts: Vec<&str> = param.split(':').map(str::trim).collect();
-            debug_log.push_str(&format!("Parsing parameter: {:?}\n", parts));
+            debug_log.push_str(&format!("Parsing parameter: {parts:?}\n"));
 
             if parts.len() >= 2 {
                 let name_type: Vec<&str> = parts[0].split('`').collect();
@@ -95,8 +94,7 @@ pub fn generate_docs(_attr: TokenStream, item: TokenStream) -> TokenStream {
         .collect();
 
     debug_log.push_str(&format!(
-        "Final Parameter Objects: {:?}\n",
-        parameter_objects
+        "Final Parameter Objects: {parameter_objects:?}\n"
     ));
 
     let function_doc = serde_json::json!({
@@ -107,7 +105,7 @@ pub fn generate_docs(_attr: TokenStream, item: TokenStream) -> TokenStream {
         "version": version,
     });
 
-    debug_log.push_str(&format!("Function Doc JSON: {}\n", function_doc));
+    debug_log.push_str(&format!("Function Doc JSON: {function_doc}\n"));
 
     let file_path = "src/resource_serde/src/functions/function_docs.json";
 
@@ -119,8 +117,7 @@ pub fn generate_docs(_attr: TokenStream, item: TokenStream) -> TokenStream {
     };
 
     debug_log.push_str(&format!(
-        "Existing Docs in JSON File: {:?}\n",
-        existing_docs
+        "Existing Docs in JSON File: {existing_docs:?}\n"
     ));
 
     let mut updated = false;

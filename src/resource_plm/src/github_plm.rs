@@ -183,7 +183,7 @@ impl GithubPLM {
             if !url.contains("githubusercontent.com") {
                 headers.insert(
                     "Authorization",
-                    format!("Bearer {}", token).parse().unwrap(),
+                    format!("Bearer {token}").parse().unwrap(),
                 );
             }
         }
@@ -193,12 +193,11 @@ impl GithubPLM {
             .headers(headers)
             .send()
             .await
-            .with_context(|| format!("[ingest plm github]: Failed to send request to: {}", url))?;
+            .with_context(|| format!("[ingest plm github]: Failed to send request to: {url}"))?;
 
         let bytes = response.bytes().await.with_context(|| {
             format!(
-                "[ingest plm github]: Failed to fetch attachment bytes for: {}",
-                url
+                "[ingest plm github]: Failed to fetch attachment bytes for: {url}"
             )
         })?;
 
@@ -259,8 +258,7 @@ impl GithubPLM {
                 .await
                 .with_context(|| {
                     format!(
-                        "[ingest issues]: Fetching reactions for issue {}, page {}",
-                        issue_number, page_number
+                        "[ingest issues]: Fetching reactions for issue {issue_number}, page {page_number}"
                     )
                 })?;
 
@@ -299,8 +297,7 @@ impl GithubPLM {
                 .await
                 .with_context(|| {
                     format!(
-                        "[ingest issues]: Fetching comments for issue {}, page {}",
-                        issue_number, page_number
+                        "[ingest issues]: Fetching comments for issue {issue_number}, page {page_number}"
                     )
                 })?;
 
@@ -422,7 +419,7 @@ impl PLM for GithubPLM {
                 .send()
                 .await
                 .with_context(|| {
-                    format!("[ingest issues]: Fetching page {} of issues", page_number)
+                    format!("[ingest issues]: Fetching page {page_number} of issues")
                 })?;
 
             let issues: Vec<_> = page.items.into_iter().map(Into::into).collect();
