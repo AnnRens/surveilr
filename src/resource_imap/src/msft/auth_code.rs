@@ -105,8 +105,7 @@ pub async fn init_server(oauth_client: OAuth, tx: mpsc::Sender<AccessToken>, por
         .expect("Failed to open browser for OAuth");
 
     println!(
-        "Microsoft 365 Oauth Server Listening on: http://127.0.0.1:{}",
-        port
+        "Microsoft 365 Oauth Server Listening on: http://127.0.0.1:{port}"
     );
     warp::serve(routes).run(([127, 0, 0, 1], port)).await;
 }

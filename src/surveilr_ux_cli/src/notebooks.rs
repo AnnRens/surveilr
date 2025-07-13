@@ -52,7 +52,7 @@ impl Notebooks {
                             println!("{code}");
                         }
                     }
-                    Err(err) => eprintln!("Notebooks cells command error: {}", err),
+                    Err(err) => eprintln!("Notebooks cells command error: {err}"),
                 }
             } else {
                 error!(
@@ -175,7 +175,7 @@ impl Notebooks {
                     )
                 );
             } else {
-                println!("Notebooks command requires a database: {}", db_fs_path);
+                println!("Notebooks command requires a database: {db_fs_path}");
             };
         }
         Ok(())

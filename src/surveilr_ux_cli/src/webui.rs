@@ -84,9 +84,9 @@ impl WebUi {
             .replace("127.0.0.1", "localhost");
 
         let sqlpage_url = if let Some(domain) = &config.https_domain {
-            format!("https://{}", domain)
+            format!("https://{domain}")
         } else {
-            format!("http://{}", http_addr)
+            format!("http://{http_addr}")
         };
 
         println!("Server started successfully. \nRSSD Web UI is now running on {sqlpage_url}");

@@ -14,8 +14,7 @@ use super::{upserted_device, DbConn, IngestContext, INS_UR_INGEST_SESSION_SQL};
 pub fn establish_db_connection(state_db_fs_path: &str, command: &str) -> anyhow::Result<DbConn> {
     DbConn::new(state_db_fs_path, 0, None).with_context(|| {
         format!(
-            "[ingest_{command}] SQLite transaction in {}",
-            state_db_fs_path
+            "[ingest_{command}] SQLite transaction in {state_db_fs_path}"
         )
     })
 }

@@ -51,8 +51,7 @@ impl UdiPgpAuthSource {
             Err(e) => {
                 error!("{}", e);
                 Err(UdiPgpError::ConfigError(format!(
-                    "Failed to read configuration: {}",
-                    e
+                    "Failed to read configuration: {e}"
                 )))
             }
         }
@@ -81,7 +80,7 @@ impl AuthSource for UdiPgpAuthSource {
         let auth = match config.supplier_auth(&supplier_id, user)? {
             Some(auth) => auth,
             None => {
-                let err_msg = format!("No user matching this username was found. Got: {}", user);
+                let err_msg = format!("No user matching this username was found. Got: {user}");
                 error!("{}", err_msg);
                 return Err(PgWireError::UserError(Box::new(ErrorInfo::new(
                     "FATAL".to_string(),
@@ -148,8 +147,7 @@ impl<V: AuthSource, P: ServerParameterProvider> UdiPgpStartupHandler<V, P> {
             Err(e) => {
                 error!("{}", e);
                 Err(UdiPgpError::ConfigError(format!(
-                    "Failed to read configuration: {}",
-                    e
+                    "Failed to read configuration: {e}"
                 )))
             }
         }

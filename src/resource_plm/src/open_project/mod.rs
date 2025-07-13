@@ -52,8 +52,8 @@ impl std::fmt::Debug for OpenProjectClient {
 
 impl OpenProjectClient {
     async fn new(protocol: &str, host: &str, auth: Auth) -> anyhow::Result<Self> {
-        let instance_url = Url::parse(&format!("{}://{}/", protocol, host))?;
-        let rest_url = Url::parse(&format!("{}://{}/api/v3/", protocol, host))?;
+        let instance_url = Url::parse(&format!("{protocol}://{host}/"))?;
+        let rest_url = Url::parse(&format!("{protocol}://{host}/api/v3/"))?;
 
         let client = Client::new();
 

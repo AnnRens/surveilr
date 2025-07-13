@@ -68,7 +68,7 @@ pub fn start_carve(
     let carve_path = Path::new(&carver.carved_content_home);
     if !carve_path.exists() {
         create_dir_all(carve_path)
-            .map_err(|e| Error::ModuleError(format!("Failed to create carve directory: {}", e)))?;
+            .map_err(|e| Error::ModuleError(format!("Failed to create carve directory: {e}")))?;
     }
 
     let mut file_carve_map = carver.file_carve_map.lock().unwrap();
@@ -171,16 +171,16 @@ pub fn continue_carve(
 
     // check if all blocks are complete, then reassemble file
     if session.blocks_received.len() as u32 == session.block_count {
-        let node_carve_dir = format!("{}/{}", carve_dir, node_key);
+        let node_carve_dir = format!("{carve_dir}/{node_key}");
         create_dir_all(&node_carve_dir).map_err(|e| {
-            Error::ModuleError(format!("Failed to create node carve directory: {}", e))
+            Error::ModuleError(format!("Failed to create node carve directory: {e}"))
         })?;
 
         let out_file_name = format!("{}/{}", node_carve_dir, session.carve_guid);
 
         let first_block_data = general_purpose::STANDARD
             .decode(session.blocks_received.get(&0).unwrap())
-            .map_err(|e| Error::ModuleError(format!("Failed to decode base64: {}", e)))?;
+            .map_err(|e| Error::ModuleError(format!("Failed to decode base64: {e}")))?;
 
         // zstd compression or not. this will always be zstd compressed since I dictate the flags that will be passed to osqueryd
         // just adding .tar here on the off chance the user does not add the compression flag due to one reason or the other.
@@ -191,23 +191,23 @@ pub fn continue_carve(
             ".tar"
         };
 
-        let out_file_path = format!("{}{}", out_file_name, file_ext);
+        let out_file_path = format!("{out_file_name}{file_ext}");
 
         let mut output_file = File::create(&out_file_path)
-            .map_err(|e| Error::ModuleError(format!("Failed to create output file: {}", e)))?;
+            .map_err(|e| Error::ModuleError(format!("Failed to create output file: {e}")))?;
 
         // put all blocks to the file in order
         for block_id in 0..session.block_count {
             if let Some(block_data) = session.blocks_received.get(&block_id) {
                 let decoded = general_purpose::STANDARD
                     .decode(block_data)
-                    .map_err(|e| Error::ModuleError(format!("Failed to decode base64: {}", e)))?;
+                    .map_err(|e| Error::ModuleError(format!("Failed to decode base64: {e}")))?;
 
                 output_file
                     .write_all(&decoded)
-                    .map_err(|e| Error::ModuleError(format!("Failed to write to file: {}", e)))?;
+                    .map_err(|e| Error::ModuleError(format!("Failed to write to file: {e}")))?;
             } else {
-                return Err(Error::ModuleError(format!("Missing block {}", block_id)));
+                return Err(Error::ModuleError(format!("Missing block {block_id}")));
             }
         }
 
@@ -270,14 +270,13 @@ pub fn continue_carve(
             store_in_ur,
             final_notebook_cell_id.clone(),
         )
-        .map_err(|e| Error::ModuleError(format!("Failed to process carved file: {}", e)))?;
+        .map_err(|e| Error::ModuleError(format!("Failed to process carved file: {e}")))?;
 
         // Apply notebook-specific processing if we have the info
         if let Some(post_type) = post_process {
             if let Some(cell_id) = final_notebook_cell_id {
                 println!(
-                    "Applying post-processing of type {:?} for cell ID {}",
-                    post_type, cell_id
+                    "Applying post-processing of type {post_type:?} for cell ID {cell_id}"
                 );
                 match post_type {
                     PostProcessType::Sqlite => {
@@ -286,17 +285,16 @@ pub fn continue_carve(
                             params![cell_id],
                             |row| row.get::<_, String>(0),
                         )?;
-                        println!("Executing SQL from notebook cell: {}", cell_id);
+                        println!("Executing SQL from notebook cell: {cell_id}");
                         tx.execute_batch(&query)?;
                     }
                     PostProcessType::CapturableExecutable => {
-                        println!("Processing executable from notebook cell: {}", cell_id);
+                        println!("Processing executable from notebook cell: {cell_id}");
                         process_executable(tx, &out_file_path, &node_key, &cell_id)?;
                     }
                     PostProcessType::LogTypical => {
                         println!(
-                            "Standard logging for carved file from notebook cell: {}",
-                            cell_id
+                            "Standard logging for carved file from notebook cell: {cell_id}"
                         );
                     }
                 }
@@ -429,7 +427,7 @@ fn process_executable(
     for file_result in extracted_files {
         let extracted_file_path = file_result?;
 
-        println!("Processing extracted file: {}", extracted_file_path);
+        println!("Processing extracted file: {extracted_file_path}");
 
         let params = CarverTaskParams {
             tx,
@@ -456,15 +454,13 @@ fn process_executable(
         ) {
             Ok(ingest_session_id) => {
                 println!(
-                    "Successfully processed file {} with ingest session: {}",
-                    extracted_file_path, ingest_session_id
+                    "Successfully processed file {extracted_file_path} with ingest session: {ingest_session_id}"
                 );
                 files_processed += 1;
             }
             Err(e) => {
                 eprintln!(
-                    "Error processing extracted file {}: {}",
-                    extracted_file_path, e
+                    "Error processing extracted file {extracted_file_path}: {e}"
                 );
             }
         };

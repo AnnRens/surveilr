@@ -115,7 +115,7 @@ impl Deidentifier {
 
             let input = ctx.get::<String>(0)?;
             let year: String = input.split('-').next().unwrap_or("").to_string();
-            Ok(format!("{}-**-**", year))
+            Ok(format!("{year}-**-**"))
         })
         .map_err(|err| anyhow!("{err}"))
         .with_context(|| "[deidentification]: failed to register mask_dob function")?;

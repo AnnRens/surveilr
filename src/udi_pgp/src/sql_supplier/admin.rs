@@ -58,7 +58,7 @@ impl AdminSupplier {
             PgWireError::UserError(Box::new(ErrorInfo::new(
                 "FATAL".to_string(),
                 "PROCESSOR".to_string(),
-                format!("Supplier not found. Got: {}", identifier),
+                format!("Supplier not found. Got: {identifier}"),
             )))
         })?)
     }

@@ -46,7 +46,7 @@ pub fn internal_dependencies_versions() -> (String, Value) {
     result_json["sqlpage"] = json!(deps.sqlpage);
 
     if let Some(version) = deps.udi_pgp {
-        result_string.push_str(&format!("udi_pgp: {}\n", version));
+        result_string.push_str(&format!("udi_pgp: {version}\n"));
         result_json["udi_pgp"] = json!(version);
     }
 
@@ -58,7 +58,7 @@ pub fn internal_dependencies_versions() -> (String, Value) {
 
     // check latest release here: https://github.com/nalgeon/sqlean/releases/
     let sqlean_version = "0.27.1";
-    result_string.push_str(&format!("sqlean: {}\n", sqlean_version));
+    result_string.push_str(&format!("sqlean: {sqlean_version}\n"));
     result_json["sqlean"] = json!(sqlean_version);
 
     (result_string.trim_end().to_string(), result_json)

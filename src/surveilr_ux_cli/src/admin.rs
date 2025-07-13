@@ -54,7 +54,7 @@ impl Admin {
         sql_script: Option<&str>,
         lifecycle_sql: Option<Script>,
     ) -> anyhow::Result<()> {
-        println!("Initializing {}", db_fs_path);
+        println!("Initializing {db_fs_path}");
 
         if remove_existing_first {
             match std::fs::remove_file(db_fs_path) {
@@ -65,7 +65,7 @@ impl Admin {
         }
 
         let mut dbc = DbConn::new(db_fs_path, 0, None)
-            .with_context(|| format!("[AdminCommands::init] SQLite database {}", db_fs_path))?;
+            .with_context(|| format!("[AdminCommands::init] SQLite database {db_fs_path}"))?;
 
         // Disable foreign keys
         dbc.toggle_foreign_keys(false)
@@ -73,7 +73,7 @@ impl Admin {
 
         let tx = dbc
             .init(Some(db_init_sql_globs), lifecycle_sql)
-            .with_context(|| format!("[AdminCommands::init] init transaction {}", db_fs_path))?;
+            .with_context(|| format!("[AdminCommands::init] init transaction {db_fs_path}"))?;
 
         if with_device {
             // insert the device or, if it exists, get its current ID and name
@@ -87,8 +87,7 @@ impl Admin {
                 })?;
 
             println!(
-                "Initialized {} with device {} ({})",
-                db_fs_path, device_name, device_id
+                "Initialized {db_fs_path} with device {device_name} ({device_id})"
             );
         }
 
@@ -101,7 +100,7 @@ impl Admin {
         };
 
         tx.commit()
-            .with_context(|| format!("[AdminCommands::init] transaction commit {}", db_fs_path))?;
+            .with_context(|| format!("[AdminCommands::init] transaction commit {db_fs_path}"))?;
 
         dbc.toggle_foreign_keys(true)
             .with_context(|| "[AdminCommands::init] failed to turn on foreign keys constraints")?;
@@ -165,8 +164,7 @@ impl Admin {
             let db_path_sql_identifier = common::format::to_sql_friendly_identifier(db_path);
             sql_script.push_str(
                 format!(
-                    "ATTACH DATABASE '{}' AS {};\n",
-                    db_path, db_path_sql_identifier
+                    "ATTACH DATABASE '{db_path}' AS {db_path_sql_identifier};\n"
                 )
                 .as_str(),
             );
@@ -186,7 +184,7 @@ impl Admin {
                 let mut conditions: Vec<String> = Vec::new();
 
                 for pattern in regex_patterns {
-                    conditions.push(format!("name LIKE '{}'", pattern));
+                    conditions.push(format!("name LIKE '{pattern}'"));
                 }
 
                 sql_query.push_str(&conditions.join(" OR "));
@@ -203,7 +201,7 @@ impl Admin {
                         .to_uppercase()
                         .contains("CREATE VIRTUAL TABLE")
                     {
-                        println!("Skipping virtual table '{}'", table_name);
+                        println!("Skipping virtual table '{table_name}'");
                         continue;
                     }
 
@@ -213,7 +211,7 @@ impl Admin {
                         .replace("CREATE TABLE", "CREATE TABLE IF NOT EXISTS")
                         .replace("CREATE VIRTUAL TABLE", "CREATE VIRTUAL TABLE IF NOT EXISTS");
 
-                    sql_script.push_str(&format!("{};\n", modified_create_sql));
+                    sql_script.push_str(&format!("{modified_create_sql};\n"));
                     dynamic_merge_tables.insert(table_name.clone(), modified_create_sql);
                 }
             }
@@ -273,8 +271,7 @@ impl Admin {
 
             for merge_table in &merge_tables {
                 let mut stmt = conn.prepare(&format!(
-                    "SELECT name FROM sqlite_master WHERE type='table' AND name='{}'",
-                    merge_table
+                    "SELECT name FROM sqlite_master WHERE type='table' AND name='{merge_table}'"
                 ))?;
                 let table_exists: Result<String, _> = stmt.query_row([], |row| row.get(0));
 
@@ -283,8 +280,7 @@ impl Admin {
                         common::format::to_sql_friendly_identifier(db_path);
                     sql_script.push_str(
                         format!(
-                            "INSERT OR IGNORE INTO {} SELECT * FROM {}.{};\n",
-                            merge_table, db_path_sql_identifier, merge_table
+                            "INSERT OR IGNORE INTO {merge_table} SELECT * FROM {db_path_sql_identifier}.{merge_table};\n"
                         )
                         .as_str(),
                     );
@@ -297,7 +293,7 @@ impl Admin {
             for db_path in &db_paths {
                 let db_path_sql_identifier = common::format::to_sql_friendly_identifier(db_path);
                 sql_script
-                    .push_str(format!("DETACH DATABASE {};\n", db_path_sql_identifier).as_str());
+                    .push_str(format!("DETACH DATABASE {db_path_sql_identifier};\n").as_str());
             }
         }
 
@@ -321,8 +317,7 @@ impl Admin {
                 
                 for merge_table in &merge_tables {
                     let source_table_exists: bool = source_conn.prepare(&format!(
-                        "SELECT name FROM sqlite_master WHERE type='table' AND name='{}'",
-                        merge_table
+                        "SELECT name FROM sqlite_master WHERE type='table' AND name='{merge_table}'"
                     ))?.exists([])?;
                     
                     if !source_table_exists {
@@ -330,22 +325,21 @@ impl Admin {
                     }
                     
                     let target_table_exists: bool = target_conn.prepare(&format!(
-                        "SELECT name FROM sqlite_master WHERE type='table' AND name='{}'",
-                        merge_table
+                        "SELECT name FROM sqlite_master WHERE type='table' AND name='{merge_table}'"
                     ))?.exists([])?;
                     
                     if !target_table_exists {
                         continue;  
                     }
                     
-                    let mut stmt = source_conn.prepare(&format!("PRAGMA table_info({})", merge_table))?;
+                    let mut stmt = source_conn.prepare(&format!("PRAGMA table_info({merge_table})"))?;
                     let source_columns: Vec<(String, String)> = stmt.query_map([], |row| {
                         let name: String = row.get(1)?;
                         let column_type: String = row.get(2)?;
                         Ok((name, column_type))
                     })?.collect::<Result<Vec<_>, _>>()?;
                     
-                    let mut stmt = target_conn.prepare(&format!("PRAGMA table_info({})", merge_table))?;
+                    let mut stmt = target_conn.prepare(&format!("PRAGMA table_info({merge_table})"))?;
                     let target_columns_vec: Vec<(String, String)> = stmt.query_map([], |row| {
                         let name: String = row.get(1)?;
                         let column_type: String = row.get(2)?;
@@ -356,17 +350,16 @@ impl Admin {
                     
                     for (col_name, col_type) in source_columns {
                         if !target_columns.contains_key(&col_name) {
-                            println!("Adding missing column '{}' to table '{}'", col_name, merge_table);
+                            println!("Adding missing column '{col_name}' to table '{merge_table}'");
                             
                             let alter_sql = format!(
-                                "ALTER TABLE {} ADD COLUMN {} {}",
-                                merge_table, col_name, col_type
+                                "ALTER TABLE {merge_table} ADD COLUMN {col_name} {col_type}"
                             );
                             
                             match target_conn.execute(&alter_sql, []) {
                                 Ok(_) => println!("Column added successfully"),
                                 Err(e) => {
-                                    println!("Warning: Error adding column: {}", e);
+                                    println!("Warning: Error adding column: {e}");
                                 }
                             }
                         }
@@ -380,18 +373,17 @@ impl Admin {
                 
                 for merge_table in &merge_tables {
                     let table_exists: bool = source_conn.prepare(&format!(
-                        "SELECT name FROM sqlite_master WHERE type='table' AND name='{}'",
-                        merge_table
+                        "SELECT name FROM sqlite_master WHERE type='table' AND name='{merge_table}'"
                     ))?.exists([])?;
                     
                     if table_exists {
-                        let mut stmt = source_conn.prepare(&format!("PRAGMA table_info({})", merge_table))?;
+                        let mut stmt = source_conn.prepare(&format!("PRAGMA table_info({merge_table})"))?;
                         let source_columns: Vec<String> = stmt.query_map([], |row| {
                             let name: String = row.get(1)?;
                             Ok(name)
                         })?.collect::<Result<Vec<_>, _>>()?;
                         
-                        let mut stmt = target_conn.prepare(&format!("PRAGMA table_info({})", merge_table))?;
+                        let mut stmt = target_conn.prepare(&format!("PRAGMA table_info({merge_table})"))?;
                         let target_columns: Vec<String> = stmt.query_map([], |row| {
                             let name: String = row.get(1)?;
                             Ok(name)
@@ -413,7 +405,7 @@ impl Admin {
                                                         "offset", "having", "case", "when", "then", "else", "end"];
                                 
                                 if reserved_keywords.contains(&col.to_lowercase().as_str()) {
-                                    format!("\"{}\"", col)  
+                                    format!("\"{col}\"")  
                                 } else {
                                     col.clone()
                                 }
@@ -421,8 +413,7 @@ impl Admin {
                             .collect();
                         
                         let pattern = format!(
-                            "INSERT OR IGNORE INTO {} SELECT * FROM {}.{}",
-                            merge_table, db_path_sql_identifier, merge_table
+                            "INSERT OR IGNORE INTO {merge_table} SELECT * FROM {db_path_sql_identifier}.{merge_table}"
                         );
                         
                         let replacement = format!(

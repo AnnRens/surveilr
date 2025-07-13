@@ -166,8 +166,7 @@ impl RSSDStorage {
                 .map_err(|err| {
                     error!("{}", err);
                     UdiPgpError::RSSDStorageError(format!(
-                        "[udi rssd storage]: failed to write response to db. Err: {}",
-                        err
+                        "[udi rssd storage]: failed to write response to db. Err: {err}"
                     ))
                 })?;
             }
@@ -199,12 +198,11 @@ impl RSSDStorage {
 
         {
             if self.config.ingest_rssd_create_table.is_some() {
-                let drop_table_sql = format!("DROP TABLE IF EXISTS {}", table_name);
+                let drop_table_sql = format!("DROP TABLE IF EXISTS {table_name}");
                 tx.execute(&drop_table_sql, []).map_err(|err| {
                     error!("{}", err);
                     UdiPgpError::RSSDStorageError(format!(
-                        "Failed to drop existing table '{}'. Err: {}",
-                        table_name, err
+                        "Failed to drop existing table '{table_name}'. Err: {err}"
                     ))
                 })?;
             }
@@ -212,18 +210,16 @@ impl RSSDStorage {
             // CREATE TABLE stmt
             let columns_definition = columns
                 .iter()
-                .map(|&column| format!("{} TEXT", column))
+                .map(|&column| format!("{column} TEXT"))
                 .collect::<Vec<_>>()
                 .join(", ");
             let create_table_sql = format!(
-                "CREATE TABLE IF NOT EXISTS {} ({})",
-                table_name, columns_definition
+                "CREATE TABLE IF NOT EXISTS {table_name} ({columns_definition})"
             );
             tx.execute(&create_table_sql, []).map_err(|err| {
                 error!("{}", err);
                 UdiPgpError::RSSDStorageError(format!(
-                    "Failed to create table '{}'. Err: {}",
-                    table_name, err
+                    "Failed to create table '{table_name}'. Err: {err}"
                 ))
             })?;
 
@@ -231,8 +227,7 @@ impl RSSDStorage {
                 tx.execute(alter_sql, []).map_err(|err| {
                     error!("{}", err);
                     UdiPgpError::RSSDStorageError(format!(
-                        "Failed to execute alter statement {}. Err: {}",
-                        alter_sql, err
+                        "Failed to execute alter statement {alter_sql}. Err: {err}"
                     ))
                 })?;
             }
@@ -260,8 +255,7 @@ impl RSSDStorage {
                 tx.execute(&insert_sql, &*params).map_err(|err| {
                     error!("{}", err);
                     UdiPgpError::RSSDStorageError(format!(
-                        "Failed to insert data into '{}'. Err: {}",
-                        table_name, err
+                        "Failed to insert data into '{table_name}'. Err: {err}"
                     ))
                 })?;
             }

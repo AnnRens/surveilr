@@ -76,14 +76,14 @@ impl DbConn {
         sqlite_lines_extensions();
 
         let conn = Connection::open(&db_fs_path)
-            .with_context(|| format!("[DbConn::new] SQLite database {}", db_path))?;
+            .with_context(|| format!("[DbConn::new] SQLite database {db_path}"))?;
 
         // Set busy timeout to 5 seconds
         conn.busy_timeout(std::time::Duration::from_secs(5))
-            .with_context(|| format!("[DbConn::new] Failed to set busy timeout for {}", db_path))?;
+            .with_context(|| format!("[DbConn::new] Failed to set busy timeout for {db_path}"))?;
 
         prepare_conn(&conn)
-            .with_context(|| format!("[DbConn::new] prepare SQLite connection for {}", db_path))?;
+            .with_context(|| format!("[DbConn::new] prepare SQLite connection for {db_path}"))?;
 
         sqlite_url_extensions(&conn)?;
 
@@ -91,8 +91,7 @@ impl DbConn {
             if !extns.is_empty() {
                 load_dynamic_extensions(&conn, extns).with_context(|| {
                     format!(
-                        "[DbConn::new] load provided dynamic exteniosn for {}",
-                        db_path
+                        "[DbConn::new] load provided dynamic exteniosn for {db_path}"
                     )
                 })?;
             }
@@ -539,7 +538,7 @@ pub fn select_notebooks_and_cells(
             for cell in cells {
                 // Add condition for the combination of notebook and cell
                 let cell_condition = condition("cell_name", cell);
-                conditions.push(format!("({} AND {})", notebook_condition, cell_condition));
+                conditions.push(format!("({notebook_condition} AND {cell_condition})"));
             }
         }
     }
@@ -634,7 +633,7 @@ impl ExecutableCode {
                 notebook_name,
                 cell_name,
             } => {
-                format!("{}::{}", notebook_name, cell_name)
+                format!("{notebook_name}::{cell_name}")
             }
         }
     }

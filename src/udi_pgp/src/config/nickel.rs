@@ -55,8 +55,7 @@ pub fn try_supplier_from_ncl(s: &str) -> UdiPgpResult<(Supplier, PathBuf)> {
 
     let supplier: Supplier = serde_json::from_reader(reader).map_err(|err| {
         UdiPgpError::ConfigError(format!(
-            "Failed to parse supplier: {} in file: {:#?}",
-            err, path
+            "Failed to parse supplier: {err} in file: {path:#?}"
         ))
     })?;
 
@@ -105,7 +104,7 @@ fn config_from_json(json: &str, config_key: bool) -> UdiPgpResult<(UdiPgpConfig,
     let reader = BufReader::new(file);
 
     let value: Value = serde_json::from_reader(reader).map_err(|e| {
-        UdiPgpError::ConfigError(format!("Failed to parse JSON from file. Erro: {}", e))
+        UdiPgpError::ConfigError(format!("Failed to parse JSON from file. Erro: {e}"))
     })?;
 
     let config: UdiPgpConfig = if config_key {
@@ -135,8 +134,7 @@ fn write_and_persist_temp(s: &str) -> UdiPgpResult<PathBuf> {
     let _ = temp_file.persist(&temp_file_path).map_err(|err| {
         error!("{}", err);
         UdiPgpError::ConfigError(format!(
-            "Failed to create temp config file at: {:#?}",
-            temp_file_path
+            "Failed to create temp config file at: {temp_file_path:#?}"
         ))
     });
     Ok(temp_file_path)

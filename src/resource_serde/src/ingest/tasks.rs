@@ -56,8 +56,7 @@ pub fn ingest_tasks(
 
         tx.commit().with_context(|| {
             format!(
-                "[ingest_tasks] unable to perform final commit in {}",
-                db_fs_path
+                "[ingest_tasks] unable to perform final commit in {db_fs_path}"
             )
         })?;
 
@@ -116,8 +115,7 @@ fn process_ingest_task(
         )
         .with_context(|| {
             format!(
-                "[ingest_tasks] inserting UR walk session using {} in {}",
-                INS_UR_INGEST_SESSION_SQL, db_fs_path
+                "[ingest_tasks] inserting UR walk session using {INS_UR_INGEST_SESSION_SQL} in {db_fs_path}"
             )
         })
         .unwrap();
@@ -131,7 +129,7 @@ fn process_ingest_task(
             .to_string();
 
         let mut ingest_stmts = IngestContext::from_conn(tx, &ingest_args.state_db_fs_path)
-            .with_context(|| format!("[ingest_tasks] ingest_stmts in {}", db_fs_path))?;
+            .with_context(|| format!("[ingest_tasks] ingest_stmts in {db_fs_path}"))?;
 
         let mut urw_state = UniformResourceWriterState {
             state_db_fs_path: db_fs_path,

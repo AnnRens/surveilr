@@ -271,8 +271,7 @@ mod unix_impl {
     async fn get_random_localhost_port() -> Result<u16, io::Error> {
         // The 0 port indicates to the OS to assign a random port
         let listener = TcpListener::bind("localhost:0").await.map_err(|e| {
-            io::Error::new(
-                io::ErrorKind::Other,
+            io::Error::other(
                 format!("Failed to bind to a random port due to {e}"),
             )
         })?;

@@ -225,7 +225,7 @@ impl Attachment {
                                 if file.header().entry_type().is_file() {
                                     let mut file_content = Vec::new();
                                     if let Err(e) = file.read_to_end(&mut file_content) {
-                                        eprintln!("Error reading file from tar: {}", e);
+                                        eprintln!("Error reading file from tar: {e}");
                                         continue;
                                     }
 
@@ -256,7 +256,7 @@ impl Attachment {
                                 }
                             }
                             Err(e) => {
-                                eprintln!("Error processing tar entry: {}", e);
+                                eprintln!("Error processing tar entry: {e}");
                                 continue;
                             }
                         }
@@ -265,8 +265,7 @@ impl Attachment {
                 Err(e) => {
                     // Not a valid tar archive or error reading it
                     eprintln!(
-                        "Error parsing as tar archive: {}, treating as single file",
-                        e
+                        "Error parsing as tar archive: {e}, treating as single file"
                     );
                     // Fall back to single file handling
                     let file_name_without_zst = filename

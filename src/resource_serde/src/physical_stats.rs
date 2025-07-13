@@ -138,7 +138,7 @@ impl PhysicalStatCursor {
             let table_name: String = table?;
 
             let total_rows: i64 =
-                conn.query_row(&format!("SELECT COUNT(*) FROM {}", table_name), [], |row| {
+                conn.query_row(&format!("SELECT COUNT(*) FROM {table_name}"), [], |row| {
                     row.get(0)
                 })?;
 
@@ -149,7 +149,7 @@ impl PhysicalStatCursor {
             let size_bytes = page_count as i64 * page_size;
 
             let total_columns: i64 = conn.query_row(
-                &format!("SELECT COUNT(*) FROM pragma_table_info('{}')", table_name),
+                &format!("SELECT COUNT(*) FROM pragma_table_info('{table_name}')"),
                 [],
                 |row| row.get(0),
             )?;
@@ -161,8 +161,7 @@ impl PhysicalStatCursor {
 
             let payload_bytes: i32 = conn.query_row(
                 &format!(
-                    "SELECT SUM(pgsize) FROM dbstat WHERE name = '{}'",
-                    table_name
+                    "SELECT SUM(pgsize) FROM dbstat WHERE name = '{table_name}'"
                 ),
                 [],
                 |row| row.get(0),
@@ -172,8 +171,7 @@ impl PhysicalStatCursor {
 
             let unused_bytes: i32 = conn.query_row(
                 &format!(
-                    "SELECT SUM(unused) FROM dbstat WHERE name = '{}'",
-                    table_name
+                    "SELECT SUM(unused) FROM dbstat WHERE name = '{table_name}'"
                 ),
                 [],
                 |row| row.get(0),
@@ -195,7 +193,7 @@ impl PhysicalStatCursor {
             };
 
             let non_sequential_pages: i32 = conn.query_row(
-                &format!("SELECT COUNT(*) FROM (SELECT DISTINCT pageno FROM dbstat WHERE name = '{}' ORDER BY pageno)", table_name),
+                &format!("SELECT COUNT(*) FROM (SELECT DISTINCT pageno FROM dbstat WHERE name = '{table_name}' ORDER BY pageno)"),
                 [],
                 |row| row.get::<_, i32>(0),
             )? - page_count;
@@ -205,15 +203,14 @@ impl PhysicalStatCursor {
 
             let num_indices: i32 = conn.query_row(
                 &format!(
-                    "SELECT COUNT(*) FROM sqlite_master WHERE type='index' AND tbl_name='{}';",
-                    table_name
+                    "SELECT COUNT(*) FROM sqlite_master WHERE type='index' AND tbl_name='{table_name}';"
                 ),
                 [],
                 |row| row.get(0),
             )?;
 
             let num_defined_indices: i32 = conn.query_row(
-                &format!("SELECT COUNT(*) FROM sqlite_master WHERE type='index' AND tbl_name='{}' AND sql NOT LIKE '%AUTOINDEX%';", table_name),
+                &format!("SELECT COUNT(*) FROM sqlite_master WHERE type='index' AND tbl_name='{table_name}' AND sql NOT LIKE '%AUTOINDEX%';"),
                 [],
                 |row| row.get(0),
             )?;
@@ -222,8 +219,7 @@ impl PhysicalStatCursor {
 
             let overflow_entries: i32 = conn.query_row(
                 &format!(
-                    "SELECT COUNT(*) FROM dbstat WHERE name = '{}' AND pgsize > ?1",
-                    table_name
+                    "SELECT COUNT(*) FROM dbstat WHERE name = '{table_name}' AND pgsize > ?1"
                 ),
                 rusqlite::params![page_size],
                 |row| row.get(0),
@@ -231,8 +227,7 @@ impl PhysicalStatCursor {
 
             let primary_pages_used: i32 = conn.query_row(
                 &format!(
-                    "SELECT COUNT(*) FROM dbstat WHERE name = '{}' AND pagetype = 'table'",
-                    table_name
+                    "SELECT COUNT(*) FROM dbstat WHERE name = '{table_name}' AND pagetype = 'table'"
                 ),
                 [],
                 |row| row.get(0),
@@ -240,27 +235,26 @@ impl PhysicalStatCursor {
 
             let overflow_pages_used: i32 = conn.query_row(
                 &format!(
-                    "SELECT COUNT(*) FROM dbstat WHERE name = '{}' AND pagetype = 'overflow'",
-                    table_name
+                    "SELECT COUNT(*) FROM dbstat WHERE name = '{table_name}' AND pagetype = 'overflow'"
                 ),
                 [],
                 |row| row.get(0),
             )?;
 
             let unused_bytes_index_pages: i32 = conn.query_row(
-                &format!("SELECT COALESCE(SUM(unused), 0) FROM dbstat WHERE name = '{}' AND pagetype = 'index leaf'", table_name),
+                &format!("SELECT COALESCE(SUM(unused), 0) FROM dbstat WHERE name = '{table_name}' AND pagetype = 'index leaf'"),
                 [],
                 |row| row.get(0),
             )?;
 
             let unused_bytes_primary_pages: i32 = conn.query_row(
-                &format!("SELECT COALESCE(SUM(unused), 0) FROM dbstat WHERE name = '{}' AND pagetype = 'table leaf'", table_name),
+                &format!("SELECT COALESCE(SUM(unused), 0) FROM dbstat WHERE name = '{table_name}' AND pagetype = 'table leaf'"),
                 [],
                 |row| row.get(0),
             )?;
 
             let unused_bytes_overflow_pages: i32 = conn.query_row(
-                &format!("SELECT COALESCE(SUM(unused), 0) FROM dbstat WHERE name = '{}' AND pagetype = 'overflow'", table_name),
+                &format!("SELECT COALESCE(SUM(unused), 0) FROM dbstat WHERE name = '{table_name}' AND pagetype = 'overflow'"),
                 [],
                 |row| row.get(0),
             )?;

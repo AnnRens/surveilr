@@ -107,14 +107,13 @@ pub fn distributed_read(
     if !queries.is_empty() {
         let query_ids = queries
             .keys()
-            .map(|k| format!("'{}'", k))
+            .map(|k| format!("'{k}'"))
             .collect::<Vec<_>>()
             .join(",");
         let update_sql = format!(
             "UPDATE surveilr_osquery_ms_distributed_query 
             SET status = 'SENT', updated_at = CURRENT_TIMESTAMP 
-            WHERE query_id IN ({}) AND status = 'PENDING'",
-            query_ids
+            WHERE query_id IN ({query_ids}) AND status = 'PENDING'"
         );
         tx.execute(&update_sql, [])?;
     }
@@ -212,8 +211,7 @@ pub fn create_distributed_query(
 
     if !exists {
         return Err(Error::ModuleError(format!(
-            "Invalid node key: {}",
-            node_key
+            "Invalid node key: {node_key}"
         )));
     }
 
@@ -255,8 +253,7 @@ pub fn create_scheduled_distributed_query(
 
     if !exists {
         return Err(Error::ModuleError(format!(
-            "Invalid node key: {}",
-            node_key
+            "Invalid node key: {node_key}"
         )));
     }
 

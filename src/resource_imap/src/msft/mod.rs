@@ -247,7 +247,7 @@ impl ImapResource for MicrosoftImapResource {
             let next_batch_size = std::cmp::min(remaining, 1000);
 
             let progress_message =
-                format!("Fetching {} messages from {}", next_batch_size, folder_name);
+                format!("Fetching {next_batch_size} messages from {folder_name}");
             self.update_progress(progress_message, false)?;
 
             let messages = client

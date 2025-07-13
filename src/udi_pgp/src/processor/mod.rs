@@ -76,8 +76,7 @@ impl UdiPgpProcessor {
             Err(e) => {
                 error!("{}", e);
                 Err(UdiPgpError::ConfigError(format!(
-                    "Failed to read configuration: {}",
-                    e
+                    "Failed to read configuration: {e}"
                 )))
             }
         }
@@ -327,7 +326,7 @@ impl UdiPgpProcessor {
                 return Err(PgWireError::UserError(Box::new(ErrorInfo::new(
                     "FATAL".to_string(),
                     "PROCESSOR".to_string(),
-                    format!("Config query not supported, got: {:?}", other),
+                    format!("Config query not supported, got: {other:?}"),
                 ))))
             }
         };
@@ -363,8 +362,7 @@ impl UdiPgpProcessor {
                         "WARNING".to_string(),
                         "PARSER".to_string(),
                         format!(
-                            "Expected variable to start with 'udi_pgp_serve_', got: {}",
-                            name
+                            "Expected variable to start with 'udi_pgp_serve_', got: {name}"
                         ),
                     ))));
                 }
@@ -391,7 +389,7 @@ impl UdiPgpProcessor {
             _ => Err(PgWireError::UserError(Box::new(ErrorInfo::new(
                 "WARNING".to_string(),
                 "PARSER".to_string(),
-                format!("Expected SET statement, got: {:?}", ast),
+                format!("Expected SET statement, got: {ast:?}"),
             )))),
         }
     }
@@ -403,7 +401,7 @@ impl UdiPgpProcessor {
             Err(PgWireError::UserError(Box::new(ErrorInfo::new(
                 "WARNING".to_string(),
                 "PARSER".to_string(),
-                format!("Expected a single quoted string, got: {:?}", expr),
+                format!("Expected a single quoted string, got: {expr:?}"),
             ))))
         }
     }

@@ -70,7 +70,7 @@ impl FromStr for OrchNature {
             "transform-html" | "surveilr-transform-html" | "html" => Ok(OrchNature::TransformHtml),
             "transform-xml" | "surveilr-transform-xml" | "xml" => Ok(OrchNature::TransformXml),
             "transform-md" | "surveilr-transform-md" | "markdown" | "md" => Ok(OrchNature::TransformMarkdown),
-            _ => Err(format!("'{}' is not a valid value for OrchNature", s)),
+            _ => Err(format!("'{s}' is not a valid value for OrchNature")),
         }
     }
 }

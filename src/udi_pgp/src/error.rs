@@ -60,7 +60,7 @@ impl Display for UdiPgpErrorSeverity {
 
 impl From<UdiPgpError> for IOError {
     fn from(e: UdiPgpError) -> Self {
-        IOError::new(ErrorKind::Other, e)
+        IOError::other(e)
     }
 }
 
@@ -68,7 +68,7 @@ impl From<UdiPgpError> for PgWireError {
     fn from(value: UdiPgpError) -> Self {
         match value {
             UdiPgpError::SupplierError(name, severity, msg) => PgWireError::UserError(Box::new(
-                ErrorInfo::new(severity.to_string(), format!("Supplier-{}", name), msg),
+                ErrorInfo::new(severity.to_string(), format!("Supplier-{name}"), msg),
             )),
             UdiPgpError::PgWireError(err) => err,
             other => PgWireError::UserError(Box::new(ErrorInfo::new(

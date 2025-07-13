@@ -202,8 +202,7 @@ where
                 }
             }
             Err(_) => Err(serde::de::Error::custom(format!(
-                "Failed to resolve the provided atc_file_path '{}'. Please ensure the path exists.",
-                p
+                "Failed to resolve the provided atc_file_path '{p}'. Please ensure the path exists."
             ))),
         },
         None => Ok(None),
@@ -337,7 +336,7 @@ impl UdiPgpConfig {
                 .find(|auth| auth.user() == user)
                 .cloned())
         } else {
-            let error_message = format!("Could not find supplier in config file. Got: {}", name);
+            let error_message = format!("Could not find supplier in config file. Got: {name}");
             error!("{}", error_message);
             Err(PgWireError::UserError(Box::new(ErrorInfo::new(
                 "FATAL".to_string(),
@@ -357,7 +356,7 @@ impl UdiPgpConfig {
         let reader = BufReader::new(file);
 
         let config = serde_json::from_reader(reader).map_err(|e| {
-            UdiPgpError::ConfigError(format!("Failed to parse JSON from file. Erro: {}", e))
+            UdiPgpError::ConfigError(format!("Failed to parse JSON from file. Erro: {e}"))
         })?;
 
         Ok(config)
@@ -388,8 +387,7 @@ impl UdiPgpConfig {
 
         let supplier: Supplier = serde_json::from_reader(reader).map_err(|err| {
             UdiPgpError::ConfigError(format!(
-                "Failed to parse supplier: {} in file: {:#?}",
-                err, path
+                "Failed to parse supplier: {err} in file: {path:#?}"
             ))
         })?;
         Ok((supplier_id, supplier))

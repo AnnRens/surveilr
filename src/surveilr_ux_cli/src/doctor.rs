@@ -140,7 +140,7 @@ impl DoctorArgs {
             for view in &output.views {
                 println!("\nQuerying view: {}", view.view_name);
                 let table = as_ascii_table(&view.columns, &view.rows);
-                println!("{}", table);
+                println!("{table}");
             }
 
             println!("\nEnvironment Variables:");
@@ -179,7 +179,7 @@ impl DoctorArgs {
                                     })?;
                                 executables_output.push((file_name.to_string(), json_output));
                             } else {
-                                eprintln!("Failed to execute {}", file_name);
+                                eprintln!("Failed to execute {file_name}");
                             }
                         }
                     }
@@ -203,7 +203,7 @@ impl DoctorArgs {
         let mut views = Vec::new();
 
         for view in view_names {
-            let query = format!("SELECT * FROM {}", view);
+            let query = format!("SELECT * FROM {view}");
             let mut view_stmt = conn.prepare(&query)?;
 
             let columns: Vec<String> = view_stmt

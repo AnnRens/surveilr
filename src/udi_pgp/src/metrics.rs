@@ -34,6 +34,6 @@ async fn graceful_shutdown(shutdown_signal: oneshot::Receiver<()>) {
 async fn get_metrics() -> (StatusCode, String) {
     match encode_to_string() {
         Ok(metrics) => (StatusCode::OK, metrics),
-        Err(err) => (StatusCode::INTERNAL_SERVER_ERROR, format!("{:?}", err)),
+        Err(err) => (StatusCode::INTERNAL_SERVER_ERROR, format!("{err:?}")),
     }
 }

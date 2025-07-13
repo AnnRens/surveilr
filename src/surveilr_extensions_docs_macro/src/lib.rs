@@ -18,7 +18,7 @@ pub fn generate_extension_docs(_attr: TokenStream, item: TokenStream) -> TokenSt
             if let Some(doc) = extract_doc_string(attr) {
                 Some(doc)
             } else {
-                eprintln!("Warning: Failed to process attribute: {:?}", attr);
+                eprintln!("Warning: Failed to process attribute: {attr:?}");
                 None
             }
         })
@@ -60,8 +60,7 @@ pub fn generate_extension_docs(_attr: TokenStream, item: TokenStream) -> TokenSt
             Ok(markdown) => description.push_str(&markdown),
             Err(err) => {
                 eprintln!(
-                    "Warning: Failed to fetch markdown from {}: {}",
-                    doc_url, err
+                    "Warning: Failed to fetch markdown from {doc_url}: {err}"
                 );
             }
         }

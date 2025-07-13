@@ -39,7 +39,7 @@ pub async fn enroll(
     ) {
         Ok(response) => response,
         Err(err) => {
-            eprintln!("Enrollment failed: {}", err);
+            eprintln!("Enrollment failed: {err}");
             return Json(EnrollResponse {
                 node_key: None,
                 node_invalid: true,
@@ -58,29 +58,26 @@ pub async fn enroll(
 
                 for file_path in carve_paths {
                     let query_sql = format!(
-                        "SELECT * FROM carves WHERE path = '{}' AND carve = 1",
-                        file_path
+                        "SELECT * FROM carves WHERE path = '{file_path}' AND carve = 1"
                     );
                     let safe_name = file_path.replace("/", "_").replace("\\", "_");
 
                     match create_distributed_query(
                         &tx,
                         node_key,
-                        &format!("carve_{}", safe_name),
+                        &format!("carve_{safe_name}"),
                         &query_sql,
                         None,
                     ) {
                         Ok(query_id) => {
                             println!(
-                                "Carve request initiated for node {} path: {}",
-                                node_key, file_path
+                                "Carve request initiated for node {node_key} path: {file_path}"
                             );
-                            println!("Query ID: {}", query_id);
+                            println!("Query ID: {query_id}");
                         }
                         Err(err) => {
                             eprintln!(
-                                "Failed to create carve query for path {}: {}",
-                                file_path, err
+                                "Failed to create carve query for path {file_path}: {err}"
                             );
                         }
                     }
@@ -90,7 +87,7 @@ pub async fn enroll(
     }
 
     if let Err(err) = tx.commit() {
-        eprintln!("Failed to commit transaction: {}", err);
+        eprintln!("Failed to commit transaction: {err}");
         return Json(EnrollResponse {
             node_key: None,
             node_invalid: true,
@@ -140,7 +137,7 @@ pub async fn logger(
     ) {
         Ok(response) => Json(response),
         Err(err) => {
-            eprintln!("Failed to process log: {}", err);
+            eprintln!("Failed to process log: {err}");
             Json(LogResponse { node_invalid: true })
         }
     }
@@ -161,7 +158,7 @@ pub async fn distributed_read_endpoint(
     match distributed_read(&tx, &payload) {
         Ok(response) => {
             if let Err(err) = tx.commit() {
-                eprintln!("Failed to commit transaction: {}", err);
+                eprintln!("Failed to commit transaction: {err}");
                 return Json(DistributedReadResponse {
                     queries: HashMap::new(),
                     discovery: None,
@@ -172,7 +169,7 @@ pub async fn distributed_read_endpoint(
             Json(response)
         }
         Err(err) => {
-            eprintln!("Failed to process distributed read: {}", err);
+            eprintln!("Failed to process distributed read: {err}");
             Json(DistributedReadResponse {
                 queries: HashMap::new(),
                 discovery: None,
@@ -194,13 +191,13 @@ pub async fn distributed_write_endpoint(
     match distributed_write(&tx, &payload) {
         Ok(response) => {
             if let Err(err) = tx.commit() {
-                eprintln!("Failed to commit transaction: {}", err);
+                eprintln!("Failed to commit transaction: {err}");
                 return Json(DistributedWriteResponse { node_invalid: true });
             }
             Json(response)
         }
         Err(err) => {
-            eprintln!("Failed to process distributed write: {}", err);
+            eprintln!("Failed to process distributed write: {err}");
             Json(DistributedWriteResponse { node_invalid: true })
         }
     }
@@ -219,7 +216,7 @@ pub async fn carve_init(
     match start_carve(&tx, &payload, &state.carver) {
         Ok(response) => {
             if let Err(err) = tx.commit() {
-                eprintln!("Failed to commit transaction: {}", err);
+                eprintln!("Failed to commit transaction: {err}");
                 return Json(CarveInitResponse {
                     session_id: String::new(),
                 });
@@ -227,7 +224,7 @@ pub async fn carve_init(
             Json(response)
         }
         Err(err) => {
-            eprintln!("Failed to initialize carve: {}", err);
+            eprintln!("Failed to initialize carve: {err}");
             Json(CarveInitResponse {
                 session_id: String::new(),
             })
@@ -253,13 +250,13 @@ pub async fn carve_block(
     ) {
         Ok(response) => {
             if let Err(err) = tx.commit() {
-                eprintln!("Failed to commit transaction: {}", err);
+                eprintln!("Failed to commit transaction: {err}");
                 return Json(CarveBlockResponse { success: false });
             }
             Json(response)
         }
         Err(err) => {
-            eprintln!("Failed to process carve block: {}", err);
+            eprintln!("Failed to process carve block: {err}");
             Json(CarveBlockResponse { success: false })
         }
     }

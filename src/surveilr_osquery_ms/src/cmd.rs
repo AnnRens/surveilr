@@ -280,7 +280,7 @@ impl OsqueryMsArgs {
                     } else {
                         println!("Created distributed query for {} node(s)", query_ids.len());
                         for id in &query_ids {
-                            println!("Query ID: {}", id);
+                            println!("Query ID: {id}");
                         }
                     }
 
@@ -293,9 +293,9 @@ impl OsqueryMsArgs {
                         let results = get_query_results(&conn.conn, qid)?;
 
                         if results.is_empty() {
-                            println!("No results found for query ID: {}", qid);
+                            println!("No results found for query ID: {qid}");
                         } else {
-                            println!("Results for query ID: {}", qid);
+                            println!("Results for query ID: {qid}");
                             for result in results {
                                 println!("Node: {}", result.node_key);
                                 println!("Status code: {}", result.status_code);
@@ -335,9 +335,9 @@ impl OsqueryMsArgs {
                     tx.commit()?;
 
                     if let Some(secs) = seconds {
-                        println!("Node {} will check in every {} seconds", node_key, secs);
+                        println!("Node {node_key} will check in every {secs} seconds");
                     } else {
-                        println!("Node {} acceleration cleared", node_key);
+                        println!("Node {node_key} acceleration cleared");
                     }
 
                     Ok(())
@@ -352,8 +352,7 @@ impl OsqueryMsArgs {
                     if let Some(specific_node) = node_key {
                         for file_path in request_carve_path {
                             let query_sql = format!(
-                                "SELECT * FROM carves WHERE path = '{}' AND carve = 1",
-                                file_path
+                                "SELECT * FROM carves WHERE path = '{file_path}' AND carve = 1"
                             );
                             let query_id = create_distributed_query(
                                 &tx,
@@ -367,10 +366,9 @@ impl OsqueryMsArgs {
                             )?;
 
                             println!(
-                                "Carve request initiated for node {} path: {}",
-                                specific_node, file_path
+                                "Carve request initiated for node {specific_node} path: {file_path}"
                             );
-                            println!("Query ID: {}", query_id);
+                            println!("Query ID: {query_id}");
                         }
                     } else {
                         // carve from all nodes
@@ -386,8 +384,7 @@ impl OsqueryMsArgs {
                         for node_key in node_keys {
                             for file_path in request_carve_path {
                                 let query_sql = format!(
-                                    "SELECT * FROM carves WHERE path = '{}' AND carve = 1",
-                                    file_path
+                                    "SELECT * FROM carves WHERE path = '{file_path}' AND carve = 1"
                                 );
                                 let query_id = create_distributed_query(
                                     &tx,
@@ -401,10 +398,9 @@ impl OsqueryMsArgs {
                                 )?;
 
                                 println!(
-                                    "Carve request initiated for node {} path: {}",
-                                    node_key, file_path
+                                    "Carve request initiated for node {node_key} path: {file_path}"
                                 );
-                                println!("Query ID: {}", query_id);
+                                println!("Query ID: {query_id}");
                             }
                         }
                     }
@@ -435,11 +431,11 @@ impl OsqueryMsArgs {
                                 carve["received_blocks"], carve["block_count"]
                             );
                             if let Some(path) = carve["carve_path"].as_str() {
-                                println!("Path: {}", path);
+                                println!("Path: {path}");
                             }
                             println!("Started: {}", carve["start_time"]);
                             if let Some(completion) = carve["completion_time"].as_str() {
-                                println!("Completed: {}", completion);
+                                println!("Completed: {completion}");
                             }
                             println!("---");
                         }

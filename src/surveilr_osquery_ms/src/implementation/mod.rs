@@ -92,7 +92,7 @@ fn check_for_file_carving_notebooks(
         let governance: FileCarvingGovernance = match serde_json::from_str(&governance_json) {
             Ok(gov) => gov,
             Err(e) => {
-                eprintln!("Error parsing cell governance: {}", e);
+                eprintln!("Error parsing cell governance: {e}");
                 continue;
             }
         };
@@ -106,7 +106,7 @@ fn check_for_file_carving_notebooks(
             continue;
         }
 
-        let query_sql = format!("SELECT * FROM carves WHERE path = '{}' AND carve = 1", path);
+        let query_sql = format!("SELECT * FROM carves WHERE path = '{path}' AND carve = 1");
         let query_name = format!(
             "notebook_carve_{}",
             Uuid::new_v4().to_string().replace("-", "")
@@ -137,7 +137,7 @@ fn check_for_file_carving_notebooks(
                 );
             }
             Err(e) => {
-                eprintln!("Failed to create carve query for path {}: {}", path, e);
+                eprintln!("Failed to create carve query for path {path}: {e}");
             }
         }
     }
@@ -281,7 +281,7 @@ fn retrieve_queries_from_notebooks(
     queries: &mut Map<String, Value>,
     node_platform: Option<&String>,
 ) -> Result<(), rusqlite::Error> {
-    let like_pattern = format!("%{}%", notebook_name);
+    let like_pattern = format!("%{notebook_name}%");
 
     let mut stmt = tx.prepare(
                     "SELECT cell_name, interpretable_code, cell_governance FROM code_notebook_cell WHERE notebook_name LIKE?1",

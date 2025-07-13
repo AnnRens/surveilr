@@ -85,8 +85,7 @@ impl Behaviour {
         )
         .with_context(|| {
             format!(
-                "[Behaviour.with_file_ingestion_behaviour] unable to read behavior '{}' from behavior table",
-                behavior_name
+                "[Behaviour.with_file_ingestion_behaviour] unable to read behavior '{behavior_name}' from behavior table"
             )
         })?;
         Ok((behavior_id, behavior_json))
@@ -141,8 +140,7 @@ impl Behaviour {
             )
             .with_context(|| {
                 format!(
-                    "[Behaviour.save] unable to save behavior '{}'",
-                    behavior_name
+                    "[Behaviour.save] unable to save behavior '{behavior_name}'"
                 )
             })?;
         Ok(behavior_id)

@@ -122,7 +122,7 @@ async fn process_glob_pattern(pattern: &str) -> Result<Vec<Script>> {
                         content: String::new(),
                         source: ScriptSupplierSource::StaticLocalFsFile,
                         url,
-                        error: Some(format!("Error processing glob entry: {}", e)),
+                        error: Some(format!("Error processing glob entry: {e}")),
                         stdout: None,
                         stderr: None,
                         status_code: 1,
@@ -130,7 +130,7 @@ async fn process_glob_pattern(pattern: &str) -> Result<Vec<Script>> {
                     }),
                 }
             }
-            Err(e) => eprintln!("Error processing glob entry: {}", e),
+            Err(e) => eprintln!("Error processing glob entry: {e}"),
         }
     }
 
@@ -152,10 +152,9 @@ pub async fn process_script(script: &str) -> Result<Script> {
                 .get(script)
                 .send()
                 .await
-                .context(format!("Failed to fetch script from URL: {}", script))?;
+                .context(format!("Failed to fetch script from URL: {script}"))?;
             let content = response.text().await.context(format!(
-                "Failed to read script content from URL: {}",
-                script
+                "Failed to read script content from URL: {script}"
             ))?;
             Ok(Script {
                 content: content.clone(),
@@ -175,11 +174,10 @@ pub async fn process_script(script: &str) -> Result<Script> {
     } else if Path::new(script).exists() {
         if script.ends_with(".sql") {
             let mut file = File::open(script)
-                .context(format!("Failed to open local script file: {}", script))?;
+                .context(format!("Failed to open local script file: {script}"))?;
             let mut content = String::new();
             file.read_to_string(&mut content).context(format!(
-                "Failed to read script content from local file: {}",
-                script
+                "Failed to read script content from local file: {script}"
             ))?;
             Ok(Script {
                 content: content.clone(),
@@ -196,11 +194,10 @@ pub async fn process_script(script: &str) -> Result<Script> {
             })
         } else if script.ends_with(".sqlr") {
             let mut file = File::open(script)
-                .context(format!("Failed to open local script file: {}", script))?;
+                .context(format!("Failed to open local script file: {script}"))?;
             let mut content = String::new();
             file.read_to_string(&mut content).context(format!(
-                "Failed to read script content from local file: {}",
-                script
+                "Failed to read script content from local file: {script}"
             ))?;
             Ok(Script {
                 content: content.clone(),
@@ -217,16 +214,14 @@ pub async fn process_script(script: &str) -> Result<Script> {
             })
         } else {
             let mut file = File::open(script)
-                .context(format!("Failed to open local script file: {}", script))?;
+                .context(format!("Failed to open local script file: {script}"))?;
             let mut raw_content = String::new();
             file.read_to_string(&mut raw_content).context(format!(
-                "Failed to read script content from local file: {}",
-                script
+                "Failed to read script content from local file: {script}"
             ))?;
 
             let metadata = metadata(script).context(format!(
-                "Failed to retrieve metadata for local script file: {}",
-                script
+                "Failed to retrieve metadata for local script file: {script}"
             ))?;
             if metadata.permissions().readonly() {
                 Err(anyhow::anyhow!(
@@ -236,7 +231,7 @@ pub async fn process_script(script: &str) -> Result<Script> {
             } else {
                 let output = Command::new(script)
                     .output()
-                    .context(format!("Failed to execute local script: {}", script))?;
+                    .context(format!("Failed to execute local script: {script}"))?;
 
                 let stdout = String::from_utf8(output.stdout)
                     .context("Failed to convert stdout to a valid UTF-8 string")?;
@@ -297,7 +292,7 @@ pub async fn process_scripts(scripts: &[String]) -> Result<Vec<Script>> {
                         let full_path = canonicalize(script)?;
                         full_path.to_str().unwrap().to_string()
                     },
-                    error: Some(format!("Error processing glob pattern: {}", e)),
+                    error: Some(format!("Error processing glob pattern: {e}")),
                     stdout: None,
                     stderr: None,
                     status_code: 1,
@@ -311,7 +306,7 @@ pub async fn process_scripts(scripts: &[String]) -> Result<Vec<Script>> {
                     content: String::new(),
                     source: ScriptSupplierSource::StaticStdin,
                     url: script.to_string(),
-                    error: Some(format!("Error processing script: {}", e)),
+                    error: Some(format!("Error processing script: {e}")),
                     stdout: None,
                     stderr: None,
                     status_code: 1,
