@@ -31,7 +31,7 @@ glob.workspace = true
 serde_json.workspace = true
 comfy-table.workspace = true
 rusqlite.workspace = true
-sqlpage = "0.34.0"
+sqlpage = "0.35.2"
 opentelemetry_sdk.workspace = true
 resource_serde = { workspace = true, optional = true }
 tracing-subscriber.workspace = true
@@ -48,6 +48,8 @@ self_update = { version = "0.41.0", features = [
 open = "5.3.0"
 surveilr_deno_core = { workspace = true, optional = true }
 surveilr_osquery_ms = { workspace = true, optional = true }
+
+
 
 [build-dependencies]
 cargo_metadata = "0.19.1"
