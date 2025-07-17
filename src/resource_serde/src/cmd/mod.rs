@@ -394,4 +394,16 @@ pub struct WebUiArgs {
     /// Open the SQLPage webpage in the default browser
     #[arg(long, default_value = "false")]
     pub open: bool,
+
+    /// OIDC Issuer URL for SSO authentication
+    #[arg(long, env = "SURVEILR_OIDC_ISSUER_URL")]
+    pub oidc_issuer_url: Option<String>,
+
+    /// OIDC Client ID for SSO authentication
+    #[arg(long, env = "SURVEILR_OIDC_CLIENT_ID")]
+    pub oidc_client_id: Option<String>,
+
+    /// OIDC Client Secret for SSO authentication
+    #[arg(long, env = "SURVEILR_OIDC_CLIENT_SECRET")]
+    pub oidc_client_secret: Option<String>,
 }

@@ -1,7 +1,7 @@
 use pgwire::error::{ErrorInfo, PgWireError};
 use std::{
     fmt::Display,
-    io::{Error as IOError, ErrorKind},
+    io::Error as IOError
 };
 use thiserror::Error;
 

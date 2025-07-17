@@ -126,6 +126,9 @@ pub async fn execute(cli: &Cli) -> anyhow::Result<()> {
                 otel: None,
                 metrics: None,
                 open: true,
+                oidc_issuer_url: None,
+                oidc_client_id: None,
+                oidc_client_secret: None,
             };
             webui::WebUi::default().execute(&default_args).await
         }

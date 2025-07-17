@@ -1,6 +1,7 @@
 use std::{env, fs::File, net::ToSocketAddrs};
 
 use anyhow::{anyhow, Result};
+use openidconnect::IssuerUrl;
 use opentelemetry::{trace::get_active_span, KeyValue};
 use resource_serde::cmd::WebUiArgs;
 use sqlpage::{
@@ -14,7 +15,9 @@ pub struct WebUi {}
 
 impl WebUi {
     pub async fn execute(&self, args: &WebUiArgs) -> Result<()> {
-        self.start(args).await
+        // Run everything within a LocalSet context
+        let local = tokio::task::LocalSet::new();
+        local.run_until(self.start(args)).await
     }
 
     fn database_url(&self, db_fs_path: &str) -> Result<String> {
@@ -50,6 +53,20 @@ impl WebUi {
         // we use this to enable sqlpage.exec() to call surveilr from the web-ui
         app_config.allow_exec = true;
 
+        // Configure OIDC SSO if parameters are provided
+        if let (Some(issuer_url), Some(client_id), Some(client_secret)) = (
+            &args.oidc_issuer_url,
+            &args.oidc_client_id,
+            &args.oidc_client_secret,
+        ) {
+            // Initialize rustls crypto provider for OIDC
+            let _ = rustls::crypto::ring::default_provider().install_default();
+            
+            app_config.oidc_issuer_url = Some(IssuerUrl::new(issuer_url.clone())?);
+            app_config.oidc_client_id = client_id.clone();
+            app_config.oidc_client_secret = Some(client_secret.clone());
+        }
+
         debug!("Starting with the following configuration: {app_config:#?}");
         get_active_span(|span| {
             span.add_event(
@@ -71,6 +88,7 @@ impl WebUi {
             open::that(&sqlpage_url)?;
         }
 
+        // Run SQLPage server - now within LocalSet context
         webserver::http::run_server(&app_config, state).await?;
 
         Ok(())
