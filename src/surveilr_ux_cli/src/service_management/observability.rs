@@ -4,7 +4,7 @@ use opentelemetry::metrics::MeterProvider;
 use opentelemetry::KeyValue;
 use opentelemetry_otlp::{ExportConfig, Protocol, WithExportConfig};
 use opentelemetry_sdk::{
-    trace::{self, RandomIdGenerator, Sampler, TracerProvider},
+    trace::{RandomIdGenerator, Sampler, TracerProvider},
     Resource,
 };
 use tracing::instrument::{WithDispatch, WithSubscriber};
@@ -16,18 +16,17 @@ pub fn init_tracing(port: u16) -> anyhow::Result<WithDispatch<TracerProvider>> {
         .with_timeout(Duration::from_secs(3))
         .build()?;
 
-    let tracer_config = trace::Config::default()
+    let resource = Resource::new(vec![KeyValue::new(
+        "service.name",
+        "surveilr",
+    )]);
+
+    let tracer = opentelemetry_sdk::trace::TracerProvider::builder()
         .with_sampler(Sampler::AlwaysOn)
         .with_id_generator(RandomIdGenerator::default())
         .with_max_events_per_span(64)
         .with_max_attributes_per_span(16)
-        .with_resource(Resource::new(vec![KeyValue::new(
-            "service.name",
-            "surveilr",
-        )]));
-
-    let tracer = opentelemetry_sdk::trace::TracerProvider::builder()
-        .with_config(tracer_config)
+        .with_resource(resource)
         .with_simple_exporter(exporter)
         .build()
         .with_current_subscriber();
