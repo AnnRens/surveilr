@@ -14,6 +14,8 @@ use regex::Regex;
 use reqwest::{header::HeaderMap, Client};
 use resource::Attachment;
 use sha1::{Digest, Sha1};
+use std::time::Duration;
+use tokio::time::sleep;
 
 use crate::{
     PlmAuthor, PlmComment, PlmIssue, PlmIssueLabel, PlmIssueMilestone, PlmReaction, Project, PLM,
@@ -167,6 +169,37 @@ impl GithubPLM {
         }
     }
 
+    async fn retry_with_backoff<F, R, E>(&self, mut operation: F) -> anyhow::Result<R>
+    where
+        F: FnMut() -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<R, E>> + Send>>,
+        E: std::fmt::Debug + std::fmt::Display + Send + Sync + 'static,
+    {
+        let mut delay = Duration::from_secs(1);
+        const MAX_RETRIES: u32 = 5;
+        
+        for attempt in 1..=MAX_RETRIES {
+            match operation().await {
+                Ok(result) => return Ok(result),
+                Err(err) => {
+                    let err_str = err.to_string();
+                    if err_str.contains("rate limit") || err_str.contains("429") {
+                        if attempt < MAX_RETRIES {
+                            eprintln!("Rate limit hit, retrying in {delay:?} (attempt {attempt}/{MAX_RETRIES})");
+                            sleep(delay).await;
+                            delay = std::cmp::min(delay * 2, Duration::from_secs(300)); // Cap at 5 minutes
+                        } else {
+                            return Err(anyhow::anyhow!("Rate limit exceeded after {MAX_RETRIES} retries: {err}"));
+                        }
+                    } else {
+                        return Err(anyhow::anyhow!("Request failed: {err}"));
+                    }
+                }
+            }
+        }
+        
+        unreachable!()
+    }
+
     pub fn batch_size(&mut self, batch: u64) {
         self.batch_size = batch
     }
@@ -249,18 +282,29 @@ impl GithubPLM {
         // println!("Fetching reactions for issue number: {issue_number}");
 
         loop {
-            let page = crab
-                .issues(&self.org, &self.repo)
-                .list_reactions(issue_number)
-                .per_page(100) // Max GitHub allows
-                .page(page_number)
-                .send()
-                .await
-                .with_context(|| {
-                    format!(
-                        "[ingest issues]: Fetching reactions for issue {issue_number}, page {page_number}"
-                    )
-                })?;
+            let org = self.org.clone();
+            let repo = self.repo.clone();
+            let crab_clone = crab.clone();
+            
+            let page = self.retry_with_backoff(move || {
+                let org = org.clone();
+                let repo = repo.clone();
+                let crab = crab_clone.clone();
+                Box::pin(async move {
+                    crab
+                        .issues(&org, &repo)
+                        .list_reactions(issue_number)
+                        .per_page(100) // Max GitHub allows
+                        .page(page_number)
+                        .send()
+                        .await
+                        .with_context(|| {
+                            format!(
+                                "[ingest issues]: Fetching reactions for issue {issue_number}, page {page_number}"
+                            )
+                        })
+                })
+            }).await?;
 
             let reactions: Vec<_> = page.items.into_iter().collect();
             let fetched = reactions.len();
@@ -288,18 +332,29 @@ impl GithubPLM {
         // println!("Fetching comments for issue number: {issue_number}");
 
         loop {
-            let page = crab
-                .issues(&self.org, &self.repo)
-                .list_comments(issue_number)
-                .per_page(100) // Max GitHub allows
-                .page(page_number)
-                .send()
-                .await
-                .with_context(|| {
-                    format!(
-                        "[ingest issues]: Fetching comments for issue {issue_number}, page {page_number}"
-                    )
-                })?;
+            let org = self.org.clone();
+            let repo = self.repo.clone();
+            let crab_clone = crab.clone();
+            
+            let page = self.retry_with_backoff(move || {
+                let org = org.clone();
+                let repo = repo.clone();
+                let crab = crab_clone.clone();
+                Box::pin(async move {
+                    crab
+                        .issues(&org, &repo)
+                        .list_comments(issue_number)
+                        .per_page(100) // Max GitHub allows
+                        .page(page_number)
+                        .send()
+                        .await
+                        .with_context(|| {
+                            format!(
+                                "[ingest issues]: Fetching comments for issue {issue_number}, page {page_number}"
+                            )
+                        })
+                })
+            }).await?;
 
             let comments: Vec<_> = page.items.into_iter().collect();
             let fetched = comments.len();
@@ -410,17 +465,30 @@ impl PLM for GithubPLM {
         while remaining > 0 {
             // max item per request is 500
             let batch_size = remaining.min(500);
-            let page = crab
-                .issues(&self.org, &self.repo)
-                .list()
-                .state(self.state)
-                .per_page(batch_size as u8)
-                .page(page_number)
-                .send()
-                .await
-                .with_context(|| {
-                    format!("[ingest issues]: Fetching page {page_number} of issues")
-                })?;
+            
+            let org = self.org.clone();
+            let repo = self.repo.clone();
+            let state = self.state;
+            let crab_clone = crab.clone();
+            
+            let page = self.retry_with_backoff(move || {
+                let org = org.clone();
+                let repo = repo.clone();
+                let crab = crab_clone.clone();
+                Box::pin(async move {
+                    crab
+                        .issues(&org, &repo)
+                        .list()
+                        .state(state)
+                        .per_page(batch_size as u8)
+                        .page(page_number)
+                        .send()
+                        .await
+                        .with_context(|| {
+                            format!("[ingest issues]: Fetching page {page_number} of issues")
+                        })
+                })
+            }).await?;
 
             let issues: Vec<_> = page.items.into_iter().map(Into::into).collect();
             let fetched = issues.len();
