@@ -101,12 +101,15 @@ impl Behaviour {
             if let Some(behavior_name) = &ingest_args.behavior {
                 let (behavior_id, behavior_json): (String, String) =
                     Self::get_behaviour_with_name(conn, device_id, behavior_name)?;
-                let behavior = Behaviour::from_json(&behavior_json).with_context(|| {
-                    format!(
-                        "[Behaviour.with_file_ingestion_behaviour] unable to deserialize behavior {} in {}",
-                        behavior_json, ingest_args.state_db_fs_path
-                    )
-                })?;
+                let behavior = Self::from_surveilr_cli_json(&behavior_json)
+                    .map(|wrapper| wrapper.surveilr_cli)
+                    .or_else(|_| Behaviour::from_json(&behavior_json))
+                    .with_context(|| {
+                        format!(
+                            "[Behaviour.with_file_ingestion_behaviour] unable to deserialize behavior {} in {}",
+                            behavior_json, ingest_args.state_db_fs_path
+                        )
+                    })?;
                 (behavior.ingest.files, Some(behavior_id))
             } else {
                 (

@@ -1,8 +1,6 @@
-# Multi-stage build: Compile on Ubuntu 18.04, target glibc 2.15+ compatibility
-# Stage 1: Build environment with modern tools (Ubuntu 18.04)
-FROM ubuntu:18.04 AS builder
+FROM --platform=linux/amd64 ubuntu:18.04 AS build
 
-# 🔹 Install build dependencies for Ubuntu 18.04 (supports aws-lc-sys)
+# 🔹 Install required dependencies (based on working setup)
 RUN apt-get update && \
     apt-get install -y \
     software-properties-common \
@@ -11,6 +9,7 @@ RUN apt-get update && \
     automake \
     libtool \
     libtool-bin \
+    autoconf-archive \
     build-essential \
     gcc \
     g++ \
@@ -19,7 +18,6 @@ RUN apt-get update && \
     pkg-config \
     cmake \
     clang \
-    libclang-dev \
     git \
     sqlite3 \
     libsqlite3-dev \
@@ -28,73 +26,69 @@ RUN apt-get update && \
     wget \
     python3 \
     python3-pip \
+    python3-venv \
     jq \
-    libssl-dev && \
+    libjq-dev \
+    libonig-dev && \
+    add-apt-repository ppa:ubuntu-toolchain-r/test && \
+    apt-get update && \
+    apt-get install -y gcc-9 g++-9 && \
+    update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-9 60 && \
+    update-alternatives --install /usr/bin/g++ g++ /usr/bin/g++-9 60 && \
+    update-alternatives --set gcc /usr/bin/gcc-9 && \
+    update-alternatives --set g++ /usr/bin/g++-9 && \
     apt-get clean && \
-    rm -rf /var/lib/apt/lists/*
+    rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
-# 🔹 Install latest nightly Rust (for edition2024 support)
-RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain nightly
+# 🔹 Verify essential tools
+RUN update-ca-certificates && \
+    ln -sf /usr/bin/python3 /usr/bin/python && \
+    ln -sf /usr/bin/pip3 /usr/bin/pip && \
+    python --version && pip --version && \
+    libtool --version && autoreconf --version && pkg-config --version
+
+# 🔹 Install Rust
+RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
 ENV PATH="/root/.cargo/bin:${PATH}"
 
-# 🔹 Add target for glibc compatibility
+# 🔹 Ensure we're building for the native target (not cross-compiling)
+RUN rustup show
+
+# 🔹 Add x86_64 target explicitly (since script expects it)
 RUN rustup target add x86_64-unknown-linux-gnu
-RUN rustup component add rustfmt
 
-# 🔹 Set environment to target older glibc symbols and reduce memory usage
-ENV CC=gcc
-ENV CXX=g++
+# 🔹 Build OpenSSL for Rust static linking
+RUN wget https://www.openssl.org/source/openssl-1.1.1.tar.gz && \
+    tar -xvzf openssl-1.1.1.tar.gz && \
+    cd openssl-1.1.1 && \
+    ./config no-shared --prefix=/usr/local/openssl --openssldir=/usr/local/openssl && \
+    make -j$(nproc) && \
+    make install && \
+    cd .. && \
+    rm -rf openssl-1.1.1.tar.gz openssl-1.1.1
+
+# 🔹 Set environment for glibc 2.15 compatibility
 ENV OPENSSL_STATIC=true
-ENV RUSTFLAGS="-C target-feature=+crt-static -C codegen-units=1"
-ENV CARGO_BUILD_JOBS=1
+ENV OPENSSL_DIR=/usr/local/openssl
+ENV PKG_CONFIG_PATH=/usr/local/openssl/lib/pkgconfig
+ENV PKG_CONFIG_PATH="${PKG_CONFIG_PATH}:/usr/local/lib/pkgconfig"
+ENV RUSTFLAGS="-C target-feature=+crt-static -C link-arg=-static-libgcc -C link-arg=-Wl,--wrap=memcpy -L /usr/local/lib"
 
-# 🔹 Copy source code INCLUDING Cargo.lock to preserve dependency versions
 WORKDIR /usr/src/resource-surveillance
+
 COPY . .
 
-# 🔹 Don't regenerate Cargo.lock - use the existing one that works locally
-# RUN rm -f Cargo.lock && cargo generate-lockfile
-
-# 🔹 Build dependencies first (cache this layer)
-RUN cargo +nightly build --release --target x86_64-unknown-linux-gnu --jobs 1 || true
-
-# 🔹 Replace rustls with native-tls to avoid potential issues
+# 🔹 Replace rustls with native-tls to avoid ring compilation issues
 RUN sed -i 's/rustls-tls/native-tls/g' Cargo.toml && \
     sed -i 's/reqwest-rustls/reqwest-client/g' Cargo.toml
 
-# 🔹 Build the binary with nightly Rust (single-threaded to save memory)
-RUN cargo +nightly build --release --target x86_64-unknown-linux-gnu --jobs 1
+# 🔹 Build the surveilr binary with glibc 2.15 compatibility (native build)
+RUN cargo build --release --target x86_64-unknown-linux-gnu
 
-# 🔹 Copy scripts for the final stage
-COPY scripts/release.sh ./scripts/release.sh
-COPY scripts/upload.sh ./scripts/upload.sh
-RUN chmod +x ./scripts/release.sh ./scripts/upload.sh
+# 🔹 Test binary and check glibc compatibility
+RUN ./target/x86_64-unknown-linux-gnu/release/surveilr --version && \
+    echo "Checking glibc symbols..." && \
+    objdump -T ./target/x86_64-unknown-linux-gnu/release/surveilr | grep GLIBC | sort -V | tail -10
 
-# Stage 2: Runtime environment that mimics older glibc environment
-FROM ubuntu:14.04 AS runtime
-
-# 🔹 Install minimal runtime dependencies
-RUN apt-get update && \
-    apt-get install -y \
-    curl \
-    jq \
-    git && \
-    apt-get clean && \
-    rm -rf /var/lib/apt/lists/*
-
-# 🔹 Copy the built binary from the builder stage
-COPY --from=builder /usr/src/resource-surveillance/target/x86_64-unknown-linux-gnu/release/surveilr /usr/local/bin/surveilr
-
-# 🔹 Copy the release scripts
-COPY --from=builder /usr/src/resource-surveillance/scripts/ /usr/src/resource-surveillance/scripts/
-COPY --from=builder /usr/src/resource-surveillance/Cargo.toml /usr/src/resource-surveillance/
-
-WORKDIR /usr/src/resource-surveillance
-
-# 🔹 Test the binary compatibility
-RUN echo "Testing binary compatibility..." && \
-    /usr/local/bin/surveilr --version || echo "Binary test completed" && \
-    ldd /usr/local/bin/surveilr && \
-    objdump -T /usr/local/bin/surveilr | grep GLIBC | sort -V | tail -5
-
-CMD ["./scripts/release.sh"]
+# Command to run the bash release script
+CMD ["bash", "./scripts/release.sh"]
