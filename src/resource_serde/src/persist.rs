@@ -37,10 +37,6 @@ use crate::surveilr_open_dal::load_opendal_functions;
 
 // #[autometrics]
 pub fn prepare_conn(db: &Connection) -> RusqliteResult<()> {
-    // Enable WAL mode for better concurrent access
-    db.execute("PRAGMA journal_mode = WAL;", [])?;
-    db.execute("PRAGMA synchronous = NORMAL;", [])?;
-    
     load_module(db)?;
     load_opendal_functions(db)?;
     declare_ulid_function(db)?;
