@@ -51,7 +51,10 @@ RUN update-ca-certificates && \
     libtool --version && autoreconf --version && pkg-config --version
 
 # 🔹 Install Rust
-RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+# 🔹 Install Rust (nightly for edition2024)
+RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y && \
+    /root/.cargo/bin/rustup install nightly && \
+    /root/.cargo/bin/rustup default nightly
 ENV PATH="/root/.cargo/bin:${PATH}"
 
 # # 🔹 Manually compile Oniguruma (libonig) from source for static linking
