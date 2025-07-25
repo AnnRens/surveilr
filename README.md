@@ -489,6 +489,29 @@ surveilr sql-page -p 5556
 
 Navigate to <http://localhost:5556>.
 
+### Web UI with OIDC/SSO Support (New in v1.8.9)
+
+Surveilr now includes enhanced web UI capabilities with OpenID Connect (OIDC) Single Sign-On (SSO) support for enterprise authentication. The web UI is powered by SQLPage and provides secure access to your Resource Surveillance State Database.
+
+#### OIDC/SSO Configuration
+Configure OIDC authentication using command line arguments:
+
+```bash
+surveilr webui \
+  --oidc-issuer-url "https://your-oidc-provider.com" \
+  --oidc-client-id "your-client-id" \
+  --oidc-client-secret "your-client-secret" \
+  --open
+```
+
+Or using environment variables:
+```bash
+export SURVEILR_OIDC_ISSUER_URL="https://your-oidc-provider.com"
+export SURVEILR_OIDC_CLIENT_ID="your-client-id"
+export SURVEILR_OIDC_CLIENT_SECRET="your-client-secret"
+surveilr webui --open
+```
+
 ### Updating Content in SQLPage
 
 To update or add new content to SQLPage, you need to modify the SQL statements in the content column of the `sqlpage_files` database table. SQLPage is designed to reflect changes made to these SQL statements in real-time on the web interface.
