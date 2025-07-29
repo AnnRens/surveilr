@@ -29,6 +29,36 @@ pub struct SurveilrInternalDeps {
     pub rusqlite: String,
     #[serde(rename = "SURVEILR_UDI_PGP_VERSION", default)]
     pub udi_pgp: Option<String>,
+    #[serde(rename = "SURVEILR_RUSTLS_VERSION")]
+    pub rustls: String,
+    #[serde(rename = "SURVEILR_REQWEST_VERSION")]
+    pub reqwest: String,
+    #[serde(rename = "SURVEILR_SERDE_VERSION")]
+    pub serde: String,
+    #[serde(rename = "SURVEILR_TOKIO_VERSION")]
+    pub tokio: String,
+    #[serde(rename = "SURVEILR_CLAP_VERSION")]
+    pub clap: String,
+    #[serde(rename = "SURVEILR_ANYHOW_VERSION")]
+    pub anyhow: String,
+    #[serde(rename = "SURVEILR_TRACING_VERSION")]
+    pub tracing: String,
+    #[serde(rename = "SURVEILR_REGEX_VERSION")]
+    pub regex: String,
+    #[serde(rename = "SURVEILR_UUID_VERSION")]
+    pub uuid: String,
+    #[serde(rename = "SURVEILR_CHRONO_VERSION")]
+    pub chrono: String,
+    #[serde(rename = "SURVEILR_WALKDIR_VERSION")]
+    pub walkdir: String,
+    #[serde(rename = "SURVEILR_OPENSSL_VERSION")]
+    pub openssl: String,
+    #[serde(rename = "SURVEILR_OPENIDCONNECT_VERSION")]
+    pub openidconnect: String,
+    #[serde(rename = "SURVEILR_ACTIX_WEB_VERSION")]
+    pub actix_web: String,
+    #[serde(rename = "SURVEILR_SQLPARSER_VERSION")]
+    pub sqlparser: String,
 }
 
 impl SurveilrInternalDeps {
@@ -55,6 +85,51 @@ pub fn internal_dependencies_versions() -> (String, Value) {
 
     result_string.push_str(&format!("rusqlite: {}\n", deps.rusqlite));
     result_json["rusqlite"] = json!(deps.rusqlite);
+
+    result_string.push_str(&format!("rustls: {}\n", deps.rustls));
+    result_json["rustls"] = json!(deps.rustls);
+
+    result_string.push_str(&format!("reqwest: {}\n", deps.reqwest));
+    result_json["reqwest"] = json!(deps.reqwest);
+
+    result_string.push_str(&format!("serde: {}\n", deps.serde));
+    result_json["serde"] = json!(deps.serde);
+
+    result_string.push_str(&format!("tokio: {}\n", deps.tokio));
+    result_json["tokio"] = json!(deps.tokio);
+
+    result_string.push_str(&format!("clap: {}\n", deps.clap));
+    result_json["clap"] = json!(deps.clap);
+
+    result_string.push_str(&format!("anyhow: {}\n", deps.anyhow));
+    result_json["anyhow"] = json!(deps.anyhow);
+
+    result_string.push_str(&format!("tracing: {}\n", deps.tracing));
+    result_json["tracing"] = json!(deps.tracing);
+
+    result_string.push_str(&format!("regex: {}\n", deps.regex));
+    result_json["regex"] = json!(deps.regex);
+
+    result_string.push_str(&format!("uuid: {}\n", deps.uuid));
+    result_json["uuid"] = json!(deps.uuid);
+
+    result_string.push_str(&format!("chrono: {}\n", deps.chrono));
+    result_json["chrono"] = json!(deps.chrono);
+
+    result_string.push_str(&format!("walkdir: {}\n", deps.walkdir));
+    result_json["walkdir"] = json!(deps.walkdir);
+
+    result_string.push_str(&format!("openssl: {}\n", deps.openssl));
+    result_json["openssl"] = json!(deps.openssl);
+
+    result_string.push_str(&format!("openidconnect: {}\n", deps.openidconnect));
+    result_json["openidconnect"] = json!(deps.openidconnect);
+
+    result_string.push_str(&format!("actix_web: {}\n", deps.actix_web));
+    result_json["actix_web"] = json!(deps.actix_web);
+
+    result_string.push_str(&format!("sqlparser: {}\n", deps.sqlparser));
+    result_json["sqlparser"] = json!(deps.sqlparser);
 
     // check latest release here: https://github.com/nalgeon/sqlean/releases/
     let sqlean_version = "0.27.1";
