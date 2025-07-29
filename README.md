@@ -497,7 +497,7 @@ Surveilr now includes enhanced web UI capabilities with OpenID Connect (OIDC) Si
 Configure OIDC authentication using command line arguments:
 
 ```bash
-surveilr webui \
+surveilr web-ui \
   --oidc-issuer-url "https://your-oidc-provider.com" \
   --oidc-client-id "your-client-id" \
   --oidc-client-secret "your-client-secret" \

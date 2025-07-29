@@ -33,6 +33,9 @@ impl WebUi {
     }
 
     async fn start(&self, args: &WebUiArgs) -> Result<()> {
+        // Initialize rustls crypto provider
+        let _ = rustls::crypto::ring::default_provider().install_default();
+
         if env::var("SQLPAGE_SITE_PREFIX").is_err() {
             env::set_var("SQLPAGE_SITE_PREFIX", "");
         }
@@ -59,9 +62,6 @@ impl WebUi {
             &args.oidc_client_id,
             &args.oidc_client_secret,
         ) {
-            // Initialize rustls crypto provider for OIDC
-            let _ = rustls::crypto::ring::default_provider().install_default();
-            
             app_config.oidc_issuer_url = Some(IssuerUrl::new(issuer_url.clone())?);
             app_config.oidc_client_id = client_id.clone();
             app_config.oidc_client_secret = Some(client_secret.clone());
