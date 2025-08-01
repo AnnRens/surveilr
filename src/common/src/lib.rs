@@ -51,8 +51,6 @@ pub struct SurveilrInternalDeps {
     pub chrono: String,
     #[serde(rename = "SURVEILR_WALKDIR_VERSION")]
     pub walkdir: String,
-    #[serde(rename = "SURVEILR_OPENSSL_VERSION", default)]
-    pub openssl: Option<String>,
     #[serde(rename = "SURVEILR_OPENIDCONNECT_VERSION", default)]
     pub openidconnect: Option<String>,
     #[serde(rename = "SURVEILR_ACTIX_WEB_VERSION", default)]
@@ -118,11 +116,6 @@ pub fn internal_dependencies_versions() -> (String, Value) {
 
     result_string.push_str(&format!("walkdir: {}\n", deps.walkdir));
     result_json["walkdir"] = json!(deps.walkdir);
-
-    if let Some(version) = &deps.openssl {
-        result_string.push_str(&format!("openssl: {version}\n"));
-        result_json["openssl"] = json!(version);
-    }
 
     if let Some(version) = &deps.openidconnect {
         result_string.push_str(&format!("openidconnect: {version}\n"));
