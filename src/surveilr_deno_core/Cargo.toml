@@ -5,7 +5,14 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
-rustyscript = { git = "https://github.com/rscarson/rustyscript.git", features = ["console","url","crypto","web_stub"]}
+# Option 1: Direct deno_core (supports TypeScript)
+deno_core = "0.315"
+
+# Option 2: Keep rquickjs (JavaScript only, but no dependency conflicts)
+# rquickjs = { version = "0.8.1", features = ["classes"] }
+
+# Option 3: Try rustyscript with specific commit (may still conflict)
+# rustyscript = { git = "https://github.com/rscarson/rustyscript.git", rev = "a-specific-commit", features = ["console"] }
 clap.workspace = true
 tokio.workspace = true
 anyhow.workspace = true
