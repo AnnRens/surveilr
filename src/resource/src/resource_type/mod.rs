@@ -1,8 +1,12 @@
 use anyhow::anyhow;
 use chrono::{DateTime, Utc};
 use sha1::{Digest, Sha1};
+use std::collections::HashMap;
+use std::path::Path;
+use serde_json::Value as JsonValue;
 
 use crate::{BinaryContentSupplier, ContentResourceFlags, TextContentSupplier};
+use crate::transform::{get_document_transformers, get_metadata_extractors};
 
 use self::capexec::CapturableExecutable;
 
@@ -16,6 +20,59 @@ pub struct ContentResource {
     pub last_modified_at: Option<DateTime<Utc>>,
     pub content_binary_supplier: Option<BinaryContentSupplier>,
     pub content_text_supplier: Option<TextContentSupplier>,
+}
+
+impl ContentResource {
+    /// Extract metadata from the resource if CONTENT_ACQUIRABLE_METADATA flag is set
+    pub fn extract_metadata(&self) -> Result<Option<HashMap<String, JsonValue>>, anyhow::Error> {
+        if !self.flags.contains(ContentResourceFlags::CONTENT_ACQUIRABLE_METADATA) {
+            return Ok(None);
+        }
+        if let Some(binary_supplier) = &self.content_binary_supplier {
+            let binary_content = binary_supplier().map_err(|e| anyhow!("Failed to get binary content: {}", e))?;
+            let content_bytes = binary_content.content_binary();
+            let file_path = Path::new(&self.uri);
+            let extractors = get_metadata_extractors();
+            for extractor in extractors {
+                if extractor.can_extract(file_path) {
+                    match extractor.extract_metadata(content_bytes, file_path) {
+                        Ok(metadata) => return Ok(Some(metadata)),
+                        Err(_e) => {
+                            // Error extracting metadata, continue trying other extractors
+                        }
+                    }
+                }
+            }
+        }
+
+        Ok(None)
+    }
+
+    /// Transform resource to markdown if CONTENT_ACQUIRABLE_TRANSFORM_MARKITDOWN flag is set
+    pub fn transform_to_markdown(&self) -> Result<Option<String>, anyhow::Error> {
+        if !self.flags.contains(ContentResourceFlags::CONTENT_ACQUIRABLE_TRANSFORM_MARKITDOWN) {
+            return Ok(None);
+        }
+        if let Some(binary_supplier) = &self.content_binary_supplier {
+            let binary_content = binary_supplier().map_err(|e| anyhow!("Failed to get binary content: {}", e))?;
+            let content_bytes = binary_content.content_binary();
+            let file_path = Path::new(&self.uri);
+            
+            let transformers = get_document_transformers();
+            for transformer in transformers {
+                if transformer.can_transform(file_path) {
+                    match transformer.transform_to_markdown(content_bytes, file_path) {
+                        Ok(markdown) => return Ok(Some(markdown)),
+                        Err(_e) => {
+                            // Error transforming to markdown, continue trying other transformers
+                        }
+                    }
+                }
+            }
+        }
+
+        Ok(None)
+    }
 }
 
 pub struct CapturableExecResource<Resource> {
