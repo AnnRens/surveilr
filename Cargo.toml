@@ -117,4 +117,4 @@ surveilr_osquery_ms =  { path = "src/surveilr_osquery_ms" }
 [profile.release]
 lto = true
 codegen-units = 1
-panic = 'abort'
+panic = 'unwind'
