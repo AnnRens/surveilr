@@ -455,6 +455,69 @@ pub trait UniformResourceWriter<Resource> {
         _entry: &mut UniformResourceWriterEntry,
     ) -> UniformResourceWriterResult {
         let uri = resource.uri.clone();
+        
+        // Extract metadata if the resource has the metadata flag
+        let metadata_json = if resource.flags.contains(resource::ContentResourceFlags::CONTENT_ACQUIRABLE_METADATA) {
+            match resource.extract_metadata() {
+                Ok(Some(metadata)) => {
+                    match serde_json::to_string(&metadata) {
+                        Ok(json_str) => Some(json_str),
+                        Err(e) => {
+                            eprintln!("Failed to serialize metadata for {}: {}", resource.uri, e);
+                            None
+                        }
+                    }
+                }
+                Ok(None) => None,
+                Err(e) => {
+                    eprintln!("Failed to extract metadata for {}: {}", resource.uri, e);
+                    None
+                }
+            }
+        } else {
+            None
+        };
+
+        // Transform to markdown if the resource has the transform flag
+        let markdown_content = if resource.flags.contains(resource::ContentResourceFlags::CONTENT_ACQUIRABLE_TRANSFORM_MARKITDOWN) {
+            match resource.transform_to_markdown() {
+                Ok(Some(markdown)) => Some(markdown),
+                Ok(None) => None,
+                Err(e) => {
+                    eprintln!("Failed to transform to markdown for {}: {}", resource.uri, e);
+                    None
+                }
+            }
+        } else {
+            None
+        };
+
+        // Prepare frontmatter JSON if we have markdown content
+        let frontmatter_json = if let Some(_markdown) = &markdown_content {
+            let mut frontmatter = serde_json::Map::new();
+            frontmatter.insert("transformed_to_markdown".to_string(), serde_json::Value::Bool(true));
+            if let Some(nature) = &resource.nature {
+                frontmatter.insert("original_format".to_string(), serde_json::Value::String(nature.clone()));
+            }
+            
+            match serde_json::to_string(&frontmatter) {
+                Ok(json_str) => Some(json_str),
+                Err(e) => {
+                    eprintln!("Failed to serialize frontmatter for {}: {}", resource.uri, e);
+                    None
+                }
+            }
+        } else {
+            None
+        };
+
+        // Use markdown content if available, otherwise use original binary content
+        let content_to_store = if let Some(markdown) = markdown_content {
+            markdown.into_bytes()
+        } else {
+            bc.content_binary().clone()
+        };
+
         match urw_state.ingest_stmts.ins_ur_stmt.query_row(
             params![
                 urw_state.device_id,
@@ -462,12 +525,12 @@ pub trait UniformResourceWriter<Resource> {
                 urw_state.ingest_fs_path_id,
                 resource.uri,
                 resource.nature,
-                bc.content_binary(),
+                content_to_store,
                 bc.content_digest_hash(),
                 resource.size,
                 resource.last_modified_at.unwrap().to_string(),
-                &None::<String>, // content_fm_body_attrs
-                &None::<String>, // frontmatter
+                metadata_json.as_deref(), // content_fm_body_attrs
+                frontmatter_json.as_deref(), // frontmatter
                 &None::<String>, // ur_ingest_session_imap_acct_folder_id
                 &None::<String>, // ur_ingest_session_plm_acct_project_id
             ],
@@ -909,8 +972,11 @@ impl IngestFilesBehavior {
         // the names in `args` are convenient for CLI usage but the struct
         // field names in IngestBehavior should be longer and more descriptive
         // since IngestBehavior is stored as activity in the database.
+        
+        let classifier = EncounterableResourcePathClassifier::default_from_conn(conn)?;
+
         Ok(IngestFilesBehavior {
-            classifier: EncounterableResourcePathClassifier::default_from_conn(conn)?,
+            classifier,
             root_fs_paths: args.root_fs_path.clone(),
         })
     }

@@ -43,3 +43,8 @@ tar = "0.4.40"
 flate2 = "1.0.30"
 lopdf = "0.34.0"
 zstd = "0.13"
+# Markdown conversion libraries
+markitdown = "0.1"
+
+# Image processing libraries
+image = "0.24"

@@ -23,6 +23,7 @@ pub mod collection;
 pub mod frontmatter;
 pub mod resource_type;
 pub mod shell;
+pub mod transform;
 
 pub use attachment::{Attachment, AttachmentExtraction};
 
@@ -56,9 +57,13 @@ bitflags! {
         const IGNORE_RESOURCE       = EncounterableResourceFlags::CONTENT_ACQUIRABLE.bits() << 1;
         const CAPTURABLE_EXECUTABLE = EncounterableResourceFlags::IGNORE_RESOURCE.bits() << 1;
         const CAPTURABLE_SQL        = EncounterableResourceFlags::CAPTURABLE_EXECUTABLE.bits() << 1;
+        const CONTENT_ACQUIRABLE_TRANSFORM_MARKITDOWN = EncounterableResourceFlags::CAPTURABLE_SQL.bits() << 1;
+        const CONTENT_ACQUIRABLE_TRANSFORM_MARKITDOWN_LOG = EncounterableResourceFlags::CONTENT_ACQUIRABLE_TRANSFORM_MARKITDOWN.bits() << 1;
+        const CONTENT_ACQUIRABLE_METADATA = EncounterableResourceFlags::CONTENT_ACQUIRABLE_TRANSFORM_MARKITDOWN.bits() << 1;
+        
 
         // all the above are considered "common flags", this const is the "last" common
-        const TERMINAL_COMMON       = EncounterableResourceFlags::CAPTURABLE_SQL.bits();
+        const TERMINAL_COMMON = EncounterableResourceFlags::CONTENT_ACQUIRABLE_METADATA.bits();
 
         // add any special ContentResource-only flags after this, starting with TERMINAL_COMMON
     }
@@ -70,6 +75,8 @@ bitflags! {
         const IGNORE_RESOURCE       = EncounterableResourceFlags::IGNORE_RESOURCE.bits();
         const CAPTURABLE_EXECUTABLE = EncounterableResourceFlags::CAPTURABLE_EXECUTABLE.bits();
         const CAPTURABLE_SQL        = EncounterableResourceFlags::CAPTURABLE_SQL.bits();
+        const CONTENT_ACQUIRABLE_TRANSFORM_MARKITDOWN = EncounterableResourceFlags::CONTENT_ACQUIRABLE_TRANSFORM_MARKITDOWN.bits();
+        const CONTENT_ACQUIRABLE_METADATA = EncounterableResourceFlags::CONTENT_ACQUIRABLE_METADATA.bits();
         const TERMINAL_INHERITED    = EncounterableResourceFlags::TERMINAL_COMMON.bits();
 
         // these flags are not "common" and are specific to EncounteredResourceFlags
@@ -85,6 +92,8 @@ bitflags! {
         const IGNORE_RESOURCE       = EncounteredResourceFlags::IGNORE_RESOURCE.bits();
         const CAPTURABLE_EXECUTABLE = EncounteredResourceFlags::CAPTURABLE_EXECUTABLE.bits();
         const CAPTURABLE_SQL        = EncounteredResourceFlags::CAPTURABLE_SQL.bits();
+        const CONTENT_ACQUIRABLE_TRANSFORM_MARKITDOWN = EncounteredResourceFlags::CONTENT_ACQUIRABLE_TRANSFORM_MARKITDOWN.bits();
+        const CONTENT_ACQUIRABLE_METADATA = EncounteredResourceFlags::CONTENT_ACQUIRABLE_METADATA.bits();
         const TERMINAL_INHERITED    = EncounteredResourceFlags::TERMINAL_INHERITED.bits();
 
         // add any special ContentResource-only flags after this, starting with TERMINAL_INHERITED
@@ -134,7 +143,14 @@ const PFRE_READ_NATURE_FROM_REGEX_CAPTURE: &str = "nature";
 
 const DEFAULT_IGNORE_PATHS_REGEX_PATTERNS: [&str; 1] = [r"/(\.git|node_modules)/"];
 const DEFAULT_ACQUIRE_CONTENT_EXTNS_REGEX_PATTERNS: [&str; 1] = [
-    r"\.(?P<nature>md|mdx|html|json|jsonc|puml|txt|toml|yml|xml|tap|csv|tsv|ssv|psv|tm7|pdf|docx|doc|pptx|ppt|xlsx|xls|jpg|jpeg|png)$",
+    r"\.(?P<nature>md|mdx|html|json|jsonc|puml|txt|toml|yml|xml|tap|csv|tsv|ssv|psv|tm7|jpg|jpeg|png|gif|bmp|tiff|svg|webp|mp4|mp3)$",
+];
+const DEFAULT_MARKITDOWN_TRANSFORM_REGEX_PATTERNS: [&str; 1] =
+    [r"\.(?P<nature>pdf|docx)$"];
+const DEFAULT_METADATA_EXTRACT_REGEX_PATTERNS: [&str; 3] = [
+    r"\.(?P<nature>pdf|docx)$",
+    r"\.(?P<nature>jpg|jpeg|png|gif|bmp|tiff|svg|webp)$",
+    r"\.(?P<nature>mp4|mp3)$",
 ];
 const DEFAULT_CAPTURE_EXEC_REGEX_PATTERNS: [&str; 1] = [r"surveilr\[(?P<nature>[^\]]*)\]"];
 const DEFAULT_CAPTURE_SQL_EXEC_REGEX_PATTERNS: [&str; 1] = [r"surveilr-SQL"];
@@ -204,6 +220,21 @@ impl Default for EncounterableResourcePathRules {
                 flags: "CONTENT_ACQUIRABLE".to_string(),
                 nature: Some(PFRE_READ_NATURE_FROM_REGEX.to_string()),
             });
+        let markitdown_transform =
+            DEFAULT_MARKITDOWN_TRANSFORM_REGEX_PATTERNS.map(|p| PersistableFlaggableRegEx {
+                regex: p.to_string(),
+                flags: "CONTENT_ACQUIRABLE | CONTENT_ACQUIRABLE_TRANSFORM_MARKITDOWN | CONTENT_ACQUIRABLE_METADATA".to_string(),
+                nature: Some(PFRE_READ_NATURE_FROM_REGEX.to_string()),
+            });
+        let metadata_extract = DEFAULT_METADATA_EXTRACT_REGEX_PATTERNS
+            .iter()
+            .skip(1) // Skip PDF/DOCX (handled by markitdown_transform)
+            .map(|p| PersistableFlaggableRegEx {
+                regex: p.to_string(),
+                flags: "CONTENT_ACQUIRABLE | CONTENT_ACQUIRABLE_METADATA".to_string(),
+                nature: Some(PFRE_READ_NATURE_FROM_REGEX.to_string()),
+            })
+            .collect::<Vec<_>>();
         let capturable_executables =
             DEFAULT_CAPTURE_EXEC_REGEX_PATTERNS.map(|p| PersistableFlaggableRegEx {
                 regex: p.to_string(),
@@ -220,6 +251,8 @@ impl Default for EncounterableResourcePathRules {
         // using strings to set flags to show how to obtain rules from DB/external
         let flaggables_iter = ignore
             .into_iter()
+            .chain(markitdown_transform)
+            .chain(metadata_extract)
             .chain(content_acquirable)
             .chain(capturable_executables)
             .chain(capturable_executables_sql);
@@ -665,7 +698,7 @@ impl EncounteredResourceContentSuppliers {
             text = Some(Box::new(
                 move || -> Result<Box<dyn TextContent>, Box<dyn Error>> {
                     let mut text = String::new();
-                    let mut file = path_clone_cts.open_file()?;
+                        let mut file = path_clone_cts.open_file()?;
                     file.read_to_string(&mut text)?;
 
                     let hash = {
