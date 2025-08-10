@@ -148,7 +148,7 @@ impl Transformer for MarkdownTransformer {
                     match self.query_markdown(&markdown, md_selector) {
                         Ok(elements_json_values) => {
                             if !elements_json_values.is_empty() {
-                                let uri = format!("{}/md-select:{select_query_name}", uri);
+                                let uri = format!("{uri}/md-select:{select_query_name}");
                                 tcs.push(TransformedContent {
                                     ur_id: ur_id.clone(),
                                     uri,

@@ -5,7 +5,8 @@ use openidconnect::IssuerUrl;
 use opentelemetry::{trace::get_active_span, KeyValue};
 use resource_serde::cmd::WebUiArgs;
 use sqlpage::{
-    app_config::{AppConfig, Cli},
+    app_config::AppConfig,
+    cli::arguments::Cli,
     webserver, AppState,
 };
 use tracing::debug;
@@ -44,6 +45,7 @@ impl WebUi {
             web_root: None,
             config_dir: None,
             config_file: None,
+            command: None,
         };
         let mut app_config = AppConfig::from_cli(&sqlpage_cli)?;
 
