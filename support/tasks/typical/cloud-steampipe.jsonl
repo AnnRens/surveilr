@@ -14,7 +14,8 @@
 ## AWS Daily Cost by Service
 { "SteampipeAwsCostByServiceDaily": "steampipe query \"SELECT period_start, period_end, account_id, service, region, amortized_cost_amount, usage_quantity_amount FROM aws_cost_by_service_daily\" --output json", "nature": "json" }
 ## AWS Monthly Cost by Service
-{ "SteampipeAwsCostByServiceMonthly": "steampipe query \"SELECT period_start, period_end, account_id, service, region, amortized_cost_amount, usage_quantity_amount FROM aws_cost_by_service_monthly\" --output json", "nature": "json" }
+{ "SteampipeAwsCostByServiceMonthly": "steampipe query \"SELECT account_id, amortized_cost_amount, amortized_cost_unit, blended_cost_amount, blended_cost_unit, estimated, net_amortized_cost_amount, net_amortized_cost_unit, net_unblended_cost_amount, net_unblended_cost_unit, normalized_usage_amount, normalized_usage_unit, partition, period_end, period_start, region, service, sp_connection_name, unblended_cost_amount, unblended_cost_unit, usage_quantity_amount, usage_quantity_unit FROM aws_cost_by_service_monthly\" --output json", "nature": "json" }
+
 
 
 ##AWS EC2 Instances
