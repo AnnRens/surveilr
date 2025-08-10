@@ -497,10 +497,7 @@ pub trait UniformResourceWriter<Resource> {
                 frontmatter.insert("original_format".to_string(), serde_json::Value::String(nature.clone()));
             }
             
-            match serde_json::to_string(&frontmatter) {
-                Ok(json_str) => Some(json_str),
-                Err(_e) => None
-            }
+            serde_json::to_string(&frontmatter).ok()
         } else {
             None
         };
