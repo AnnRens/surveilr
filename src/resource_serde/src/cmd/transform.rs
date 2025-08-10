@@ -61,7 +61,7 @@ pub struct TransformMarkdownArgs {
     pub reset_transforms: bool,
 
     /// Nulls out the `content` table in `uniform_resource` for those content which were transformed to tables.
-    #[arg(short = 'm', long, default_value = "true")]
+    #[arg(short = 'm', long, default_value = "false")]
     pub reduce_data_duplication: bool,
 
     /// List of Markdown query selectors with names and values.

@@ -31,9 +31,6 @@ impl MarkdownTransformer {
                 if parts.len() == 2 {
                     Some((parts[0].to_string(), parts[1].to_string()))
                 } else {
-                    eprintln!(
-                        "Warning: Invalid md_select format '{s}'. Expected format 'name:selector'."
-                    );
                     None
                 }
             })
@@ -42,7 +39,7 @@ impl MarkdownTransformer {
             md_selectors,
             db_path,
             cmd,
-            reduce_data_duplication: true,
+            reduce_data_duplication: false,
             reset_transforms: false,
         }
     }
@@ -65,7 +62,7 @@ impl MarkdownTransformer {
             serde_json::from_str(&output)
                 .map_err(|err| anyhow!("Failed to parse JSON output from mdq: {}", err))
         } else {
-            Err(anyhow!("Failed to convert markdown to JSON"))
+            Err(anyhow!("Failed to convert markdown to JSON: {}", output))
         }
     }
     
@@ -87,7 +84,7 @@ impl MarkdownTransformer {
                 _ => Ok(vec![json_value]),
             }
         } else {
-            Err(anyhow!("Failed to query markdown with selector: {}", selector))
+            Err(anyhow!("Failed to query markdown with selector '{}': {}", selector, output))
         }
     }
 }
@@ -142,8 +139,7 @@ impl Transformer for MarkdownTransformer {
                             elaboration: ur_transform_elaboration,
                         });
                     }
-                    Err(err) => {
-                        eprintln!("Error converting Markdown to JSON: {err}");
+                    Err(_err) => {
                         continue; 
                     }
                 }
@@ -152,21 +148,16 @@ impl Transformer for MarkdownTransformer {
                     match self.query_markdown(&markdown, md_selector) {
                         Ok(elements_json_values) => {
                             if !elements_json_values.is_empty() {
-                                let uri = format!("md-select:{select_query_name}");
+                                let uri = format!("{}/md-select:{select_query_name}", uri);
                                 tcs.push(TransformedContent {
                                     ur_id: ur_id.clone(),
                                     uri,
                                     content: elements_json_values,
                                     elaboration: ur_transform_elaboration.clone(),
                                 });
-                            } else {
-                                eprintln!("Warning: Selector '{md_selector}' matched no elements");
                             }
                         }
-                        Err(err) => {
-                            eprintln!(
-                                "Error applying selector '{md_selector}': {err}"
-                            );
+                        Err(_err) => {
                             continue; 
                         }
                     }

@@ -483,10 +483,7 @@ pub trait UniformResourceWriter<Resource> {
             match resource.transform_to_markdown() {
                 Ok(Some(markdown)) => Some(markdown),
                 Ok(None) => None,
-                Err(e) => {
-                    eprintln!("Failed to transform to markdown for {}: {}", resource.uri, e);
-                    None
-                }
+                Err(_e) => None
             }
         } else {
             None
@@ -502,20 +499,18 @@ pub trait UniformResourceWriter<Resource> {
             
             match serde_json::to_string(&frontmatter) {
                 Ok(json_str) => Some(json_str),
-                Err(e) => {
-                    eprintln!("Failed to serialize frontmatter for {}: {}", resource.uri, e);
-                    None
-                }
+                Err(_e) => None
             }
         } else {
             None
         };
 
-        // Use markdown content if available, otherwise use original binary content
-        let content_to_store = if let Some(markdown) = markdown_content {
-            markdown.into_bytes()
+        let (content_to_store, final_nature): (rusqlite::types::Value, Option<String>) = if let Some(markdown) = markdown_content {
+            // Store as TEXT and set nature to "md"
+            (rusqlite::types::Value::Text(markdown), Some("md".to_string()))
         } else {
-            bc.content_binary().clone()
+            // Store original binary as BLOB with original nature
+            (rusqlite::types::Value::Blob(bc.content_binary().clone()), resource.nature.clone())
         };
 
         match urw_state.ingest_stmts.ins_ur_stmt.query_row(
@@ -524,7 +519,7 @@ pub trait UniformResourceWriter<Resource> {
                 urw_state.ingest_session_id,
                 urw_state.ingest_fs_path_id,
                 resource.uri,
-                resource.nature,
+                final_nature,
                 content_to_store,
                 bc.content_digest_hash(),
                 resource.size,
