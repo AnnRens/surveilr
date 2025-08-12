@@ -173,40 +173,4 @@ surveilr orchestrate transform-markdown \
 sqlite3 test.db "SELECT uri, json_extract(content, '$') FROM uniform_resource_transform WHERE uri LIKE '%md-select:%';"
 ```
 
-## Troubleshooting
-
-### Content is NULL after transform
-- Ensure you're using the updated binary with `reduce_data_duplication: false` for markdown
-- Check that files have `nature = 'md'` in the `uniform_resource` table
-
-### Selector syntax errors
-- Use exact syntax from this guide
-- Test selectors individually first
-- Check mdq test cases for complex selectors: https://github.com/yshavit/mdq/tree/main/tests/md_cases
-
-### No matches found
-- Verify the markdown content actually contains the elements you're selecting
-- Use broader selectors (e.g., `#` instead of `# specific text`)
-- Check case sensitivity for quoted selectors
-
-## Advanced Selectors
-
-### Chained Selectors
-```bash
-# Multiple conditions
---md-select="complex:[an inline]() | [](\"/referenced\")"
-```
-
-### Regex Patterns
-```bash  
-# Using regex for flexible matching
---md-select="regex_headers:# /Alpha|Bravo/"
-```
-
-### Front Matter
-```bash
-# Extract YAML front matter
---md-select="frontmatter:---"
-```
-
 This comprehensive guide covers all tested and working mdq selectors for Surveilr's markdown transformation system.
