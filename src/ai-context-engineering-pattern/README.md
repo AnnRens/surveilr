@@ -1,10 +1,12 @@
 # 📘 Surveilr AI-Native Documentation Instruction Manual
 
-**For**: Mukhtar (Lead Technical Writer) & Temiye (Technical Writing Assistant)
-**Version**: v1.0
-**Aligned with**: [AI-Native Technical Communications Doctrine](https://github.com/strategy-coach/praxis/tree/main/ai-native-technical-communications-doctrine#readme)
-**Target Architecture**: `ai-context-engineering/` documentation system
-**Target Use**: AI chatbots (AnythingLLM, Custom GPTs), humans, and SQLPage UI
+- **For**: Mukhtar (Lead Technical Writer) & Temiye (Technical Writing Assistant)
+- **Version**: v1.0
+- **Aligned with**: [AI-Native Technical Communications Doctrine](https://github.com/strategy-coach/praxis/tree/main/ai-native-technical-communications-doctrine#readme)
+- **Target Architecture**: `ai-context-engineering/` documentation system
+- **Target Use**: AI chatbots (AnythingLLM, Custom GPTs), humans, and SQLPage UI
+
+👉 <mark>Start with [these templates](./ai-context-engineering-content/templates.md)
 
 ## Purpose
 
