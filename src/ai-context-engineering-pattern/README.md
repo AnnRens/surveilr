@@ -3,7 +3,7 @@
 **For**: Mukhtar (Lead Technical Writer) & Temiye (Technical Writing Assistant)
 **Version**: v1.0
 **Aligned with**: [AI-Native Technical Communications Doctrine](https://github.com/strategy-coach/praxis/tree/main/ai-native-technical-communications-doctrine#readme)
-**Target Architecture**: `1ai-context-engineering/` documentation system
+**Target Architecture**: `ai-context-engineering/` documentation system
 **Target Use**: AI chatbots (AnythingLLM, Custom GPTs), humans, and SQLPage UI
 
 ## Purpose
@@ -35,7 +35,7 @@ Reference: [AI-Native Doctrine on GitHub](https://github.com/strategy-coach/prax
 
 ## Directory Structure Overview
 
-See the complete layout in `1ai-context-engineering/`. You're expected to fill in files like:
+See the complete layout in `-context-engineering/`. You're expected to fill in files like:
 
 * `10-business-cases/cto-brief.md`
 * `20-technical-use-cases/engineers.md`
@@ -197,10 +197,10 @@ You are:
 
 Let’s make this documentation AI-native, retrieval-optimized, and human-aligned.
 
-## 📁 Directory Structure: `1ai-context-engineering/`
+## 📁 Directory Structure: `-context-engineering/`
 
 ```
-1ai-context-engineering/
+ai-context-engineering/
 ├── _README.md                     # Orientation: What is this structure, and how to contribute.
 │
 ├── 00-overview/
@@ -263,7 +263,7 @@ Let’s make this documentation AI-native, retrieval-optimized, and human-aligne
 >
 > 📘 **Doctrine**: You will follow the principles from Shahid N. Shah’s *AI-native Technical Communications Doctrine v1.0*. All content must be structured, modular, retrieval-optimized, and rich in metadata and grounding.
 >
-> 🎯 **Objective**: Produce a series of modular Markdown documents organized under the `1ai-context-engineering` directory. Each document should:
+> 🎯 **Objective**: Produce a series of modular Markdown documents organized under the `ai-context-engineering` directory. Each document should:
 >
 > * Be understandable by AI models, even when read out of order
 > * Repeat critical context in each file’s frontmatter and body
