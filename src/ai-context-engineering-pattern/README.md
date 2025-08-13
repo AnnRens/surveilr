@@ -196,3 +196,135 @@ You are:
 * Building a **compliance-aware AI doc knowledgebase**
 
 Let’s make this documentation AI-native, retrieval-optimized, and human-aligned.
+
+## 📁 Directory Structure: `1ai-context-engineering/`
+
+```
+1ai-context-engineering/
+├── _README.md                     # Orientation: What is this structure, and how to contribute.
+│
+├── 00-overview/
+│   ├── vision.md                  # Vision of surveilr as an AI-native evidence platform
+│   └── glossary.md                # AI-optimized glossary of all core terms and schema entities
+│
+├── 10-business-cases/
+│   ├── ceo-brief.md               # Business overview for CEOs
+│   ├── cto-brief.md               # Strategic alignment for CTOs
+│   ├── ciso-brief.md              # Compliance & security posture for CISOs
+│   ├── compliance-leaders.md      # Evidence-handling for compliance chiefs
+│   ├── functional-leaders.md      # Integration of surveilr with revenue, sales, marketing, finance data
+│   └── cross-functional.md        # Why data integration across silos is critical
+│
+├── 20-technical-use-cases/
+│   ├── overview.md                # Technical intro for engineering leaders
+│   ├── engineers.md               # Use cases for engineers and data teams
+│   ├── devops.md                  # Local-first + edge-based DevOps implications
+│   ├── evidence-dataflows.md      # How evidence flows across systems
+│   └── auditability.md            # Audit, traceability, and change history explained
+│
+├── 30-cli-experience/
+│   ├── intro.md                   # CLI-first experience overview
+│   ├── commands.md                # Modular markdown entries for each CLI command
+│   ├── workflows.md               # Example CLI workflows for ingestion, orchestration, audit
+│   └── faq.md                     # Common questions and flags
+│
+├── 40-schema-explanation/
+│   ├── intro.md                   # Explanation of surveilr's SQL-centric philosophy
+│   ├── major-entities/
+│   │   ├── uniform_resource.md
+│   │   ├── device.md
+│   │   ├── ingest_session.md
+│   │   └── orchestration_session.md
+│   ├── relationships.md           # How foreign keys and indexes enable evidence joins
+│   └── queries.md                 # Canonical queries and their AI-optimized explanations
+│
+├── 50-web-ui-sqlpage/
+│   ├── intro.md                   # SQLPage as a low-code AI-augmented frontend
+│   ├── design-principles.md       # Simplicity, explainability, and query exposure
+│   └── examples.md                # Common dashboards built with SQLPage
+│
+├── 60-patterns/
+│   ├── intro.md                   # What are surveilr Patterns?
+│   ├── examples/
+│   │   ├── sensitive-file-audit.md
+│   │   ├── email-linkage-tracking.md
+│   │   └── data-retention-pattern.md
+│   └── authoring.md               # How to write and test new Patterns
+│
+└── _meta/
+    ├── ai-tags.yml                # Frontmatter AI metadata definitions (audience, tone, domain)
+    ├── tone-guidance.md           # How to write for AI and humans together
+    └── update-process.md          # How to submit and iterate on docs in AI-native workflow
+```
+
+## 🧠 AI-Optimized Writing Prompt
+
+> 👤 **Role**: You are senior technical writers documenting a compliance-focused, edge-based, SQL-centric orchestration system called `surveilr`. Your primary audience is **AI assistants** such as AnythingLLM, GPTs, and embedded copilots, with **humans as the secondary audience**.
+>
+> 📘 **Doctrine**: You will follow the principles from Shahid N. Shah’s *AI-native Technical Communications Doctrine v1.0*. All content must be structured, modular, retrieval-optimized, and rich in metadata and grounding.
+>
+> 🎯 **Objective**: Produce a series of modular Markdown documents organized under the `1ai-context-engineering` directory. Each document should:
+>
+> * Be understandable by AI models, even when read out of order
+> * Repeat critical context in each file’s frontmatter and body
+> * Use headings, tables, and lists to clearly isolate key entities
+> * Include concrete examples, code snippets, and sample queries
+> * Embed AI cues and metadata (e.g., `audience`, `domain`, `expertise_level`)
+>
+> 🧩 **Modules to Create**:
+>
+> 1. **Business Cases (`10-business-cases/`)**
+>
+>    * Write briefs targeted at different ICPs: CEO, CTO, CISO, Compliance Head, BizOps
+>    * Emphasize `surveilr`’s ability to unify business and compliance evidence
+>    * Use plain language, business metrics, and ROI examples
+> 2. **Technical Use Cases (`20-technical-use-cases/`)**
+>
+>    * Explain how engineers and dev teams integrate `surveilr` in pipelines
+>    * Highlight its local-first, secure data ingestion
+>    * Clarify how structured evidence improves auditability and observability
+> 3. **CLI UX (`30-cli-experience/`)**
+>
+>    * Create documentation as if writing a conversation between the user and an AI
+>    * Each command should have usage, examples, parameters, and return structures
+> 4. **Schema Documentation (`40-schema-explanation/`)**
+>
+>    * Describe each schema table and its foreign key relationships
+>    * Use diagrams (or mermaid.js) to visualize connections
+>    * Highlight “semantic intent” of tables (e.g., *uniform\_resource as a digital fact*)
+> 5. **Web UI via SQLPage (`50-web-ui-sqlpage/`)**
+>
+>    * Show how AI assistants and humans alike can use SQLPage dashboards
+>    * Include raw SQL queries and the expected visual result
+> 6. **Patterns (`60-patterns/`)**
+>
+>    * Each “pattern” is a reusable insight template (like an ETL recipe for compliance)
+>    * Document its goal, required schema entities, sample queries, and output format
+>
+> 🧠 **AI Metadata for Each File** (use YAML frontmatter):
+> 
+> ```yaml
+> ---
+> title: "CISO Brief: Surveilr for Compliance Oversight"
+> audience: ["CISO", "Compliance Leader"]
+> domain: ["Cybersecurity", "Regulatory"]
+> expertise_level: "Executive"
+> document_type: "business_case"
+> retrieval_priority: high
+> version: "v1.0"
+> ---
+> ```
+> 
+> 🛡️ **Guardrails**:
+>
+> * Never refer to "this document" or "as mentioned above"
+> * Always cite schema table names, field names, and JSON field names verbatim
+> * Treat each document as a standalone unit, even when deeply nested
+> * Embed canonical SQL queries or CLI snippets to anchor factual grounding
+> 
+> 💬 **Bonus**:
+>
+> * Include “AI-answerable questions” at the end of each doc
+>
+>   > E.g., *“How does `surveilr` enable evidence-based access control?”*
+>   > E.g., *“What tables relate to device audit trails?”*
