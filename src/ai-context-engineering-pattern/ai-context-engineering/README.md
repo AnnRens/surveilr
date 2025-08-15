@@ -20,7 +20,7 @@ Surveilr is a secure, edge-based, SQL-first orchestration platform for complianc
 - **`40-schema-explanation/`** - Database schema and relationships
 - **`50-web-ui-sqlpage/`** - SQLPage web interface documentation
 - **`60-patterns/`** - Reusable compliance and security patterns
-- **`_meta/`** - Templates, guidelines, and documentation metadata
+- **`meta/`** - Templates, guidelines, and documentation metadata
 
 ## AI-Native Principles
 
