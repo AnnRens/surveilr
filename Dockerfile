@@ -1,7 +1,7 @@
 FROM ubuntu:18.04 AS build
 
 # Copy Deno binary
-COPY --from=denoland/deno:bin-2.0.4 /deno /usr/local/bin/deno
+COPY --from=denoland/deno:bin-2.3.6 /deno /usr/local/bin/deno
 
 # 🔹 Install required dependencies
 RUN apt-get update && \
