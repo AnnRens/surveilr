@@ -1,6 +1,6 @@
 use self::{imap::IngestImapArgs, plm::IngestPlmArgs};
 use anyhow::anyhow;
-use clap::{Args, Subcommand};
+use clap::{Args, Subcommand, ValueEnum};
 use rusqlite::Transaction;
 use serde::Serialize;
 
@@ -406,4 +406,60 @@ pub struct WebUiArgs {
     /// OIDC Client Secret for SSO authentication
     #[arg(long, env = "SURVEILR_OIDC_CLIENT_SECRET")]
     pub oidc_client_secret: Option<String>,
+}
+
+/// Ask AI utilities for natural language database queries
+#[derive(Debug, Serialize, Args, Clone)]
+pub struct AskAiArgs {
+    #[command(subcommand)]
+    pub command: AskAiCommands,
+}
+
+#[derive(Debug, Serialize, Subcommand, Clone)]
+pub enum AskAiCommands {
+    /// Convert natural language to SQL and execute against the database
+    Sql {
+        /// Natural language query to convert to SQL
+        query: String,
+        
+        /// target SQLite database
+        #[arg(short='d', long, default_value = DEFAULT_STATEDB_FS_PATH, env="SURVEILR_STATEDB_FS_PATH")]
+        state_db_fs_path: String,
+        
+        /// LLM API endpoint (OpenAI compatible)
+        #[arg(long, env = "SURVEILR_LLM_API_ENDPOINT")]
+        llm_endpoint: Option<String>,
+        
+        /// LLM API key
+        #[arg(long, env = "SURVEILR_LLM_API_KEY")]
+        llm_api_key: Option<String>,
+        
+        /// LLM model name
+        #[arg(long, default_value = "gpt-4", env = "SURVEILR_LLM_MODEL")]
+        llm_model: String,
+        
+        /// Output format for results
+        #[arg(long, value_enum, default_value = "table")]
+        output: OutputFormat,
+        
+        /// Show the generated SQL query before execution
+        #[arg(long)]
+        show_sql: bool,
+        
+        /// Only generate SQL, don't execute
+        #[arg(long)]
+        sql_only: bool,
+        
+        /// Maximum number of rows to return
+        #[arg(long, default_value = "100")]
+        limit: usize,
+    }
+}
+
+#[derive(Debug, Clone, ValueEnum, Serialize)]
+pub enum OutputFormat {
+    Table,
+    Json,
+    Csv,
+    Markdown,
 }

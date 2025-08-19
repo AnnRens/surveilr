@@ -5,7 +5,7 @@ use clap::{command, Parser, Subcommand, ValueEnum};
 use common::DEVICE;
 use doctor::DoctorArgs;
 use resource_serde::{
-    cmd::{AdminArgs, CapturableExecArgs, IngestArgs, NotebooksArgs, WebUiArgs},
+    cmd::{AdminArgs, AskAiArgs, CapturableExecArgs, IngestArgs, NotebooksArgs, WebUiArgs},
     script::process_script,
     shell::{orchestration::orchestration_args::OrchestrationArgs, ShellArgs},
 };
@@ -17,6 +17,7 @@ use udi::UdiArgs;
 use upgrade::UpgradeArgs;
 
 pub mod admin;
+pub mod askai;
 pub mod capexec;
 pub mod doctor;
 pub mod ingest;
@@ -68,6 +69,8 @@ pub struct Cli {
 #[derive(Debug, Serialize, Subcommand, Clone)]
 pub enum CliCommands {
     Admin(AdminArgs),
+    #[clap(name = "ask-ai")]
+    AskAi(AskAiArgs),
     CapturableExec(CapturableExecArgs),
     Ingest(IngestArgs),
     Notebooks(NotebooksArgs),
@@ -101,6 +104,7 @@ pub async fn execute(cli: &Cli) -> anyhow::Result<()> {
         #[cfg(feature = "deno")]
         Some(CliCommands::Deno(args)) => args.run().await,
         Some(CliCommands::Admin(args)) => admin::Admin::default().execute(args, script.clone()),
+        Some(CliCommands::AskAi(args)) => askai::AskAi::default().execute(cli, args).await,
         Some(CliCommands::CapturableExec(args)) => {
             capexec::CapturableExec::default().execute(cli, args)
         }
