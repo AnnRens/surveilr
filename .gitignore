@@ -23,3 +23,6 @@ admin-test/
 
 .env
 *.pem
+
+# Deno configuration (local development only)
+deno.json
