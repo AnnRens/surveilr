@@ -444,7 +444,7 @@ pub enum AskAiCommands {
         
         /// Show the generated SQL query before execution
         #[arg(long)]
-        show_sql: bool,
+        show_query: bool,
         
         /// Only generate SQL, don't execute
         #[arg(long)]

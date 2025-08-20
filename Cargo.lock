@@ -9036,7 +9036,6 @@ dependencies = [
  "opentelemetry 0.27.1",
  "opentelemetry-otlp 0.27.0",
  "opentelemetry_sdk 0.27.1",
- "reqwest 0.11.27",
  "resource",
  "resource_serde",
  "rusqlite",
@@ -9053,6 +9052,7 @@ dependencies = [
  "tracing-subscriber",
  "udi_pgp",
  "udi_pgp_osquery",
+ "ureq",
 ]
 
 [[package]]
@@ -10132,6 +10132,8 @@ dependencies = [
  "once_cell",
  "rustls 0.23.29",
  "rustls-pki-types",
+ "serde",
+ "serde_json",
  "url",
  "webpki-roots 0.26.11",
 ]

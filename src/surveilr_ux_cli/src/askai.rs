@@ -16,7 +16,7 @@ impl AskAi {
                 llm_api_key,
                 llm_model,
                 output,
-                show_sql,
+                show_query,
                 sql_only,
                 limit 
             } => {
@@ -27,7 +27,7 @@ impl AskAi {
                     llm_api_key, 
                     llm_model, 
                     output, 
-                    *show_sql, 
+                    *show_query, 
                     *sql_only, 
                     *limit
                 ).await
@@ -43,7 +43,7 @@ impl AskAi {
         llm_api_key: &Option<String>,
         llm_model: &str,
         output_format: &OutputFormat,
-        show_sql: bool,
+        show_query: bool,
         sql_only: bool,
         limit: usize,
     ) -> Result<()> {
@@ -67,7 +67,7 @@ impl AskAi {
             db_path
         ).await?;
 
-        if show_sql {
+        if show_query {
             println!("Generated SQL:");
             println!("{}", sql_query);
             println!("\nExecuting query...\n");
@@ -97,7 +97,7 @@ impl AskAi {
         let prompt = self.create_sql_generation_prompt(query, &schema_info, db_path);
         
         // Call LLM API
-        let sql = self.call_llm_api(endpoint, api_key, model, &prompt).await?;
+        let sql = self.call_llm_api(endpoint, api_key, model, &prompt)?;
         
         Ok(sql)
     }
@@ -280,7 +280,7 @@ SQL Query:"#, schema, ai_context, query)
         contexts
     }
 
-    async fn call_llm_api(
+    fn call_llm_api(
         &self,
         endpoint: &Option<String>,
         api_key: &Option<String>,
@@ -304,7 +304,6 @@ SQL Query:"#, schema, ai_context, query)
         eprintln!("   API Key: {}", masked_key);
         eprintln!("   Prompt length: {} characters", prompt.len());
 
-        let client = reqwest::Client::new();
         let request_body = serde_json::json!({
             "model": model,
             "messages": [
@@ -319,28 +318,24 @@ SQL Query:"#, schema, ai_context, query)
 
         eprintln!("   Request body size: {} bytes", serde_json::to_string(&request_body)?.len());
 
-        let response = client
-            .post(endpoint)
-            .header("Authorization", format!("Bearer {}", api_key))
-            .header("Content-Type", "application/json")
-            .json(&request_body)
-            .send()
-            .await
+        let response = ureq::post(endpoint)
+            .set("Authorization", &format!("Bearer {}", api_key))
+            .set("Content-Type", "application/json")
+            .send_json(&request_body)
             .map_err(|e| anyhow!("Failed to send request to LLM API: {}", e))?;
 
         eprintln!("📡 LLM API Response Debug:");
         eprintln!("   Status: {}", response.status());
-        eprintln!("   Headers: {:?}", response.headers());
 
         let status = response.status();
-        if !status.is_success() {
+        if status < 200 || status >= 300 {
             // Try to get the error response body for debugging
-            let error_body = response.text().await.unwrap_or_else(|_| "Could not read error response".to_string());
+            let error_body = response.into_string().unwrap_or_else(|_| "Could not read error response".to_string());
             eprintln!("   Error response body: {}", error_body);
             return Err(anyhow!("LLM API request failed with status: {} - Body: {}", status, error_body));
         }
 
-        let response_text = response.text().await
+        let response_text = response.into_string()
             .map_err(|e| anyhow!("Failed to read response body: {}", e))?;
         
         eprintln!("   Response body length: {} bytes", response_text.len());

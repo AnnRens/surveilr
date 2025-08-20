@@ -458,7 +458,133 @@ To generate schema docs:
 $ just tbls
 ```
 
-### AI Prompts
+### AI-Powered Natural Language to SQL (ask-ai)
+
+Surveilr now includes `ask-ai`, an AI-powered feature that converts natural language queries into SQL and executes them against your Resource Surveillance State Database (RSSD). This makes database querying accessible to users without SQL expertise.
+
+### Quick Start with ask-ai
+
+```bash
+# Set your LLM API key (OpenAI or compatible)
+export SURVEILR_LLM_API_KEY="your-api-key-here"
+
+# Ask questions in natural language
+surveilr ask-ai sql "show me all files ingested in the last week"
+surveilr ask-ai sql "what devices have been scanned?"
+surveilr ask-ai sql "find all JSON files larger than 1MB"
+```
+
+### Features
+
+- **Natural Language Processing**: Convert English questions into optimized SQL queries
+- **AI Context Integration**: Leverages Surveilr's AI context documentation stored in notebook cells for domain-specific knowledge
+- **Multiple Output Formats**: Results can be displayed as tables, JSON, CSV, or Markdown
+- **Database Schema Awareness**: Automatically understands your database structure and relationships
+- **OpenAI API Compatible**: Works with OpenAI or any OpenAI-compatible LLM endpoint
+
+### Configuration Options
+
+```bash
+# Custom LLM endpoint (for local or alternative AI providers)
+surveilr ask-ai sql "your query" --llm-endpoint "http://localhost:11434/v1/chat/completions"
+
+# Different output formats
+surveilr ask-ai sql "your query" --output json
+surveilr ask-ai sql "your query" --output csv
+surveilr ask-ai sql "your query" --output markdown
+
+# Show the generated SQL query
+surveilr ask-ai sql "your query" --show-query
+
+# Generate SQL without executing (for inspection)
+surveilr ask-ai sql "your query" --sql-only
+
+# Limit result rows
+surveilr ask-ai sql "your query" --limit 50
+
+# Use custom database file
+surveilr ask-ai sql "your query" --state-db-fs-path "custom.sqlite.db"
+```
+
+### Environment Variables
+
+- `SURVEILR_LLM_API_KEY`: Your LLM API key (required)
+- `SURVEILR_LLM_ENDPOINT`: Custom LLM endpoint URL (optional, defaults to OpenAI)
+- `SURVEILR_LLM_MODEL`: LLM model to use (optional, defaults to "gpt-3.5-turbo")
+
+### Example Queries
+
+```bash
+# File system analysis
+surveilr ask-ai sql "what are the largest files in the database?"
+surveilr ask-ai sql "show me all markdown files modified this month"
+surveilr ask-ai sql "find files with 'config' in their name"
+
+# Device and session analysis
+surveilr ask-ai sql "which devices have the most files?"
+surveilr ask-ai sql "show me the most recent ingest sessions"
+
+# Content analysis
+surveilr ask-ai sql "find all files containing JSON data"
+surveilr ask-ai sql "show me files with execution permissions"
+```
+
+### Saving Results to Files
+
+For large result sets, redirect output to files using standard shell redirection:
+
+```bash
+# Save results to a file
+surveilr ask-ai sql "your query" > results.txt
+
+# Append to an existing file
+surveilr ask-ai sql "your query" >> results.txt
+
+# Save different formats to files
+surveilr ask-ai sql "your query" --output json > results.json
+surveilr ask-ai sql "your query" --output csv > results.csv
+surveilr ask-ai sql "your query" --output markdown > results.md
+
+# Save both the SQL and results
+surveilr ask-ai sql "your query" --show-query > query_and_results.txt
+```
+
+### Testing ask-ai
+
+To test the ask-ai functionality:
+ Run the ai-context.sql query : ```surveilr shell (https://github.com/opsfolio/resource-surveillance/blob/main/ai-context.sql) ```
+1. **Set up your API key:**
+   ```bash
+   export SURVEILR_LLM_API_KEY="your-openai-api-key"
+   ```
+
+2. **Test with a simple query:**
+   ```bash
+   surveilr ask-ai sql "show me 5 files from the database"
+   ```
+
+3. **Test SQL generation only:**
+   ```bash
+   surveilr ask-ai sql "what tables exist in the database?" --sql-only
+   ```
+
+4. **Test with different output formats:**
+   ```bash
+   surveilr ask-ai sql "show device information" --output json
+   ```
+
+### AI Context Integration
+
+The ask-ai feature automatically retrieves relevant AI context from your Surveilr notebook cells to provide domain-specific knowledge about:
+
+- Schema documentation and relationships
+- Surveilr-specific terminology and concepts
+- Best practices for querying surveillance data
+- Context about uniform resources, devices, and ingest processes
+
+This integration ensures more accurate SQL generation that understands the cybersecurity and compliance context of your data.
+
+## AI Prompts
 
 In order to make it easier to understand how to generate `surveilr` SQL, you can
 use these prompts stored in the notebooks:
