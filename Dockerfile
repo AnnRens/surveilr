@@ -113,7 +113,14 @@ ENV PKG_CONFIG_PATH="${PKG_CONFIG_PATH}:/usr/local/lib/pkgconfig"
 
 WORKDIR /usr/src/resource-surveillance
 
-COPY . .
+# Copy dependency files first for better layer caching
+COPY Cargo.toml Cargo.lock ./
+COPY src/ ./src/
+COPY justfile ./
+
+# Copy remaining necessary files
+COPY scripts/ ./scripts/
+COPY deno.lock deno.json* ./
 
 # 🔹 Verify Oniguruma and jq installation
 # RUN ls -l /usr/local/lib/libonig.a && \
