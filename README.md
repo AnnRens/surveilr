@@ -465,7 +465,9 @@ Surveilr now includes `ask-ai`, an AI-powered feature that converts natural lang
 ### Quick Start with ask-ai
 
 ```bash
-# Set your LLM API key (OpenAI or compatible)
+# Set your LLM API key – For detailed information on supported AI engines, 
+# see ureq HTTP client documentation: https://crates.io/crates/ureq
+# and OpenAI-compatible endpoints: https://docs.litellm.ai/docs/providers/openai_compatible
 export SURVEILR_LLM_API_KEY="your-api-key-here"
 
 # Ask questions in natural language
@@ -480,7 +482,59 @@ surveilr ask-ai sql "find all JSON files larger than 1MB"
 - **AI Context Integration**: Leverages Surveilr's AI context documentation stored in notebook cells for domain-specific knowledge
 - **Multiple Output Formats**: Results can be displayed as tables, JSON, CSV, or Markdown
 - **Database Schema Awareness**: Automatically understands your database structure and relationships
-- **OpenAI API Compatible**: Works with OpenAI or any OpenAI-compatible LLM endpoint
+- **Flexible Integration**: ask-ai works seamlessly with OpenAI or any OpenAI-compatible endpoint and supports multiple output formats (tables, JSON, CSV, Markdown). Compatible AI engines include:
+  - **OpenAI**: GPT-4, GPT-3.5-turbo, GPT-4-turbo
+  - **Local AI Servers**: Ollama, LM Studio, text-generation-webui
+  - **Cloud Providers**: Azure OpenAI, Anthropic Claude (via compatible proxies)
+  - **Open Source Models**: Any model served via vLLM, LocalAI, or other OpenAI-compatible servers
+
+### Using Different AI Engines
+
+Surveilr's ask-ai feature uses the [ureq HTTP client](https://crates.io/crates/ureq) to communicate with any OpenAI-compatible API endpoint. Here's how to configure different AI engines:
+
+#### OpenAI (Default)
+```bash
+export SURVEILR_LLM_API_KEY="sk-your-openai-key"
+export SURVEILR_LLM_MODEL="gpt-4"  # or gpt-3.5-turbo, gpt-4-turbo
+surveilr ask-ai sql "your query"
+```
+
+#### Ollama (Local AI)
+```bash
+# Start Ollama server: ollama serve
+export SURVEILR_LLM_API_KEY="any-value"  # Required but not used by Ollama
+export SURVEILR_LLM_ENDPOINT="http://localhost:11434/v1/chat/completions"
+export SURVEILR_LLM_MODEL="llama2"  # or any model you've pulled
+surveilr ask-ai sql "your query"
+```
+
+#### LM Studio (Local AI)
+```bash
+# Start LM Studio server on port 1234
+export SURVEILR_LLM_API_KEY="lm-studio"
+export SURVEILR_LLM_ENDPOINT="http://localhost:1234/v1/chat/completions"
+export SURVEILR_LLM_MODEL="your-loaded-model"
+surveilr ask-ai sql "your query"
+```
+
+#### Azure OpenAI
+```bash
+export SURVEILR_LLM_API_KEY="your-azure-api-key"
+export SURVEILR_LLM_ENDPOINT="https://your-resource.openai.azure.com/openai/deployments/your-deployment/chat/completions?api-version=2023-05-15"
+export SURVEILR_LLM_MODEL="gpt-4"
+surveilr ask-ai sql "your query"
+```
+
+#### Other OpenAI-Compatible Servers
+```bash
+# For text-generation-webui, vLLM, LocalAI, etc.
+export SURVEILR_LLM_API_KEY="your-api-key-if-required"
+export SURVEILR_LLM_ENDPOINT="http://your-server:port/v1/chat/completions"
+export SURVEILR_LLM_MODEL="your-model-name"
+surveilr ask-ai sql "your query"
+```
+
+For more information on supported endpoints, see the [OpenAI-compatible providers documentation](https://docs.litellm.ai/docs/providers/openai_compatible).
 
 ### Configuration Options
 
