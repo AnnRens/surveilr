@@ -26,3 +26,11 @@ admin-test/
 
 # Deno configuration (local development only)
 deno.json
+
+# Claude Code related files and folders
+CLAUDE.md
+.claude/
+claude-*/
+*-claude-*
+claude_*
+*.claude
