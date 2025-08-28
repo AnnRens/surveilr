@@ -48,7 +48,7 @@ The integration is implemented as a Python Capturable Executable:
 
 ```bash
 # Direct execution - output SQL to file
-python3 /Users/macbook/Documents/resource-surveillance/support/test-fixtures/docling-processor.surveilr-SQL.py /Users/macbook/Documents/resource-surveillance/support/test-fixtures/sample.pdf > docling-output.sql
+python3 ./support/test-fixtures/docling-processor.surveilr-SQL.py ./support/test-fixtures/sample.pdf > docling-output.sql
 
 # Execute the generated SQL to create tables and insert data
 sqlite3 resource-surveillance.sqlite.db < docling-output.sql
@@ -126,9 +126,6 @@ The `DoclingDocument` is a Pydantic model with these key components:
 ### Method 1: Direct Testing
 
 ```bash
-
-# Run the integration test (outputs to console)
-./test-docling-integration.sh
 
 # Run with output to file
 python3 test-fixtures/docling-processor.surveilr-SQL.py test-fixtures/sample.pdf > docling-test-output.sql
