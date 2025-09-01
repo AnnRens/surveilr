@@ -9,6 +9,7 @@ use resource::{
 use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
+use sha1::Digest;
 
 use crate::persist::*;
 use resource::*;
@@ -406,44 +407,139 @@ pub trait UniformResourceWriter<Resource> {
         _entry: &mut UniformResourceWriterEntry,
     ) -> UniformResourceWriterResult {
         let uri = resource.uri.clone();
-        match resource.content_text_supplier.as_ref() {
-            Some(text_supplier) => match text_supplier() {
-                Ok(text) => match urw_state.ingest_stmts.ins_ur_stmt.query_row(
-                    params![
-                        urw_state.device_id,
-                        urw_state.ingest_session_id,
-                        urw_state.ingest_fs_path_id,
-                        resource.uri,
-                        resource.nature,
-                        text.content_text(),
-                        text.content_digest_hash(),
-                        resource.size,
-                        resource.last_modified_at.unwrap().to_string(),
-                        &None::<String>, // content_fm_body_attrs
-                        &None::<String>, // frontmatter
-                        &None::<String>, // ur_ingest_session_imap_acct_folder_id
-                        &None::<String>, // ur_ingest_session_plm_acct_project_id
-                    ],
-                    |row| row.get(0),
-                ) {
-                    Ok(new_or_existing_ur_id) => UniformResourceWriterResult {
+        
+        // Check if this is a JSONL file with the CONTENT_REPLACE_JSON_LINES flag
+        if resource.flags.contains(resource::ContentResourceFlags::CONTENT_REPLACE_JSON_LINES) {
+            // Handle JSONL line-by-line processing
+            match resource.content_text_supplier.as_ref() {
+                Some(text_supplier) => match text_supplier() {
+                    Ok(text) => {
+                        let content = text.content_text();
+                        let lines = content.lines();
+                        let mut last_result = None;
+                        let mut _line_count = 0;
+                        
+                        for (line_number, line) in lines.enumerate() {
+                            let line = line.trim();
+                            if line.is_empty() {
+                                continue; // Skip empty lines
+                            }
+                            
+                            // Validate that the line is valid JSON
+                            match serde_json::from_str::<serde_json::Value>(line) {
+                                Ok(_) => {
+                                    // Create a hash for this specific JSON line
+                                    let line_hash = {
+                                        let mut hasher = sha1::Sha1::new();
+                                        hasher.update(line.as_bytes());
+                                        format!("{:x}", hasher.finalize())
+                                    };
+                                    
+                                    // Create a unique URI for this line
+                                    let line_uri = format!("{}#L{}", resource.uri, line_number + 1);
+                                    
+                                    // Insert each JSON line as a separate row
+                                    match urw_state.ingest_stmts.ins_ur_stmt.query_row(
+                                        params![
+                                            urw_state.device_id,
+                                            urw_state.ingest_session_id,
+                                            urw_state.ingest_fs_path_id,
+                                            line_uri,
+                                            resource.nature,
+                                            line,
+                                            line_hash,
+                                            line.len() as u64,
+                                            resource.last_modified_at.unwrap().to_string(),
+                                            &None::<String>, // content_fm_body_attrs
+                                            &None::<String>, // frontmatter
+                                            &None::<String>, // ur_ingest_session_imap_acct_folder_id
+                                            &None::<String>, // ur_ingest_session_plm_acct_project_id
+                                        ],
+                                        |row| row.get(0),
+                                    ) {
+                                        Ok(new_or_existing_ur_id) => {
+                                            _line_count += 1;
+                                            last_result = Some(UniformResourceWriterResult {
+                                                uri: line_uri,
+                                                action: UniformResourceWriterAction::Inserted(new_or_existing_ur_id, None),
+                                            });
+                                        }
+                                        Err(err) => {
+                                            return UniformResourceWriterResult {
+                                                uri,
+                                                action: UniformResourceWriterAction::Error(err.into()),
+                                            };
+                                        }
+                                    }
+                                }
+                                Err(json_err) => {
+                                    return UniformResourceWriterResult {
+                                        uri,
+                                        action: UniformResourceWriterAction::Error(
+                                            anyhow::anyhow!("Invalid JSON on line {}: {}", line_number + 1, json_err)
+                                        ),
+                                    };
+                                }
+                            }
+                        }
+                        
+                        // Return the result of the last inserted line, or indicate no lines were processed
+                        last_result.unwrap_or(UniformResourceWriterResult {
+                            uri,
+                            action: UniformResourceWriterAction::ContentUnavailable(),
+                        })
+                    }
+                    Err(err) => UniformResourceWriterResult {
                         uri,
-                        action: UniformResourceWriterAction::Inserted(new_or_existing_ur_id, None),
+                        action: UniformResourceWriterAction::ContentSupplierError(err),
+                    },
+                },
+                None => UniformResourceWriterResult {
+                    uri,
+                    action: UniformResourceWriterAction::ContentUnavailable(),
+                },
+            }
+        } else {
+            // Regular text file processing
+            match resource.content_text_supplier.as_ref() {
+                Some(text_supplier) => match text_supplier() {
+                    Ok(text) => match urw_state.ingest_stmts.ins_ur_stmt.query_row(
+                        params![
+                            urw_state.device_id,
+                            urw_state.ingest_session_id,
+                            urw_state.ingest_fs_path_id,
+                            resource.uri,
+                            resource.nature,
+                            text.content_text(),
+                            text.content_digest_hash(),
+                            resource.size,
+                            resource.last_modified_at.unwrap().to_string(),
+                            &None::<String>, // content_fm_body_attrs
+                            &None::<String>, // frontmatter
+                            &None::<String>, // ur_ingest_session_imap_acct_folder_id
+                            &None::<String>, // ur_ingest_session_plm_acct_project_id
+                        ],
+                        |row| row.get(0),
+                    ) {
+                        Ok(new_or_existing_ur_id) => UniformResourceWriterResult {
+                            uri,
+                            action: UniformResourceWriterAction::Inserted(new_or_existing_ur_id, None),
+                        },
+                        Err(err) => UniformResourceWriterResult {
+                            uri,
+                            action: UniformResourceWriterAction::Error(err.into()),
+                        },
                     },
                     Err(err) => UniformResourceWriterResult {
                         uri,
-                        action: UniformResourceWriterAction::Error(err.into()),
+                        action: UniformResourceWriterAction::ContentSupplierError(err),
                     },
                 },
-                Err(err) => UniformResourceWriterResult {
+                None => UniformResourceWriterResult {
                     uri,
-                    action: UniformResourceWriterAction::ContentSupplierError(err),
+                    action: UniformResourceWriterAction::ContentUnavailable(),
                 },
-            },
-            None => UniformResourceWriterResult {
-                uri,
-                action: UniformResourceWriterAction::ContentUnavailable(),
-            },
+            }
         }
     }
 
@@ -739,6 +835,7 @@ impl UniformResourceWriter<ContentResource> for JsonResource<ContentResource> {
         self.insert_text(urw_state, &self.resource, entry)
     }
 }
+
 
 impl UniformResourceWriter<ContentResource> for JsonableTextResource<ContentResource> {
     fn insert(
