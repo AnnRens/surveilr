@@ -225,6 +225,15 @@ impl ResourcesCollection {
                     };
                     Ok(Box::new(UniformResource::Json(json)))
                 }
+                "jsonl" => {
+                    // Handle JSONL files specially - if it has CONTENT_REPLACE_JSON_LINES flag,
+                    // the insertion logic will handle line-by-line processing
+                    let json = JsonResource {
+                        resource: cr,
+                        format: JsonFormat::Json,
+                    };
+                    Ok(Box::new(UniformResource::Json(json)))
+                }
                 "tap" | "toml" | "application/toml" | "yml" | "application/yaml" => {
                     let format = match candidate_nature {
                         "tap" => JsonableTextSchema::TestAnythingProtocol,

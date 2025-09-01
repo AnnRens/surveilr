@@ -60,10 +60,11 @@ bitflags! {
         const CONTENT_ACQUIRABLE_TRANSFORM_MARKITDOWN = EncounterableResourceFlags::CAPTURABLE_SQL.bits() << 1;
         const CONTENT_ACQUIRABLE_TRANSFORM_MARKITDOWN_LOG = EncounterableResourceFlags::CONTENT_ACQUIRABLE_TRANSFORM_MARKITDOWN.bits() << 1;
         const CONTENT_ACQUIRABLE_METADATA = EncounterableResourceFlags::CONTENT_ACQUIRABLE_TRANSFORM_MARKITDOWN.bits() << 1;
+        const CONTENT_REPLACE_JSON_LINES = EncounterableResourceFlags::CONTENT_ACQUIRABLE_METADATA.bits() << 1;
         
 
         // all the above are considered "common flags", this const is the "last" common
-        const TERMINAL_COMMON = EncounterableResourceFlags::CONTENT_ACQUIRABLE_METADATA.bits();
+        const TERMINAL_COMMON = EncounterableResourceFlags::CONTENT_REPLACE_JSON_LINES.bits();
 
         // add any special ContentResource-only flags after this, starting with TERMINAL_COMMON
     }
@@ -77,6 +78,7 @@ bitflags! {
         const CAPTURABLE_SQL        = EncounterableResourceFlags::CAPTURABLE_SQL.bits();
         const CONTENT_ACQUIRABLE_TRANSFORM_MARKITDOWN = EncounterableResourceFlags::CONTENT_ACQUIRABLE_TRANSFORM_MARKITDOWN.bits();
         const CONTENT_ACQUIRABLE_METADATA = EncounterableResourceFlags::CONTENT_ACQUIRABLE_METADATA.bits();
+        const CONTENT_REPLACE_JSON_LINES = EncounterableResourceFlags::CONTENT_REPLACE_JSON_LINES.bits();
         const TERMINAL_INHERITED    = EncounterableResourceFlags::TERMINAL_COMMON.bits();
 
         // these flags are not "common" and are specific to EncounteredResourceFlags
@@ -94,6 +96,7 @@ bitflags! {
         const CAPTURABLE_SQL        = EncounteredResourceFlags::CAPTURABLE_SQL.bits();
         const CONTENT_ACQUIRABLE_TRANSFORM_MARKITDOWN = EncounteredResourceFlags::CONTENT_ACQUIRABLE_TRANSFORM_MARKITDOWN.bits();
         const CONTENT_ACQUIRABLE_METADATA = EncounteredResourceFlags::CONTENT_ACQUIRABLE_METADATA.bits();
+        const CONTENT_REPLACE_JSON_LINES = EncounteredResourceFlags::CONTENT_REPLACE_JSON_LINES.bits();
         const TERMINAL_INHERITED    = EncounteredResourceFlags::TERMINAL_INHERITED.bits();
 
         // add any special ContentResource-only flags after this, starting with TERMINAL_INHERITED
@@ -154,6 +157,7 @@ const DEFAULT_METADATA_EXTRACT_REGEX_PATTERNS: [&str; 3] = [
 ];
 const DEFAULT_CAPTURE_EXEC_REGEX_PATTERNS: [&str; 1] = [r"surveilr\[(?P<nature>[^\]]*)\]"];
 const DEFAULT_CAPTURE_SQL_EXEC_REGEX_PATTERNS: [&str; 1] = [r"surveilr-SQL"];
+const DEFAULT_JSONL_REGEX_PATTERNS: [&str; 1] = [r"\.(?P<nature>jsonl)$"];
 
 // Rewrite patterns will look for a single capture group and replace it in the
 // path (allows "rewriting" of extensions / nature to allow "aliases"). Rewritten
@@ -247,6 +251,12 @@ impl Default for EncounterableResourcePathRules {
                 flags: "CAPTURABLE_EXECUTABLE | CAPTURABLE_SQL".to_string(),
                 nature: None,
             });
+        let jsonl_content_replace = 
+            DEFAULT_JSONL_REGEX_PATTERNS.map(|p| PersistableFlaggableRegEx {
+                regex: p.to_string(),
+                flags: "CONTENT_ACQUIRABLE | CONTENT_REPLACE_JSON_LINES".to_string(),
+                nature: Some(PFRE_READ_NATURE_FROM_REGEX.to_string()),
+            });
 
         // using strings to set flags to show how to obtain rules from DB/external
         let flaggables_iter = ignore
@@ -255,7 +265,8 @@ impl Default for EncounterableResourcePathRules {
             .chain(metadata_extract)
             .chain(content_acquirable)
             .chain(capturable_executables)
-            .chain(capturable_executables_sql);
+            .chain(capturable_executables_sql)
+            .chain(jsonl_content_replace);
 
         EncounterableResourcePathRules {
             flaggables: flaggables_iter.collect(),
