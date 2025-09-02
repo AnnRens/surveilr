@@ -705,3 +705,6 @@ Check out the documentation [here](./src/udi_pgp/README.md)
 ## Contributing
 
 Check out [CONTRIBUTING.md](CONTRIBUTING.md).
+
+
+<!-- Security scan triggered at 2025-09-02 15:49:18 -->
