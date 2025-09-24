@@ -641,20 +641,59 @@ impl ExecutableCode {
 
 // #[autometrics]
 pub fn execute_migrations(conn: &Connection, _context: &str) -> RusqliteResult<()> {
-    // bootstrap_ddl is idempotent and should be called at start of every session
-    // because it contains notebook entries, SQL used in migrations, etc.
+    eprintln!("🔍 DEBUG: Starting execute_migrations");
+    info!("Starting execute_migrations");
+
+    // Manually disable foreign keys at the very beginning to prevent
+    // FOREIGN KEY constraint failed errors during schema setup.
+    // This must be an individual statement to be guaranteed to work.
+    conn.execute("PRAGMA foreign_keys = OFF;", params![])?;
+    debug!("Foreign key checks disabled for bootstrap and notebook migrations");
+
+    // Check if bootstrap is needed
     let code_notebook_cell_tables: usize = conn.query_row(
         "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name LIKE 'code_notebook%';",
         params![],
         |row| row.get(0),
     )?;
+    debug!("Found {} code_notebook tables", code_notebook_cell_tables);
+
+    eprintln!("🔍 DEBUG: Found {} code_notebook tables", code_notebook_cell_tables);
+
     if code_notebook_cell_tables != 3 {
-        bootstrap_ddl(conn)?;
+        eprintln!("🔍 DEBUG: Running bootstrap_ddl (initial schema setup)");
+        info!("Running bootstrap_ddl (initial schema setup)");
+        
+        let sql = include_str!("bootstrap.sql");
+        conn.execute_batch(sql).unwrap();
+
+        match bootstrap_ddl(conn) {
+            Ok(_) => {
+                eprintln!("🔍 DEBUG: Bootstrap completed successfully");
+                info!("Bootstrap completed successfully");
+            }
+            Err(e) => {
+                eprintln!("🔍 DEBUG: Bootstrap failed with error: {:?}", e);
+                error!("Bootstrap failed with error: {:?}", e);
+                return Err(e);
+            }
+        }
+    } else {
+        eprintln!("🔍 DEBUG: Bootstrap not required, skipping");
+        debug!("Bootstrap not required, skipping");
     }
 
-    migratable_notebook_cells_uniq_all(
+    // Run notebook migrations
+    info!("Starting migratable_notebook_cells_uniq_all");
+
+    let result = migratable_notebook_cells_uniq_all(
         conn,
         |_index, notebook_name, cell_name, sql, _hash, id: String| {
+            debug!(
+                "Executing notebook cell: {} / {} (id={})\nSQL:\n{}",
+                notebook_name, cell_name, id, sql
+            );
+            
             if cell_name.contains("_once_") {
                 match execute_batch_stateful(
                     conn,
@@ -667,25 +706,48 @@ pub fn execute_migrations(conn: &Connection, _context: &str) -> RusqliteResult<(
                     "execute_migrations",
                 ) {
                     None => {
-                        debug!(
+                        info!(
                             "{} {} migration not required ({})",
                             notebook_name, cell_name, id
                         );
                         Ok(())
                     }
                     Some(_) => {
-                        debug!("{} {} migrated ({})", notebook_name, cell_name, id);
+                        info!("{} {} migrated ({})", notebook_name, cell_name, id);
                         Ok(())
                     }
                 }
             } else {
-                conn.execute_batch(&sql)?;
-                debug!("{} {} migrated ({})", notebook_name, cell_name, id);
-                Ok(())
+                match conn.execute_batch(&sql) {
+                    Ok(_) => {
+                        info!("{} {} migrated ({})", notebook_name, cell_name, id);
+                        Ok(())
+                    }
+                    Err(e) => {
+                        error!("Failed to execute notebook cell {} / {} (id={}): {:?}\nSQL:\n{}", 
+                               notebook_name, cell_name, id, e, sql);
+                        Err(e)
+                    }
+                }
             }
         },
-    )?;
+    );
 
+    // Always re-enable FK checks
+    // This must also be an individual statement
+    match conn.execute("PRAGMA foreign_keys = ON;", params![]) {
+        Ok(_) => {
+            debug!("Foreign key checks re-enabled after notebook migrations");
+        }
+        Err(e) => {
+            error!("Failed to re-enable foreign key checks: {:?}", e);
+            return Err(e);
+        }
+    }
+
+    result?;
+
+    info!("execute_migrations completed successfully");
     Ok(())
 }
 

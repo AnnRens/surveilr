@@ -34,7 +34,7 @@ sqla-sync:
 
 # Use lifecycle to generate bootstrap and code notebook SQL
 models:
-    deno clean && deno run -A https://raw.githubusercontent.com/surveilr/www.surveilr.com/refs/heads/main/lib/std/lifecycle.sql.ts > ./src/resource_serde/src/bootstrap.sql
+    deno clean && deno run -A https://raw.githubusercontent.com/surveilr/www.surveilr.com/refs/heads/main/lib/std/drizzle/bootstrap.sql.ts > ./src/resource_serde/src/bootstrap.sql
 
 # Hot reload (with `cargo watch`) on all the source files in this project
 dev: ensure-cargo-watch    
