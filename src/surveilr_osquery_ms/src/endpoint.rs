@@ -152,8 +152,32 @@ pub async fn distributed_read_endpoint(
     Json(payload): Json<DistributedReadRequest>,
 ) -> Json<DistributedReadResponse> {
     let db = state.db.clone();
-    let mut db_lock = db.lock().unwrap();
-    let tx = db_lock.init(None, None).unwrap();
+    
+    let mut db_lock = match db.lock() {
+        Ok(lock) => lock,
+        Err(e) => {
+            eprintln!("Failed to acquire database lock: {e}");
+            return Json(DistributedReadResponse {
+                queries: HashMap::new(),
+                discovery: None,
+                accelerate: None,
+                node_invalid: true,
+            });
+        }
+    };
+    
+    let tx = match db_lock.init(None, None) {
+        Ok(tx) => tx,
+        Err(e) => {
+            eprintln!("Database initialization failed: {e}",);
+            return Json(DistributedReadResponse {
+                queries: HashMap::new(),
+                discovery: None,
+                accelerate: None,
+                node_invalid: true,
+            });
+        }
+    };
 
     match distributed_read(&tx, &payload) {
         Ok(response) => {
@@ -185,8 +209,22 @@ pub async fn distributed_write_endpoint(
     Json(payload): Json<DistributedWriteRequest>,
 ) -> Json<DistributedWriteResponse> {
     let db = state.db.clone();
-    let mut db_lock = db.lock().unwrap();
-    let tx = db_lock.init(None, None).unwrap();
+    
+    let mut db_lock = match db.lock() {
+        Ok(lock) => lock,
+        Err(e) => {
+            eprintln!("Failed to acquire database lock in distributed_write: {e}");
+            return Json(DistributedWriteResponse { node_invalid: true });
+        }
+    };
+    
+    let tx = match db_lock.init(None, None) {
+        Ok(tx) => tx,
+        Err(e) => {
+            eprintln!("Database initialization failed in distributed_write: {e}");
+            return Json(DistributedWriteResponse { node_invalid: true });
+        }
+    };
 
     match distributed_write(&tx, &payload) {
         Ok(response) => {
