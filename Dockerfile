@@ -111,7 +111,7 @@ ENV OPENSSL_DIR=/usr/local/openssl
 ENV PKG_CONFIG_PATH=/usr/local/openssl/lib/pkgconfig
 ENV PKG_CONFIG_PATH="${PKG_CONFIG_PATH}:/usr/local/lib/pkgconfig"
 
-WORKDIR /usr/src/resource-surveillance
+WORKDIR /usr/src/surveilr
 
 COPY . .
 

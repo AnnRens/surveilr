@@ -144,21 +144,21 @@ async function main() {
 
         if (rustTarget === "x86_64-unknown-linux-musl") {
           $.logStep(`Packaging ${binary} for ${rustTarget}...`);
-          const tarName = `resource-surveillance_${ghTag}_${rustTarget}.tar.gz`;
+          const tarName = `surveilr_${ghTag}_${rustTarget}.tar.gz`;
           await $`tar -czvf ${outputDir}/${tarName} -C ${dirname(output)} ${
             basename(output)
           }`;
           await uploadFileToGithub(ghToken, ghTag, `${outputDir}/${tarName}`);
         } else if (rustTarget === "x86_64-unknown-linux-gnu") {
           $.logStep(`Packaging ${binary} for ${rustTarget}...`);
-          const tarName = `resource-surveillance_${ghTag}_${rustTarget}.tar.gz`;
+          const tarName = `surveilr_${ghTag}_${rustTarget}.tar.gz`;
           await $`tar -czvf ${outputDir}/${tarName} -C ${dirname(output)} ${
             basename(output)
           }`;
           await uploadFileToGithub(ghToken, ghTag, `${outputDir}/${tarName}`);
         } else if (rustTarget === "x86_64-pc-windows-gnu") {
           $.logStep(`Packaging ${binary} for Windows...`);
-          const zipName = `resource-surveillance_${ghTag}_${rustTarget}.zip`;
+          const zipName = `surveilr_${ghTag}_${rustTarget}.zip`;
           await $`zip ${outputDir}/${zipName} ${output}`;
           await uploadFileToGithub(ghToken, ghTag, `${outputDir}/${zipName}`);
         } else {

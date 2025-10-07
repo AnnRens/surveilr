@@ -17,8 +17,8 @@ export async function uploadBinaries(
     Deno.exit(1);
   }
 
-  const owner = "opsfolio";
-  const repo = "releases.opsfolio.com";
+  const owner = "surveilr";
+  const repo = "packages";
   const releaseTitle = `surveilr ${ghTag}`;
   const releaseNotes =
     `Release notes for Resource Surveillance (\`surveilr\`) ${ghTag}`;
@@ -66,7 +66,7 @@ export async function uploadBinaries(
 
   for await (const file of Deno.readDir(releasesDir)) {
     if (
-      file.isFile && file.name.includes(`resource-surveillance${ghTag}`)
+      file.isFile && file.name.includes(`surveilr${ghTag}`)
     ) {
       $.logStep(`Uploading ${file.name}...`);
 
@@ -103,8 +103,8 @@ export async function uploadFileToGithub(
   ghTag: string,
   filePath: string,
 ) {
-  const owner = "opsfolio";
-  const repo = "releases.opsfolio.com";
+  const owner = "surveilr";
+  const repo = "packages";
   const baseUrl = `https://api.github.com/repos/${owner}/${repo}`;
 
   $.logStep(`Checking if tag ${ghTag} exists...`);
@@ -192,4 +192,4 @@ export async function uploadFileToGithub(
   }
 }
 
-// await uploadFileToGithub("", "0.35.0", "/home/baasit/resource-surveillance/resource-surveillance_0.35.0_x86_64-unknown-linux-gnu.tar.gz");
+// await uploadFileToGithub("", "0.35.0", "/home/baasit/surveilr/surveilr_0.35.0_x86_64-unknown-linux-gnu.tar.gz");
