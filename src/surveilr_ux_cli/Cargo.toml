@@ -51,6 +51,7 @@ surveilr_osquery_ms = { workspace = true, optional = true }
 openidconnect = "4.0.1"
 rustls = { version = "0.23", features = ["ring"] }
 ureq = { version = "2.9", features = ["json"] }
+base64.workspace = true
 
 
 
