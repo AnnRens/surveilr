@@ -4,6 +4,7 @@ use anyhow::Context;
 use clap::{command, Parser, Subcommand, ValueEnum};
 use common::DEVICE;
 use doctor::DoctorArgs;
+use osquery::OsqueryArgs;
 use resource_serde::{
     cmd::{AdminArgs, AskAiArgs, CapturableExecArgs, IngestArgs, NotebooksArgs, WebUiArgs},
     script::process_script,
@@ -22,6 +23,7 @@ pub mod capexec;
 pub mod doctor;
 pub mod ingest;
 pub mod notebooks;
+pub mod osquery;
 pub mod service_management;
 pub mod udi;
 pub mod upgrade;
@@ -83,6 +85,7 @@ pub enum CliCommands {
     Shell(ShellArgs),
     #[clap(name = "osquery-ms")]
     OsqueryMs(OsqueryMsArgs),
+    Osquery(OsqueryArgs),
     #[cfg(feature = "deno")]
     Deno(DenoRunArgs),
 }
@@ -121,6 +124,7 @@ pub async fn execute(cli: &Cli) -> anyhow::Result<()> {
         Some(CliCommands::Doctor(args)) => args.external_deps(),
         Some(CliCommands::Shell(args)) => args.parse(script.clone()).await,
         Some(CliCommands::OsqueryMs(args)) => args.handle().await,
+        Some(CliCommands::Osquery(args)) => args.execute().await,
         None => {
             let default_args = WebUiArgs {
                 state_db_fs_path: String::from("resource-surveillance.sqlite.db"),
