@@ -641,7 +641,6 @@ impl ExecutableCode {
 
 // #[autometrics]
 pub fn execute_migrations(conn: &Connection, _context: &str) -> RusqliteResult<()> {
-    eprintln!("🔍 DEBUG: Starting execute_migrations");
     info!("Starting execute_migrations");
 
     // Manually disable foreign keys at the very beginning to prevent
@@ -658,10 +657,8 @@ pub fn execute_migrations(conn: &Connection, _context: &str) -> RusqliteResult<(
     )?;
     debug!("Found {} code_notebook tables", code_notebook_cell_tables);
 
-    eprintln!("🔍 DEBUG: Found {} code_notebook tables", code_notebook_cell_tables);
 
     if code_notebook_cell_tables != 3 {
-        eprintln!("🔍 DEBUG: Running bootstrap_ddl (initial schema setup)");
         info!("Running bootstrap_ddl (initial schema setup)");
         
         let sql = include_str!("bootstrap.sql");
@@ -669,17 +666,14 @@ pub fn execute_migrations(conn: &Connection, _context: &str) -> RusqliteResult<(
 
         match bootstrap_ddl(conn) {
             Ok(_) => {
-                eprintln!("🔍 DEBUG: Bootstrap completed successfully");
                 info!("Bootstrap completed successfully");
             }
             Err(e) => {
-                eprintln!("🔍 DEBUG: Bootstrap failed with error: {:?}", e);
                 error!("Bootstrap failed with error: {:?}", e);
                 return Err(e);
             }
         }
     } else {
-        eprintln!("🔍 DEBUG: Bootstrap not required, skipping");
         debug!("Bootstrap not required, skipping");
     }
 

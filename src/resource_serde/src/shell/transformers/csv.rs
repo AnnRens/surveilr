@@ -176,10 +176,7 @@ impl CsvTransformer {
 
         // Content has changed - clear existing data and process
         if self.table_exists(tx, table_name)? {
-            println!("Content changed for resource {ur_id} - updating existing data");
             self.clear_table_data(tx, table_name, ur_id)?;
-        } else {
-            println!("Processing resource {ur_id} - new content");
         }
 
         Ok(true)
@@ -221,7 +218,6 @@ impl Transformer for CsvTransformer {
 
             // Handle content update logic - this will return false if we should skip processing
             if !self.handle_content_update(tx, &resource.ur_id, &table_name, &content_hash)? {
-                println!("Skipping {} - content unchanged", resource.uri);
                 continue;
             }
 

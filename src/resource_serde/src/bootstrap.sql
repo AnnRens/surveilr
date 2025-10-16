@@ -716,14 +716,6 @@ CREATE TABLE IF NOT EXISTS `uniform_resource` (
 	CONSTRAINT "frontmatter_check_valid_json" CHECK(json_valid("uniform_resource"."frontmatter") OR "uniform_resource"."frontmatter" IS NULL),
 	CONSTRAINT "elaboration_check_valid_json" CHECK(json_valid("uniform_resource"."elaboration") OR "uniform_resource"."elaboration" IS NULL)
 );
-CREATE TABLE IF NOT EXISTS `uniform_resource_author` (
-	`author_id` text,
-	`name` text,
-	`email` text,
-	`investigator_id` text,
-	`study_id` text,
-	`tenant_id` text
-);
 CREATE TABLE IF NOT EXISTS `uniform_resource_graph` (
 	`name` text PRIMARY KEY NOT NULL,
 	`elaboration` text
