@@ -80,8 +80,22 @@ tbls: sqla-sync
 run *args='--help':
     @cargo run -- $@
 
+# All functionality now consolidated in test-full-regression
+
+# Run comprehensive regression tests for ALL surveilr functionality
+test-full-regression:
+    @bash ./scripts/test-full-regression.sh
+
+# Run comprehensive regression tests (all functionality consolidated)
+test-regression: test-full-regression
+    @echo "Comprehensive regression tests completed"
+
+# Perform pre-commit checks (developers should run this)
+pre-commit: lint fmt test
+    @echo "Pre-commit checks completed"
+
 # Perform all the functions to prepare for a release
-prepare-release: lint help-markdown tbls
+prepare-release: lint help-markdown tbls test-regression
 
 # Start Openobserve
 openobserve:
