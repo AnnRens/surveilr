@@ -1,121 +1,167 @@
 use base64::prelude::*;
-use clap::{Parser, Subcommand};
+use clap::Parser;
 use serde::Serialize;
 use std::io::Read;
 use std::path::PathBuf;
 use std::process::Command;
 
 #[derive(Debug, Parser, Clone, Serialize)]
-#[command(about = "Manage osquery client configuration and connections")]
-pub struct OsqueryArgs {
-    #[command(subcommand)]
-    pub command: OsqueryCommands,
+#[command(about = "Configure and run osquery with surveilr integration")]
+pub struct OsqueryCtlArgs {
+    /// The surveilr osquery-ms server URL
+    #[arg(short, long)]
+    pub uri: String,
+
+    /// Certificate file path (optional)
+    #[arg(short, long)]
+    pub cert_path: Option<String>,
+
+    /// Enrollment secret file path (optional)
+    #[arg(short, long)]
+    pub secret_path: Option<String>,
+
+    /// Username for basic authentication
+    #[arg(long)]
+    pub username: Option<String>,
+
+    /// Password for basic authentication
+    #[arg(short, long)]
+    pub password: Option<String>,
+
+    /// Only setup configuration without starting daemon
+    #[arg(long)]
+    pub setup_only: bool,
 }
 
-#[derive(Debug, Subcommand, Clone, Serialize)]
-pub enum OsqueryCommands {
-    /// Setup osquery connection to surveilr server
-    Setup {
-        /// The surveilr osquery-ms server URL
-        #[arg(short, long)]
-        uri: String,
-
-        /// Certificate file path
-        #[arg(short, long)]
-        cert_path: Option<String>,
-
-        /// Enrollment secret file path  
-        #[arg(short, long)]
-        secret_path: Option<String>,
-
-        /// Username for basic authentication
-        #[arg(long)]
-        username: Option<String>,
-
-        /// Password for basic authentication
-        #[arg(short, long)]
-        password: Option<String>,
-    },
-    /// Check osquery daemon status
-    Status,
-    /// Start osquery daemon
-    Start,
-    /// Stop osquery daemon  
-    Stop,
-    /// Restart osquery daemon
-    Restart,
-}
-
-impl OsqueryArgs {
+impl OsqueryCtlArgs {
     pub async fn execute(&self) -> anyhow::Result<()> {
-        match &self.command {
-            OsqueryCommands::Setup {
-                uri,
-                cert_path,
-                secret_path,
-                username,
-                password,
-            } => {
-                self.setup_osquery(uri, cert_path, secret_path, username, password)
-                    .await
-            }
-            OsqueryCommands::Status => self.status().await,
-            OsqueryCommands::Start => self.start().await,
-            OsqueryCommands::Stop => self.stop().await,
-            OsqueryCommands::Restart => self.restart().await,
-        }
-    }
-
-    async fn setup_osquery(
-        &self,
-        uri: &str,
-        cert_path: &Option<String>,
-        secret_path: &Option<String>,
-        username: &Option<String>,
-        password: &Option<String>,
-    ) -> anyhow::Result<()> {
-        println!("🔧 Setting up osquery connection to {}", uri);
+        println!("🔧 Configuring osquery for surveilr server: {}", self.uri);
         
-        // Check if osquery is installed - no more UPT installation!
+        // Check if osquery is installed
         self.check_osquery_installed()?;
 
+        // Download certificates and secrets
+        self.download_certificates_and_secrets().await?;
+        
+        // Generate osquery flags file
+        self.generate_osquery_config()?;
+        
+        if self.setup_only {
+            println!("✅ osquery configuration complete!");
+            println!("💡 To start osquery daemon, run: osqueryd --flagfile={}/.surveilr/osquery/osquery.flags", 
+                std::env::var("HOME").unwrap_or_else(|_| std::env::var("USERPROFILE").unwrap_or_default()));
+        } else {
+            // Start osquery daemon with the generated config
+            self.start_osquery_daemon()?;
+        }
+        
+        Ok(())
+    }
+
+    async fn download_certificates_and_secrets(&self) -> anyhow::Result<()> {
         // Get default paths
         let default_paths = get_default_paths()?;
-        let cert_path_final = cert_path
+        let cert_path_final = self.cert_path
             .as_ref()
             .cloned()
             .unwrap_or_else(|| default_paths.cert_path.to_string_lossy().to_string());
-        let secret_path_final = secret_path
+        let secret_path_final = self.secret_path
             .as_ref()
             .cloned()
             .unwrap_or_else(|| default_paths.secret_path.to_string_lossy().to_string());
 
         // Download certificate
-        println!("📜 Downloading certificate from {}/asset/enroll/cert-prime.pem", uri);
+        println!("📜 Downloading certificate from {}/asset/enroll/cert-prime.pem", self.uri);
         download_file(
-            &format!("{}/asset/enroll/cert-prime.pem", uri),
+            &format!("{}/asset/enroll/cert-prime.pem", self.uri),
             &cert_path_final,
-            username,
-            password,
+            &self.username,
+            &self.password,
         ).await?;
         println!("✅ Certificate saved to: {}", cert_path_final);
 
         // Download enrollment secret
-        println!("🔐 Downloading enrollment secret from {}/asset/enroll/secret-prime", uri);
+        println!("🔐 Downloading enrollment secret from {}/asset/enroll/secret-prime", self.uri);
         download_file(
-            &format!("{}/asset/enroll/secret-prime", uri),
+            &format!("{}/asset/enroll/secret-prime", self.uri),
             &secret_path_final,
-            username,
-            password,
+            &self.username,
+            &self.password,
         ).await?;
         println!("✅ Enrollment secret saved to: {}", secret_path_final);
 
-        // Save server configuration for daemon management
-        let config_path = default_paths.base_dir.join("server_config.txt");
-        std::fs::write(&config_path, uri)?;
-        println!("💾 Server configuration saved");
+        Ok(())
+    }
 
-        println!("🚀 osquery setup complete! Use 'surveilr osquery start' to start the daemon");
+    fn generate_osquery_config(&self) -> anyhow::Result<()> {
+        let default_paths = get_default_paths()?;
+        let domain = self.uri.replace("https://", "").replace("http://", "");
+        
+        let flags_content = format!(r#"# osquery configuration generated by surveilr
+# Server: {}
+
+--config_plugin=tls
+--config_tls_endpoint={}/config
+--config_refresh=60
+
+--logger_plugin=tls
+--logger_tls_endpoint={}/logger
+
+--enroll_tls_endpoint={}/enroll
+--enroll_secret_path={}
+
+--tls_hostname={}
+--tls_server_certs={}
+
+--distributed_tls_read_endpoint={}/distributed_read
+--distributed_tls_write_endpoint={}/distributed_write
+--disable_distributed=true
+
+--carver_start_endpoint={}/carve_init
+--carver_continue_endpoint={}/carve_block
+--disable_carver=false
+--carver_compression=true
+--carver_block_size=2000000
+--carver_disable_function=false
+
+--verbose
+--ephemeral
+--disable_database
+"#, 
+            self.uri,
+            self.uri,
+            self.uri,
+            self.uri,
+            default_paths.secret_path.to_string_lossy(),
+            domain,
+            default_paths.cert_path.to_string_lossy(),
+            self.uri,
+            self.uri,
+            self.uri,
+            self.uri
+        );
+
+        let flags_path = default_paths.base_dir.join("osquery.flags");
+        std::fs::write(&flags_path, flags_content)?;
+        println!("📝 Generated osquery configuration: {}", flags_path.to_string_lossy());
+        
+        Ok(())
+    }
+
+    fn start_osquery_daemon(&self) -> anyhow::Result<()> {
+        let default_paths = get_default_paths()?;
+        let flags_path = default_paths.base_dir.join("osquery.flags");
+        
+        println!("🚀 Starting osquery daemon with surveilr configuration...");
+        
+        let child = Command::new(get_osqueryd_binary())
+            .arg("--flagfile")
+            .arg(&flags_path)
+            .spawn()?;
+
+        println!("✅ osquery daemon started with PID: {}", child.id());
+        println!("💡 osquery is now running with surveilr integration");
+        println!("📁 Configuration file: {}", flags_path.to_string_lossy());
         
         Ok(())
     }
@@ -152,148 +198,6 @@ impl OsqueryArgs {
         }
     }
 
-    async fn status(&self) -> anyhow::Result<()> {
-        println!("📊 Checking osquery daemon status...");
-        
-        // Check if osqueryd is running using platform-specific methods
-        let is_running = if cfg!(windows) {
-            // Windows: Check if osqueryd.exe process is running
-            let output = Command::new("tasklist")
-                .args(&["/FI", "IMAGENAME eq osqueryd.exe"])
-                .output()?;
-            String::from_utf8_lossy(&output.stdout).contains("osqueryd.exe")
-        } else {
-            // Unix: Check if osqueryd process is running
-            let output = Command::new("pgrep")
-                .arg("osqueryd")
-                .output();
-            match output {
-                Ok(output) => output.status.success(),
-                Err(_) => false,
-            }
-        };
-
-        if is_running {
-            println!("✅ osquery daemon is running");
-        } else {
-            println!("❌ osquery daemon is not running");
-        }
-
-        Ok(())
-    }
-
-    async fn start(&self) -> anyhow::Result<()> {
-        println!("🚀 Starting osquery daemon...");
-        
-        self.check_osquery_installed()?;
-
-        // Get configuration paths
-        let default_paths = get_default_paths()?;
-        
-        // Check if setup has been run
-        let config_path = default_paths.base_dir.join("server_config.txt");
-        if !config_path.exists() {
-            return Err(anyhow::anyhow!(
-                "❌ osquery not configured. Run 'surveilr osquery setup --uri <server-url>' first"
-            ));
-        }
-
-        // Read server URI
-        let server_uri = std::fs::read_to_string(&config_path)?;
-        let server_uri = server_uri.trim();
-
-        // Build osqueryd arguments (ported from surveilrctl)
-        let domain = server_uri.replace("https://", "").replace("http://", "");
-        let cert_path = default_paths.cert_path.to_string_lossy().to_string();
-        let secret_path = default_paths.secret_path.to_string_lossy().to_string();
-
-        // Create owned strings for the arguments
-        let tls_hostname = format!("--tls_hostname={}", domain);
-        let tls_server_certs = format!("--tls_server_certs={}", cert_path);
-        let config_tls_endpoint = format!("--config_tls_endpoint={}/config", server_uri);
-        let logger_tls_endpoint = format!("--logger_tls_endpoint={}/logger", server_uri);
-        let enroll_tls_endpoint = format!("--enroll_tls_endpoint={}/enroll", server_uri);
-        let distributed_read_endpoint = format!("--distributed_tls_read_endpoint={}/distributed_read", server_uri);
-        let distributed_write_endpoint = format!("--distributed_tls_write_endpoint={}/distributed_write", server_uri);
-        let carver_start_endpoint = format!("--carver_start_endpoint={}/carve_init", server_uri);
-        let carver_continue_endpoint = format!("--carver_continue_endpoint={}/carve_block", server_uri);
-        let enroll_secret_path = format!("--enroll_secret_path={}", secret_path);
-
-        let osquery_args = vec![
-            "--verbose",
-            "--ephemeral",
-            "--disable_database",
-            &tls_hostname,
-            &tls_server_certs,
-            "--config_plugin=tls",
-            &config_tls_endpoint,
-            "--config_refresh=60",
-            &logger_tls_endpoint,
-            "--logger_plugin=tls",
-            &enroll_tls_endpoint,
-            "--disable_distributed=true",
-            &distributed_read_endpoint,
-            &distributed_write_endpoint,
-            "--disable_carver=false",
-            "--carver_compression=true",
-            "--carver_block_size=2000000",
-            &carver_start_endpoint,
-            &carver_continue_endpoint,
-            "--carver_disable_function=false",
-            &enroll_secret_path,
-        ];
-
-        // Start osquery daemon
-        println!("🔗 Connecting to surveilr server: {}", server_uri);
-        println!("📋 Starting osqueryd with configuration...");
-        
-        let status = Command::new(get_osqueryd_binary())
-            .args(&osquery_args)
-            .spawn()?;
-
-        println!("✅ osquery daemon started with PID: {}", status.id());
-        println!("💡 Use 'surveilr osquery status' to check daemon status");
-
-        Ok(())
-    }
-
-    async fn stop(&self) -> anyhow::Result<()> {
-        println!("⏹️  Stopping osquery daemon...");
-        
-        if cfg!(windows) {
-            // Windows: Kill osqueryd.exe process
-            let output = Command::new("taskkill")
-                .args(&["/F", "/IM", "osqueryd.exe"])
-                .output()?;
-            
-            if output.status.success() {
-                println!("✅ osquery daemon stopped");
-            } else {
-                println!("ℹ️  osquery daemon was not running");
-            }
-        } else {
-            // Unix: Kill osqueryd process
-            let output = Command::new("pkill")
-                .arg("osqueryd")
-                .output()?;
-            
-            if output.status.success() {
-                println!("✅ osquery daemon stopped");
-            } else {
-                println!("ℹ️  osquery daemon was not running");
-            }
-        }
-
-        Ok(())
-    }
-
-    async fn restart(&self) -> anyhow::Result<()> {
-        println!("🔄 Restarting osquery daemon...");
-        self.stop().await?;
-        tokio::time::sleep(tokio::time::Duration::from_secs(2)).await;
-        self.start().await?;
-        Ok(())
-    }
 }
 
 // Helper structures and functions (ported from surveilrctl, no UPT!)
@@ -322,6 +226,9 @@ fn get_default_paths() -> anyhow::Result<DefaultPaths> {
 fn get_osqueryd_binary() -> &'static str {
     if cfg!(windows) {
         "osqueryd.exe"
+    } else if cfg!(target_os = "macos") {
+        // On macOS, osqueryd is installed in a specific location
+        "/opt/osquery/lib/osquery.app/Contents/MacOS/osqueryd"
     } else {
         "osqueryd"
     }

@@ -44,6 +44,85 @@ provides. Though [CLI Help](support/docs/CLI-help.md) is a good reference, it's
 best to depend on `surveilr --help` and `surveilr <command> --help` because it
 will more accurate for the latest version.
 
+## osquery Integration (osqueryctl)
+
+`surveilr` includes built-in osquery integration for endpoint monitoring and security analysis. The `osqueryctl` command provides a streamlined way to configure and run osquery with surveilr's TLS-based server integration.
+
+### Prerequisites
+
+First, install osquery on your system:
+
+```bash
+# macOS
+$ brew install --cask osquery
+
+# Ubuntu/Debian  
+$ sudo apt install osquery
+
+# Windows
+$ choco install osquery
+```
+
+### Quick Start
+
+The `osqueryctl` command handles certificate download, configuration generation, and daemon startup in a single operation:
+
+```bash
+# Configure and start osquery with surveilr integration
+$ surveilr osqueryctl --uri https://your-surveilr-server.com
+
+# Setup configuration only (no daemon start)
+$ surveilr osqueryctl --uri https://your-surveilr-server.com --setup-only
+
+# With authentication
+$ surveilr osqueryctl --uri https://server.com --username user --password pass
+```
+
+### What osqueryctl Does
+
+1. **Downloads certificates** from `<server>/asset/enroll/cert-prime.pem`
+2. **Downloads enrollment secrets** from `<server>/asset/enroll/secret-prime`  
+3. **Generates osquery configuration** file with TLS endpoints
+4. **Starts osquery daemon** with surveilr-specific configuration
+
+### Configuration Files
+
+The command creates configuration files in `~/.surveilr/osquery/`:
+
+- `cert-prime.pem` - TLS certificate for secure communication
+- `enroll-secret.txt` - Enrollment secret for authentication
+- `osquery.flags` - Complete osquery configuration with TLS endpoints
+
+### Manual osquery Control
+
+After running `osqueryctl --setup-only`, you can manually control osquery:
+
+```bash
+# Start osquery with generated configuration
+$ osqueryd --flagfile=~/.surveilr/osquery/osquery.flags
+
+# Check osquery status
+$ pgrep osqueryd  # Unix/Linux/macOS
+$ tasklist | findstr osqueryd  # Windows
+
+# Stop osquery
+$ pkill osqueryd  # Unix/Linux/macOS  
+$ taskkill /IM osqueryd.exe /F  # Windows
+```
+
+### Migration from surveilrctl
+
+If you were previously using the standalone `surveilrctl` tool, the functionality is now integrated:
+
+```bash
+# Old surveilrctl approach
+$ surveilrctl setup --uri https://server.com
+$ surveilrctl start
+
+# New integrated approach  
+$ surveilr osqueryctl --uri https://server.com
+```
+
 ## Checking what can be "walked" in the file system
 
 Before you do any ingestion into SQLite `RSSD`s, you can get some statistics on
