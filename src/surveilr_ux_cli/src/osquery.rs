@@ -101,24 +101,24 @@ impl OsqueryCtlArgs {
 # Server: {}
 
 --config_plugin=tls
---config_tls_endpoint={}/config
+--config_tls_endpoint=/config
 --config_refresh=60
 
 --logger_plugin=tls
---logger_tls_endpoint={}/logger
+--logger_tls_endpoint=/logger
 
---enroll_tls_endpoint={}/enroll
+--enroll_tls_endpoint=/enroll
 --enroll_secret_path={}
 
 --tls_hostname={}
 --tls_server_certs={}
 
---distributed_tls_read_endpoint={}/distributed_read
---distributed_tls_write_endpoint={}/distributed_write
+--distributed_tls_read_endpoint=/distributed_read
+--distributed_tls_write_endpoint=/distributed_write
 --disable_distributed=true
 
---carver_start_endpoint={}/carve_init
---carver_continue_endpoint={}/carve_block
+--carver_start_endpoint=/carve_init
+--carver_continue_endpoint=/carve_block
 --disable_carver=false
 --carver_compression=true
 --carver_block_size=2000000
@@ -129,16 +129,9 @@ impl OsqueryCtlArgs {
 --disable_database
 "#, 
             self.uri,
-            self.uri,
-            self.uri,
-            self.uri,
             default_paths.secret_path.to_string_lossy(),
             domain,
-            default_paths.cert_path.to_string_lossy(),
-            self.uri,
-            self.uri,
-            self.uri,
-            self.uri
+            default_paths.cert_path.to_string_lossy()
         );
 
         let flags_path = default_paths.base_dir.join("osquery.flags");
