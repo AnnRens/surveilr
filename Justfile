@@ -44,6 +44,10 @@ dev: ensure-cargo-watch
 test: 
     @cargo test --lib --bins -- --test-threads=1
 
+# Test osqueryctl integration functionality
+test-osqueryctl:
+    @bash ./scripts/test-osqueryctl.sh
+
 # Lint all the code
 lint:
     @cargo clippy -- -D warnings

@@ -34,8 +34,8 @@ impl UpgradeArgs {
         tokio::task::spawn_blocking(move || {
             let mut update = self_update::backends::github::Update::configure();
             update
-                .repo_owner("opsfolio")
-                .repo_name("releases.opsfolio.com")
+                .repo_owner("surveilr")
+                .repo_name("packages")
                 .bin_name("surveilr")
                 .current_version(cargo_crate_version!())
                 .target(target)
