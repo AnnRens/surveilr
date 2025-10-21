@@ -44,7 +44,8 @@ jobs:
               surveilr upgrade
           else
               echo "surveilr not found. Installing..."
-              eget surveilr/packages --asset tar.gz
+              eget surveilr/packages --tag 3.3.0 --asset linux-gnu.tar.gz
+              tar -xzf surveilr_*_x86_64-unknown-linux-gnu.tar.gz
               sudo mv surveilr /usr/local/bin/
           fi
 
