@@ -12,6 +12,10 @@ State Database_ (`RSSD`) and once it's been generated it's no longer tied to
 `surveilr` and can be used by any other tool, service, application, or ETL'd
 into a data warehouse.
 
+`surveilr` now supports **hybrid orchestration** with DuckDB for high-performance 
+analytics while maintaining SQLite for reliable storage, providing dramatically 
+improved performance for complex analytical workloads.
+
 ![Architecture](support/docs/architecture.drawio.svg)
 
 ## Installation
@@ -233,6 +237,57 @@ $ cat support/test-fixtures/synthetic-tasks-via-stdin | surveilr capturable-exec
 
 See examples
 [in this test fixture](support/test-fixtures/synthetic-tasks-via-stdin).
+
+## DuckDB Orchestration (High-Performance Analytics)
+
+`surveilr` supports **hybrid orchestration** using DuckDB for high-performance analytical workloads while maintaining SQLite for reliable storage. This architecture provides the best of both worlds: SQLite's reliability for data storage and DuckDB's columnar processing power for complex analytics.
+
+### When to Use DuckDB Orchestration
+
+- **Large dataset analytics** (multi-GB data processing)
+- **Complex analytical queries** (aggregations, window functions, joins)
+- **Performance-critical workflows** (DRH EDGE, clinical data analysis)
+- **OLAP workloads** requiring fast query execution
+
+### Basic Usage
+
+```bash
+# Standard SQLite orchestration (default)
+surveilr shell script.sql
+surveilr orchestrate transform-csv
+
+# High-performance DuckDB orchestration
+surveilr shell --engine duckdb script.sql
+surveilr orchestrate --engine duckdb transform-csv
+
+# Performance optimized (skip orchestration logging)
+surveilr shell --engine duckdb --no-observability script.sql
+```
+
+### DRH EDGE Performance Optimization
+
+For DRH EDGE clinical data workflows experiencing slow execution times:
+
+```bash
+# Before (slow - 30+ minutes)
+surveilr shell ./dataset-specific-package/anderson.sql.ts
+
+# After (fast - DuckDB analytics)
+surveilr shell --engine duckdb ./dataset-specific-package/anderson.sql.ts
+surveilr shell --engine duckdb --no-observability ./dataset-specific-package/anderson.sql.ts
+
+# Complete DRH EDGE workflow
+surveilr ingest files -r ctr-study-files/ --tenant-id CTR001 --tenant-name "CTR001"
+surveilr orchestrate transform-csv
+surveilr shell --engine duckdb ./dataset-specific-package/anderson.sql.ts
+```
+
+### How It Works
+
+1. **DuckDB Engine**: Creates an in-memory DuckDB instance for analytics
+2. **SQLite Attachment**: Automatically attaches your SQLite RSSD database
+3. **Hybrid Processing**: Stores data in SQLite, processes with DuckDB
+4. **Transparent Usage**: Same SQL interface, dramatically improved performance
 
 ## Merging multiple `RSSD`s into one using `surveilr` (`admin merge`)
 

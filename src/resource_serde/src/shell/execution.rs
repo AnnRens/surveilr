@@ -16,7 +16,7 @@ use crate::{
         process_scripts, ExecutableScriptError, ExecutableScriptResult, Script,
         ScriptSupplierSource,
     },
-    // shell::engines::DuckdbEngine,
+    // DuckdbEngine imported via super::engines
 };
 
 use super::{
@@ -605,10 +605,14 @@ impl SurveilrExecution {
                 }
             }
             ExecutionEngineType::Duckdb => {
-                unimplemented!(
-                    "duckdb script execution is not yet implemented for: {}",
-                    script.url
-                );
+                // Use DuckDB engine for orchestration
+                let duckdb_engine = super::engines::DuckdbEngine::start(&self.state_db_fs_path)
+                    .map_err(|err| anyhow!("Failed to initialize DuckDB engine: {}", err))?;
+                
+                duckdb_engine.process_script(script)
+                    .map_err(|err| anyhow!("DuckDB execution failed: {}", err))?;
+                
+                Ok(None::<String>)
             }
             ExecutionEngineType::Rhai => {
                 unimplemented!(
