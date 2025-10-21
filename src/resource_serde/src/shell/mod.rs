@@ -117,6 +117,18 @@ pub struct ShellArgs {
     #[arg(long, default_value = "false")]
     pub emit_session_id: bool,
 
+    /// RSSD database identifier/alias when using DuckDB engine
+    #[arg(long, default_value = "rssd")]
+    pub rssd_identifier: String,
+
+    /// Custom ATTACH SQL statement for DuckDB engine (use '{}' as placeholder for DB path)
+    #[arg(long)]
+    pub rssd_attach_sql_stmt: Option<String>,
+
+    /// Skip RSSD database attachment when using DuckDB engine
+    #[arg(long, default_value = "false")]
+    pub rssd_no_attach: bool,
+
     #[command(subcommand)]
     pub command: Option<ShellCommands>,
 }

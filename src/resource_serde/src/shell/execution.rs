@@ -92,6 +92,9 @@ pub struct SurveilrExecution {
     pub orchestration: Option<Orchestration>,
     pub emit_session_id: bool,
     pub sqlite_dyn_extn: Option<Vec<String>>,
+    pub rssd_identifier: String,
+    pub rssd_attach_sql_stmt: Option<String>,
+    pub rssd_no_attach: bool,
 }
 
 impl SurveilrExecution {
@@ -153,6 +156,9 @@ impl SurveilrExecution {
             silent: false,
             emit_session_id: false,
             sqlite_dyn_extn: None,
+            rssd_identifier: "rssd".to_string(), // Default value
+            rssd_attach_sql_stmt: None,          // Default value  
+            rssd_no_attach: false,              // Default value
         }
     }
 
@@ -192,6 +198,9 @@ impl SurveilrExecution {
                 notebook: Some(NotebookOrchestration::new(notebooks, cells, args)),
             }),
             sqlite_dyn_extn: None,
+            rssd_identifier: "rssd".to_string(), // Default value
+            rssd_attach_sql_stmt: None,          // Default value  
+            rssd_no_attach: false,              // Default value
         }
     }
 
@@ -605,9 +614,14 @@ impl SurveilrExecution {
                 }
             }
             ExecutionEngineType::Duckdb => {
-                // Use DuckDB engine for orchestration
-                let duckdb_engine = super::engines::DuckdbEngine::start(&self.state_db_fs_path)
-                    .map_err(|err| anyhow!("Failed to initialize DuckDB engine: {}", err))?;
+                // Use DuckDB engine for orchestration with user configuration
+                let duckdb_engine = super::engines::DuckdbEngine::start_with_config(
+                    &self.state_db_fs_path,
+                    self.rssd_identifier.clone(),
+                    self.rssd_attach_sql_stmt.clone(),
+                    self.rssd_no_attach,
+                )
+                .map_err(|err| anyhow!("Failed to initialize DuckDB engine: {}", err))?;
                 
                 duckdb_engine.process_script(script)
                     .map_err(|err| anyhow!("DuckDB execution failed: {}", err))?;
@@ -726,6 +740,9 @@ impl From<OrchestrationArgs> for SurveilrExecution {
             session_state_table_name: String::from("session_state_ephemeral"),
             emit_session_id: value.emit_session_id,
             sqlite_dyn_extn: extensions,
+            rssd_identifier: "rssd".to_string(), // Default value for orchestration
+            rssd_attach_sql_stmt: None,          // Default value for orchestration  
+            rssd_no_attach: false,              // Default value for orchestration
             orchestration: value.nature.map(|n| Orchestration {
                 nature: n.into(),
                 notebook: match value.command {
@@ -779,6 +796,9 @@ impl From<ShellArgs> for SurveilrExecution {
             silent: value.silent,
             emit_session_id: value.emit_session_id,
             sqlite_dyn_extn: extensions,
+            rssd_identifier: value.rssd_identifier,
+            rssd_attach_sql_stmt: value.rssd_attach_sql_stmt,
+            rssd_no_attach: value.rssd_no_attach,
         }
     }
 }
