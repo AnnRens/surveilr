@@ -44,7 +44,7 @@ jobs:
               surveilr upgrade
           else
               echo "surveilr not found. Installing..."
-              eget opsfolio/releases.opsfolio.com --asset tar.gz
+              eget surveilr/packages --asset tar.gz
               sudo mv surveilr /usr/local/bin/
           fi
 
