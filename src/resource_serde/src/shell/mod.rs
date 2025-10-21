@@ -10,7 +10,7 @@ mod diagnostics;
 mod executable_script;
 mod execution;
 mod execution_statements;
-// mod engines;
+mod engines;
 
 pub mod orchestration;
 pub mod transformers;

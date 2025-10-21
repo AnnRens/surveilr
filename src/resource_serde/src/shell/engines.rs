@@ -2,7 +2,7 @@ use std::{fs::canonicalize, rc::Rc};
 
 use duckdb::{Connection, Result};
 
-use super::script::Script;
+use crate::script::Script;
 
 #[derive(Debug, Clone)]
 pub struct DuckdbEngine {
@@ -26,7 +26,7 @@ impl DuckdbEngine {
             "ATTACH '{}' AS rssd (TYPE SQLITE);\nUSE rssd;\n{}",
             self.rssd, script.content
         );
-        println!("{}", sql);
+        println!("{sql}");
         conn.execute_batch(&sql)
     }
 }
