@@ -546,6 +546,51 @@ CREATE TABLE IF NOT EXISTS `surveilr_osquery_ms_distributed_result` (
 	FOREIGN KEY (`query_id`) REFERENCES `surveilr_osquery_ms_distributed_query`(`query_id`) ON UPDATE no action ON DELETE no action,
 	FOREIGN KEY (`node_key`) REFERENCES `surveilr_osquery_ms_node`(`node_key`) ON UPDATE no action ON DELETE no action
 );
+CREATE TABLE IF NOT EXISTS `surveilr_snmp_device` (
+	`surveilr_snmp_device_id` text PRIMARY KEY NOT NULL,
+	`device_key` text NOT NULL,
+	`snmp_host` text NOT NULL,
+	`snmp_port` integer DEFAULT 161 NOT NULL,
+	`snmp_community` text NOT NULL,
+	`snmp_version` text DEFAULT '2c' NOT NULL,
+	`snmp_timeout` integer DEFAULT 5 NOT NULL,
+	`snmp_retries` integer DEFAULT 3 NOT NULL,
+	`device_type` text,
+	`device_description` text,
+	`last_seen` numeric NOT NULL,
+	`status` text DEFAULT 'active' NOT NULL,
+	`device_id` text NOT NULL,
+	`behavior_id` text,
+	`elaboration` text,
+	`created_at` TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+	`created_by` text DEFAULT 'UNKNOWN',
+	`updated_at` TIMESTAMPTZ,
+	`updated_by` text,
+	`deleted_at` TIMESTAMPTZ,
+	`deleted_by` text,
+	`activity_log` text,
+	FOREIGN KEY (`device_id`) REFERENCES `device`(`device_id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`behavior_id`) REFERENCES `behavior`(`behavior_id`) ON UPDATE no action ON DELETE no action,
+	CONSTRAINT "elaboration_check_valid_json" CHECK(json_valid("surveilr_snmp_device"."elaboration") OR "surveilr_snmp_device"."elaboration" IS NULL)
+);
+CREATE TABLE IF NOT EXISTS `surveilr_snmp_collection` (
+	`surveilr_snmp_collection_id` text PRIMARY KEY NOT NULL,
+	`device_key` text NOT NULL,
+	`oid` text NOT NULL,
+	`oid_value` text NOT NULL,
+	`oid_type` text NOT NULL,
+	`collected_at` TIMESTAMPTZ NOT NULL,
+	`elaboration` text,
+	`created_at` TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+	`created_by` text DEFAULT 'UNKNOWN',
+	`updated_at` TIMESTAMPTZ,
+	`updated_by` text,
+	`deleted_at` TIMESTAMPTZ,
+	`deleted_by` text,
+	`activity_log` text,
+	FOREIGN KEY (`device_key`) REFERENCES `surveilr_snmp_device`(`device_key`) ON UPDATE no action ON DELETE no action,
+	CONSTRAINT "elaboration_check_valid_json" CHECK(json_valid("surveilr_snmp_collection"."elaboration") OR "surveilr_snmp_collection"."elaboration" IS NULL)
+);
 CREATE TABLE IF NOT EXISTS `surveilr_table_size` (
 	`table_name` text PRIMARY KEY NOT NULL,
 	`table_size_mb` real
@@ -1104,6 +1149,11 @@ CREATE INDEX IF NOT EXISTS `idx_surveilr_osquery_ms_carved_extracted_file__path_
 CREATE INDEX IF NOT EXISTS `idx_surveilr_osquery_ms_node__node_key` ON `surveilr_osquery_ms_node` (`node_key`);
 CREATE UNIQUE INDEX IF NOT EXISTS `surveilr_osquery_ms_node_host_identifier_os_version_unique` ON `surveilr_osquery_ms_node` (`host_identifier`,`os_version`);
 CREATE UNIQUE INDEX IF NOT EXISTS `surveilr_osquery_ms_node_node_key_unique` ON `surveilr_osquery_ms_node` (`node_key`);
+CREATE INDEX IF NOT EXISTS `idx_surveilr_snmp_device__device_key` ON `surveilr_snmp_device` (`device_key`);
+CREATE UNIQUE INDEX IF NOT EXISTS `surveilr_snmp_device_snmp_host_snmp_port_unique` ON `surveilr_snmp_device` (`snmp_host`,`snmp_port`);
+CREATE UNIQUE INDEX IF NOT EXISTS `surveilr_snmp_device_device_key_unique` ON `surveilr_snmp_device` (`device_key`);
+CREATE INDEX IF NOT EXISTS `idx_surveilr_snmp_collection__device_key__oid` ON `surveilr_snmp_collection` (`device_key`,`oid`);
+CREATE INDEX IF NOT EXISTS `idx_surveilr_snmp_collection__collected_at` ON `surveilr_snmp_collection` (`collected_at`);
 CREATE INDEX IF NOT EXISTS `idx_uniform_resource__device_id__uri` ON `uniform_resource` (`device_id`,`uri`);
 CREATE UNIQUE INDEX IF NOT EXISTS `uniform_resource_device_id_content_digest_uri_size_bytes_unique` ON `uniform_resource` (`device_id`,`content_digest`,`uri`,`size_bytes`);
 CREATE INDEX IF NOT EXISTS `idx_uniform_resource_edge__uniform_resource_id` ON `uniform_resource_edge` (`uniform_resource_id`);
@@ -1551,6 +1601,7 @@ INSERT INTO "uniform_resource_graph" ("name", "elaboration") VALUES ('imap', '{}
 INSERT INTO "uniform_resource_graph" ("name", "elaboration") VALUES ('plm', '{}') ON CONFLICT(name) DO NOTHING;
 
 INSERT INTO "uniform_resource_graph" ("name", "elaboration") VALUES ('osquery-ms', '{}') ON CONFLICT(name) DO NOTHING;
+INSERT INTO "uniform_resource_graph" ("name", "elaboration") VALUES ('snmp', '{}') ON CONFLICT(name) DO NOTHING;
 
 INSERT INTO "osquery_policy" (
         "osquery_policy_id", "policy_group", "policy_name", "osquery_code", 
