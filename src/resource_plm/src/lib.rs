@@ -95,6 +95,50 @@ pub struct PlmAuthor {
 }
 
 impl PlmAuthor {
+    pub fn try_from_gitlab(value: serde_json::Value) -> anyhow::Result<Self> {
+        let obj = value
+            .as_object()
+            .ok_or_else(|| anyhow!("Failed to convert value to plm author structure"))?;
+
+        let id = obj
+            .get("id")
+            .and_then(|n| n.as_u64())
+            .ok_or_else(|| anyhow!("'id' field is missing or not a number"))?
+            .to_string();
+
+        let login = obj
+            .get("username")
+            .and_then(|n| n.as_str())
+            .ok_or_else(|| anyhow!("'username' field is missing or not a string"))?
+            .to_string();
+
+        let name = obj
+            .get("name")
+            .and_then(|name| name.as_str())
+            .map(|name| name.to_string());
+
+        let email = obj
+            .get("email")
+            .and_then(|email| email.as_str())
+            .map(|email| email.to_string());
+
+        let url = obj
+            .get("web_url")
+            .and_then(|n| n.as_str())
+            .ok_or_else(|| anyhow!("'web_url' field is missing or not a string"))?
+            .to_string();
+
+        let user = PlmAuthor {
+            id,
+            login,
+            email,
+            name,
+            url,
+        };
+
+        Ok(user)
+    }
+
     pub fn try_from_jira(value: serde_json::Value) -> anyhow::Result<Self> {
         let obj = value
             .as_object()
@@ -310,6 +354,171 @@ pub struct PlmIssue {
 }
 
 impl PlmIssue {
+    pub fn try_from_gitlab(value: serde_json::Value) -> anyhow::Result<Self> {
+        let obj = value
+            .as_object()
+            .ok_or_else(|| anyhow!("Failed to convert value to plm issue structure"))?;
+
+        let id = obj
+            .get("iid")
+            .and_then(|n| n.as_u64())
+            .ok_or_else(|| anyhow!("'iid' field is missing or not a number"))?
+            .to_string();
+
+        let state = obj
+            .get("state")
+            .and_then(|n| n.as_str())
+            .ok_or_else(|| anyhow!("'state' field is missing or not a string"))?
+            .to_string();
+
+        let url = obj
+            .get("web_url")
+            .and_then(|n| n.as_str())
+            .ok_or_else(|| anyhow!("'web_url' field is missing or not a string"))?
+            .to_string();
+
+        let title = obj
+            .get("title")
+            .and_then(|n| n.as_str())
+            .ok_or_else(|| anyhow!("'title' field is missing or not a string"))?
+            .to_string();
+
+        let description = obj
+            .get("description")
+            .and_then(|desc| desc.as_str())
+            .map(|desc| desc.to_string());
+
+        let author = obj
+            .get("author")
+            .and_then(|user| PlmAuthor::try_from_gitlab(user.clone()).ok())
+            .ok_or_else(|| {
+                anyhow!("'author' field is missing or was not able to convert to PlmAuthor")
+            })?;
+
+        let assignee = obj
+            .get("assignee")
+            .and_then(|user| PlmAuthor::try_from_gitlab(user.clone()).ok());
+
+        let created_at = obj
+            .get("created_at")
+            .and_then(|n| n.as_str())
+            .ok_or_else(|| anyhow!("'created_at' field is missing or not a string"))?
+            .to_string();
+
+        let updated_at = obj
+            .get("updated_at")
+            .and_then(|n| n.as_str())
+            .ok_or_else(|| anyhow!("'updated_at' field is missing or not a string"))?
+            .to_string();
+
+        let closed_at = obj
+            .get("closed_at")
+            .and_then(|n| n.as_str())
+            .map(|s| s.to_string());
+
+        let issue_number = obj
+            .get("iid")
+            .and_then(|n| n.as_u64());
+
+        let time_estimate = obj
+            .get("time_stats")
+            .and_then(|ts| ts.get("time_estimate"))
+            .and_then(|te| te.as_i64())
+            .map(|te| te as i32);
+
+        let time_spent = obj
+            .get("time_stats")
+            .and_then(|ts| ts.get("total_time_spent"))
+            .and_then(|tts| tts.as_i64())
+            .map(|tts| tts as i32);
+
+        let labels: Vec<PlmIssueLabel> = obj
+            .get("labels")
+            .and_then(|labels| labels.as_array())
+            .map(|labels_array| {
+                labels_array
+                    .iter()
+                    .map(|label| {
+                        if let Some(label_str) = label.as_str() {
+                            PlmIssueLabel::from(label_str.to_string())
+                        } else if let Some(label_obj) = label.as_object() {
+                            PlmIssueLabel {
+                                id: label_obj.get("id").and_then(|id| id.as_u64()).map(|id| id.to_string()),
+                                url: None,
+                                name: label_obj.get("name").and_then(|n| n.as_str()).unwrap_or("").to_string(),
+                                description: label_obj.get("description").and_then(|d| d.as_str()).map(|d| d.to_string()),
+                                color: label_obj.get("color").and_then(|c| c.as_str()).map(|c| c.to_string()),
+                                default: None,
+                            }
+                        } else {
+                            PlmIssueLabel::from("unknown".to_string())
+                        }
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+
+        let milestone = obj
+            .get("milestone")
+            .and_then(|milestone| {
+                if milestone.is_null() {
+                    None
+                } else {
+                    milestone.as_object().map(|m| PlmIssueMilestone {
+                        id: m.get("id").and_then(|id| id.as_u64()).unwrap_or(0),
+                        url: m.get("web_url").and_then(|url| url.as_str()).unwrap_or("").to_string(),
+                        html_url: m.get("web_url").and_then(|url| url.as_str()).unwrap_or("").to_string(),
+                        title: m.get("title").and_then(|t| t.as_str()).unwrap_or("").to_string(),
+                        open_issues: None,
+                        closed_issues: None,
+                        created_at: m.get("created_at").and_then(|ca| ca.as_str()).unwrap_or("").to_string(),
+                        updated_at: m.get("updated_at").and_then(|ua| ua.as_str()).map(|s| s.to_string()),
+                        closed_at: m.get("closed_at").and_then(|ca| ca.as_str()).map(|s| s.to_string()),
+                        due_on: m.get("due_date").and_then(|dd| dd.as_str()).map(|s| s.to_string()),
+                    })
+                }
+            });
+
+        let issue = PlmIssue {
+            issue_id: id,
+            state,
+            comments_url: None,
+            issue_number,
+            url,
+            raw_issue: value.to_string(),
+            title,
+            body: description,
+            user: author,
+            assigned_to: assignee,
+            closed_at,
+            created_at,
+            updated_at,
+            body_html: None,
+            body_text: None,
+            labels,
+            milestone,
+            comments: vec![],
+            reactions: vec![],
+            issue_type: None,
+            time_estimate,
+            aggregate_time_estimate: None,
+            time_original_estimate: None,
+            time_spent,
+            aggregate_time_spent: None,
+            aggregate_time_original_estimate: None,
+            workratio: None,
+            current_progress: None,
+            total_progress: None,
+            resolution_name: None,
+            resolution_date: None,
+            parent_issue_id: None,
+            attachments: vec![],
+            elaboration: json!({"provider": "gitlab", "issue_id": obj.get("id")}),
+        };
+
+        Ok(issue)
+    }
+
     pub fn try_from_jira(value: serde_json::Value) -> anyhow::Result<Self> {
         let obj = value
             .as_object()
@@ -501,6 +710,39 @@ pub struct Project {
 impl Project {
     pub fn issues(&mut self, issues: Vec<PlmIssue>) {
         self.issues = issues
+    }
+
+    pub fn try_from_gitlab(value: serde_json::Value) -> anyhow::Result<Project> {
+        let obj = value
+            .as_object()
+            .ok_or_else(|| anyhow!("Failed to convert value to project structure"))?;
+
+        let name = obj
+            .get("name")
+            .and_then(|n| n.as_str())
+            .ok_or_else(|| anyhow!("'name' field is missing or not a string"))?
+            .to_string();
+
+        let description = obj
+            .get("description")
+            .and_then(|desc| desc.as_str())
+            .map(|desc| desc.to_string());
+
+        let id = obj
+            .get("id")
+            .and_then(|id| id.as_u64())
+            .map(|id| id.to_string());
+
+        let project = Project {
+            name,
+            description,
+            id,
+            key: None,
+            issues: vec![],
+            metadata: value,
+        };
+
+        Ok(project)
     }
 
     pub fn try_from_jira(value: serde_json::Value) -> anyhow::Result<Project> {

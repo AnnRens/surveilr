@@ -1,11 +1,11 @@
-use crate::{PlmIssue, Project, PLM};
+use crate::{PlmAuthor, PlmComment, PlmIssue, Project, PLM};
 use anyhow::Context;
 use async_trait::async_trait;
 use gitlab::{
     api::{
         self,
         issues::{IssueState, ProjectIssues},
-        projects::{self},
+        projects::{self, issues::notes::IssueNotes},
         AsyncQuery,
     },
     AsyncGitlab, GitlabBuilder,
@@ -56,6 +56,89 @@ impl GitlabPLM {
         self.state = state;
         self
     }
+
+    async fn fetch_issue_comments(&self, project_id: &str, issue_iid: u64) -> anyhow::Result<Vec<PlmComment>> {
+        let client = self
+            .client
+            .as_ref()
+            .ok_or_else(|| anyhow::anyhow!("GitLab client not initialized"))?;
+
+        let endpoint = IssueNotes::builder()
+            .project(project_id)
+            .issue(issue_iid)
+            .build()
+            .map_err(|e| anyhow::anyhow!("Failed to build IssueNotes endpoint: {}", e))?;
+
+        let notes: Vec<Value> = endpoint.query_async(client).await
+            .with_context(|| format!("Failed to fetch notes for issue {} in project {}", issue_iid, project_id))?;
+
+        let mut comments = Vec::new();
+        for note_value in notes {
+            if let Ok(comment) = self.convert_gitlab_note_to_comment(note_value) {
+                comments.push(comment);
+            }
+        }
+
+        Ok(comments)
+    }
+
+    fn convert_gitlab_note_to_comment(&self, note_value: Value) -> anyhow::Result<PlmComment> {
+        let obj = note_value
+            .as_object()
+            .ok_or_else(|| anyhow::anyhow!("Failed to convert note to object"))?;
+
+        let id = obj
+            .get("id")
+            .and_then(|n| n.as_u64())
+            .ok_or_else(|| anyhow::anyhow!("'id' field is missing or not a number"))?
+            .to_string();
+
+        let body = obj
+            .get("body")
+            .and_then(|b| b.as_str())
+            .map(|b| b.to_string());
+
+        let created_at = obj
+            .get("created_at")
+            .and_then(|ca| ca.as_str())
+            .ok_or_else(|| anyhow::anyhow!("'created_at' field is missing or not a string"))?
+            .to_string();
+
+        let updated_at = obj
+            .get("updated_at")
+            .and_then(|ua| ua.as_str())
+            .map(|ua| ua.to_string());
+
+        let author = obj
+            .get("author")
+            .and_then(|author| PlmAuthor::try_from_gitlab(author.clone()).ok())
+            .unwrap_or_default();
+
+        // Check if this is a system note (not a user comment)
+        let system = obj
+            .get("system")
+            .and_then(|s| s.as_bool())
+            .unwrap_or(false);
+
+        // Skip system notes as they're not user comments
+        if system {
+            return Err(anyhow::anyhow!("Skipping system note"));
+        }
+
+        Ok(PlmComment {
+            id: id.clone(),
+            node_id: format!("gitlab_note_{id}"),
+            url: format!("{}/issues/{}/notes/{}", self.host, obj.get("noteable_iid").and_then(|iid| iid.as_u64()).unwrap_or(0), id),
+            html_url: format!("{}/issues/{}/notes/{}", self.host, obj.get("noteable_iid").and_then(|iid| iid.as_u64()).unwrap_or(0), id),
+            body: body.clone(),
+            body_text: body.clone(),
+            body_html: body,
+            user: author,
+            created_at,
+            updated_at,
+            reactions: vec![], // GitLab doesn't have reactions on comments in the same way
+        })
+    }
 }
 
 #[async_trait]
@@ -97,7 +180,7 @@ impl PLM for GitlabPLM {
             .build()?;
 
         let project: Value = endpoint.query_async(&client).await?;
-        let project = Project::try_from_jira(project)?;
+        let project = Project::try_from_gitlab(project)?;
 
         // println!("{project:#?}");
         Ok(project)
@@ -124,10 +207,30 @@ impl PLM for GitlabPLM {
 
         // println!("{issues:#?}");
 
-        project.issues = issues
-            .iter()
-            .map(|issue| PlmIssue::try_from_jira(issue.clone()))
-            .collect::<anyhow::Result<Vec<_>>>()?;
+        let mut processed_issues = Vec::new();
+        
+        for issue_value in issues {
+            let mut issue = PlmIssue::try_from_gitlab(issue_value.clone())?;
+            
+            // Fetch comments for this issue
+            let issue_iid = issue_value
+                .get("iid")
+                .and_then(|iid| iid.as_u64())
+                .unwrap_or(0);
+                
+            if issue_iid > 0 {
+                match self.fetch_issue_comments(project.id.as_ref().unwrap_or(&"".to_string()), issue_iid).await {
+                    Ok(comments) => issue.comments = comments,
+                    Err(e) => {
+                        eprintln!("Warning: Failed to fetch comments for issue {}: {}", issue_iid, e);
+                    }
+                }
+            }
+            
+            processed_issues.push(issue);
+        }
+        
+        project.issues = processed_issues;
 
         Ok(())
     }
