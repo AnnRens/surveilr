@@ -14,6 +14,8 @@ use serde::Serialize;
 #[cfg(feature = "deno")]
 use surveilr_deno_core::DenoRunArgs;
 use surveilr_osquery_ms::OsqueryMsArgs;
+#[cfg(feature = "surveilr_snmp")]
+use surveilr_snmp::SnmpArgs;
 use udi::UdiArgs;
 use upgrade::UpgradeArgs;
 
@@ -86,6 +88,8 @@ pub enum CliCommands {
     #[clap(name = "osquery-ms")]
     OsqueryMs(OsqueryMsArgs),
     Osqueryctl(OsqueryCtlArgs),
+    #[cfg(feature = "surveilr_snmp")]
+    Snmp(SnmpArgs),
     #[cfg(feature = "deno")]
     Deno(DenoRunArgs),
 }
@@ -125,6 +129,8 @@ pub async fn execute(cli: &Cli) -> anyhow::Result<()> {
         Some(CliCommands::Shell(args)) => args.parse(script.clone()).await,
         Some(CliCommands::OsqueryMs(args)) => args.handle().await,
         Some(CliCommands::Osqueryctl(args)) => args.execute().await,
+        #[cfg(feature = "surveilr_snmp")]
+        Some(CliCommands::Snmp(args)) => execute_snmp_command(args).await,
         None => {
             let default_args = WebUiArgs {
                 state_db_fs_path: String::from("resource-surveillance.sqlite.db"),
@@ -139,6 +145,117 @@ pub async fn execute(cli: &Cli) -> anyhow::Result<()> {
                 oidc_client_secret: None,
             };
             webui::WebUi::default().execute(&default_args).await
+        }
+    }
+}
+
+#[cfg(feature = "surveilr_snmp")]
+async fn execute_snmp_command(args: &SnmpArgs) -> anyhow::Result<()> {
+    use surveilr_snmp::cmd::{SnmpCommands, DeviceCommands};
+    use resource_serde::persist::DbConn;
+
+    match &args.command {
+        SnmpCommands::Discover { 
+            network, 
+            community, 
+            version, 
+            timeout, 
+            retries, 
+            state_db_fs_path, 
+            save_behavior 
+        } => {
+            println!("🔍 Discovering SNMP devices on network: {}", network);
+            
+            // TODO: Implement actual discovery
+            println!("  Network: {}", network);
+            println!("  Community: {}", community);
+            println!("  Version: {}", version);
+            println!("  Timeout: {}s", timeout);
+            println!("  Retries: {}", retries);
+            
+            if let Some(behavior) = save_behavior {
+                println!("  Saving to behavior: {}", behavior);
+            }
+            
+            println!("✅ Discovery completed (placeholder implementation)");
+            Ok(())
+        },
+        
+        SnmpCommands::Walk { 
+            host, 
+            oids, 
+            state_db_fs_path, 
+            behavior, 
+            store_in_uniform_resource, 
+            json_output 
+        } => {
+            if let Some(host) = host {
+                println!("🚶 Walking SNMP device: {}", host);
+            } else {
+                println!("🚶 Walking all configured SNMP devices");
+            }
+            
+            if !oids.is_empty() {
+                println!("  OIDs: {:?}", oids);
+            }
+            
+            if let Some(behavior) = behavior {
+                println!("  Using behavior: {}", behavior);
+            }
+            
+            if *store_in_uniform_resource {
+                println!("  Storing results in uniform_resource table");
+            }
+            
+            println!("✅ SNMP walk completed (placeholder implementation)");
+            Ok(())
+        },
+        
+        SnmpCommands::Device { device_command } => {
+            match device_command {
+                DeviceCommands::Add { 
+                    host, 
+                    port, 
+                    community, 
+                    version, 
+                    device_type, 
+                    description, 
+                    state_db_fs_path 
+                } => {
+                    println!("➕ Adding SNMP device: {}:{}", host, port);
+                    println!("  Community: {}", community);
+                    println!("  Version: {}", version);
+                    
+                    if let Some(dtype) = device_type {
+                        println!("  Type: {}", dtype);
+                    }
+                    
+                    if let Some(desc) = description {
+                        println!("  Description: {}", desc);
+                    }
+                    
+                    println!("✅ Device added (placeholder implementation)");
+                    Ok(())
+                },
+                
+                DeviceCommands::List { state_db_fs_path, active_only, format } => {
+                    println!("📋 Listing SNMP devices");
+                    
+                    if *active_only {
+                        println!("  Filter: Active devices only");
+                    }
+                    
+                    println!("  Format: {}", format);
+                    println!("✅ Device list completed (placeholder implementation)");
+                    Ok(())
+                },
+                
+                DeviceCommands::Remove { host, port, state_db_fs_path } => {
+                    println!("🗑️  Removing SNMP device: {}:{}", host, port);
+                    println!("✅ Device removed (placeholder implementation)");
+                    Ok(())
+                }
+            }
         }
     }
 }

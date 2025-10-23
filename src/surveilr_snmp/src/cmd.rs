@@ -80,7 +80,7 @@ pub enum DeviceCommands {
     /// Add a new SNMP device
     Add {
         /// Device hostname or IP address
-        #[arg(short, long)]
+        #[arg(long)]
         host: String,
 
         /// SNMP port
@@ -126,7 +126,7 @@ pub enum DeviceCommands {
     /// Remove an SNMP device
     Remove {
         /// Device hostname or IP address
-        #[arg(short, long)]
+        #[arg(long)]
         host: String,
 
         /// SNMP port
