@@ -1,7 +1,7 @@
 use rusqlite::Transaction;
 use serde::{Deserialize, Serialize};
 
-mod cmd;
+pub mod cmd;
 mod implementation;
 
 pub use cmd::SnmpArgs;

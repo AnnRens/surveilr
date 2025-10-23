@@ -9542,6 +9542,7 @@ dependencies = [
  "sqlpage",
  "surveilr_deno_core",
  "surveilr_osquery_ms",
+ "surveilr_snmp",
  "tokio",
  "tracing",
  "tracing-subscriber",
