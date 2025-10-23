@@ -8835,6 +8835,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "snmp"
+version = "0.2.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ff2a575449a5c487091e541c0cb4ccd83620167fd52363f816fe28f6f357fc00"
+
+[[package]]
 name = "socket2"
 version = "0.5.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -9611,6 +9617,26 @@ dependencies = [
  "tower-http",
  "tracing",
  "uuid",
+]
+
+[[package]]
+name = "surveilr_snmp"
+version = "3.3.0"
+dependencies = [
+ "anyhow",
+ "chrono",
+ "clap",
+ "common",
+ "regex",
+ "resource_serde",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "sha1",
+ "snmp",
+ "tokio",
+ "tracing",
+ "ulid",
 ]
 
 [[package]]

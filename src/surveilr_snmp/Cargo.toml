@@ -1,0 +1,23 @@
+[package]
+name = "surveilr_snmp"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+rusqlite.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+ulid.workspace = true
+chrono.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+sha1.workspace = true
+regex.workspace = true
+clap.workspace = true
+common = { workspace = true }
+resource_serde = { workspace = true }
+
+# SNMP specific dependencies
+snmp = "0.2"

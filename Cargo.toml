@@ -11,6 +11,7 @@ members = [
   "src/generate_docs_macro_derive",
   "src/surveilr_extensions_docs_macro",
   "src/surveilr_osquery_ms",
+  "src/surveilr_snmp",
 ]
 resolver = "2"
 
@@ -114,6 +115,7 @@ surveilr_deno_core = { path = "src/surveilr_deno_core" }
 generate_docs_macro_derive = { path = "src/generate_docs_macro_derive" }
 surveilr_extensions_docs_macro = { path = "src/surveilr_extensions_docs_macro" }
 surveilr_osquery_ms =  { path = "src/surveilr_osquery_ms" }
+surveilr_snmp = { path = "src/surveilr_snmp" }
 
 [profile.release]
 lto = true
