@@ -152,6 +152,8 @@ pub async fn execute(cli: &Cli) -> anyhow::Result<()> {
 #[cfg(feature = "surveilr_snmp")]
 async fn execute_snmp_command(args: &SnmpArgs) -> anyhow::Result<()> {
     use surveilr_snmp::cmd::{SnmpCommands, DeviceCommands};
+    use surveilr_snmp::implementation::{register_snmp_device, ensure_device_and_session};
+    use surveilr_snmp::{SnmpDevice};
     use resource_serde::persist::DbConn;
 
     match &args.command {
@@ -161,7 +163,7 @@ async fn execute_snmp_command(args: &SnmpArgs) -> anyhow::Result<()> {
             version, 
             timeout, 
             retries, 
-            state_db_fs_path, 
+            state_db_fs_path: _, 
             save_behavior 
         } => {
             println!("🔍 Discovering SNMP devices on network: {}", network);
@@ -184,10 +186,10 @@ async fn execute_snmp_command(args: &SnmpArgs) -> anyhow::Result<()> {
         SnmpCommands::Walk { 
             host, 
             oids, 
-            state_db_fs_path, 
+            state_db_fs_path: _, 
             behavior, 
             store_in_uniform_resource, 
-            json_output 
+            json_output: _ 
         } => {
             if let Some(host) = host {
                 println!("🚶 Walking SNMP device: {}", host);
@@ -223,6 +225,36 @@ async fn execute_snmp_command(args: &SnmpArgs) -> anyhow::Result<()> {
                     state_db_fs_path 
                 } => {
                     println!("➕ Adding SNMP device: {}:{}", host, port);
+                    
+                    // Create database connection
+                    let mut db_conn = DbConn::new(state_db_fs_path, 0, None)?;
+                    let tx = db_conn.conn.transaction()?;
+                    
+                    // Create device and session
+                    let (device_id, _session_id) = ensure_device_and_session(&tx, host)?;
+                    
+                    // Create SNMP device structure
+                    let snmp_device = SnmpDevice {
+                        host: host.clone(),
+                        port: *port,
+                        community: community.clone(),
+                        version: version.clone(),
+                        timeout: 5,
+                        retries: 3,
+                        device_type: device_type.clone(),
+                        description: description.clone(),
+                    };
+                    
+                    // Register SNMP device
+                    let device_key = register_snmp_device(&tx, &snmp_device, &device_id, None)?;
+                    
+                    // Commit transaction
+                    tx.commit()?;
+                    
+                    println!("✅ Device added successfully!");
+                    println!("  Device ID: {}", device_id);
+                    println!("  Device Key: {}", device_key);
+                    println!("  Host: {}:{}", host, port);
                     println!("  Community: {}", community);
                     println!("  Version: {}", version);
                     
@@ -234,26 +266,148 @@ async fn execute_snmp_command(args: &SnmpArgs) -> anyhow::Result<()> {
                         println!("  Description: {}", desc);
                     }
                     
-                    println!("✅ Device added (placeholder implementation)");
                     Ok(())
                 },
                 
                 DeviceCommands::List { state_db_fs_path, active_only, format } => {
                     println!("📋 Listing SNMP devices");
                     
+                    // Create database connection
+                    let db_conn = DbConn::new(state_db_fs_path, 0, None)?;
+                    let conn = &db_conn.conn;
+                    
+                    // Build SQL query
+                    let sql = if *active_only {
+                        "SELECT sd.snmp_host, sd.snmp_port, sd.snmp_community, sd.snmp_version, 
+                                sd.device_type, sd.device_description, sd.status, sd.created_at,
+                                d.name as device_name
+                         FROM surveilr_snmp_device sd 
+                         JOIN device d ON sd.device_id = d.device_id 
+                         WHERE sd.status = 'active' 
+                         ORDER BY sd.created_at DESC"
+                    } else {
+                        "SELECT sd.snmp_host, sd.snmp_port, sd.snmp_community, sd.snmp_version, 
+                                sd.device_type, sd.device_description, sd.status, sd.created_at,
+                                d.name as device_name
+                         FROM surveilr_snmp_device sd 
+                         JOIN device d ON sd.device_id = d.device_id 
+                         ORDER BY sd.created_at DESC"
+                    };
+                    
+                    let mut stmt = conn.prepare(sql)?;
+                    let device_iter = stmt.query_map([], |row| {
+                        Ok((
+                            row.get::<_, String>("snmp_host")?,
+                            row.get::<_, i64>("snmp_port")?,
+                            row.get::<_, String>("snmp_community")?,
+                            row.get::<_, String>("snmp_version")?,
+                            row.get::<_, Option<String>>("device_type")?,
+                            row.get::<_, Option<String>>("device_description")?,
+                            row.get::<_, String>("status")?,
+                            row.get::<_, String>("created_at")?,
+                            row.get::<_, String>("device_name")?,
+                        ))
+                    })?;
+                    
+                    let mut devices = Vec::new();
+                    for device_result in device_iter {
+                        devices.push(device_result?);
+                    }
+                    
+                    if devices.is_empty() {
+                        println!("No SNMP devices found.");
+                        return Ok(());
+                    }
+                    
+                    let device_count = devices.len();
+                    
+                    // Display results
+                    if format == "json" {
+                        let json_devices: Vec<_> = devices.iter().map(|(host, port, community, version, device_type, description, status, created_at, device_name)| {
+                            serde_json::json!({
+                                "host": host,
+                                "port": port,
+                                "community": community,
+                                "version": version,
+                                "device_type": device_type,
+                                "description": description,
+                                "status": status,
+                                "created_at": created_at,
+                                "device_name": device_name
+                            })
+                        }).collect();
+                        println!("{}", serde_json::to_string_pretty(&json_devices)?);
+                    } else {
+                        // Table format
+                        println!("╭─────────────────┬──────┬───────────┬─────────┬──────────────┬────────────────┬─────────╮");
+                        println!("│ Host            │ Port │ Community │ Version │ Type         │ Description    │ Status  │");
+                        println!("├─────────────────┼──────┼───────────┼─────────┼──────────────┼────────────────┼─────────┤");
+                        
+                        for (host, port, community, version, device_type, description, status, _created_at, _device_name) in &devices {
+                            println!("│ {:<15} │ {:<4} │ {:<9} │ {:<7} │ {:<12} │ {:<14} │ {:<7} │", 
+                                host,
+                                port,
+                                community,
+                                version,
+                                device_type.as_ref().unwrap_or(&String::new()).chars().take(12).collect::<String>(),
+                                description.as_ref().unwrap_or(&String::new()).chars().take(14).collect::<String>(),
+                                status
+                            );
+                        }
+                        
+                        println!("╰─────────────────┴──────┴───────────┴─────────┴──────────────┴────────────────┴─────────╯");
+                    }
+                    
                     if *active_only {
                         println!("  Filter: Active devices only");
                     }
                     
-                    println!("  Format: {}", format);
-                    println!("✅ Device list completed (placeholder implementation)");
+                    println!("✅ Found {} devices", device_count);
                     Ok(())
                 },
                 
                 DeviceCommands::Remove { host, port, state_db_fs_path } => {
                     println!("🗑️  Removing SNMP device: {}:{}", host, port);
-                    println!("✅ Device removed (placeholder implementation)");
-                    Ok(())
+                    
+                    // Create database connection
+                    let mut db_conn = DbConn::new(state_db_fs_path, 0, None)?;
+                    let tx = db_conn.conn.transaction()?;
+                    
+                    // Check if device exists and get device key
+                    let device_key_result = {
+                        let check_sql = "SELECT device_key FROM surveilr_snmp_device WHERE snmp_host = ? AND snmp_port = ?";
+                        let mut check_stmt = tx.prepare(check_sql)?;
+                        check_stmt.query_row([host, &port.to_string()], |row| {
+                            Ok(row.get::<_, String>("device_key")?)
+                        })
+                    };
+                    
+                    match device_key_result {
+                        Ok(device_key) => {
+                            // Update device status to 'removed' instead of deleting
+                            let update_sql = "UPDATE surveilr_snmp_device SET status = 'removed', updated_at = CURRENT_TIMESTAMP WHERE device_key = ?";
+                            let affected_rows = tx.execute(update_sql, [&device_key])?;
+                            
+                            if affected_rows > 0 {
+                                // Commit transaction
+                                tx.commit()?;
+                                
+                                println!("✅ Device removed successfully!");
+                                println!("  Host: {}:{}", host, port);
+                                println!("  Device Key: {}", device_key);
+                                println!("  Status: Marked as removed (historical data preserved)");
+                            } else {
+                                println!("❌ Failed to remove device");
+                            }
+                            
+                            Ok(())
+                        },
+                        Err(_) => {
+                            println!("❌ Device not found: {}:{}", host, port);
+                            println!("   Use 'surveilr snmp device list' to see available devices");
+                            Ok(())
+                        }
+                    }
                 }
             }
         }

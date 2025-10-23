@@ -156,8 +156,6 @@ pub fn ensure_device_and_session(
             device_id,
             None::<String>, // behavior_id
             None::<String>, // behavior_json
-            chrono::Utc::now().to_rfc3339(),
-            None::<String>, // ingest_finished_at
             json!({
                 "snmp_agent": "surveilr_snmp",
                 "snmp_host": device_host
