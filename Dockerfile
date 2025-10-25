@@ -32,7 +32,8 @@ RUN apt-get update && \
     python3-venv \
     jq \
     libjq-dev \
-    libonig-dev && \
+    libonig-dev \
+    unixodbc-dev && \
     add-apt-repository ppa:ubuntu-toolchain-r/test && \
     apt-get update && \
     apt-get install -y gcc-9 g++-9 && \
