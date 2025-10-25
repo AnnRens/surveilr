@@ -146,14 +146,15 @@ const PFRE_READ_NATURE_FROM_REGEX_CAPTURE: &str = "nature";
 
 const DEFAULT_IGNORE_PATHS_REGEX_PATTERNS: [&str; 1] = [r"/(\.git|node_modules)/"];
 const DEFAULT_ACQUIRE_CONTENT_EXTNS_REGEX_PATTERNS: [&str; 1] = [
-    r"\.(?P<nature>md|mdx|html|json|jsonc|puml|txt|toml|yml|xml|tap|csv|tsv|ssv|psv|tm7|jpg|jpeg|png|gif|bmp|tiff|svg|webp|mp4|mp3)$",
+    r"\.(?P<nature>md|mdx|html|json|jsonc|puml|txt|toml|yml|xml|tap|csv|tsv|ssv|psv|tm7|jpg|jpeg|png|gif|bmp|tiff|svg|webp|mp4|mp3|xlsx|xls|pptx|ppt|doc|zip)$",
 ];
 const DEFAULT_MARKITDOWN_TRANSFORM_REGEX_PATTERNS: [&str; 1] =
-    [r"\.(?P<nature>pdf|docx)$"];
-const DEFAULT_METADATA_EXTRACT_REGEX_PATTERNS: [&str; 3] = [
-    r"\.(?P<nature>pdf|docx)$",
+    [r"\.(?P<nature>pdf|docx|xlsx|xls|pptx|ppt|doc)$"];
+const DEFAULT_METADATA_EXTRACT_REGEX_PATTERNS: [&str; 4] = [
+    r"\.(?P<nature>pdf|docx|xlsx|xls|pptx|ppt|doc)$",
     r"\.(?P<nature>jpg|jpeg|png|gif|bmp|tiff|svg|webp)$",
     r"\.(?P<nature>mp4|mp3)$",
+    r"\.(?P<nature>zip)$",
 ];
 const DEFAULT_CAPTURE_EXEC_REGEX_PATTERNS: [&str; 1] = [r"surveilr\[(?P<nature>[^\]]*)\]"];
 const DEFAULT_CAPTURE_SQL_EXEC_REGEX_PATTERNS: [&str; 1] = [r"surveilr-SQL"];
