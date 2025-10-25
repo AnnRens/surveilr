@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 use std::error::Error;
 use std::path::Path;
+use std::fs::OpenOptions;
 use serde_json::Value as JsonValue;
 use markitdown::{MarkItDown, model::ConversionOptions};
 use regex::Regex;
@@ -114,8 +115,46 @@ impl DocumentTransformer for MarkItDownTransformer {
             llm_model: None,
         });
         
-        // Use markitdown to convert - convert method takes a string path and returns Option<DocumentConverterResult>
-        let result = self.markitdown.convert(&temp_file.to_string_lossy(), options);
+        // Suppress stdout/stderr during markitdown conversion to prevent debug output
+        let result = {
+            // Open /dev/null (Unix) or NUL (Windows) to redirect output
+            #[cfg(unix)]
+            let null_file = OpenOptions::new().write(true).open("/dev/null")?;
+            #[cfg(windows)]
+            let null_file = OpenOptions::new().write(true).open("NUL")?;
+            
+            // Save original stdout/stderr
+            let stdout_fd = unsafe { libc::dup(libc::STDOUT_FILENO) };
+            let stderr_fd = unsafe { libc::dup(libc::STDERR_FILENO) };
+            
+            // Redirect stdout/stderr to null
+            #[cfg(unix)]
+            {
+                use std::os::unix::io::AsRawFd;
+                unsafe {
+                    libc::dup2(null_file.as_raw_fd(), libc::STDOUT_FILENO);
+                    libc::dup2(null_file.as_raw_fd(), libc::STDERR_FILENO);
+                }
+            }
+            #[cfg(windows)]
+            {
+                use std::os::windows::io::AsRawHandle;
+                // Windows redirection would be more complex, fallback to normal execution
+            }
+            
+            // Call markitdown
+            let result = self.markitdown.convert(&temp_file.to_string_lossy(), options);
+            
+            // Restore original stdout/stderr
+            unsafe {
+                libc::dup2(stdout_fd, libc::STDOUT_FILENO);
+                libc::dup2(stderr_fd, libc::STDERR_FILENO);
+                libc::close(stdout_fd);
+                libc::close(stderr_fd);
+            }
+            
+            result
+        };
         
         // Clean up temp file
         let _ = fs::remove_file(&temp_file);
