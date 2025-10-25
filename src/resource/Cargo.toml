@@ -48,6 +48,3 @@ markitdown = "0.1"
 
 # Image processing libraries
 image = "0.24"
-
-# System calls for output redirection
-libc = "0.2"

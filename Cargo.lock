@@ -8011,7 +8011,6 @@ dependencies = [
  "indoc",
  "is_executable",
  "lazy_static",
- "libc",
  "lopdf",
  "markitdown",
  "opentelemetry 0.27.1",
