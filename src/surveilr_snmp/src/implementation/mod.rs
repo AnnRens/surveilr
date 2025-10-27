@@ -15,6 +15,7 @@ use crate::{
 
 pub mod discovery;
 pub mod snmp_walk;
+pub mod correlation;
 
 pub fn register_snmp_device(
     tx: &Transaction,

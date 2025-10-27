@@ -73,6 +73,25 @@ pub enum SnmpCommands {
         #[command(subcommand)]
         device_command: DeviceCommands,
     },
+
+    /// Correlate SNMP devices with osQuery endpoints for device graph
+    Correlate {
+        /// Target SQLite database
+        #[arg(short='d', long, default_value = "resource-surveillance.sqlite.db", env="SURVEILR_STATEDB_FS_PATH")]
+        state_db_fs_path: String,
+
+        /// Output format
+        #[arg(long, default_value = "table")]
+        format: String,
+
+        /// Store correlations in device graph
+        #[arg(long)]
+        store: bool,
+
+        /// Minimum correlation confidence score (0.0-1.0)
+        #[arg(long, default_value = "0.7")]
+        min_confidence: f64,
+    },
 }
 
 #[derive(Debug, Serialize, Subcommand, Clone)]

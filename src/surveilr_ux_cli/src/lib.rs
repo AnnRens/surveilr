@@ -159,57 +159,30 @@ async fn execute_snmp_command(args: &SnmpArgs) -> anyhow::Result<()> {
     match &args.command {
         SnmpCommands::Discover { 
             network, 
-            community, 
-            version, 
-            timeout, 
-            retries, 
+            community: _, 
+            version: _, 
+            timeout: _, 
+            retries: _, 
             state_db_fs_path: _, 
-            save_behavior 
+            save_behavior: _ 
         } => {
-            println!("🔍 Discovering SNMP devices on network: {}", network);
-            
-            // TODO: Implement actual discovery
-            println!("  Network: {}", network);
-            println!("  Community: {}", community);
-            println!("  Version: {}", version);
-            println!("  Timeout: {}s", timeout);
-            println!("  Retries: {}", retries);
-            
-            if let Some(behavior) = save_behavior {
-                println!("  Saving to behavior: {}", behavior);
-            }
-            
-            println!("✅ Discovery completed (placeholder implementation)");
+            println!("🔍 Discovering SNMP devices on network: {} (placeholder implementation)", network);
             Ok(())
         },
         
         SnmpCommands::Walk { 
             host, 
-            oids, 
+            oids: _, 
             state_db_fs_path: _, 
-            behavior, 
-            store_in_uniform_resource, 
+            behavior: _, 
+            store_in_uniform_resource: _, 
             json_output: _ 
         } => {
             if let Some(host) = host {
-                println!("🚶 Walking SNMP device: {}", host);
+                println!("🚶 Walking SNMP device: {} (placeholder implementation)", host);
             } else {
-                println!("🚶 Walking all configured SNMP devices");
+                println!("🚶 Walking all configured SNMP devices (placeholder implementation)");
             }
-            
-            if !oids.is_empty() {
-                println!("  OIDs: {:?}", oids);
-            }
-            
-            if let Some(behavior) = behavior {
-                println!("  Using behavior: {}", behavior);
-            }
-            
-            if *store_in_uniform_resource {
-                println!("  Storing results in uniform_resource table");
-            }
-            
-            println!("✅ SNMP walk completed (placeholder implementation)");
             Ok(())
         },
         
@@ -410,6 +383,64 @@ async fn execute_snmp_command(args: &SnmpArgs) -> anyhow::Result<()> {
                     }
                 }
             }
+        }
+        
+        SnmpCommands::Correlate { state_db_fs_path, format, store, min_confidence } => {
+            println!("🔗 Correlating SNMP devices with osQuery endpoints");
+            
+            // Create database connection
+            let mut db_conn = DbConn::new(state_db_fs_path, 0, None)?;
+            
+            // Run correlation analysis
+            let correlations = surveilr_snmp::implementation::correlation::correlate_devices(&mut db_conn)?;
+            
+            // Filter by confidence score
+            let filtered_correlations: Vec<_> = correlations.iter()
+                .filter(|c| c.confidence_score >= *min_confidence)
+                .collect();
+            
+            if filtered_correlations.is_empty() {
+                println!("No device correlations found with confidence >= {:.2}", min_confidence);
+                return Ok(());
+            }
+            
+            // Display results
+            if format == "json" {
+                let json_correlations: Vec<_> = filtered_correlations.iter().map(|c| {
+                    serde_json::json!({
+                        "snmp_device_key": c.snmp_device_key,
+                        "osquery_node_key": c.osquery_node_key,
+                        "correlation_type": c.correlation_type.to_string(),
+                        "confidence_score": c.confidence_score,
+                        "evidence": c.evidence
+                    })
+                }).collect();
+                println!("{}", serde_json::to_string_pretty(&json_correlations)?);
+            } else {
+                // Simple format
+                for correlation in &filtered_correlations {
+                    println!("• {} ↔ {} ({}): {:.2}", 
+                        correlation.snmp_device_key,
+                        correlation.osquery_node_key,
+                        correlation.correlation_type,
+                        correlation.confidence_score
+                    );
+                }
+            }
+            
+            println!("✅ Found {} device correlations", filtered_correlations.len());
+            
+            // Store correlations if requested
+            if *store {
+                let tx = db_conn.conn.transaction()?;
+                let edge_ids = surveilr_snmp::implementation::correlation::store_device_correlations(&tx, &correlations)?;
+                tx.commit()?;
+                
+                println!("💾 Stored {} device graph edges", edge_ids.len());
+                println!("   Device graph updated with correlation relationships");
+            }
+            
+            Ok(())
         }
     }
 }
