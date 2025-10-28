@@ -8835,10 +8835,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "snmp"
-version = "0.2.2"
+name = "snmp2"
+version = "0.3.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ff2a575449a5c487091e541c0cb4ccd83620167fd52363f816fe28f6f357fc00"
+checksum = "a1f07a1b429fd01dd001d90e26761c6b8e75b5bf3f535d2ed5d98a46898ba087"
+dependencies = [
+ "asn1-rs",
+ "tokio",
+]
 
 [[package]]
 name = "socket2"
@@ -9628,13 +9632,14 @@ dependencies = [
  "chrono",
  "clap",
  "common",
+ "futures",
  "regex",
  "resource_serde",
  "rusqlite",
  "serde",
  "serde_json",
  "sha1",
- "snmp",
+ "snmp2",
  "tokio",
  "tracing",
  "ulid",

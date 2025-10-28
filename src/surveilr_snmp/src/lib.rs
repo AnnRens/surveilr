@@ -20,10 +20,6 @@ RETURNING device_key;";
 pub(crate) const SNMP_COLLECTION_INSERT_SQL: &str = "INSERT INTO surveilr_snmp_collection (
     surveilr_snmp_collection_id, device_key, oid, oid_value, oid_type, collected_at
 ) VALUES (ulid(), ?, ?, ?, ?, CURRENT_TIMESTAMP) 
-ON CONFLICT (device_key, oid, collected_at) DO UPDATE SET 
-    oid_value = EXCLUDED.oid_value,
-    oid_type = EXCLUDED.oid_type,
-    updated_at = CURRENT_TIMESTAMP
 RETURNING surveilr_snmp_collection_id;";
 
 pub(crate) const BEHAVIOUR_CONFIG_SELECT_SQL: &str =

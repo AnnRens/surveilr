@@ -159,29 +159,136 @@ async fn execute_snmp_command(args: &SnmpArgs) -> anyhow::Result<()> {
     match &args.command {
         SnmpCommands::Discover { 
             network, 
-            community: _, 
-            version: _, 
-            timeout: _, 
-            retries: _, 
-            state_db_fs_path: _, 
-            save_behavior: _ 
+            community, 
+            version, 
+            timeout, 
+            retries, 
+            state_db_fs_path, 
+            save_behavior 
         } => {
-            println!("🔍 Discovering SNMP devices on network: {} (placeholder implementation)", network);
+            println!("🔍 Discovering SNMP devices on network: {}", network);
+            
+            // Perform real SNMP discovery
+            let discovered_devices = surveilr_snmp::implementation::discovery::discover_snmp_devices(
+                network, community, version, *timeout, *retries
+            ).await?;
+            
+            if discovered_devices.is_empty() {
+                println!("No SNMP devices found on network {}", network);
+                return Ok(());
+            }
+            
+            println!("✅ Found {} SNMP devices", discovered_devices.len());
+            
+            // Store discovered devices if requested
+            if save_behavior.is_some() || discovered_devices.len() > 0 {
+                let mut db_conn = DbConn::new(state_db_fs_path, 0, None)?;
+                let tx = db_conn.init(Some(&[]), None)?;
+                
+                let mut stored_count = 0;
+                for device in &discovered_devices {
+                    match surveilr_snmp::implementation::ensure_device_and_session(&tx, &device.host) {
+                        Ok((device_id, _session_id)) => {
+                            match surveilr_snmp::implementation::register_snmp_device(&tx, device, &device_id, None) {
+                                Ok(device_key) => {
+                                    println!("  Stored: {} -> {}", device.host, device_key);
+                                    stored_count += 1;
+                                },
+                                Err(e) => println!("  Failed to store {}: {}", device.host, e),
+                            }
+                        },
+                        Err(e) => println!("  Failed to create device entry for {}: {}", device.host, e),
+                    }
+                }
+                
+                tx.commit()?;
+                println!("💾 Stored {} of {} discovered devices", stored_count, discovered_devices.len());
+            }
+            
             Ok(())
         },
         
         SnmpCommands::Walk { 
             host, 
-            oids: _, 
-            state_db_fs_path: _, 
-            behavior: _, 
-            store_in_uniform_resource: _, 
-            json_output: _ 
+            oids, 
+            state_db_fs_path, 
+            behavior, 
+            store_in_uniform_resource, 
+            json_output 
         } => {
             if let Some(host) = host {
-                println!("🚶 Walking SNMP device: {} (placeholder implementation)", host);
+                println!("🚶 Walking SNMP device: {}", host);
+                
+                // Get device from database
+                let mut db_conn = DbConn::new(state_db_fs_path, 0, None)?;
+                let _init_tx = db_conn.init(Some(&[]), None)?;
+                _init_tx.commit()?;
+                let device_sql = "SELECT snmp_host, snmp_port, snmp_community, snmp_version, snmp_timeout, snmp_retries, device_type, device_description, device_key 
+                                  FROM surveilr_snmp_device WHERE snmp_host = ? AND status = 'active'";
+                let device = db_conn.conn.query_row(device_sql, [host], |row| {
+                    Ok(SnmpDevice {
+                        host: row.get("snmp_host")?,
+                        port: row.get("snmp_port")?,
+                        community: row.get("snmp_community")?,
+                        version: row.get("snmp_version")?,
+                        timeout: row.get("snmp_timeout")?,
+                        retries: row.get("snmp_retries")?,
+                        device_type: row.get("device_type")?,
+                        description: row.get("device_description")?,
+                    })
+                }).map_err(|e| anyhow::anyhow!("Device {} not found in database: {}", host, e))?;
+                
+                let device_key: String = db_conn.conn.query_row(
+                    "SELECT device_key FROM surveilr_snmp_device WHERE snmp_host = ? AND status = 'active'",
+                    [host], |row| Ok(row.get("device_key")?)
+                )?;
+                
+                // Determine OIDs to walk
+                let walk_oids = if oids.is_empty() {
+                    if let Some(_behavior_name) = behavior {
+                        // TODO: Get OIDs from behavior configuration
+                        surveilr_snmp::implementation::snmp_walk::get_default_oids()
+                    } else {
+                        surveilr_snmp::implementation::snmp_walk::get_default_oids()
+                    }
+                } else {
+                    oids.clone()
+                };
+                
+                // Perform SNMP walk
+                let walk_result = surveilr_snmp::implementation::snmp_walk::perform_snmp_walk(
+                    &device, &walk_oids, &device_key
+                ).await?;
+                
+                println!("✅ Walk completed: {} OIDs collected", walk_result.results.len());
+                
+                // Store results in database
+                {
+                    let mut db_conn = DbConn::new(state_db_fs_path, 0, None)?;
+                    let tx = db_conn.init(Some(&[]), None)?;
+                    
+                    // Store individual OID results
+                    let collection_ids = surveilr_snmp::implementation::store_snmp_collection(&tx, &device_key, &walk_result.results)?;
+                    
+                    // Store as uniform resource if requested
+                    if *store_in_uniform_resource {
+                        let (device_id, session_id) = surveilr_snmp::implementation::ensure_device_and_session(&tx, host)?;
+                        let _ur_id = surveilr_snmp::implementation::store_snmp_as_uniform_resource(&tx, &walk_result, &device_id, &session_id)?;
+                    }
+                    
+                    tx.commit()?;
+                    println!("💾 Stored {} OID results in database", collection_ids.len());
+                }
+                
+                // Output results
+                if *json_output {
+                    println!("{}", serde_json::to_string_pretty(&walk_result)?);
+                }
+                
             } else {
-                println!("🚶 Walking all configured SNMP devices (placeholder implementation)");
+                println!("🚶 Walking all configured SNMP devices");
+                // TODO: Implement walk for all devices
+                println!("Walking all devices not yet implemented. Use --host to specify a device.");
             }
             Ok(())
         },
@@ -199,9 +306,9 @@ async fn execute_snmp_command(args: &SnmpArgs) -> anyhow::Result<()> {
                 } => {
                     println!("➕ Adding SNMP device: {}:{}", host, port);
                     
-                    // Create database connection
+                    // Create database connection and initialize schema
                     let mut db_conn = DbConn::new(state_db_fs_path, 0, None)?;
-                    let tx = db_conn.conn.transaction()?;
+                    let tx = db_conn.init(Some(&[]), None)?;
                     
                     // Create device and session
                     let (device_id, _session_id) = ensure_device_and_session(&tx, host)?;
@@ -245,8 +352,10 @@ async fn execute_snmp_command(args: &SnmpArgs) -> anyhow::Result<()> {
                 DeviceCommands::List { state_db_fs_path, active_only, format } => {
                     println!("📋 Listing SNMP devices");
                     
-                    // Create database connection
-                    let db_conn = DbConn::new(state_db_fs_path, 0, None)?;
+                    // Create database connection and initialize schema
+                    let mut db_conn = DbConn::new(state_db_fs_path, 0, None)?;
+                    let _init_tx = db_conn.init(Some(&[]), None)?;
+                    _init_tx.commit()?;
                     let conn = &db_conn.conn;
                     
                     // Build SQL query
@@ -342,9 +451,9 @@ async fn execute_snmp_command(args: &SnmpArgs) -> anyhow::Result<()> {
                 DeviceCommands::Remove { host, port, state_db_fs_path } => {
                     println!("🗑️  Removing SNMP device: {}:{}", host, port);
                     
-                    // Create database connection
+                    // Create database connection and initialize schema
                     let mut db_conn = DbConn::new(state_db_fs_path, 0, None)?;
-                    let tx = db_conn.conn.transaction()?;
+                    let tx = db_conn.init(Some(&[]), None)?;
                     
                     // Check if device exists and get device key
                     let device_key_result = {
@@ -388,8 +497,10 @@ async fn execute_snmp_command(args: &SnmpArgs) -> anyhow::Result<()> {
         SnmpCommands::Correlate { state_db_fs_path, format, store, min_confidence } => {
             println!("🔗 Correlating SNMP devices with osQuery endpoints");
             
-            // Create database connection
+            // Create database connection and initialize schema
             let mut db_conn = DbConn::new(state_db_fs_path, 0, None)?;
+            let _init_tx = db_conn.init(Some(&[]), None)?;
+            _init_tx.commit()?;
             
             // Run correlation analysis
             let correlations = surveilr_snmp::implementation::correlation::correlate_devices(&mut db_conn)?;
@@ -426,6 +537,7 @@ async fn execute_snmp_command(args: &SnmpArgs) -> anyhow::Result<()> {
                         correlation.confidence_score
                     );
                 }
+
             }
             
             println!("✅ Found {} device correlations", filtered_correlations.len());
