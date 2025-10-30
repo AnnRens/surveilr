@@ -198,14 +198,89 @@ pub fn ingest_files(
         let mut ingest_stmts = IngestContext::from_conn(&tx, &ingest_args.state_db_fs_path)
             .with_context(|| format!("[ingest_files] ingest_stmts in {db_fs_path}"))?;
 
+        // Helper function to normalize and validate paths
+        fn normalize_and_validate_path(
+            root_path: &str,
+            debug: u8,
+        ) -> Result<Option<String>, String> {
+            // Normalize the path
+            let normalized_path = if root_path == "." {
+                std::env::current_dir()
+                    .map_err(|e| format!("Failed to get current directory: {}", e))?
+                    .to_string_lossy()
+                    .to_string()
+            } else if root_path.starts_with("./") {
+                // Handle relative paths starting with ./
+                let mut current_dir = std::env::current_dir()
+                    .map_err(|e| format!("Failed to get current directory: {}", e))?;
+                current_dir.push(&root_path[2..]);
+                current_dir.to_string_lossy().to_string()
+            } else if root_path.starts_with("../") {
+                // Handle relative paths starting with ../
+                let mut current_dir = std::env::current_dir()
+                    .map_err(|e| format!("Failed to get current directory: {}", e))?;
+                current_dir.push(root_path);
+                current_dir.to_string_lossy().to_string()
+            } else {
+                // Remove trailing slashes for consistency
+                root_path.trim_end_matches('/').to_string()
+            };
+
+            // Check if path exists
+            let path = std::path::Path::new(&normalized_path);
+            if !path.exists() {
+                if debug > 0 {
+                    eprintln!("Warning: Path '{}' does not exist, skipping ingestion", normalized_path);
+                }
+                return Ok(None);
+            }
+
+            // Try to canonicalize
+            match std::fs::canonicalize(path) {
+                Ok(canonical_path_buf) => {
+                    Ok(Some(canonical_path_buf.into_os_string().into_string().unwrap()))
+                }
+                Err(e) => {
+                    Err(format!("Failed to canonicalize path '{}': {}", normalized_path, e))
+                }
+            }
+        }
+
         for root_path in &file_ingestion_behaviour.root_fs_paths {
-            let canonical_path_buf = std::fs::canonicalize(std::path::Path::new(&root_path))
-                .with_context(|| {
-                    format!(
-                        "[ingest_files] unable to canonicalize {root_path} in {db_fs_path}"
-                    )
-                })?;
-            let canonical_path = canonical_path_buf.into_os_string().into_string().unwrap();
+            // Use our new path normalization function
+            let canonical_path = match normalize_and_validate_path(root_path, debug) {
+                Ok(Some(path)) => path,
+                Ok(None) => {
+                    // Path doesn't exist - record this in the session but continue processing
+                    let _failed_path_id: Result<String, _> = ingest_stmts
+                        .ins_ur_isfsp_stmt
+                        .query_row(
+                            params![ingest_session_id, format!("ERROR: {}", root_path)],
+                            |row| row.get(0)
+                        );
+                    
+                    // Always emit warning to STDERR when --verbose is set (debug > 0)
+                    if debug > 0 {
+                        eprintln!("Warning: Path '{root_path}' does not exist, skipping ingestion");
+                    }
+                    continue;
+                }
+                Err(err) => {
+                    // Record canonicalization error in session
+                    let _failed_path_id: Result<String, _> = ingest_stmts
+                        .ins_ur_isfsp_stmt
+                        .query_row(
+                            params![ingest_session_id, format!("ERROR: {}", root_path)],
+                            |row| row.get(0)
+                        );
+                    
+                    // Always emit error to STDERR when --verbose is set (debug > 0)  
+                    if debug > 0 {
+                        eprintln!("Error processing path '{root_path}': {err}");
+                    }
+                    continue;
+                }
+            };
 
             let ins_ur_wsp_params = params![ingest_session_id, canonical_path];
             let ingest_fs_path_id: String = ingest_stmts

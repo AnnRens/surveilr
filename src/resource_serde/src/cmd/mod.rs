@@ -233,8 +233,8 @@ pub struct IngestFilesArgs {
     #[arg(short, long, env = "SURVEILR_INGEST_BEHAVIOR_NAME")]
     pub behavior: Option<String>,
 
-    /// one or more root paths to ingest
-    #[arg(short, long, default_value = ".", default_missing_value = "always")]
+    /// one or more root paths to ingest (use quotes for paths with spaces)
+    #[arg(short, long, default_value = ".", default_missing_value = "always", num_args = 1..)]
     pub root_fs_path: Vec<String>,
 
     /// target SQLite database

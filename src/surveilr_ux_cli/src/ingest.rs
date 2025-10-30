@@ -132,17 +132,35 @@ impl Ingest {
 
     fn files_dry_run(
         &self,
-        _cli: &super::Cli,
+        cli: &super::Cli,
         root_fs_path: &[String],
         _args: &IngestFilesArgs,
     ) -> anyhow::Result<()> {
+        // Filter out non-existent paths and warn about them
+        let mut valid_paths = Vec::new();
+        for path in root_fs_path {
+            if std::path::Path::new(path).exists() {
+                valid_paths.push(path.clone());
+            } else {
+                if cli.debug > 0 {
+                    eprintln!("Warning: Path '{}' does not exist, skipping from dry-run analysis", path);
+                }
+            }
+        }
+        
+        // If no valid paths, show a message and return
+        if valid_paths.is_empty() {
+            println!("No valid paths found for analysis.");
+            return Ok(());
+        }
+        
         let classifier = EncounterableResourcePathClassifier::default();
         let wd_resources =
-            ResourcesCollection::from_walk_dir(root_fs_path, &classifier, &None::<HashMap<_, _>>);
+            ResourcesCollection::from_walk_dir(&valid_paths, &classifier, &None::<HashMap<_, _>>);
         let si_resources =
-            ResourcesCollection::from_smart_ignore(root_fs_path, &classifier, None, false);
+            ResourcesCollection::from_smart_ignore(&valid_paths, &classifier, None, false);
         let vfs_pfs_resources =
-            ResourcesCollection::from_vfs_physical_fs(root_fs_path, &classifier, None);
+            ResourcesCollection::from_vfs_physical_fs(&valid_paths, &classifier, None);
 
         let mut table = Table::new();
         table
