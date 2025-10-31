@@ -31,7 +31,7 @@ glob.workspace = true
 serde_json.workspace = true
 comfy-table.workspace = true
 rusqlite.workspace = true
-sqlpage = { version = "0.39.0", features = ["odbc-static"] }
+# Platform-specific SQLPage dependencies are defined below
 opentelemetry_sdk.workspace = true
 resource_serde = { workspace = true, optional = true }
 tracing-subscriber.workspace = true
@@ -54,7 +54,12 @@ rustls = { version = "0.23", features = ["ring"] }
 ureq = { version = "2.9", features = ["json"] }
 base64.workspace = true
 
+# Platform-specific SQLPage dependencies
+[target.'cfg(unix)'.dependencies]
+sqlpage = { version = "0.39.0", features = ["odbc-static"] }
 
+[target.'cfg(windows)'.dependencies]
+sqlpage = { version = "0.39.0", default-features = false }
 
 [build-dependencies]
 cargo_metadata = "0.19.1"
