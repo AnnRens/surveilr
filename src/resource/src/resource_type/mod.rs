@@ -225,6 +225,52 @@ impl From<String> for OfficeFileType {
     }
 }
 
+pub struct ArchiveResource<Resource> {
+    pub resource: Resource,
+    pub archive_type: ArchiveType,
+}
+
+pub enum ArchiveType {
+    Zip,
+    Tar,
+    TarGz,
+    TarZst,
+    Unknown,
+}
+
+impl From<String> for ArchiveType {
+    fn from(value: String) -> Self {
+        match value.as_str() {
+            "zip" => ArchiveType::Zip,
+            "tar" => ArchiveType::Tar,
+            "gz" if value.ends_with(".tar.gz") => ArchiveType::TarGz,
+            "zst" | "zstd" if value.contains(".tar.") => ArchiveType::TarZst,
+            _ => ArchiveType::Unknown,
+        }
+    }
+}
+
+pub struct MediaResource<Resource> {
+    pub resource: Resource,
+    pub media_type: MediaType,
+}
+
+pub enum MediaType {
+    Audio,
+    Video,
+    Unknown,
+}
+
+impl From<String> for MediaType {
+    fn from(value: String) -> Self {
+        match value.as_str() {
+            "mp3" | "wav" | "flac" | "aac" | "ogg" => MediaType::Audio,
+            "mp4" | "avi" | "mov" | "wmv" | "flv" | "mkv" => MediaType::Video,
+            _ => MediaType::Unknown,
+        }
+    }
+}
+
 pub enum UniformResource<Resource> {
     CapturableExec(CapturableExecResource<Resource>),
     Html(HtmlResource<Resource>),
@@ -237,5 +283,7 @@ pub enum UniformResource<Resource> {
     Xml(XmlResource<Resource>),
     Xsv(XSVResource<Resource>),
     OfficeFile(OfficeFileResource<Resource>),
+    Archive(ArchiveResource<Resource>),
+    Media(MediaResource<Resource>),
     Unknown(Resource, Option<String>),
 }

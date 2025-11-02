@@ -797,6 +797,432 @@ CREATE TABLE surveilr_snmp_collection (
 1.3.6.1.2.1.25.3      # Storage information
 ```
 
+## Multi-Network SNMP Deployment
+
+### Independent Private Network Monitoring
+
+**🏢 Enterprise Scenario: Multiple Isolated Networks**
+
+Large organizations often have multiple private networks that need independent monitoring with unified reporting:
+
+```bash
+# Network Topology Example:
+# ┌─────────────────┐  ┌─────────────────┐  ┌─────────────────┐
+# │   DMZ Network   │  │ Internal Corp   │  │ Finance Network │
+# │ 10.0.1.0/24     │  │ 192.168.1.0/24  │  │ 172.16.1.0/24   │
+# │ ├─ Web Servers  │  │ ├─ Workstations │  │ ├─ Databases    │
+# │ ├─ Load Balancer│  │ ├─ Dev Servers  │  │ ├─ ERP Systems  │
+# │ └─ Firewalls    │  │ └─ Printers     │  │ └─ Audit Logs   │
+# └─────────────────┘  └─────────────────┘  └─────────────────┘
+#         │                      │                      │
+#         └──────────────────────┼──────────────────────┘
+#                    ┌─────────────────┐
+#                    │ Central SOC     │
+#                    │ Unified RSSD    │
+#                    │ 10.0.100.50     │
+#                    └─────────────────┘
+```
+
+### Step 1: Network-Specific SNMP Monitoring
+
+**DMZ Network Monitoring (10.0.1.0/24)**
+```bash
+# Create separate RSSD for DMZ network
+export SURVEILR_STATEDB_FS_PATH="/var/lib/surveilr/dmz-surveillance.sqlite.db"
+
+# Discover DMZ infrastructure
+surveilr snmp discover --network 10.0.1.0/24 --community "dmz-readonly" --timeout 5
+
+# Collect critical infrastructure data
+surveilr snmp walk --host 10.0.1.1 --oids 1.3.6.1.2.1.1,1.3.6.1.2.1.2.2.1  # Firewall
+surveilr snmp walk --host 10.0.1.10 --oids 1.3.6.1.2.1.25.1  # Load balancer performance
+surveilr snmp walk --host 10.0.1.20 --oids 1.3.6.1.2.1.1,1.3.6.1.2.1.25  # Web servers
+
+# Query DMZ-specific security metrics
+sqlite3 dmz-surveillance.sqlite.db "
+SELECT 
+    sd.snmp_host as device,
+    sd.device_type,
+    COUNT(sc.oid) as security_metrics_collected,
+    MAX(sc.collected_at) as last_security_check
+FROM surveilr_snmp_device sd
+JOIN surveilr_snmp_collection sc ON sd.device_key = sc.device_key
+WHERE sd.device_type IN ('firewall', 'load_balancer', 'web_server')
+GROUP BY sd.device_key;
+"
+```
+
+**Internal Corporate Network (192.168.1.0/24)**
+```bash
+# Separate RSSD for internal corporate network
+export SURVEILR_STATEDB_FS_PATH="/var/lib/surveilr/corporate-surveillance.sqlite.db"
+
+# Discover corporate infrastructure
+surveilr snmp discover --network 192.168.1.0/24 --community "corp-monitor" --timeout 3
+
+# Focus on user productivity and resource utilization
+surveilr snmp walk --host 192.168.1.1 --oids 1.3.6.1.2.1.2.2.1  # Main switch interfaces
+surveilr snmp walk --host 192.168.1.50 --oids 1.3.6.1.2.1.25    # Print server resources
+surveilr snmp walk --host 192.168.1.100 --oids 1.3.6.1.2.1.1,1.3.6.1.2.1.25  # Dev servers
+
+# Corporate network health monitoring
+sqlite3 corporate-surveillance.sqlite.db "
+SELECT 
+    sd.snmp_host,
+    CASE 
+        WHEN sc.oid LIKE '1.3.6.1.2.1.2.2.1.10%' THEN 'Network Traffic In'
+        WHEN sc.oid LIKE '1.3.6.1.2.1.2.2.1.16%' THEN 'Network Traffic Out'
+        WHEN sc.oid LIKE '1.3.6.1.2.1.25.1%' THEN 'System Resources'
+        ELSE 'System Info'
+    END as metric_category,
+    COUNT(*) as metric_count
+FROM surveilr_snmp_device sd
+JOIN surveilr_snmp_collection sc ON sd.device_key = sc.device_key
+GROUP BY sd.snmp_host, metric_category
+ORDER BY sd.snmp_host, metric_category;
+"
+```
+
+**Finance Network (172.16.1.0/24)**
+```bash
+# Dedicated RSSD for finance network (compliance requirements)
+export SURVEILR_STATEDB_FS_PATH="/var/lib/surveilr/finance-surveillance.sqlite.db"
+
+# Discover finance infrastructure with stricter security
+surveilr snmp discover --network 172.16.1.0/24 --community "finance-audit-ro" --timeout 10
+
+# Collect compliance-focused metrics
+surveilr snmp walk --host 172.16.1.10 --oids 1.3.6.1.2.1.1  # Database server identity
+surveilr snmp walk --host 172.16.1.20 --oids 1.3.6.1.2.1.25  # ERP system performance
+surveilr snmp walk --host 172.16.1.30 --oids 1.3.6.1.2.1.1,1.3.6.1.2.1.2.2.1  # Audit log server
+
+# Finance compliance reporting
+sqlite3 finance-surveillance.sqlite.db "
+-- SOX compliance: Track all system access and changes
+SELECT 
+    sd.snmp_host as financial_system,
+    sd.device_description as system_purpose,
+    COUNT(sc.oid) as audit_data_points,
+    MIN(sc.collected_at) as audit_period_start,
+    MAX(sc.collected_at) as audit_period_end,
+    'SOX_COMPLIANT' as compliance_status
+FROM surveilr_snmp_device sd
+JOIN surveilr_snmp_collection sc ON sd.device_key = sc.device_key
+GROUP BY sd.device_key, sd.snmp_host, sd.device_description
+ORDER BY sd.snmp_host;
+"
+```
+
+### Step 2: RSSD Merging for Unified Reporting
+
+**Merge Multiple RSSDs into Central Command**
+```bash
+# Central SOC server: Merge all network databases
+export SURVEILR_STATEDB_FS_PATH="/var/lib/surveilr/unified-surveillance.sqlite.db"
+
+# Method 1: Database ATTACH for live querying
+sqlite3 unified-surveillance.sqlite.db << 'EOF'
+-- Attach all network databases
+ATTACH DATABASE '/var/lib/surveilr/dmz-surveillance.sqlite.db' AS dmz;
+ATTACH DATABASE '/var/lib/surveilr/corporate-surveillance.sqlite.db' AS corp;
+ATTACH DATABASE '/var/lib/surveilr/finance-surveillance.sqlite.db' AS finance;
+
+-- Create unified views across all networks
+CREATE VIEW unified_device_inventory AS
+SELECT 
+    'DMZ' as network_segment,
+    snmp_host,
+    device_type,
+    device_description,
+    status,
+    created_at
+FROM dmz.surveilr_snmp_device
+WHERE status = 'active'
+
+UNION ALL
+
+SELECT 
+    'CORPORATE' as network_segment,
+    snmp_host,
+    device_type,
+    device_description,
+    status,
+    created_at
+FROM corp.surveilr_snmp_device
+WHERE status = 'active'
+
+UNION ALL
+
+SELECT 
+    'FINANCE' as network_segment,
+    snmp_host,
+    device_type,
+    device_description,
+    status,
+    created_at
+FROM finance.surveilr_snmp_device
+WHERE status = 'active';
+
+-- Enterprise-wide security dashboard
+CREATE VIEW enterprise_security_overview AS
+SELECT 
+    network_segment,
+    COUNT(*) as total_devices,
+    COUNT(CASE WHEN device_type LIKE '%firewall%' THEN 1 END) as firewalls,
+    COUNT(CASE WHEN device_type LIKE '%switch%' THEN 1 END) as switches,
+    COUNT(CASE WHEN device_type LIKE '%server%' THEN 1 END) as servers,
+    MAX(created_at) as last_discovery
+FROM unified_device_inventory
+GROUP BY network_segment
+ORDER BY network_segment;
+EOF
+```
+
+**Method 2: Periodic Data Synchronization**
+```bash
+#!/bin/bash
+# sync-network-data.sh - Run every 15 minutes via cron
+
+# Central unified database
+UNIFIED_DB="/var/lib/surveilr/unified-surveillance.sqlite.db"
+
+# Network-specific databases
+DMZ_DB="/var/lib/surveilr/dmz-surveillance.sqlite.db"
+CORP_DB="/var/lib/surveilr/corporate-surveillance.sqlite.db"
+FINANCE_DB="/var/lib/surveilr/finance-surveillance.sqlite.db"
+
+# Sync DMZ data with network tagging
+sqlite3 "$UNIFIED_DB" << EOF
+-- Create network-tagged tables if they don't exist
+CREATE TABLE IF NOT EXISTS unified_snmp_devices AS 
+SELECT *, 'DMZ' as network_segment FROM surveilr_snmp_device WHERE 1=0;
+
+CREATE TABLE IF NOT EXISTS unified_snmp_collections AS 
+SELECT *, 'DMZ' as network_segment FROM surveilr_snmp_collection WHERE 1=0;
+
+-- Sync DMZ devices (only new ones)
+ATTACH DATABASE '$DMZ_DB' AS dmz_source;
+INSERT OR IGNORE INTO unified_snmp_devices 
+SELECT *, 'DMZ' as network_segment 
+FROM dmz_source.surveilr_snmp_device 
+WHERE created_at > datetime('now', '-1 hour');
+
+-- Sync DMZ collections (only recent)
+INSERT OR IGNORE INTO unified_snmp_collections 
+SELECT *, 'DMZ' as network_segment 
+FROM dmz_source.surveilr_snmp_collection 
+WHERE collected_at > datetime('now', '-1 hour');
+
+DETACH DATABASE dmz_source;
+
+-- Repeat for other networks...
+EOF
+
+echo "$(date): Synchronized data from all network segments"
+```
+
+### Step 3: Cross-Network Analysis Queries
+
+**Unified Enterprise Security Dashboard**
+```sql
+-- Enterprise-wide threat assessment
+SELECT 
+    network_segment,
+    COUNT(DISTINCT device_key) as monitored_devices,
+    COUNT(collection_id) as security_data_points,
+    MAX(collected_at) as last_security_update,
+    CASE 
+        WHEN MAX(collected_at) < datetime('now', '-1 hour') THEN 'ALERT: Monitoring Gap'
+        WHEN COUNT(collection_id) < 100 THEN 'WARNING: Low Data Collection'
+        ELSE 'HEALTHY'
+    END as security_status
+FROM unified_snmp_collections usc
+JOIN unified_snmp_devices usd ON usc.device_key = usd.device_key
+GROUP BY network_segment
+ORDER BY 
+    CASE security_status 
+        WHEN 'ALERT: Monitoring Gap' THEN 1
+        WHEN 'WARNING: Low Data Collection' THEN 2 
+        ELSE 3 
+    END;
+```
+
+**Cross-Network Compliance Reporting**
+```sql
+-- Multi-network compliance audit for regulatory requirements
+WITH network_compliance AS (
+    SELECT 
+        network_segment,
+        COUNT(DISTINCT usd.device_key) as devices_monitored,
+        COUNT(DISTINCT CASE WHEN usc.oid LIKE '1.3.6.1.2.1.1%' THEN usd.device_key END) as devices_with_identity,
+        COUNT(DISTINCT CASE WHEN usc.collected_at > datetime('now', '-24 hours') THEN usd.device_key END) as devices_current,
+        MIN(usc.collected_at) as audit_period_start,
+        MAX(usc.collected_at) as audit_period_end
+    FROM unified_snmp_devices usd
+    LEFT JOIN unified_snmp_collections usc ON usd.device_key = usc.device_key
+    WHERE usd.status = 'active'
+    GROUP BY network_segment
+)
+SELECT 
+    network_segment,
+    devices_monitored,
+    ROUND(100.0 * devices_with_identity / devices_monitored, 2) as identity_compliance_pct,
+    ROUND(100.0 * devices_current / devices_monitored, 2) as monitoring_current_pct,
+    audit_period_start,
+    audit_period_end,
+    CASE 
+        WHEN devices_with_identity = devices_monitored AND devices_current = devices_monitored 
+        THEN 'FULLY_COMPLIANT'
+        WHEN devices_with_identity / devices_monitored >= 0.9 
+        THEN 'MOSTLY_COMPLIANT'
+        ELSE 'NON_COMPLIANT'
+    END as overall_compliance_status
+FROM network_compliance
+ORDER BY overall_compliance_status, network_segment;
+```
+
+**Network Segmentation Analysis**
+```sql
+-- Verify network isolation and detect potential security issues
+SELECT 
+    d1.network_segment as source_network,
+    d2.network_segment as target_network,
+    COUNT(*) as potential_cross_connections,
+    GROUP_CONCAT(DISTINCT d1.snmp_host || '->' || d2.snmp_host) as connection_pairs,
+    CASE 
+        WHEN d1.network_segment = d2.network_segment THEN 'NORMAL: Same Network'
+        WHEN d1.network_segment = 'FINANCE' OR d2.network_segment = 'FINANCE' 
+        THEN 'CRITICAL: Finance Network Exposure'
+        ELSE 'WARNING: Cross-Network Communication'
+    END as security_assessment
+FROM unified_snmp_devices d1
+JOIN unified_snmp_devices d2 ON d1.device_key != d2.device_key
+-- This would be enhanced with actual network traffic correlation data
+GROUP BY d1.network_segment, d2.network_segment
+HAVING potential_cross_connections > 0
+ORDER BY security_assessment, source_network, target_network;
+```
+
+### Step 4: Automated Multi-Network Monitoring
+
+**Enterprise Monitoring Script**
+```bash
+#!/bin/bash
+# enterprise-snmp-monitor.sh - Comprehensive multi-network monitoring
+
+# Configuration
+NETWORKS=(
+    "DMZ:10.0.1.0/24:dmz-readonly:/var/lib/surveilr/dmz-surveillance.sqlite.db"
+    "CORP:192.168.1.0/24:corp-monitor:/var/lib/surveilr/corporate-surveillance.sqlite.db"
+    "FINANCE:172.16.1.0/24:finance-audit-ro:/var/lib/surveilr/finance-surveillance.sqlite.db"
+)
+
+UNIFIED_DB="/var/lib/surveilr/unified-surveillance.sqlite.db"
+
+# Function to monitor single network
+monitor_network() {
+    local name=$1
+    local cidr=$2
+    local community=$3
+    local db_path=$4
+    
+    echo "$(date): Monitoring $name network ($cidr)"
+    
+    # Set database for this network
+    export SURVEILR_STATEDB_FS_PATH="$db_path"
+    
+    # Discover new devices
+    surveilr snmp discover --network "$cidr" --community "$community" --timeout 5
+    
+    # Collect data from all active devices
+    sqlite3 "$db_path" "SELECT snmp_host FROM surveilr_snmp_device WHERE status='active'" | \
+    while read device; do
+        echo "  Collecting from $device..."
+        surveilr snmp walk --host "$device" --oids "1.3.6.1.2.1.1,1.3.6.1.2.1.2.2.1" &
+    done
+    wait  # Wait for all collections to complete
+    
+    echo "$(date): $name network monitoring complete"
+}
+
+# Monitor all networks in parallel
+for network_config in "${NETWORKS[@]}"; do
+    IFS=':' read -r name cidr community db_path <<< "$network_config"
+    monitor_network "$name" "$cidr" "$community" "$db_path" &
+done
+
+wait  # Wait for all network monitoring to complete
+
+# Merge data into unified database
+echo "$(date): Merging data into unified database"
+export SURVEILR_STATEDB_FS_PATH="$UNIFIED_DB"
+./sync-network-data.sh
+
+# Generate enterprise dashboard
+sqlite3 "$UNIFIED_DB" << 'EOF'
+-- Generate executive summary
+.mode table
+.headers on
+SELECT 
+    '=== ENTERPRISE SNMP MONITORING SUMMARY ===' as report_title,
+    datetime('now') as report_generated;
+
+SELECT * FROM enterprise_security_overview;
+
+.mode csv
+.output /var/lib/surveilr/reports/enterprise-snmp-$(date +%Y%m%d).csv
+SELECT * FROM unified_device_inventory;
+EOF
+
+echo "$(date): Enterprise SNMP monitoring cycle complete"
+```
+
+### Step 5: Integration with Fleetfolio
+
+**API Endpoints for Fleetfolio Integration**
+```bash
+# Export unified data for Fleetfolio dashboard consumption
+export SURVEILR_STATEDB_FS_PATH="/var/lib/surveilr/unified-surveillance.sqlite.db"
+
+# Device inventory API format
+sqlite3 unified-surveillance.sqlite.db << 'EOF'
+.mode json
+.output /var/www/fleetfolio/api/snmp-devices.json
+SELECT 
+    network_segment,
+    snmp_host as device_ip,
+    device_type,
+    device_description,
+    status,
+    created_at,
+    (SELECT COUNT(*) FROM unified_snmp_collections usc WHERE usc.device_key = usd.device_key) as metrics_collected
+FROM unified_device_inventory usd
+ORDER BY network_segment, snmp_host;
+EOF
+
+# Security metrics API format
+sqlite3 unified-surveillance.sqlite.db << 'EOF'
+.mode json
+.output /var/www/fleetfolio/api/snmp-security-metrics.json
+SELECT 
+    network_segment,
+    total_devices,
+    firewalls,
+    switches,
+    servers,
+    last_discovery
+FROM enterprise_security_overview;
+EOF
+```
+
+This multi-network approach enables:
+- **Network Isolation**: Each private network maintains its own RSSD
+- **Centralized Reporting**: Unified views across all networks
+- **Compliance**: Network-specific audit trails with enterprise rollup
+- **Security**: Segmented monitoring with cross-network analysis
+- **Scalability**: Add new networks without affecting existing monitoring
+- **Fleetfolio Integration**: JSON APIs for dashboard consumption
+
 ## Production Deployment
 
 ### Security Best Practices

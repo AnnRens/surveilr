@@ -474,6 +474,8 @@ impl UriNatureSupplier<ContentResource> for UniformResource<ContentResource> {
             UniformResource::Xml(xml) => &xml.resource.uri,
             UniformResource::Xsv(xsv) => &xsv.resource.uri,
             UniformResource::OfficeFile(file) => &file.resource.uri,
+            UniformResource::Archive(archive) => &archive.resource.uri,
+            UniformResource::Media(media) => &media.resource.uri,
             UniformResource::Unknown(cr, _alternate) => &cr.uri,
         }
     }
@@ -491,6 +493,8 @@ impl UriNatureSupplier<ContentResource> for UniformResource<ContentResource> {
             UniformResource::Xml(xml) => &xml.resource.nature,
             UniformResource::Xsv(xsv) => &xsv.resource.nature,
             UniformResource::OfficeFile(file) => &file.resource.nature,
+            UniformResource::Archive(archive) => &archive.resource.nature,
+            UniformResource::Media(media) => &media.resource.nature,
             UniformResource::Unknown(_cr, _alternate) => &None::<String>,
         }
     }

@@ -2,9 +2,9 @@ use std::{collections::HashMap, fs::canonicalize};
 
 use crate::{
     resource_type::{
-        capexec::CapturableExecutable, CapturableExecResource, ContentResource, HtmlResource,
+        capexec::CapturableExecutable, ArchiveResource, ArchiveType, CapturableExecResource, ContentResource, HtmlResource,
         ImageResource, JsonFormat, JsonResource, JsonableTextResource, JsonableTextSchema,
-        MarkdownResource, OfficeFileResource, OfficeFileType, PlainTextResource,
+        MarkdownResource, MediaResource, MediaType, OfficeFileResource, OfficeFileType, PlainTextResource,
         SourceCodeInterpreter, SourceCodeResource, UniformResource, XSVResource, XmlResource,
         XmlSchema, XSV,
     },
@@ -301,6 +301,23 @@ impl ResourcesCollection {
                         file_type,
                     };
                     Ok(Box::new(UniformResource::OfficeFile(file)))
+                }
+                "zip" => {
+                    // Handle ZIP files as binary archives
+                    let archive = ArchiveResource {
+                        resource: cr,
+                        archive_type: ArchiveType::Zip,
+                    };
+                    Ok(Box::new(UniformResource::Archive(archive)))
+                }
+                "mp3" | "mp4" | "wav" | "flac" | "aac" | "ogg" | "avi" | "mov" | "wmv" | "flv" | "mkv" => {
+                    // Handle media files
+                    let media_type = MediaType::from(candidate_nature.to_string());
+                    let media = MediaResource {
+                        resource: cr,
+                        media_type,
+                    };
+                    Ok(Box::new(UniformResource::Media(media)))
                 }
                 _ => Ok(Box::new(UniformResource::Unknown(cr, None))),
             }

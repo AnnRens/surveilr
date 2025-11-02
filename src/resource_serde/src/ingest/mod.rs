@@ -667,7 +667,7 @@ impl UniformResourceWriter<ContentResource> for ContentResource {
                 action: UniformResourceWriterAction::Inserted(
                     new_or_existing_ur_id,
                     Some(format!(
-                        "UKNOWN_NATURE({})",
+                        "UNKNOWN_NATURE({})",
                         if let Some(alternate) = entry.tried_alternate_nature.clone() {
                             alternate
                         } else {
@@ -970,6 +970,52 @@ impl UniformResourceWriter<ContentResource> for OfficeFileResource<ContentResour
     }
 }
 
+impl UniformResourceWriter<ContentResource> for ArchiveResource<ContentResource> {
+    fn insert(
+        &self,
+        urw_state: &mut UniformResourceWriterState<'_, '_>,
+        entry: &mut UniformResourceWriterEntry,
+    ) -> UniformResourceWriterResult {
+        let uri = self.resource.uri.clone();
+        match self.resource.content_binary_supplier.as_ref() {
+            Some(archive_supplier) => match archive_supplier() {
+                Ok(archive_src) => self.insert_binary(urw_state, &self.resource, archive_src, entry),
+                Err(err) => UniformResourceWriterResult {
+                    uri,
+                    action: UniformResourceWriterAction::ContentSupplierError(err),
+                },
+            },
+            None => UniformResourceWriterResult {
+                uri,
+                action: UniformResourceWriterAction::ContentUnavailable(),
+            },
+        }
+    }
+}
+
+impl UniformResourceWriter<ContentResource> for MediaResource<ContentResource> {
+    fn insert(
+        &self,
+        urw_state: &mut UniformResourceWriterState<'_, '_>,
+        entry: &mut UniformResourceWriterEntry,
+    ) -> UniformResourceWriterResult {
+        let uri = self.resource.uri.clone();
+        match self.resource.content_binary_supplier.as_ref() {
+            Some(media_supplier) => match media_supplier() {
+                Ok(media_src) => self.insert_binary(urw_state, &self.resource, media_src, entry),
+                Err(err) => UniformResourceWriterResult {
+                    uri,
+                    action: UniformResourceWriterAction::ContentSupplierError(err),
+                },
+            },
+            None => UniformResourceWriterResult {
+                uri,
+                action: UniformResourceWriterAction::ContentUnavailable(),
+            },
+        }
+    }
+}
+
 impl UniformResourceWriter<ContentResource> for XmlResource<ContentResource> {
     fn insert(
         &self,
@@ -1041,6 +1087,8 @@ fn insert_uniform_resource(
         UniformResource::Xml(xml) => xml.insert(urw_state, entry),
         UniformResource::Xsv(xsv) => xsv.insert(urw_state, entry),
         UniformResource::OfficeFile(file) => file.insert(urw_state, entry),
+        UniformResource::Archive(archive) => archive.insert(urw_state, entry),
+        UniformResource::Media(media) => media.insert(urw_state, entry),
         UniformResource::Unknown(unknown, tried_alternate_nature) => {
             if let Some(tried_alternate_nature) = tried_alternate_nature {
                 entry.tried_alternate_nature = Some(tried_alternate_nature.clone());
