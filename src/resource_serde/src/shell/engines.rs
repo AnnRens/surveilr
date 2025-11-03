@@ -1,6 +1,7 @@
-use std::{fs::canonicalize, rc::Rc};
+use std::{fs::canonicalize, path::Path, rc::Rc};
 
 use duckdb::{Connection, Result};
+use regex::Regex;
 
 use crate::script::Script;
 
@@ -46,9 +47,18 @@ impl DuckdbEngine {
     pub fn process_script(&self, script: &Script) -> Result<()> {
         let conn = &self.conn;
         
+        // Preprocess the script content to handle CLI commands and relative paths
+        let processed_content = match self.preprocess_script_content(&script.content, &script.url) {
+            Ok(content) => content,
+            Err(e) => {
+                eprintln!("Script preprocessing error: {e}");
+                return Err(duckdb::Error::InvalidQuery);
+            }
+        };
+        
         let sql = if self.no_attach {
             // Skip attachment entirely, just run the script
-            script.content.clone()
+            processed_content
         } else {
             // Use custom attach statement if provided, otherwise use default
             let attach_stmt = if let Some(ref custom_stmt) = self.attach_sql_stmt {
@@ -65,10 +75,90 @@ impl DuckdbEngine {
                 .replace("{}", &self.rssd)
                 .replace("\\n", "\n")
                 .replace("\\t", "\t");
-            format!("{}\n{}", attach_with_path, script.content)
+            format!("{attach_with_path}\n{processed_content}")
         };
         
         println!("{sql}");
         conn.execute_batch(&sql)
+    }
+
+    /// Preprocess script content to handle CLI commands like .read and resolve relative paths
+    fn preprocess_script_content(&self, content: &str, script_url: &str) -> std::result::Result<String, Box<dyn std::error::Error>> {
+        // Get the directory containing the script for relative path resolution
+        let script_dir = if script_url.starts_with("file://") {
+            // Remove file:// prefix if present
+            let path_str = &script_url[7..];
+            Path::new(path_str).parent().unwrap_or(Path::new("."))
+        } else {
+            Path::new(script_url).parent().unwrap_or(Path::new("."))
+        };
+
+        // Process .read commands
+        let read_regex = Regex::new(r"(?m)^\s*\.read\s+([^\s]+)\s*$").unwrap();
+        
+        let mut processed_content = content.to_string();
+        
+        // Find all .read commands and replace them with file contents
+        while let Some(captures) = read_regex.captures(&processed_content) {
+            let full_match = captures.get(0).unwrap();
+            let file_path = captures.get(1).unwrap().as_str();
+            
+            // Resolve relative path based on script directory
+            let resolved_path = if Path::new(file_path).is_absolute() {
+                file_path.to_string()
+            } else {
+                script_dir.join(file_path).to_string_lossy().to_string()
+            };
+            
+            // Read the file content
+            match std::fs::read_to_string(&resolved_path) {
+                Ok(file_content) => {
+                    // Replace the .read command with the file content
+                    processed_content = processed_content.replace(
+                        full_match.as_str(),
+                        &format!("-- Content from: {resolved_path}\n{file_content}")
+                    );
+                }
+                Err(err) => {
+                    // Return an error for file read failures
+                    return Err(format!("Cannot read file '{resolved_path}': {err}").into());
+                }
+            }
+        }
+
+        // Process ATTACH statements to resolve relative paths
+        let attach_regex = Regex::new(r"(?i)\bATTACH\s+'([^']+)'\s+AS\s+(\w+)").unwrap();
+        
+        processed_content = attach_regex.replace_all(&processed_content, |caps: &regex::Captures| {
+            let db_path = &caps[1];
+            let alias = &caps[2];
+            
+            // Resolve relative path based on script directory
+            let resolved_path = if Path::new(db_path).is_absolute() {
+                db_path.to_string()
+            } else {
+                script_dir.join(db_path).to_string_lossy().to_string()
+            };
+            
+            format!("ATTACH '{resolved_path}' AS {alias}")
+        }).to_string();
+
+        // Process COPY TO statements to resolve relative paths
+        let copy_to_regex = Regex::new(r"(?i)\bCOPY\s+\([^)]+\)\s+TO\s+'([^']+)'").unwrap();
+        
+        processed_content = copy_to_regex.replace_all(&processed_content, |caps: &regex::Captures| {
+            let file_path = &caps[1];
+            
+            // Resolve relative path based on script directory
+            let resolved_path = if Path::new(file_path).is_absolute() {
+                file_path.to_string()
+            } else {
+                script_dir.join(file_path).to_string_lossy().to_string()
+            };
+            
+            caps[0].replace(&format!("'{file_path}'"), &format!("'{resolved_path}'"))
+        }).to_string();
+
+        Ok(processed_content)
     }
 }

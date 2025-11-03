@@ -206,19 +206,19 @@ pub fn ingest_files(
             // Normalize the path
             let normalized_path = if root_path == "." {
                 std::env::current_dir()
-                    .map_err(|e| format!("Failed to get current directory: {}", e))?
+                    .map_err(|e| format!("Failed to get current directory: {e}"))?
                     .to_string_lossy()
                     .to_string()
             } else if root_path.starts_with("./") {
                 // Handle relative paths starting with ./
                 let mut current_dir = std::env::current_dir()
-                    .map_err(|e| format!("Failed to get current directory: {}", e))?;
+                    .map_err(|e| format!("Failed to get current directory: {e}"))?;
                 current_dir.push(&root_path[2..]);
                 current_dir.to_string_lossy().to_string()
             } else if root_path.starts_with("../") {
                 // Handle relative paths starting with ../
                 let mut current_dir = std::env::current_dir()
-                    .map_err(|e| format!("Failed to get current directory: {}", e))?;
+                    .map_err(|e| format!("Failed to get current directory: {e}"))?;
                 current_dir.push(root_path);
                 current_dir.to_string_lossy().to_string()
             } else {
@@ -230,7 +230,7 @@ pub fn ingest_files(
             let path = std::path::Path::new(&normalized_path);
             if !path.exists() {
                 if debug > 0 {
-                    eprintln!("Warning: Path '{}' does not exist, skipping ingestion", normalized_path);
+                    eprintln!("Warning: Path '{normalized_path}' does not exist, skipping ingestion");
                 }
                 return Ok(None);
             }
@@ -241,7 +241,7 @@ pub fn ingest_files(
                     Ok(Some(canonical_path_buf.into_os_string().into_string().unwrap()))
                 }
                 Err(e) => {
-                    Err(format!("Failed to canonicalize path '{}': {}", normalized_path, e))
+                    Err(format!("Failed to canonicalize path '{normalized_path}': {e}"))
                 }
             }
         }

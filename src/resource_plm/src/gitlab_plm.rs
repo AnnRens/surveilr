@@ -70,7 +70,7 @@ impl GitlabPLM {
             .map_err(|e| anyhow::anyhow!("Failed to build IssueNotes endpoint: {}", e))?;
 
         let notes: Vec<Value> = endpoint.query_async(client).await
-            .with_context(|| format!("Failed to fetch notes for issue {} in project {}", issue_iid, project_id))?;
+            .with_context(|| format!("Failed to fetch notes for issue {issue_iid} in project {project_id}"))?;
 
         let mut comments = Vec::new();
         for note_value in notes {
@@ -222,7 +222,7 @@ impl PLM for GitlabPLM {
                 match self.fetch_issue_comments(project.id.as_ref().unwrap_or(&"".to_string()), issue_iid).await {
                     Ok(comments) => issue.comments = comments,
                     Err(e) => {
-                        eprintln!("Warning: Failed to fetch comments for issue {}: {}", issue_iid, e);
+                        eprintln!("Warning: Failed to fetch comments for issue {issue_iid}: {e}");
                     }
                 }
             }
