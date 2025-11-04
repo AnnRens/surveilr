@@ -162,6 +162,35 @@ $ surveilr ingest files -r /other -r /other2   # walk some other director(ies)
 $ surveilr ingest files --stats                # walk the current working directory (CWD) show stats afterwards
 ```
 
+### File Watching Daemon Mode
+
+`surveilr` includes a powerful file watching daemon that automatically ingests files as they are created or modified. This enables real-time surveillance of file system changes.
+
+```bash
+# Basic file watching - monitors current directory
+$ surveilr ingest files --watch
+
+# Watch specific directories
+$ surveilr ingest files --root-fs-path /path/to/watch --watch
+
+# Advanced file watching with filters
+$ surveilr ingest files --root-fs-path /documents --watch \
+  --watch-include "*.pdf,*.docx,*.md" \
+  --watch-ignore "*.tmp,*.log" \
+  --watch-debounce 2 \
+  --watch-concurrency 4
+```
+
+**File Watching Features:**
+- **Real-time ingestion**: Files are automatically ingested when created/modified
+- **Initial scan**: Existing files are ingested when the daemon starts
+- **Pattern filtering**: Include/ignore specific file types using glob patterns
+- **Debouncing**: Prevents rapid-fire ingestion during file editing (configurable delay)
+- **Concurrency control**: Limits number of simultaneous ingestion operations
+- **Cross-platform**: Works on Windows, macOS, and Linux
+
+The file watching daemon runs until interrupted with Ctrl+C, continuously monitoring for changes and maintaining an up-to-date RSSD.
+
 ## Creating `RSSD`s by executing shell tasks
 
 The `surveilr ingest tasks` commands accepts one or more lines of Deno Task

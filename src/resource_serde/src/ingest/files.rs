@@ -42,6 +42,18 @@ pub async fn ingest_files(
         return start_watch_mode(debug, ingest_args, lifecycle_sql, extns).await;
     }
 
+    // Call the core ingestion logic
+    ingest_files_core(debug, ingest_args, lifecycle_sql, extns)
+}
+
+/// Core file ingestion logic without watch mode
+fn ingest_files_core(
+    debug: u8,
+    ingest_args: &IngestFilesArgs,
+    lifecycle_sql: Option<Script>,
+    extns: Vec<String>,
+) -> Result<String> {
+
     let mut dbc =
         DbConn::new(&ingest_args.state_db_fs_path, debug, Some(extns)).with_context(|| {
             format!(
@@ -550,6 +562,20 @@ async fn start_watch_mode(
     info!("📡 File watching daemon starting. The process will run until interrupted.");
     info!("   Press Ctrl+C to stop the file watching daemon.");
     
+    // First, ingest all existing files in the watch directories
+    info!("🔄 Initial ingestion of existing files...");
+    let mut initial_args = ingest_args.clone();
+    initial_args.watch = false; // Prevent recursion
+    match ingest_files_core(_debug, &initial_args, _lifecycle_sql.clone(), _extns.clone()) {
+        Ok(session_id) => {
+            info!("✅ Initial ingestion completed: {}", session_id);
+        }
+        Err(e) => {
+            error!("❌ Initial ingestion failed: {}", e);
+            return Err(e);
+        }
+    }
+    
     // Use a simple, direct async file watching approach (following server pattern)
     use notify::{Config, Event, RecommendedWatcher, RecursiveMode, Watcher};
     use tokio::sync::mpsc;
@@ -603,7 +629,21 @@ async fn start_watch_mode(
                                 
                                 last_events.insert(path.clone(), now);
                                 info!("📝 File change detected: {}", path.display());
-                                info!("   → Would ingest file (Phase 1 demonstration)");
+                                
+                                // Create modified args for single file ingestion
+                                let mut single_file_args = ingest_args.clone();
+                                single_file_args.root_fs_path = vec![path.to_string_lossy().to_string()];
+                                single_file_args.watch = false; // Prevent infinite recursion
+                                
+                                // Call the core ingestion function (non-async, no recursion)
+                                match ingest_files_core(0, &single_file_args, None, vec![]) {
+                                    Ok(_) => {
+                                        info!("   ✅ File ingested successfully");
+                                    }
+                                    Err(e) => {
+                                        error!("   ❌ Failed to ingest file: {}", e);
+                                    }
+                                }
                             }
                         }
                     }
