@@ -4,7 +4,10 @@ use anyhow::{Context, Result};
 use resource::AttachmentExtraction;
 use resource_imap::{elaboration::ImapElaboration, imap, ImapConfig};
 use rusqlite::params;
-use tracing::debug;
+use tracing::{debug, info, warn};
+use tokio::time::{sleep, Duration};
+use cron::Schedule;
+use std::str::FromStr;
 
 use crate::{
     cmd::imap::{ExtractAttachment, IngestImapArgs},
@@ -23,6 +26,57 @@ mod resources_insert;
 
 /// Main entry point for ingesting emails from IMAP.
 pub async fn ingest_imap(args: &IngestImapArgs, lifecycle_sql: Option<Script>) -> Result<()> {
+    // Check if watch mode is enabled
+    if args.watch {
+        return start_imap_watch_mode(args, lifecycle_sql).await;
+    }
+    
+    // Call the core ingestion logic
+    ingest_imap_core(args, lifecycle_sql).await
+}
+
+/// Start IMAP watch mode with cron-based scheduling
+async fn start_imap_watch_mode(args: &IngestImapArgs, lifecycle_sql: Option<Script>) -> Result<()> {
+    info!("Starting IMAP watch mode with interval: {}", args.watch_interval);
+    
+    // Parse the cron expression
+    let schedule = Schedule::from_str(&args.watch_interval)
+        .with_context(|| format!("Invalid cron expression: {}", args.watch_interval))?;
+    
+    info!("IMAP daemon mode started. Press Ctrl+C to stop.");
+    
+    loop {
+        // Calculate next execution time
+        let now = chrono::Utc::now();
+        let next_run = schedule.upcoming(chrono::Utc).next();
+        
+        if let Some(next_time) = next_run {
+            let duration_until_next = (next_time - now).to_std().unwrap_or(Duration::from_secs(60));
+            
+            info!("Next IMAP check scheduled for: {}", next_time.format("%Y-%m-%d %H:%M:%S UTC"));
+            
+            // Wait until next scheduled time
+            sleep(duration_until_next).await;
+            
+            // Execute IMAP ingestion
+            info!("Starting scheduled IMAP ingestion...");
+            match ingest_imap_core(args, lifecycle_sql.clone()).await {
+                Ok(_) => {
+                    info!("IMAP ingestion completed successfully");
+                }
+                Err(e) => {
+                    warn!("IMAP ingestion failed: {}", e);
+                }
+            }
+        } else {
+            warn!("No future execution time found for cron expression: {}", args.watch_interval);
+            sleep(Duration::from_secs(60)).await;
+        }
+    }
+}
+
+/// Core IMAP ingestion logic extracted from the main function
+async fn ingest_imap_core(args: &IngestImapArgs, lifecycle_sql: Option<Script>) -> Result<()> {
     let mut dbc = establish_db_connection(&args.state_db_fs_path, "imap")?;
     let db_fs_path = &dbc.db_fs_path.clone();
 

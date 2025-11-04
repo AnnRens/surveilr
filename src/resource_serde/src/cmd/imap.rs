@@ -149,6 +149,14 @@ pub struct IngestImapArgs {
     #[arg(long)]
     pub sent_on: Option<String>,
 
+    /// Enable daemon mode to periodically poll for new emails
+    #[arg(long)]
+    pub watch: bool,
+
+    /// Polling interval in cron format (e.g., "*/5 * * * *" for every 5 minutes)
+    #[arg(long, default_value = "*/5 * * * *")]
+    pub watch_interval: String,
+
     /// Command line configuration for services that need extra authenctication to access emails.
     #[command(subcommand)]
     pub command: Option<ServiceCommands>,

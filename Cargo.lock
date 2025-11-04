@@ -8175,6 +8175,7 @@ dependencies = [
  "clap",
  "comfy-table",
  "common",
+ "cron",
  "deno_task_shell",
  "dotenvy",
  "duckdb",
