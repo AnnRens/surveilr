@@ -548,7 +548,29 @@ The `surveilr ingest imap` command faclitates the ingestion of emails from a sin
 - **App Passwords**: The password must be an App Password for authentication instead of the account's primary password. App Passwords provide a secure way of accessing your account through third-party applications. For guidance on creating an App Password, please refer [here]() to learn how to create app passwords.
 
 Support for attachements is in the works.
-### Examples
+
+### IMAP Watch Mode (Daemon)
+
+`surveilr` supports automatic email monitoring through IMAP watch mode, which periodically polls for new emails based on cron expressions.
+
+```bash
+# Basic IMAP watching - polls every 5 minutes (default)
+$ surveilr ingest imap --watch -u user@gmail.com -p 'apppassword' -a "imap.gmail.com"
+
+# Custom polling interval - every minute
+$ surveilr ingest imap --watch --watch-interval "*/1 * * * *" -u user@gmail.com -p 'apppassword' -a "imap.gmail.com"
+
+# Poll twice daily at 9 AM and 5 PM
+$ surveilr ingest imap --watch --watch-interval "0 9,17 * * *" -u user@outlook.com -p 'apppassword' -a "outlook.office365.com"
+```
+
+**IMAP Watch Features:**
+- **Cron-based scheduling**: Use standard cron expressions for flexible polling intervals
+- **Automatic email ingestion**: New emails are detected and ingested automatically  
+- **Error resilience**: Failed polling attempts are logged but don't stop the daemon
+- **Real-time logging**: Shows next scheduled poll time and ingestion status
+
+### Manual Examples
 ```bash
 $ surveilr ingest imap -u user@outlook.com -p 'apppassword' -a "outlook.office365.com" -f="inb*" ## -f is a regeular expression with the dafult being "*" to match all folders.mailboxes
 $ surveilr ingest imap -u user@gmail.com -p 'apppassword' -a "imap.gmail.com" --batch-size=10000
