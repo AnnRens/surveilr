@@ -19,6 +19,7 @@ mod imap;
 mod plm;
 mod statements;
 mod tasks;
+mod watcher;
 
 pub mod shared;
 pub use files::ingest_files;
@@ -26,6 +27,7 @@ pub use imap::ingest_imap;
 pub use plm::ingest_plm;
 pub use statements::*;
 pub use tasks::ingest_tasks;
+pub use watcher::{start_file_watching, WatchConfig};
 
 #[allow(dead_code)]
 #[derive(Debug)]

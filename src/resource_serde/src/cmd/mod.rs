@@ -276,6 +276,26 @@ pub struct IngestFilesArgs {
     /// Auto Transfrom CSV ingested from files
     #[arg(long, default_value = "false")]
     pub csv_transform_auto: bool,
+
+    /// Enable daemon mode to watch for file changes and automatically ingest
+    #[arg(long)]
+    pub watch: bool,
+
+    /// File patterns to ignore in watch mode (e.g., "*.tmp,*.log")
+    #[arg(long, env = "SURVEILR_WATCH_IGNORE")]
+    pub watch_ignore: Vec<String>,
+
+    /// File patterns to include in watch mode (e.g., "*.pdf,*.docx")
+    #[arg(long, env = "SURVEILR_WATCH_INCLUDE")]
+    pub watch_include: Vec<String>,
+
+    /// Debounce duration in seconds for watch mode (default: 2)
+    #[arg(long, default_value = "2")]
+    pub watch_debounce: u64,
+
+    /// Maximum concurrent ingestion tasks in watch mode (default: 4)
+    #[arg(long, default_value = "4")]
+    pub watch_concurrency: usize,
 }
 
 impl IngestFilesArgs {

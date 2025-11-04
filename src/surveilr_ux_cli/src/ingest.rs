@@ -29,7 +29,7 @@ impl Ingest {
                 if ifa.dry_run {
                     self.files_dry_run(cli, &ifa.root_fs_path, ifa)
                 } else {
-                    self.files(cli, ifa, lifecycle_sql.clone())
+                    self.files(cli, ifa, lifecycle_sql.clone()).await
                 }
             }
             IngestCommands::Tasks(ifa) => self.tasks(cli, ifa, lifecycle_sql.clone()),
@@ -38,13 +38,13 @@ impl Ingest {
         }
     }
 
-    fn files(
+    async fn files(
         &self,
         cli: &super::Cli,
         args: &IngestFilesArgs,
         lifecycle_sql: Option<Script>,
     ) -> anyhow::Result<()> {
-        match ingest::ingest_files(cli.debug, args, lifecycle_sql, args.sqlite_dyn_extn.clone()) {
+        match ingest::ingest_files(cli.debug, args, lifecycle_sql, args.sqlite_dyn_extn.clone()).await {
             Ok(ingest_session_id) => {
                 if args.stats || args.stats_json {
                     // only export the path if there's more than one
@@ -143,7 +143,7 @@ impl Ingest {
                 valid_paths.push(path.clone());
             } else {
                 if cli.debug > 0 {
-                    eprintln!("Warning: Path '{}' does not exist, skipping from dry-run analysis", path);
+                    eprintln!("Warning: Path '{path}' does not exist, skipping from dry-run analysis");
                 }
             }
         }
@@ -488,6 +488,11 @@ mod tests {
             tenant_name: None,
             csv_transform_auto: false,
             sqlite_dyn_extn: vec![],
+            watch: false,
+            watch_ignore: vec![],
+            watch_include: vec![],
+            watch_debounce: 2,
+            watch_concurrency: 4,
         };
 
         let cli = build_cli(
@@ -528,6 +533,11 @@ mod tests {
             tenant_name: None,
             csv_transform_auto: false,
             sqlite_dyn_extn: vec![],
+            watch: false,
+            watch_ignore: vec![],
+            watch_include: vec![],
+            watch_debounce: 2,
+            watch_concurrency: 4,
         };
 
         let cli = build_cli(

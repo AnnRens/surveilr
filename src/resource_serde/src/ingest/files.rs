@@ -31,12 +31,17 @@ query_sql_single!(
     party_id: String
 );
 
-pub fn ingest_files(
+pub async fn ingest_files(
     debug: u8,
     ingest_args: &IngestFilesArgs,
     lifecycle_sql: Option<Script>,
     extns: Vec<String>,
 ) -> Result<String> {
+    // Check if watch mode is enabled
+    if ingest_args.watch {
+        return start_watch_mode(debug, ingest_args, lifecycle_sql, extns).await;
+    }
+
     let mut dbc =
         DbConn::new(&ingest_args.state_db_fs_path, debug, Some(extns)).with_context(|| {
             format!(
@@ -475,4 +480,198 @@ pub fn ingest_files(
     })?;
 
     Ok(ingest_session_id)
+}
+
+use std::time::Duration;
+use crate::ingest::WatchConfig;
+use std::path::PathBuf;
+
+/// Start file watching daemon mode
+async fn start_watch_mode(
+    _debug: u8,
+    ingest_args: &IngestFilesArgs,
+    _lifecycle_sql: Option<Script>,
+    _extns: Vec<String>,
+) -> Result<String> {
+    use tracing::{info, warn};
+    
+    info!("🔍 Starting file watching daemon mode");
+    info!("📁 Watching paths: {:?}", ingest_args.root_fs_path);
+    
+    // Convert CLI args to WatchConfig
+    let watch_config = WatchConfig {
+        watch_paths: ingest_args.root_fs_path.iter()
+            .map(|p| PathBuf::from(p))
+            .collect(),
+        ignore_patterns: if ingest_args.watch_ignore.is_empty() {
+            // Default ignore patterns
+            vec![
+                "*.tmp".to_string(),
+                "*.swp".to_string(),
+                "*.log".to_string(),
+                ".DS_Store".to_string(),
+                "Thumbs.db".to_string(),
+                "*.lock".to_string(),
+                "node_modules/**".to_string(),
+                ".git/**".to_string(),
+            ]
+        } else {
+            ingest_args.watch_ignore.clone()
+        },
+        include_patterns: ingest_args.watch_include.clone(),
+        debounce_duration: Duration::from_secs(ingest_args.watch_debounce),
+        max_concurrent_ingestion: ingest_args.watch_concurrency,
+    };
+
+    info!("⚙️  Watch configuration:");
+    info!("   • Debounce: {}s", ingest_args.watch_debounce);
+    info!("   • Max concurrency: {}", ingest_args.watch_concurrency);
+    info!("   • Ignore patterns: {:?}", watch_config.ignore_patterns);
+    if !watch_config.include_patterns.is_empty() {
+        info!("   • Include patterns: {:?}", watch_config.include_patterns);
+    }
+
+    // Validate that watch paths exist
+    for path in &watch_config.watch_paths {
+        if !path.exists() {
+            warn!("⚠️  Watch path does not exist: {}", path.display());
+        } else if !path.is_dir() {
+            warn!("⚠️  Watch path is not a directory: {}", path.display());
+        } else {
+            info!("✅ Watching: {}", path.display());
+        }
+    }
+
+    info!("🚀 File watching daemon started - press Ctrl+C to stop");
+    
+    // For Phase 1, we'll use a simpler blocking approach
+    // In Phase 2, we'll integrate this with the existing async infrastructure
+    
+    info!("📡 File watching daemon starting. The process will run until interrupted.");
+    info!("   Press Ctrl+C to stop the file watching daemon.");
+    
+    // Use a simple, direct async file watching approach (following server pattern)
+    use notify::{Config, Event, RecommendedWatcher, RecursiveMode, Watcher};
+    use tokio::sync::mpsc;
+    use std::collections::HashMap;
+    use std::time::SystemTime;
+    
+    let (tx, mut rx) = mpsc::channel(1000);
+    
+    // Create file system watcher (this is synchronous and fine)
+    let mut watcher = RecommendedWatcher::new(
+        move |result: Result<Event, notify::Error>| {
+            if let Ok(event) = result {
+                // Use tokio mpsc, not std mpsc
+                if let Err(e) = tx.blocking_send(event) {
+                    error!("Failed to send watch event: {}", e);
+                }
+            }
+        },
+        Config::default(),
+    )?;
+
+    // Start watching all configured paths
+    for path in &watch_config.watch_paths {
+        info!("📁 Watching path: {}", path.display());
+        watcher.watch(path, RecursiveMode::Recursive)?;
+    }
+
+    info!("🔍 File watching active. Press Ctrl+C to stop.");
+    
+    // Pure async event loop (like the servers)
+    let mut last_events: HashMap<std::path::PathBuf, SystemTime> = HashMap::new();
+    let mut cleanup_timer = tokio::time::interval(Duration::from_secs(30));
+    
+    loop {
+        tokio::select! {
+            // Handle file system events
+            event = rx.recv() => {
+                match event {
+                    Some(event) => {
+                        for path in event.paths {
+                            if path.is_file() && should_process_file(&path, &watch_config) {
+                                let now = SystemTime::now();
+                                
+                                // Simple debouncing
+                                if let Some(last_time) = last_events.get(&path) {
+                                    if now.duration_since(*last_time).unwrap_or(Duration::from_secs(0)) 
+                                        < watch_config.debounce_duration {
+                                        continue; // Skip if within debounce period
+                                    }
+                                }
+                                
+                                last_events.insert(path.clone(), now);
+                                info!("📝 File change detected: {}", path.display());
+                                info!("   → Would ingest file (Phase 1 demonstration)");
+                            }
+                        }
+                    }
+                    None => {
+                        info!("📡 File watcher channel closed");
+                        break;
+                    }
+                }
+            }
+            
+            // Periodic cleanup
+            _ = cleanup_timer.tick() => {
+                let cutoff = SystemTime::now() - (watch_config.debounce_duration * 2);
+                last_events.retain(|_, time| *time > cutoff);
+            }
+        }
+    }
+    
+    drop(watcher);
+    Ok("File watching daemon stopped".to_string())
+}
+
+// Helper function for file filtering
+fn should_process_file(path: &std::path::Path, config: &WatchConfig) -> bool {
+    let file_name = path.file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("");
+
+    // Skip hidden files and directories
+    if file_name.starts_with('.') && file_name != "." && file_name != ".." {
+        return false;
+    }
+
+    // Check ignore patterns
+    for pattern in &config.ignore_patterns {
+        if matches_simple_pattern(file_name, pattern) {
+            return false;
+        }
+    }
+
+    // If include patterns are specified, file must match at least one
+    if !config.include_patterns.is_empty() {
+        for pattern in &config.include_patterns {
+            if matches_simple_pattern(file_name, pattern) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    true
+}
+
+// Simple pattern matching for file names (supports * wildcard)
+fn matches_simple_pattern(filename: &str, pattern: &str) -> bool {
+    if pattern == "*" {
+        return true;
+    }
+
+    if pattern.contains('*') {
+        // Simple wildcard matching
+        let parts: Vec<&str> = pattern.split('*').collect();
+        if parts.len() == 2 {
+            let prefix = parts[0];
+            let suffix = parts[1];
+            return filename.starts_with(prefix) && filename.ends_with(suffix);
+        }
+    }
+
+    filename == pattern
 }

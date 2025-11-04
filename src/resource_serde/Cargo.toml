@@ -67,3 +67,8 @@ generate_docs_macro_derive.workspace = true
 surveilr_extensions_docs_macro.workspace = true
 # duckdb = { version = "1.0.0", features = ["bundled", "modern-full"] }
 dotenvy = "0.15"
+
+# File watching dependencies for daemon mode
+notify = "6.1.1"          # Cross-platform file system notifications
+tokio-stream = "0.1.15"   # Stream utilities for async processing
+futures = "0.3.30"        # Additional future utilities
