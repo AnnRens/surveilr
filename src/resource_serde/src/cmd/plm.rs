@@ -145,8 +145,8 @@ pub struct IngestPlmArgs {
     #[arg(long)]
     pub watch: bool,
 
-    /// Polling interval in cron format (e.g., "*/5 * * * *" for every 5 minutes)
-    #[arg(long, default_value = "*/5 * * * *")]
+    /// Polling interval in cron format (e.g., "0 */5 * * * * *" for every 5 minutes)
+    #[arg(long, default_value = "0 */5 * * * * *")]
     pub watch_interval: String,
 
     /// The platform to ingest issues from. e.g github/jira/bugzilla

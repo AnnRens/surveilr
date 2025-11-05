@@ -45,6 +45,17 @@ async fn start_imap_watch_mode(args: &IngestImapArgs, lifecycle_sql: Option<Scri
     
     info!("IMAP daemon mode started. Press Ctrl+C to stop.");
     
+    // Perform initial ingestion immediately
+    info!("Starting initial IMAP ingestion...");
+    match ingest_imap_core(args, lifecycle_sql.clone()).await {
+        Ok(_) => {
+            info!("Initial IMAP ingestion completed successfully");
+        }
+        Err(e) => {
+            warn!("Initial IMAP ingestion failed: {}", e);
+        }
+    }
+    
     loop {
         // Calculate next execution time
         let now = chrono::Utc::now();

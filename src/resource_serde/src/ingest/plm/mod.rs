@@ -40,6 +40,17 @@ async fn start_plm_watch_mode(args: &IngestPlmArgs, lifecycle_sql: Option<Script
     
     info!("PLM daemon mode started. Press Ctrl+C to stop.");
     
+    // Perform initial ingestion immediately
+    info!("Starting initial PLM ingestion...");
+    match ingest_plm_core(args, lifecycle_sql.clone()).await {
+        Ok(_) => {
+            info!("Initial PLM ingestion completed successfully");
+        }
+        Err(e) => {
+            warn!("Initial PLM ingestion failed: {}", e);
+        }
+    }
+    
     loop {
         // Calculate next execution time
         let now = chrono::Utc::now();

@@ -558,10 +558,10 @@ Support for attachements is in the works.
 $ surveilr ingest imap --watch -u user@gmail.com -p 'apppassword' -a "imap.gmail.com"
 
 # Custom polling interval - every minute
-$ surveilr ingest imap --watch --watch-interval "*/1 * * * *" -u user@gmail.com -p 'apppassword' -a "imap.gmail.com"
+$ surveilr ingest imap --watch --watch-interval "0 */1 * * * * *" -u user@gmail.com -p 'apppassword' -a "imap.gmail.com"
 
 # Poll twice daily at 9 AM and 5 PM
-$ surveilr ingest imap --watch --watch-interval "0 9,17 * * *" -u user@outlook.com -p 'apppassword' -a "outlook.office365.com"
+$ surveilr ingest imap --watch --watch-interval "0 0 9,17 * * * *" -u user@outlook.com -p 'apppassword' -a "outlook.office365.com"
 ```
 
 **IMAP Watch Features:**
@@ -609,13 +609,13 @@ The `surveilr ingest plm` command enables ingestion of issues and project data f
 $ surveilr ingest plm --watch github --org surveilr --repo surveilr --token your-github-token
 
 # Custom polling interval - every hour
-$ surveilr ingest plm --watch --watch-interval "0 * * * *" github --org myorg --repo myrepo --token your-token
+$ surveilr ingest plm --watch --watch-interval "0 0 * * * * *" github --org myorg --repo myrepo --token your-token
 
 # GitLab example - poll twice daily
-$ surveilr ingest plm --watch --watch-interval "0 9,17 * * *" gitlab --host gitlab.com --organization myorg --project myproject --token your-gitlab-token
+$ surveilr ingest plm --watch --watch-interval "0 0 9,17 * * * *" gitlab --host gitlab.com --organization myorg --project myproject --token your-gitlab-token
 
 # Jira example - poll every 30 minutes
-$ surveilr ingest plm --watch --watch-interval "*/30 * * * *" jira --org https://mycompany.atlassian.net --project PROJ --key your-api-key --user your-email
+$ surveilr ingest plm --watch --watch-interval "0 */30 * * * * *" jira --org https://mycompany.atlassian.net --project PROJ --key your-api-key --user your-email
 ```
 
 **PLM Watch Features:**
