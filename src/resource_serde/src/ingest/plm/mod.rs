@@ -2,6 +2,10 @@ use anyhow::Context;
 use resource::AttachmentExtraction;
 use resource_plm::{elaboration::PlmElaboration, GithubPLM, GitlabPLM, JiraPLM, PLM};
 use rusqlite::params;
+use tracing::{info, warn};
+use tokio::time::{sleep, Duration};
+use cron::Schedule;
+use std::str::FromStr;
 
 mod resources_insert;
 use crate::{
@@ -17,6 +21,57 @@ use resource_plm::OpenProjectPLM;
 use super::shared::{InsertableResource, ResourceElaboration, ResourceElaborationType};
 
 pub async fn ingest_plm(args: &IngestPlmArgs, lifecycle_sql: Option<Script>) -> anyhow::Result<()> {
+    // Check if watch mode is enabled
+    if args.watch {
+        return start_plm_watch_mode(args, lifecycle_sql).await;
+    }
+    
+    // Call the core ingestion logic
+    ingest_plm_core(args, lifecycle_sql).await
+}
+
+/// Start PLM watch mode with cron-based scheduling
+async fn start_plm_watch_mode(args: &IngestPlmArgs, lifecycle_sql: Option<Script>) -> anyhow::Result<()> {
+    info!("Starting PLM watch mode with interval: {}", args.watch_interval);
+    
+    // Parse the cron expression
+    let schedule = Schedule::from_str(&args.watch_interval)
+        .with_context(|| format!("Invalid cron expression: {}", args.watch_interval))?;
+    
+    info!("PLM daemon mode started. Press Ctrl+C to stop.");
+    
+    loop {
+        // Calculate next execution time
+        let now = chrono::Utc::now();
+        let next_run = schedule.upcoming(chrono::Utc).next();
+        
+        if let Some(next_time) = next_run {
+            let duration_until_next = (next_time - now).to_std().unwrap_or(Duration::from_secs(60));
+            
+            info!("Next PLM check scheduled for: {}", next_time.format("%Y-%m-%d %H:%M:%S UTC"));
+            
+            // Wait until next scheduled time
+            sleep(duration_until_next).await;
+            
+            // Execute PLM ingestion
+            info!("Starting scheduled PLM ingestion...");
+            match ingest_plm_core(args, lifecycle_sql.clone()).await {
+                Ok(_) => {
+                    info!("PLM ingestion completed successfully");
+                }
+                Err(e) => {
+                    warn!("PLM ingestion failed: {}", e);
+                }
+            }
+        } else {
+            warn!("No future execution time found for cron expression: {}", args.watch_interval);
+            sleep(Duration::from_secs(60)).await;
+        }
+    }
+}
+
+/// Core PLM ingestion logic extracted from the main function
+async fn ingest_plm_core(args: &IngestPlmArgs, lifecycle_sql: Option<Script>) -> anyhow::Result<()> {
     let mut dbc = shared::establish_db_connection(&args.state_db_fs_path, "issues")?;
     let db_fs_path = &dbc.db_fs_path.clone();
 

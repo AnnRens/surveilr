@@ -590,6 +590,41 @@ $ surveilr transform --reset-transform -css-select="select-all-img-tags:div img
 
 **Important**: The `css-select` argument requires a name for the query and the corresponding CSS selector, separated by a ":". Additionally, you can specify multiple queries by passing several `css-select` arguments.
 
+## Project Lifecycle Management (PLM) Ingestion
+
+The `surveilr ingest plm` command enables ingestion of issues and project data from various Project Lifecycle Management platforms into queryable SQL format. It supports GitHub, GitLab, Jira, and OpenProject platforms.
+
+### Supported Platforms
+- **GitHub**: Issues, pull requests, and project data
+- **GitLab**: Issues and merge requests  
+- **Jira**: Issues and project tracking
+- **OpenProject**: Work packages and project management
+
+### PLM Watch Mode (Daemon)
+
+`surveilr` supports automatic issue monitoring through PLM watch mode, which periodically polls for new issues based on cron expressions.
+
+```bash
+# Basic PLM watching - polls every 5 minutes (default)
+$ surveilr ingest plm --watch github --org surveilr --repo surveilr --token your-github-token
+
+# Custom polling interval - every hour
+$ surveilr ingest plm --watch --watch-interval "0 * * * *" github --org myorg --repo myrepo --token your-token
+
+# GitLab example - poll twice daily
+$ surveilr ingest plm --watch --watch-interval "0 9,17 * * *" gitlab --host gitlab.com --organization myorg --project myproject --token your-gitlab-token
+
+# Jira example - poll every 30 minutes
+$ surveilr ingest plm --watch --watch-interval "*/30 * * * *" jira --org https://mycompany.atlassian.net --project PROJ --key your-api-key --user your-email
+```
+
+**PLM Watch Features:**
+- **Cron-based scheduling**: Use standard cron expressions for flexible polling intervals
+- **Multi-platform support**: Works with GitHub, GitLab, Jira, and OpenProject
+- **Automatic issue ingestion**: New issues and updates are detected and ingested automatically
+- **Error resilience**: Failed polling attempts are logged but don't stop the daemon
+- **Real-time logging**: Shows next scheduled poll time and ingestion status
+
 ## Microsoft 365
 For enterprise Microsoft accounts, app passwords have been disabled and emails can only be accessed through an oauth method. `surveilr` now supports signing in to an enterprise account through two main methods.
 
