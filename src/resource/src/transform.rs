@@ -114,15 +114,21 @@ impl DocumentTransformer for MarkItDownTransformer {
             llm_model: None,
         });
         
-        // Use markitdown to convert - convert method takes a string path and returns Option<DocumentConverterResult>
-        let result = self.markitdown.convert(&temp_file.to_string_lossy(), options);
+        // Wrap the markitdown conversion in panic handling to catch corrupted files
+        let convert_result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            self.markitdown.convert(&temp_file.to_string_lossy(), options)
+        }));
         
         // Clean up temp file
         let _ = fs::remove_file(&temp_file);
         
-        match result {
-            Some(markdown) => Ok(markdown.text_content),
-            None => Err("MarkItDown conversion failed or unsupported file type".into()),
+        match convert_result {
+            Ok(Some(markdown)) => Ok(markdown.text_content),
+            Ok(None) => Err("MarkItDown conversion failed or unsupported file type".into()),
+            Err(_) => {
+                eprintln!("Warning: Skipped corrupted file '{}' due to parsing error", file_path.display());
+                Err("File appears to be corrupted and cannot be processed".into())
+            }
         }
     }
 }

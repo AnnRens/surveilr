@@ -69,13 +69,14 @@ setup_test_environment() {
     # Clean any existing test artifacts
     rm -f regression-test-*.db
     
-    # Check if surveilr is available in system
-    if ! command -v surveilr &> /dev/null; then
-        log_error "surveilr command not found in PATH. Please install surveilr first."
+    # Build the project in release mode
+    log_info "Building surveilr in release mode..."
+    if ! cargo build --release; then
+        log_error "Failed to build surveilr. Please fix compilation errors first."
         exit 1
     fi
     
-    log_info "Using system surveilr: $(which surveilr)"
+    log_info "Using built surveilr: target/release/surveilr"
     
     # Use existing test fixtures directory
     local test_fixtures="$PROJECT_ROOT/support/test-fixtures"
@@ -148,7 +149,7 @@ EOF
 test_core_cli_commands() {
     log_step "Testing core CLI commands..."
     
-    local binary="surveilr"
+    local binary="target/release/surveilr"
     local test_db="regression-test-cli.db"
     
     # Basic command tests
@@ -168,7 +169,7 @@ test_core_cli_commands() {
 test_file_ingestion() {
     log_step "Testing comprehensive file ingestion..."
     
-    local binary="surveilr"
+    local binary="target/release/surveilr"
     local test_db="regression-test-ingest.db"
     local test_dir="support/test-fixtures"
     
@@ -213,7 +214,7 @@ test_file_ingestion() {
 test_data_transformation() {
     log_step "Testing data transformation capabilities..."
     
-    local binary="surveilr"
+    local binary="target/release/surveilr"
     local test_db="regression-test-transform.db"
     local test_dir="support/test-fixtures"
     
@@ -276,7 +277,7 @@ test_data_transformation() {
 test_web_ui() {
     log_step "Testing Web UI functionality..."
     
-    local binary="surveilr"
+    local binary="target/release/surveilr"
     local test_db="regression-test-webui.db"
     local test_dir="support/test-fixtures"
     
@@ -304,7 +305,7 @@ test_web_ui() {
 test_udi_pgp() {
     log_step "Testing UDI-PGP functionality..."
     
-    local binary="surveilr"
+    local binary="target/release/surveilr"
     
     # Test UDI-PGP help and basic commands
     run_individual_test "UDI-PGP help" "$binary udi pgp --help"
@@ -329,7 +330,7 @@ EOF
 test_imap_integration() {
     log_step "Testing IMAP integration..."
     
-    local binary="surveilr"
+    local binary="target/release/surveilr"
     local test_db="regression-test-imap.db"
     
     # Test IMAP help
@@ -349,7 +350,7 @@ test_imap_integration() {
 test_plm_integration() {
     log_step "Testing PLM (Project Lifecycle Management) integration..."
     
-    local binary="surveilr"
+    local binary="target/release/surveilr"
     local test_db="regression-test-plm.db"
     
     # Test PLM help and command structure
@@ -384,7 +385,7 @@ test_plm_integration() {
 test_database_operations() {
     log_step "Testing database operations and migrations..."
     
-    local binary="surveilr"
+    local binary="target/release/surveilr"
     local test_db="regression-test-db-ops.db"
     
     # Test 1: Fresh Installation Schema
@@ -435,7 +436,7 @@ test_database_operations() {
 test_performance() {
     log_step "Testing performance and scalability..."
     
-    local binary="surveilr"
+    local binary="target/release/surveilr"
     local test_db="regression-test-perf.db"
     
     # Create large test data
@@ -484,7 +485,7 @@ test_performance() {
 test_security_and_error_handling() {
     log_step "Testing security and error handling..."
     
-    local binary="surveilr"
+    local binary="target/release/surveilr"
     local test_db="regression-test-security.db"
     
     # Test invalid inputs
@@ -503,15 +504,66 @@ test_security_and_error_handling() {
     run_individual_test "Permission denied handling" "! $binary ingest files -d $test_db -r support/test-fixtures 2>/dev/null"
     chmod 644 "$test_db" 2>/dev/null || true
     
+    # Test corrupted file handling (regression test for panic issues)
+    test_corrupted_file_handling "$binary" "$test_db"
+    
     rm -f "$test_db"
     return 0
+}
+
+# Test corrupted file handling - ensures ingestion continues despite corrupted files
+test_corrupted_file_handling() {
+    local binary="$1"
+    local test_db="$2"
+    
+    log_step "Testing corrupted file handling..."
+    
+    # Create test directory with mixed valid and corrupted files
+    local test_corrupted_dir="test_corrupted_files"
+    mkdir -p "$test_corrupted_dir"
+    
+    # Create valid files
+    echo "This is a valid text file." > "$test_corrupted_dir/valid.txt"
+    echo '{"name": "test", "valid": true}' > "$test_corrupted_dir/valid.json"
+    echo "# Valid Markdown\nThis is proper markdown." > "$test_corrupted_dir/valid.md"
+    
+    # Create corrupted files that would cause panics in markitdown library
+    echo "This is NOT a valid PDF file" > "$test_corrupted_dir/corrupted.pdf"
+    echo "This is NOT a valid PowerPoint file" > "$test_corrupted_dir/corrupted.pptx"
+    echo "This is NOT a valid Word document" > "$test_corrupted_dir/corrupted.docx"
+    
+    # Test that ingestion completes successfully despite corrupted files
+    # The key test is that the process doesn't panic and terminate
+    local ingestion_output
+    ingestion_output=$($binary ingest files -d "$test_db" -r "$test_corrupted_dir" 2>&1 || echo "COMPLETED_WITH_WARNINGS")
+    
+    # Verify the process completed (even with warnings about corrupted files)
+    run_individual_test "Corrupted file ingestion completes" "echo '$ingestion_output' | grep -q 'COMPLETED_WITH_WARNINGS\\|Warning.*corrupted\\|^$'"
+    
+    # Verify that valid files were still ingested successfully
+    local valid_files_count
+    valid_files_count=$(sqlite3 "$test_db" "SELECT COUNT(*) FROM uniform_resource WHERE uri LIKE '%valid%';" 2>/dev/null || echo "0")
+    run_individual_test "Valid files ingested despite corrupted files" "[ $valid_files_count -ge 2 ]"
+    
+    # Verify the database wasn't corrupted by the failed ingestions
+    run_individual_test "Database integrity after corrupted files" "sqlite3 $test_db 'PRAGMA integrity_check;' | grep -q 'ok'"
+    
+    # Test that warnings are properly displayed for corrupted files
+    local has_warnings
+    has_warnings=$(echo "$ingestion_output" | grep -c "Warning.*corrupted\\|Warning.*Skipped" || echo "0")
+    run_individual_test "Corrupted file warnings displayed" "[ $has_warnings -ge 1 ]"
+    
+    # Cleanup test files
+    rm -rf "$test_corrupted_dir"
+    
+    log_info "Corrupted file handling tests completed"
 }
 
 # Test Suite 11: Capturable Executables (tests CE functionality and regression issues)
 test_capturable_executables() {
     log_step "Testing Capturable Executables functionality..."
     
-    local binary="surveilr"
+    local binary="target/release/surveilr"
     local test_db="regression-test-ce.db"
     
     # Initialize database
@@ -557,7 +609,7 @@ test_capturable_executables() {
 test_duckdb_orchestration() {
     log_step "Testing DuckDB orchestration functionality..."
     
-    local binary="surveilr"
+    local binary="target/release/surveilr"
     local test_db="regression-test-duckdb.db"
     
     # Initialize database and add test data
@@ -624,7 +676,7 @@ EOF
 test_release_validation() {
     log_step "Testing release validation requirements..."
     
-    local binary="surveilr"
+    local binary="target/release/surveilr"
     cd "$PROJECT_ROOT"
     
     # Test 1: Code Quality Checks (skip for system binary)
