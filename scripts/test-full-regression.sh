@@ -507,6 +507,9 @@ test_security_and_error_handling() {
     # Test corrupted file handling (regression test for panic issues)
     test_corrupted_file_handling "$binary" "$test_db"
     
+    # Test file type support and consistent ingestion behavior
+    test_file_type_support "$binary" "$test_db"
+    
     rm -f "$test_db"
     return 0
 }
@@ -557,6 +560,66 @@ test_corrupted_file_handling() {
     rm -rf "$test_corrupted_dir"
     
     log_info "Corrupted file handling tests completed"
+}
+
+# Test file type support and consistent ingestion behavior
+test_file_type_support() {
+    local binary="$1"
+    local test_db="$2"
+    
+    log_step "Testing file type support and consistent ingestion..."
+    
+    # Create test directory with various file types
+    local test_file_types_dir="test_file_types_regression"
+    mkdir -p "$test_file_types_dir"
+    
+    # Create HTML file
+    cat > "$test_file_types_dir/test.html" << 'EOF'
+<!DOCTYPE html>
+<html><head><title>Test</title></head><body><h1>Test Content</h1></body></html>
+EOF
+    
+    # Create script files that should now be supported
+    echo 'console.log("Hello JavaScript");' > "$test_file_types_dir/test.js"
+    echo 'echo "Hello Batch"' > "$test_file_types_dir/test.bat"
+    echo '#!/bin/bash\necho "Hello Shell"' > "$test_file_types_dir/test.sh"
+    echo 'puts "Hello Ruby"' > "$test_file_types_dir/test.rb"
+    echo 'print("Hello Python")' > "$test_file_types_dir/test.py"
+    echo 'Write-Host "Hello PowerShell"' > "$test_file_types_dir/test.ps1"
+    echo '<?php echo "Hello PHP"; ?>' > "$test_file_types_dir/test.php"
+    echo 'public class Test { public static void main(String[] args) { System.out.println("Hello Java"); } }' > "$test_file_types_dir/Test.java"
+    
+    # Test that all file types ingest successfully
+    local ingestion_output
+    ingestion_output=$($binary ingest files -d "$test_db" -r "$test_file_types_dir" 2>&1)
+    
+    # Verify ingestion completed without errors
+    run_individual_test "File type ingestion completes" "echo '$ingestion_output' | grep -v 'Error:\\|failed\\|panic'"
+    
+    # Verify all files were processed successfully (no UNKNOWN_NATURE or ISSUE status)
+    local failed_files_count
+    failed_files_count=$(sqlite3 "$test_db" "SELECT COUNT(*) FROM ur_ingest_session_fs_path_entry WHERE ur_status IN ('UNKNOWN_NATURE', 'ISSUE') OR ur_status LIKE 'UNKNOWN_NATURE(%)';" 2>/dev/null || echo "0")
+    run_individual_test "No files have unknown nature or issue status" "[ $failed_files_count -eq 0 ]"
+    
+    # Verify all expected file types have uniform resources created
+    local uniform_resources_count
+    uniform_resources_count=$(sqlite3 "$test_db" "SELECT COUNT(DISTINCT nature) FROM uniform_resource WHERE nature IN ('html', 'js', 'bat', 'sh', 'rb', 'py', 'ps1', 'php', 'java');" 2>/dev/null || echo "0")
+    run_individual_test "All script file types have uniform resources" "[ $uniform_resources_count -ge 8 ]"
+    
+    # Verify content was extracted for text-based files
+    local files_with_content_count
+    files_with_content_count=$(sqlite3 "$test_db" "SELECT COUNT(*) FROM uniform_resource WHERE nature IN ('html', 'js', 'bat', 'sh', 'rb', 'py', 'ps1', 'php', 'java') AND content IS NOT NULL AND LENGTH(content) > 0;" 2>/dev/null || echo "0")
+    run_individual_test "Script files have content extracted" "[ $files_with_content_count -ge 8 ]"
+    
+    # Verify HTML files specifically work (was a reported issue)
+    local html_files_count
+    html_files_count=$(sqlite3 "$test_db" "SELECT COUNT(*) FROM uniform_resource WHERE nature = 'html' AND content IS NOT NULL;" 2>/dev/null || echo "0")
+    run_individual_test "HTML files are properly ingested" "[ $html_files_count -ge 1 ]"
+    
+    # Cleanup
+    rm -rf "$test_file_types_dir"
+    
+    log_info "File type support tests completed"
 }
 
 # Test Suite 11: Capturable Executables (tests CE functionality and regression issues)

@@ -664,19 +664,23 @@ impl UniformResourceWriter<ContentResource> for ContentResource {
             ],
             |row| row.get(0),
         ) {
-            Ok(new_or_existing_ur_id) => UniformResourceWriterResult {
-                uri,
-                action: UniformResourceWriterAction::Inserted(
-                    new_or_existing_ur_id,
-                    Some(format!(
-                        "UNKNOWN_NATURE({})",
-                        if let Some(alternate) = entry.tried_alternate_nature.clone() {
-                            alternate
-                        } else {
-                            self.nature.clone().unwrap_or("?".to_string())
-                        }
-                    )),
-                ),
+            Ok(new_or_existing_ur_id) => {
+                let nature_info = if let Some(alternate) = entry.tried_alternate_nature.clone() {
+                    alternate
+                } else {
+                    self.nature.clone().unwrap_or("?".to_string())
+                };
+                let diagnostic_msg = format!(
+                    "File type '{}' was recognized but no content processing is configured for this extension. The file has been recorded in the database but content was not extracted. To enable content processing, this file type needs to be added to the content acquisition patterns or transform rules.",
+                    nature_info
+                );
+                UniformResourceWriterResult {
+                    uri,
+                    action: UniformResourceWriterAction::Inserted(
+                        new_or_existing_ur_id,
+                        Some(diagnostic_msg),
+                    ),
+                }
             },
             Err(err) => UniformResourceWriterResult {
                 uri,

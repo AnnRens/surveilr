@@ -234,11 +234,11 @@ impl ResourcesCollection {
                     };
                     Ok(Box::new(UniformResource::Json(json)))
                 }
-                "tap" | "toml" | "application/toml" | "yml" | "application/yaml" => {
+                "tap" | "toml" | "application/toml" | "yml" | "yaml" | "application/yaml" => {
                     let format = match candidate_nature {
                         "tap" => JsonableTextSchema::TestAnythingProtocol,
                         "toml" | "application/toml" => JsonableTextSchema::Toml,
-                        "yml" | "application/yaml" => JsonableTextSchema::Yaml,
+                        "yml" | "yaml" | "application/yaml" => JsonableTextSchema::Yaml,
                         _ => JsonableTextSchema::Unknown,
                     };
                     let yaml = JsonableTextResource {
@@ -247,12 +247,19 @@ impl ResourcesCollection {
                     };
                     Ok(Box::new(UniformResource::JsonableText(yaml)))
                 }
-                "js" | "rs" | "ts" | "puml" => {
+                "js" | "rs" | "ts" | "puml" | "bat" | "sh" | "rb" | "py" | "ps1" | "php" | "java" => {
                     let interpreter = match candidate_nature {
                         "js" => SourceCodeInterpreter::JavaScript,
                         "puml" => SourceCodeInterpreter::PlantUml,
                         "rs" => SourceCodeInterpreter::Rust,
                         "ts" => SourceCodeInterpreter::TypeScript,
+                        "bat" => SourceCodeInterpreter::Batch,
+                        "sh" => SourceCodeInterpreter::Shell,
+                        "rb" => SourceCodeInterpreter::Ruby,
+                        "py" => SourceCodeInterpreter::Python,
+                        "ps1" => SourceCodeInterpreter::PowerShell,
+                        "php" => SourceCodeInterpreter::Php,
+                        "java" => SourceCodeInterpreter::Java,
                         _ => SourceCodeInterpreter::Unknown,
                     };
                     let source_code = SourceCodeResource {
@@ -319,7 +326,14 @@ impl ResourcesCollection {
                     };
                     Ok(Box::new(UniformResource::Media(media)))
                 }
-                _ => Ok(Box::new(UniformResource::Unknown(cr, None))),
+                _ => {
+                    // Provide better diagnostics for unsupported file types
+                    let diagnostic_msg = format!(
+                        "Unsupported file type '{}'. This file extension is not currently supported for content processing. The file will be recorded but content may not be extracted.",
+                        candidate_nature
+                    );
+                    Ok(Box::new(UniformResource::Unknown(cr, Some(diagnostic_msg))))
+                }
             }
         } else {
             Err(format!(

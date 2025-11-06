@@ -124,6 +124,13 @@ pub enum SourceCodeInterpreter {
     JavaScript,
     Rust,
     PlantUml,
+    Batch,
+    Shell,
+    Ruby,
+    Python,
+    PowerShell,
+    Php,
+    Java,
     Unknown,
 }
 
