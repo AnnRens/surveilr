@@ -1065,9 +1065,9 @@ impl UniformResourceWriter<ContentResource> for XmlResource<ContentResource> {
                 ],
                 |row| row.get::<_, String>(0),
             ) {
-                Ok(id) => UniformResourceWriterResult {
+                Ok(_transform_id) => UniformResourceWriterResult {
                     uri: uri.to_string(),
-                    action: UniformResourceWriterAction::Inserted(id, None),
+                    action: UniformResourceWriterAction::Inserted(ur_id.clone(), None),
                 },
                 Err(err) => UniformResourceWriterResult {
                     uri: uri.to_string(),
