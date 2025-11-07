@@ -581,7 +581,11 @@ pub trait UniformResourceWriter<Resource> {
             match resource.transform_to_markdown() {
                 Ok(Some(markdown)) => Some(markdown),
                 Ok(None) => None,
-                Err(_e) => None
+                Err(e) => {
+                    // Store transformation error in diagnostics for better debugging
+                    eprintln!("Markdown transformation failed for {}: {}", resource.uri, e);
+                    None
+                }
             }
         } else {
             None

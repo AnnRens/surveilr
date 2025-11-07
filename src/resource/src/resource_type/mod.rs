@@ -59,15 +59,23 @@ impl ContentResource {
             let file_path = Path::new(&self.uri);
             
             let transformers = get_document_transformers();
+            let mut last_error: Option<anyhow::Error> = None;
             for transformer in transformers {
                 if transformer.can_transform(file_path) {
                     match transformer.transform_to_markdown(content_bytes, file_path) {
                         Ok(markdown) => return Ok(Some(markdown)),
-                        Err(_e) => {
-                            // Error transforming to markdown, continue trying other transformers
+                        Err(e) => {
+                            // Log the specific error for debugging and continue trying other transformers
+                            eprintln!("Failed to transform {} to markdown: {}", file_path.display(), e);
+                            last_error = Some(anyhow!("Transformation failed: {}", e));
                         }
                     }
                 }
+            }
+            
+            // If we had transformation errors but no successful transformations, log the issue
+            if let Some(err) = last_error {
+                eprintln!("All markdown transformers failed for {}: {}", file_path.display(), err);
             }
         }
 
@@ -210,6 +218,7 @@ pub enum OfficeFileType {
     Pdf,
     Xls,
     Xlsx,
+    Ods,
     Docx,
     Doc,
     Ppt,
@@ -223,6 +232,7 @@ impl From<String> for OfficeFileType {
             "pdf" => OfficeFileType::Pdf,
             "xls" => OfficeFileType::Xls,
             "xlsx" => OfficeFileType::Xlsx,
+            "ods" => OfficeFileType::Ods,
             "docx" => OfficeFileType::Docx,
             "doc" => OfficeFileType::Doc,
             "ppt" => OfficeFileType::Ppt,
