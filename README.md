@@ -606,13 +606,13 @@ The `surveilr ingest plm` command enables ingestion of issues and project data f
 
 ```bash
 # Basic PLM watching - polls every 5 minutes (default)
-$ surveilr ingest plm --watch github --org surveilr --repo surveilr --token your-github-token
+$ surveilr ingest plm --watch github -o surveilr -r surveilr -t your-github-token
 
 # Custom polling interval - every hour
-$ surveilr ingest plm --watch --watch-interval "0 0 * * * * *" github --org myorg --repo myrepo --token your-token
+$ surveilr ingest plm --watch --watch-interval "0 0 * * * * *" github -o myorg -r myrepo -t your-token
 
 # GitLab example - poll twice daily
-$ surveilr ingest plm --watch --watch-interval "0 0 9,17 * * * *" gitlab --host gitlab.com --organization myorg --project myproject --token your-gitlab-token
+$ surveilr ingest plm --watch --watch-interval "0 0 9,17 * * * *" gitlab --host gitlab.com -o myorg -p myproject -t your-gitlab-token
 
 # Jira example - poll every 30 minutes
 $ surveilr ingest plm --watch --watch-interval "0 */30 * * * * *" jira --org https://mycompany.atlassian.net --project PROJ --key your-api-key --user your-email
