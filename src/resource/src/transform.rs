@@ -83,6 +83,18 @@ impl MarkItDownTransformer {
             markitdown: MarkItDown::new(),
         }
     }
+    
+    pub fn new_safe() -> Result<Self, Box<dyn Error>> {
+        // Wrap MarkItDown::new() in panic handling in case it panics during initialization
+        let result = std::panic::catch_unwind(|| {
+            MarkItDown::new()
+        });
+        
+        match result {
+            Ok(markitdown) => Ok(Self { markitdown }),
+            Err(_) => Err("Failed to initialize MarkItDown transformer due to panic".into()),
+        }
+    }
 }
 
 impl Default for MarkItDownTransformer {
@@ -114,20 +126,53 @@ impl DocumentTransformer for MarkItDownTransformer {
             llm_model: None,
         });
         
-        // Wrap the markitdown conversion in panic handling to catch corrupted files
-        let convert_result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            self.markitdown.convert(&temp_file.to_string_lossy(), options)
+        // Install a temporary panic hook to suppress markitdown panic messages
+        let original_hook = std::panic::take_hook();
+        std::panic::set_hook(Box::new(|_| {
+            // Suppress panic output during markitdown conversion
         }));
         
-        // Clean up temp file
+        // Wrap the markitdown conversion in comprehensive panic and error handling
+        let convert_result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| -> Result<markitdown::model::DocumentConverterResult, Box<dyn Error>> {
+            // Additional safety: check if temp file was written successfully before conversion
+            if !temp_file.exists() {
+                return Err("Failed to create temporary file for conversion".into());
+            }
+            
+            // Attempt the conversion
+            match self.markitdown.convert(&temp_file.to_string_lossy(), options) {
+                Some(result) => Ok(result),
+                None => Err("MarkItDown conversion returned None".into()),
+            }
+        }));
+        
+        // Restore the original panic hook
+        std::panic::set_hook(original_hook);
+        
+        // Clean up temp file regardless of success/failure
         let _ = fs::remove_file(&temp_file);
         
         match convert_result {
-            Ok(Some(markdown)) => Ok(markdown.text_content),
-            Ok(None) => Err("MarkItDown conversion failed or unsupported file type".into()),
-            Err(_) => {
-                eprintln!("Warning: Skipped corrupted file '{}' due to parsing error", file_path.display());
-                Err("File appears to be corrupted and cannot be processed".into())
+            Ok(Ok(markdown)) => {
+                Ok(markdown.text_content)
+            },
+            Ok(Err(e)) => {
+                eprintln!("Warning: MarkItDown conversion error for '{}': {}", file_path.display(), e);
+                Err(format!("MarkItDown conversion failed: {}", e).into())
+            },
+            Err(panic_info) => {
+                // Extract panic message if possible for a single comprehensive log
+                let panic_details = if let Some(panic_msg) = panic_info.downcast_ref::<String>() {
+                    format!(" ({})", panic_msg)
+                } else if let Some(panic_msg) = panic_info.downcast_ref::<&str>() {
+                    format!(" ({})", panic_msg)
+                } else {
+                    String::new()
+                };
+                
+                eprintln!("Warning: Corrupted file '{}' skipped due to conversion error{}", file_path.display(), panic_details);
+                
+                Err("File appears to be severely corrupted and caused a panic during processing".into())
             }
         }
     }
@@ -181,7 +226,18 @@ pub fn get_metadata_extractors() -> Vec<Box<dyn MetadataExtractor>> {
 }
 
 pub fn get_document_transformers() -> Vec<Box<dyn DocumentTransformer>> {
-    vec![
-        Box::new(MarkItDownTransformer::new()),
-    ]
+    let mut transformers: Vec<Box<dyn DocumentTransformer>> = Vec::new();
+    
+    // Try to create MarkItDown transformer safely
+    match MarkItDownTransformer::new_safe() {
+        Ok(transformer) => {
+            transformers.push(Box::new(transformer));
+        }
+        Err(e) => {
+            eprintln!("Warning: Failed to initialize MarkItDown transformer: {}", e);
+            eprintln!("Document transformation will be unavailable for this session.");
+        }
+    }
+    
+    transformers
 }
