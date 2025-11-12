@@ -653,34 +653,61 @@ async fn start_watch_mode(
             event = rx.recv() => {
                 match event {
                     Some(event) => {
-                        for path in event.paths {
-                            if path.is_file() && should_process_file(&path, &watch_config) {
-                                let now = SystemTime::now();
-                                
-                                // Simple debouncing
-                                if let Some(last_time) = last_events.get(&path) {
-                                    if now.duration_since(*last_time).unwrap_or(Duration::from_secs(0)) 
-                                        < watch_config.debounce_duration {
-                                        continue; // Skip if within debounce period
+                        use notify::EventKind;
+                        
+                        for path in event.paths.iter() {
+                            // Handle different event types
+                            match event.kind {
+                                EventKind::Create(_) | EventKind::Modify(_) => {
+                                    // File created or modified - only process if file exists and matches filter
+                                    if path.is_file() && should_process_file(&path, &watch_config) {
+                                        let now = SystemTime::now();
+                                        
+                                        // Simple debouncing
+                                        if let Some(last_time) = last_events.get(path) {
+                                            if now.duration_since(*last_time).unwrap_or(Duration::from_secs(0)) 
+                                                < watch_config.debounce_duration {
+                                                continue; // Skip if within debounce period
+                                            }
+                                        }
+                                        
+                                        last_events.insert(path.clone(), now);
+                                        info!("📝 File change detected: {}", path.display());
+                                        
+                                        // Create modified args for single file ingestion
+                                        let mut single_file_args = ingest_args.clone();
+                                        single_file_args.root_fs_path = vec![path.to_string_lossy().to_string()];
+                                        single_file_args.watch = false; // Prevent infinite recursion
+                                        
+                                        // Call the core ingestion function (non-async, no recursion)
+                                        match ingest_files_core(0, &single_file_args, None, vec![]) {
+                                            Ok(_) => {
+                                                info!("   ✅ File ingested successfully");
+                                            }
+                                            Err(e) => {
+                                                error!("   ❌ Failed to ingest file: {}", e);
+                                            }
+                                        }
                                     }
                                 }
-                                
-                                last_events.insert(path.clone(), now);
-                                info!("📝 File change detected: {}", path.display());
-                                
-                                // Create modified args for single file ingestion
-                                let mut single_file_args = ingest_args.clone();
-                                single_file_args.root_fs_path = vec![path.to_string_lossy().to_string()];
-                                single_file_args.watch = false; // Prevent infinite recursion
-                                
-                                // Call the core ingestion function (non-async, no recursion)
-                                match ingest_files_core(0, &single_file_args, None, vec![]) {
-                                    Ok(_) => {
-                                        info!("   ✅ File ingested successfully");
+                                EventKind::Remove(_) => {
+                                    // File deleted - check if it was previously processed and should be handled
+                                    if should_process_file_deletion(&path, &watch_config) {
+                                        info!("🗑️  File deletion detected: {}", path.display());
+                                        
+                                        // Handle file deletion in database
+                                        match handle_file_deletion(&path, &ingest_args) {
+                                            Ok(_) => {
+                                                info!("   ✅ File deletion handled successfully");
+                                            }
+                                            Err(e) => {
+                                                error!("   ❌ Failed to handle file deletion: {}", e);
+                                            }
+                                        }
                                     }
-                                    Err(e) => {
-                                        error!("   ❌ Failed to ingest file: {}", e);
-                                    }
+                                }
+                                _ => {
+                                    // Other events (access, etc.) - ignore for now
                                 }
                             }
                         }
@@ -733,6 +760,68 @@ fn should_process_file(path: &std::path::Path, config: &WatchConfig) -> bool {
     }
 
     true
+}
+
+// Check if a file deletion should be processed based on include/ignore patterns
+fn should_process_file_deletion(path: &std::path::Path, config: &WatchConfig) -> bool {
+    let file_name = path.file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("");
+
+    // Skip hidden files and directories
+    if file_name.starts_with('.') && file_name != "." && file_name != ".." {
+        return false;
+    }
+
+    // If include patterns are specified, file must match at least one to be processed
+    if !config.include_patterns.is_empty() {
+        for pattern in &config.include_patterns {
+            if matches_simple_pattern(file_name, pattern) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // If no include patterns, process deletion unless it matches ignore patterns
+    for pattern in &config.ignore_patterns {
+        if matches_simple_pattern(file_name, pattern) {
+            return false;
+        }
+    }
+
+    true
+}
+
+// Handle file deletion by updating database records
+fn handle_file_deletion(path: &std::path::Path, ingest_args: &IngestFilesArgs) -> anyhow::Result<()> {
+    use rusqlite::Connection;
+    use tracing::info;
+    
+    // Open database connection
+    let db_path = &ingest_args.state_db_fs_path;
+    let conn = Connection::open(db_path)
+        .with_context(|| format!("Failed to open database: {}", db_path))?;
+    
+    let path_str = path.to_string_lossy();
+    
+    // Option 1: Mark as deleted instead of removing (preserves history)
+    let affected_rows = conn.execute(
+        "UPDATE ur_ingest_session_fs_path_entry 
+         SET ur_status = 'DELETED', 
+             elaboration = json_set(COALESCE(elaboration, '{}'), '$.deleted_at', datetime('now')) 
+         WHERE file_path_abs = ?1",
+        [&*path_str],
+    ).with_context(|| format!("Failed to update deletion status for: {}", path_str))?;
+    
+    if affected_rows > 0 {
+        info!("   📊 Marked {} record(s) as deleted for: {}", affected_rows, path_str);
+    } else {
+        // File wasn't in database, which is fine
+        info!("   ℹ️  File not found in database (may not have been ingested): {}", path_str);
+    }
+    
+    Ok(())
 }
 
 // Simple pattern matching for file names (supports * wildcard)
