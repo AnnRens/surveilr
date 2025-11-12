@@ -497,6 +497,7 @@ fn ingest_files_core(
 use std::time::Duration;
 use crate::ingest::WatchConfig;
 use std::path::PathBuf;
+use walkdir;
 
 /// Start file watching daemon mode
 async fn start_watch_mode(
@@ -530,7 +531,23 @@ async fn start_watch_mode(
         } else {
             ingest_args.watch_ignore.clone()
         },
-        include_patterns: ingest_args.watch_include.clone(),
+        include_patterns: {
+            // Handle comma-separated patterns in a single argument
+            let mut patterns = Vec::new();
+            for pattern_group in &ingest_args.watch_include {
+                if pattern_group.contains(',') {
+                    // Split comma-separated patterns
+                    patterns.extend(
+                        pattern_group.split(',')
+                            .map(|p| p.trim().to_string())
+                            .filter(|p| !p.is_empty())
+                    );
+                } else {
+                    patterns.push(pattern_group.trim().to_string());
+                }
+            }
+            patterns
+        },
         debounce_duration: Duration::from_secs(ingest_args.watch_debounce),
         max_concurrent_ingestion: ingest_args.watch_concurrency,
     };
@@ -562,19 +579,40 @@ async fn start_watch_mode(
     info!("📡 File watching daemon starting. The process will run until interrupted.");
     info!("   Press Ctrl+C to stop the file watching daemon.");
     
-    // First, ingest all existing files in the watch directories
-    info!("🔄 Initial ingestion of existing files...");
-    let mut initial_args = ingest_args.clone();
-    initial_args.watch = false; // Prevent recursion
-    match ingest_files_core(_debug, &initial_args, _lifecycle_sql.clone(), _extns.clone()) {
-        Ok(session_id) => {
-            info!("✅ Initial ingestion completed: {}", session_id);
+    // First, ingest existing files that match the include/ignore patterns
+    info!("🔄 Initial ingestion of existing files with filtering...");
+    
+    // Apply the same filtering logic to initial scan
+    for watch_path in &watch_config.watch_paths {
+        if !watch_path.exists() || !watch_path.is_dir() {
+            continue;
         }
-        Err(e) => {
-            error!("❌ Initial ingestion failed: {}", e);
-            return Err(e);
+        
+        // Walk the directory and apply filtering
+        let walker = walkdir::WalkDir::new(watch_path).into_iter();
+        for entry in walker.filter_map(Result::ok) {
+            let path = entry.path();
+            if path.is_file() && should_process_file(path, &watch_config) {
+                info!("🔄 Processing initial file: {}", path.display());
+                
+                // Ingest this single file using the same logic as core but with filtering
+                let mut filtered_args = ingest_args.clone();
+                filtered_args.watch = false;
+                filtered_args.root_fs_path = vec![path.to_string_lossy().to_string()];
+                
+                match ingest_files_core(_debug, &filtered_args, _lifecycle_sql.clone(), _extns.clone()) {
+                    Ok(_) => {
+                        info!("✅ Ingested: {}", path.display());
+                    }
+                    Err(e) => {
+                        error!("❌ Failed to ingest {}: {}", path.display(), e);
+                    }
+                }
+            }
         }
     }
+    
+    info!("✅ Initial filtered ingestion completed");
     
     // Use a simple, direct async file watching approach (following server pattern)
     use notify::{Config, Event, RecommendedWatcher, RecursiveMode, Watcher};
@@ -699,19 +737,31 @@ fn should_process_file(path: &std::path::Path, config: &WatchConfig) -> bool {
 
 // Simple pattern matching for file names (supports * wildcard)
 fn matches_simple_pattern(filename: &str, pattern: &str) -> bool {
+    // Handle exact match first
     if pattern == "*" {
+        return true;
+    }
+    
+    if pattern == filename {
         return true;
     }
 
     if pattern.contains('*') {
-        // Simple wildcard matching
-        let parts: Vec<&str> = pattern.split('*').collect();
-        if parts.len() == 2 {
-            let prefix = parts[0];
-            let suffix = parts[1];
-            return filename.starts_with(prefix) && filename.ends_with(suffix);
+        // Use globset for proper pattern matching
+        match globset::Glob::new(pattern) {
+            Ok(glob) => glob.compile_matcher().is_match(filename),
+            Err(_) => {
+                // Fallback to simple matching for invalid patterns
+                let parts: Vec<&str> = pattern.split('*').collect();
+                if parts.len() == 2 {
+                    let prefix = parts[0];
+                    let suffix = parts[1];
+                    return filename.starts_with(prefix) && filename.ends_with(suffix);
+                }
+                false
+            }
         }
+    } else {
+        filename == pattern
     }
-
-    filename == pattern
 }

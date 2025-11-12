@@ -1,5 +1,6 @@
 use anyhow::{anyhow, Result};
 use futures::{stream::FuturesUnordered, StreamExt};
+use globset;
 use notify::{Config, Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -202,21 +203,33 @@ impl FileWatcher {
 
     /// Simple pattern matching for file names (supports * wildcard)
     fn matches_pattern(filename: &str, pattern: &str) -> bool {
+        // Handle exact match first
         if pattern == "*" {
+            return true;
+        }
+        
+        if pattern == filename {
             return true;
         }
 
         if pattern.contains('*') {
-            // Simple wildcard matching
-            let parts: Vec<&str> = pattern.split('*').collect();
-            if parts.len() == 2 {
-                let prefix = parts[0];
-                let suffix = parts[1];
-                return filename.starts_with(prefix) && filename.ends_with(suffix);
+            // Use globset for proper pattern matching
+            match globset::Glob::new(pattern) {
+                Ok(glob) => glob.compile_matcher().is_match(filename),
+                Err(_) => {
+                    // Fallback to simple matching for invalid patterns
+                    let parts: Vec<&str> = pattern.split('*').collect();
+                    if parts.len() == 2 {
+                        let prefix = parts[0];
+                        let suffix = parts[1];
+                        return filename.starts_with(prefix) && filename.ends_with(suffix);
+                    }
+                    false
+                }
             }
+        } else {
+            filename == pattern
         }
-
-        filename == pattern
     }
 }
 
@@ -346,21 +359,33 @@ impl WatchEventProcessor {
 
     /// Simple pattern matching for file names (supports * wildcard)
     fn matches_pattern(filename: &str, pattern: &str) -> bool {
+        // Handle exact match first
         if pattern == "*" {
+            return true;
+        }
+        
+        if pattern == filename {
             return true;
         }
 
         if pattern.contains('*') {
-            // Simple wildcard matching
-            let parts: Vec<&str> = pattern.split('*').collect();
-            if parts.len() == 2 {
-                let prefix = parts[0];
-                let suffix = parts[1];
-                return filename.starts_with(prefix) && filename.ends_with(suffix);
+            // Use globset for proper pattern matching
+            match globset::Glob::new(pattern) {
+                Ok(glob) => glob.compile_matcher().is_match(filename),
+                Err(_) => {
+                    // Fallback to simple matching for invalid patterns
+                    let parts: Vec<&str> = pattern.split('*').collect();
+                    if parts.len() == 2 {
+                        let prefix = parts[0];
+                        let suffix = parts[1];
+                        return filename.starts_with(prefix) && filename.ends_with(suffix);
+                    }
+                    false
+                }
             }
+        } else {
+            filename == pattern
         }
-
-        filename == pattern
     }
 
     /// Trigger file ingestion using existing ingestion logic
