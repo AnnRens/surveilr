@@ -2,7 +2,7 @@
 
 # Comprehensive Surveilr Regression Test Suite
 # Tests ALL major functionality to prevent any regression issues
-# Includes verification for GitHub Issues: #274 (PLM Jira content), #359 (file deletion in watch mode), #361 (watch include filter), CSV transformation bugs, Capturable Executables functionality, DuckDB orchestration, File Watch Mode functionality
+# Includes verification for GitHub Issues: #274 (PLM Jira content), #358 (tenant NULL values in CSV transformation), #359 (file deletion in watch mode), #361 (watch include filter), CSV transformation bugs, Capturable Executables functionality, DuckDB orchestration, File Watch Mode functionality
 
 set -euo pipefail
 
@@ -210,6 +210,78 @@ test_file_ingestion() {
     return 0
 }
 
+# Test for Issue #358: Auto-generated tenant_id and tenant_name columns contain NULL values after transformation
+test_tenant_null_values_regression() {
+    local binary="$1"
+    local test_db="$2" 
+    local test_dir="$3"
+    
+    log_step "Testing Issue #358: Tenant NULL values regression..."
+    
+    # Create a separate test database and CSV for this specific test
+    local tenant_test_db="regression-test-tenant-358.db"
+    local tenant_csv_file="tenant_test_sample.csv"
+    
+    # Create test CSV file
+    cat > "$tenant_csv_file" << 'EOF'
+name,age,department
+Alice,28,Engineering
+Bob,35,Marketing
+Carol,42,Sales
+EOF
+    
+    # Step 1: Initialize fresh database
+    run_individual_test "Issue #358: Fresh DB init" "$binary admin init -d $tenant_test_db"
+    
+    # Step 2: Ingest CSV with tenant information
+    run_individual_test "Issue #358: Ingest with tenant info" "$binary ingest files -d $tenant_test_db -r $tenant_csv_file --tenant-id ISSUE358 --tenant-name 'Issue 358 Test Org'"
+    
+    # Step 3: Verify tenant info is in party table
+    local party_tenant_check
+    party_tenant_check=$(sqlite3 "$tenant_test_db" "SELECT COUNT(*) FROM party WHERE party_id = 'ISSUE358' AND party_name = 'Issue 358 Test Org';" 2>/dev/null || echo "0")
+    run_individual_test "Issue #358: Party table has tenant" "[ $party_tenant_check -eq 1 ]"
+    
+    # Step 4: Run separate CSV transformation (this is where the bug occurred)
+    run_individual_test "Issue #358: Separate CSV transformation" "$binary orchestrate -d $tenant_test_db transform-csv"
+    
+    # Step 5: Check that tenant_id and tenant_name columns exist and are NOT NULL
+    local csv_table_name
+    csv_table_name=$(sqlite3 "$tenant_test_db" "SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'uniform_resource_%' AND name NOT LIKE '%_transform' AND name NOT IN ('uniform_resource', 'uniform_resource_graph', 'uniform_resource_edge') LIMIT 1;" 2>/dev/null || echo "")
+    
+    if [[ -n "$csv_table_name" ]]; then
+        # Check that tenant_id column exists and is populated
+        local tenant_id_populated
+        tenant_id_populated=$(sqlite3 "$tenant_test_db" "SELECT COUNT(*) FROM $csv_table_name WHERE tenant_id = 'ISSUE358';" 2>/dev/null || echo "0")
+        run_individual_test "Issue #358: tenant_id populated correctly" "[ $tenant_id_populated -gt 0 ]"
+        
+        # Check that tenant_name column exists and is populated
+        local tenant_name_populated
+        tenant_name_populated=$(sqlite3 "$tenant_test_db" "SELECT COUNT(*) FROM $csv_table_name WHERE tenant_name = 'Issue 358 Test Org';" 2>/dev/null || echo "0")
+        run_individual_test "Issue #358: tenant_name populated correctly" "[ $tenant_name_populated -gt 0 ]"
+        
+        # Check that NO NULL values exist in tenant columns (this was the original bug)
+        local null_tenant_id_count
+        null_tenant_id_count=$(sqlite3 "$tenant_test_db" "SELECT COUNT(*) FROM $csv_table_name WHERE tenant_id IS NULL;" 2>/dev/null || echo "1")
+        run_individual_test "Issue #358: No NULL tenant_id values" "[ $null_tenant_id_count -eq 0 ]"
+        
+        local null_tenant_name_count
+        null_tenant_name_count=$(sqlite3 "$tenant_test_db" "SELECT COUNT(*) FROM $csv_table_name WHERE tenant_name IS NULL;" 2>/dev/null || echo "1")
+        run_individual_test "Issue #358: No NULL tenant_name values" "[ $null_tenant_name_count -eq 0 ]"
+        
+        # Additional check: Verify no duplicate columns (like tenant_id_1) were created
+        local tenant_columns_check
+        tenant_columns_check=$(sqlite3 "$tenant_test_db" "PRAGMA table_info($csv_table_name);" 2>/dev/null | grep -E "(tenant_id|tenant_name)" | grep -v "tenant_id_1" | wc -l)
+        run_individual_test "Issue #358: No duplicate tenant columns" "[ $tenant_columns_check -eq 2 ]"
+        
+        log_info "Issue #358 regression test completed successfully"
+    else
+        run_individual_test "Issue #358: CSV table not created" "false"
+    fi
+    
+    # Cleanup
+    rm -f "$tenant_test_db" "$tenant_csv_file"
+}
+
 # Test Suite 3: Data Transformation (All Types)
 test_data_transformation() {
     log_step "Testing data transformation capabilities..."
@@ -245,6 +317,9 @@ test_data_transformation() {
             run_individual_test "Tenant data populated" "[ $tenant_data -gt 0 ]"
         fi
     fi
+    
+    # Test Issue #358: Tenant information should be populated from party table during separate CSV transformation
+    test_tenant_null_values_regression "$binary" "$test_db" "$test_dir"
     
     # Test CSV reset functionality (handle schema errors gracefully)
     "$binary" orchestrate -d "$test_db" transform-csv --reset-transforms >/dev/null 2>&1

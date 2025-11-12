@@ -89,8 +89,44 @@ impl CsvTransformer {
         Ok(exists)
     }
 
+    // Retrieve tenant information from the party table via device relationship
+    fn get_tenant_info_from_db(&self, tx: &Transaction) -> anyhow::Result<(Option<String>, Option<String>)> {
+        // First try to get tenant info from CLI args (for backward compatibility)
+        if let (Some(tenant_id), Some(tenant_name)) = (&self.tenant_id, &self.tenant_name) {
+            return Ok((Some(tenant_id.clone()), Some(tenant_name.clone())));
+        }
+
+        // Query to get tenant information from party table via device relationship
+        let query = r#"
+            SELECT p.party_id, p.party_name 
+            FROM party p
+            JOIN device_party_relationship dpr ON p.party_id = dpr.party_id
+            JOIN device d ON dpr.device_id = d.device_id
+            WHERE p.party_type_id = (SELECT party_type_id FROM party_type WHERE value = 'Organization')
+            LIMIT 1
+        "#;
+        
+        let mut stmt = tx.prepare(query)?;
+        let result = stmt.query_row([], |row| {
+            let party_id: String = row.get(0)?;
+            let party_name: String = row.get(1)?;
+            Ok((Some(party_id), Some(party_name)))
+        });
+        
+        match result {
+            Ok(tenant_info) => Ok(tenant_info),
+            Err(rusqlite::Error::QueryReturnedNoRows) => {
+                // No tenant information found, return None values
+                Ok((None, None))
+            }
+            Err(e) => Err(anyhow::anyhow!("Failed to query tenant information: {}", e)),
+        }
+    }
+
     // Log that content has been processed
     fn log_processed_content(&self, tx: &Transaction, ur_id: &str, table_name: &str, content_hash: &str) -> anyhow::Result<()> {
+        let (tenant_id, tenant_name) = self.get_tenant_info_from_db(tx)?;
+        
         let insert_log = "INSERT OR REPLACE INTO uniform_resource_transform_log 
                          (uniform_resource_id, table_name, content_hash, tenant_id, tenant_name) 
                          VALUES (?, ?, ?, ?, ?)";
@@ -99,8 +135,8 @@ impl CsvTransformer {
             ur_id,
             table_name,
             content_hash,
-            self.tenant_id.as_deref().unwrap_or(""),
-            self.tenant_name.as_deref().unwrap_or(""),
+            tenant_id.as_deref().unwrap_or(""),
+            tenant_name.as_deref().unwrap_or(""),
         ])?;
         
         Ok(())
@@ -262,8 +298,11 @@ impl Transformer for CsvTransformer {
                 self.clear_table_data(tx, &table_name, &resource.ur_id)?;
             }
 
+            // Get tenant information from database
+            let (tenant_id, tenant_name) = self.get_tenant_info_from_db(tx)?;
+            
             // Insert data with tenant information and uniform_resource_id
-            let insert_sql = match (&self.tenant_id, &self.tenant_name) {
+            let insert_sql = match (&tenant_id, &tenant_name) {
                 (Some(tenant_id), Some(tenant_name)) => format!(
                     "INSERT INTO '{}' SELECT *, '{}' as tenant_id, '{}' as tenant_name, '{}' as uniform_resource_id FROM ur_csv_temp_table", 
                     table_name,
