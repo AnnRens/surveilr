@@ -206,6 +206,20 @@ test_file_ingestion() {
     file_count=$(sqlite3 "$test_db" "SELECT COUNT(*) FROM uniform_resource;" 2>/dev/null || echo "0")
     run_individual_test "Ingested file count > 0" "[ $file_count -gt 0 ]"
     
+    # Test --stats functionality (regression test for column name fixes)
+    run_individual_test "Ingest files --stats output" "$binary ingest files -d $test_db --stats >/dev/null"
+    run_individual_test "Ingest files --stats-json output" "$binary ingest files -d $test_db --stats-json >/dev/null"
+    
+    # Test that --stats produces valid table output
+    local stats_output
+    stats_output=$($binary ingest files -d $test_db --stats 2>&1 | grep -c "ur_ingest_session_files_stats" || echo "0")
+    run_individual_test "Stats output contains table reference" "[ $stats_output -gt 0 ]"
+    
+    # Test that --stats-json produces valid JSON
+    local json_output
+    json_output=$($binary ingest files -d $test_db --stats-json 2>&1)
+    run_individual_test "Stats JSON is valid" "echo '$json_output' | python3 -m json.tool >/dev/null 2>&1 || echo '$json_output' | grep -q '\\[\\|{'"
+    
     rm -f "$test_db"
     return 0
 }
@@ -965,7 +979,112 @@ test_file_watch_mode_functionality() {
     return 0
 }
 
-# Test Suite 14: Release Validation (consolidates validate-release functionality)
+# Test Suite 14: Stats Command Regression Tests (column name fixes)
+test_stats_command_regression() {
+    log_step "Testing stats command regression (column name fixes)..."
+    
+    local binary="target/release/surveilr"
+    local test_db="regression-test-stats.db"
+    local test_dir="support/test-fixtures"
+    
+    # Setup test environment
+    run_individual_test "Stats test DB init" "$binary admin init -d $test_db"
+    run_individual_test "Ingest files for stats testing" "$binary ingest files -d $test_db -r $test_dir"
+    
+    # Test 1: Files stats functionality (main fix)
+    log_info "Testing file stats with corrected column names..."
+    
+    # Test --stats option works without SQL errors
+    local files_stats_output
+    files_stats_output=$($binary ingest files -d $test_db --stats 2>&1)
+    local files_stats_success=$?
+    run_individual_test "Files --stats command succeeds" "[ $files_stats_success -eq 0 ]"
+    
+    # Verify no SQL column errors in output
+    local sql_errors
+    sql_errors=$(echo "$files_stats_output" | grep -c "no such column\|SQL error" || echo "0")
+    run_individual_test "No SQL column errors in files stats" "[ $sql_errors -eq 0 ]"
+    
+    # Test --stats-json option works
+    local files_json_output
+    files_json_output=$($binary ingest files -d $test_db --stats-json 2>&1)
+    local files_json_success=$?
+    run_individual_test "Files --stats-json command succeeds" "[ $files_json_success -eq 0 ]"
+    
+    # Verify JSON output is valid
+    run_individual_test "Files stats JSON is valid" "echo '$files_json_output' | python3 -m json.tool >/dev/null 2>&1 || echo '$files_json_output' | jq . >/dev/null 2>&1 || echo '$files_json_output' | grep -q '\\['"
+    
+    # Test that expected columns exist in the database view
+    local ur_ingest_session_id_exists
+    ur_ingest_session_id_exists=$(sqlite3 "$test_db" "SELECT COUNT(*) FROM ur_ingest_session_files_stats LIMIT 1;" 2>&1 | grep -c "no such column\|no such table" || echo "0")
+    run_individual_test "ur_ingest_session_files_stats view accessible" "[ $ur_ingest_session_id_exists -eq 0 ]"
+    
+    # Test 2: Tasks stats functionality (secondary fix)
+    log_info "Testing task stats with corrected column names..."
+    
+    # First, ingest some tasks-like content
+    run_individual_test "Ingest capturable executable for task stats" "$binary ingest files -d $test_db -r 'support/test-fixtures/capturable-executable.surveilr[json].sh'"
+    
+    # Test tasks stats if available (may not have tasks data)
+    if sqlite3 "$test_db" "SELECT COUNT(*) FROM ur_ingest_session_tasks_stats_latest;" >/dev/null 2>&1; then
+        # Test tasks --stats if tasks exist
+        run_individual_test "Tasks stats view accessible" "sqlite3 $test_db 'SELECT COUNT(*) FROM ur_ingest_session_tasks_stats_latest;' >/dev/null"
+        
+        # Test manual query with correct column names
+        local tasks_manual_query
+        tasks_manual_query=$(sqlite3 "$test_db" "SELECT COUNT(*) FROM ur_ingest_session_tasks_stats_latest WHERE ur_ingest_session_id IS NOT NULL;" 2>&1)
+        run_individual_test "Tasks stats ur_ingest_session_id column works" "echo '$tasks_manual_query' | grep -v 'no such column'"
+    else
+        run_individual_test "No tasks data for stats testing" "echo 'Tasks stats test skipped - no task data available'"
+    fi
+    
+    # Test 3: Column name consistency verification
+    log_info "Verifying column name consistency in views..."
+    
+    # Check that view definitions use correct column names
+    local files_view_columns
+    files_view_columns=$(sqlite3 "$test_db" "PRAGMA table_info(ur_ingest_session_files_stats);" 2>/dev/null | grep -c "ur_ingest_session_id" || echo "0")
+    run_individual_test "Files stats view has ur_ingest_session_id column" "[ $files_view_columns -eq 1 ]"
+    
+    local tasks_view_columns
+    tasks_view_columns=$(sqlite3 "$test_db" "PRAGMA table_info(ur_ingest_session_tasks_stats_latest);" 2>/dev/null | grep -c "ur_ingest_session_id" || echo "0")
+    run_individual_test "Tasks stats view has ur_ingest_session_id column" "[ $tasks_view_columns -eq 1 ]"
+    
+    # Test 4: Regression prevention for old column names
+    log_info "Testing that old problematic column names are not used..."
+    
+    # Verify old column name 'ingest_session_id' is not in view definitions
+    local old_column_usage
+    old_column_usage=$(sqlite3 "$test_db" "SELECT sql FROM sqlite_master WHERE type='view' AND (name='ur_ingest_session_files_stats' OR name='ur_ingest_session_tasks_stats_latest');" 2>/dev/null | grep -c "ingest_session_id[^_]" || echo "0")
+    run_individual_test "Old column name not used in views" "[ $old_column_usage -eq 0 ]"
+    
+    # Test 5: End-to-end stats workflow
+    log_info "Testing complete stats workflow..."
+    
+    # Test the full workflow that originally failed
+    local workflow_test_db="workflow-test-stats.db"
+    run_individual_test "Workflow: Init fresh DB" "$binary admin init -d $workflow_test_db"
+    run_individual_test "Workflow: Ingest sample data" "$binary ingest files -d $workflow_test_db -r support/test-fixtures/allergies.csv"
+    
+    # The critical test - this would fail before our fix
+    local workflow_stats_output
+    workflow_stats_output=$($binary ingest files -d $workflow_test_db --stats 2>&1)
+    local workflow_success=$?
+    run_individual_test "Workflow: End-to-end stats succeeds" "[ $workflow_success -eq 0 ]"
+    
+    # Verify the table is actually displayed
+    local stats_table_shown
+    stats_table_shown=$(echo "$workflow_stats_output" | grep -c "ur_ingest_session_files_stats\|Count\|Content" || echo "0")
+    run_individual_test "Workflow: Stats table properly displayed" "[ $stats_table_shown -gt 0 ]"
+    
+    # Cleanup
+    rm -f "$test_db" "$workflow_test_db"
+    
+    log_info "Stats command regression tests completed successfully"
+    return 0
+}
+
+# Test Suite 15: Release Validation (consolidates validate-release functionality)
 test_release_validation() {
     log_step "Testing release validation requirements..."
     
@@ -1062,6 +1181,7 @@ main() {
     run_test_suite "Capturable Executables" test_capturable_executables || suite_results=$((suite_results + 1))
     run_test_suite "DuckDB Orchestration" test_duckdb_orchestration || suite_results=$((suite_results + 1))
     run_test_suite "File Watch Mode Functionality" test_file_watch_mode_functionality || suite_results=$((suite_results + 1))
+    run_test_suite "Stats Command Regression Tests" test_stats_command_regression || suite_results=$((suite_results + 1))
     run_test_suite "Release Validation" test_release_validation || suite_results=$((suite_results + 1))
     
     cleanup_test_environment

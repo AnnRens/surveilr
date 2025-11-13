@@ -49,20 +49,20 @@ impl Ingest {
                 if args.stats || args.stats_json {
                     // only export the path if there's more than one
                     let sql = if args.root_fs_path.len() > 1 || args.stats_json {
-                        r"SELECT ingest_session_root_fs_path as 'Path',
+                        r"SELECT root_path as 'Path',
                                  file_extension as 'Extn',
                                  total_file_count AS 'Count',
                                  file_count_with_content AS 'Content',
                                  file_count_with_frontmatter AS 'Frontmatter'
                             FROM ur_ingest_session_files_stats
-                           WHERE ingest_session_id = ?"
+                           WHERE ur_ingest_session_id = ?"
                     } else {
                         r"SELECT file_extension as 'Extn',
                                  total_file_count AS 'Count',
                                  file_count_with_content AS 'Content',
                                  file_count_with_frontmatter AS 'Frontmatter'
                             FROM ur_ingest_session_files_stats
-                           WHERE ingest_session_id = ?"
+                           WHERE ur_ingest_session_id = ?"
                     };
 
                     let dbc = DbConn::open(&args.state_db_fs_path, cli.debug)?;
@@ -104,7 +104,7 @@ impl Ingest {
                             file_count_with_content as 'Content', 
                             file_count_with_frontmatter as 'Frontmatter'
                          FROM ur_ingest_session_tasks_stats_latest
-                        WHERE ingest_session_id = ?"#;
+                        WHERE ur_ingest_session_id = ?"#;
 
                     let dbc = DbConn::open(&args.state_db_fs_path, cli.debug)?;
                     if args.stats_json {
