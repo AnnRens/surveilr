@@ -529,7 +529,21 @@ async fn start_watch_mode(
                 ".git/**".to_string(),
             ]
         } else {
-            ingest_args.watch_ignore.clone()
+            // Handle comma-separated patterns in a single argument
+            let mut patterns = Vec::new();
+            for pattern_group in &ingest_args.watch_ignore {
+                if pattern_group.contains(',') {
+                    // Split comma-separated patterns
+                    patterns.extend(
+                        pattern_group.split(',')
+                            .map(|p| p.trim().to_string())
+                            .filter(|p| !p.is_empty())
+                    );
+                } else {
+                    patterns.push(pattern_group.trim().to_string());
+                }
+            }
+            patterns
         },
         include_patterns: {
             // Handle comma-separated patterns in a single argument
