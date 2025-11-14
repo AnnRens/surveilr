@@ -672,8 +672,8 @@ async fn start_watch_mode(
                         for path in event.paths.iter() {
                             // Handle different event types
                             match event.kind {
-                                EventKind::Create(_) | EventKind::Modify(_) => {
-                                    // File created or modified - only process if file exists and matches filter
+                                EventKind::Create(_) => {
+                                    // File created - only process if file exists and matches filter
                                     if path.is_file() && should_process_file(&path, &watch_config) {
                                         let now = SystemTime::now();
                                         
@@ -686,7 +686,7 @@ async fn start_watch_mode(
                                         }
                                         
                                         last_events.insert(path.clone(), now);
-                                        info!("📝 File change detected: {}", path.display());
+                                        info!("📄 New file created: {}", path.display());
                                         
                                         // Create modified args for single file ingestion
                                         let mut single_file_args = ingest_args.clone();
@@ -696,10 +696,53 @@ async fn start_watch_mode(
                                         // Call the core ingestion function (non-async, no recursion)
                                         match ingest_files_core(0, &single_file_args, None, vec![]) {
                                             Ok(_) => {
-                                                info!("   ✅ File ingested successfully");
+                                                info!("   ✅ New file ingested successfully");
                                             }
                                             Err(e) => {
-                                                error!("   ❌ Failed to ingest file: {}", e);
+                                                error!("   ❌ Failed to ingest new file: {}", e);
+                                            }
+                                        }
+                                    }
+                                }
+                                EventKind::Modify(_) => {
+                                    // File modified - check if it should be updated or ingested as new
+                                    if path.is_file() && should_process_file(&path, &watch_config) {
+                                        let now = SystemTime::now();
+                                        
+                                        // Simple debouncing
+                                        if let Some(last_time) = last_events.get(path) {
+                                            if now.duration_since(*last_time).unwrap_or(Duration::from_secs(0)) 
+                                                < watch_config.debounce_duration {
+                                                continue; // Skip if within debounce period
+                                            }
+                                        }
+                                        
+                                        last_events.insert(path.clone(), now);
+                                        info!("📝 File modification detected: {}", path.display());
+                                        
+                                        // Check if file exists in database and handle as update or new ingestion
+                                        match handle_file_modification(&path, &ingest_args) {
+                                            Ok(was_updated) => {
+                                                if !was_updated {
+                                                    // File wasn't in database, treat as new file
+                                                    info!("   📄 File not found in database, treating as new file");
+                                                    let mut single_file_args = ingest_args.clone();
+                                                    single_file_args.root_fs_path = vec![path.to_string_lossy().to_string()];
+                                                    single_file_args.watch = false; // Prevent infinite recursion
+                                                    
+                                                    match ingest_files_core(0, &single_file_args, None, vec![]) {
+                                                        Ok(_) => {
+                                                            info!("   ✅ File ingested as new successfully");
+                                                        }
+                                                        Err(e) => {
+                                                            error!("   ❌ Failed to ingest file as new: {}", e);
+                                                        }
+                                                    }
+                                                }
+                                                // If was_updated is true, the function already handled it
+                                            }
+                                            Err(e) => {
+                                                error!("   ❌ Failed to handle file modification: {}", e);
                                             }
                                         }
                                     }
@@ -805,6 +848,138 @@ fn should_process_file_deletion(path: &std::path::Path, config: &WatchConfig) ->
     }
 
     true
+}
+
+// Check if a file already exists in the database and handle it as an update
+fn handle_file_modification(path: &std::path::Path, ingest_args: &IngestFilesArgs) -> anyhow::Result<bool> {
+    use rusqlite::Connection;
+    use tracing::info;
+    
+    // Open database connection
+    let db_path = &ingest_args.state_db_fs_path;
+    let conn = Connection::open(db_path)
+        .with_context(|| format!("Failed to open database: {}", db_path))?;
+    
+    let path_str = path.to_string_lossy();
+    
+    // Check if this file already exists in the database and get its details
+    let existing_entry = conn.query_row(
+        "SELECT ur_ingest_session_fs_path_entry_id, uniform_resource_id, ingest_session_id 
+         FROM ur_ingest_session_fs_path_entry 
+         WHERE file_path_abs = ?1 
+         ORDER BY created_at DESC 
+         LIMIT 1",
+        [&*path_str],
+        |row| Ok((
+            row.get::<_, String>(0)?, // entry_id
+            row.get::<_, Option<String>>(1)?, // uniform_resource_id
+            row.get::<_, String>(2)?  // ingest_session_id
+        ))
+    );
+    
+    match existing_entry {
+        Ok((entry_id, uniform_resource_id_opt, session_id)) => {
+            info!("   🔄 File already exists in database (entry: {}), updating content and metadata", entry_id);
+            
+            // First update the tracking entry to mark it as updated
+            let affected_rows = conn.execute(
+                "UPDATE ur_ingest_session_fs_path_entry 
+                 SET ur_status = 'UPDATED', 
+                     updated_at = CURRENT_TIMESTAMP,
+                     elaboration = json_set(COALESCE(elaboration, '{}'), '$.last_modified', datetime('now'))
+                 WHERE ur_ingest_session_fs_path_entry_id = ?1",
+                [&entry_id],
+            ).with_context(|| format!("Failed to mark file as updated: {}", path_str))?;
+            
+            if affected_rows > 0 {
+                info!("   📊 Updated tracking record for: {} (session: {})", path_str, session_id);
+                
+                // Re-ingest the file content by directly updating the uniform_resource
+                if let Some(ur_id) = uniform_resource_id_opt {
+                    info!("   🔄 Re-reading file content to update uniform_resource...");
+                    
+                    // Read the updated file content
+                    // Try to read as text first, fall back to binary if needed
+                    let (content, content_bytes) = match std::fs::read_to_string(path) {
+                        Ok(text_content) => {
+                            // Successfully read as text
+                            let bytes = text_content.as_bytes().to_vec();
+                            (text_content, bytes)
+                        }
+                        Err(_) => {
+                            // Fall back to binary reading
+                            match std::fs::read(path) {
+                                Ok(binary_content) => {
+                                    // Convert to string representation for binary files
+                                    let text_repr = format!("Binary file ({} bytes)", binary_content.len());
+                                    (text_repr, binary_content)
+                                }
+                                Err(e) => {
+                                    error!("   ❌ Failed to read file content: {}", e);
+                                    return Err(e.into());
+                                }
+                            }
+                        }
+                    };
+                    
+                    use sha1::{Sha1, Digest};
+                    
+                    // Calculate new content digest using the actual file bytes
+                    let mut hasher = Sha1::new();
+                    hasher.update(&content_bytes);
+                    let content_digest = format!("{:x}", hasher.finalize());
+                    
+                    // Get file metadata
+                    let metadata = std::fs::metadata(path)?;
+                    let size_bytes = metadata.len() as i64;
+                    
+                    // Convert file modification time to Unix timestamp for SQLite
+                    let last_modified_timestamp = metadata.modified()
+                        .map(|time| time.duration_since(std::time::UNIX_EPOCH).unwrap().as_secs())
+                        .unwrap_or(0) as i64;
+                    
+                    // Update the uniform_resource content directly
+                    let ur_updated = conn.execute(
+                        "UPDATE uniform_resource 
+                         SET content = ?1,
+                             content_digest = ?2,
+                             size_bytes = ?3,
+                             last_modified_at = datetime(?4, 'unixepoch'),
+                             updated_at = CURRENT_TIMESTAMP,
+                             elaboration = json_set(COALESCE(elaboration, '{}'), '$.content_updated', datetime('now'))
+                         WHERE uniform_resource_id = ?5",
+                        rusqlite::params![
+                            &content,  // Now this is a String, not Vec<u8>
+                            &content_digest,
+                            &size_bytes,
+                            &last_modified_timestamp,
+                            &ur_id
+                        ],
+                    )?;
+                    
+                    if ur_updated > 0 {
+                        info!("   ✅ File content updated successfully (uniform_resource: {})", ur_id);
+                        info!("   📊 Updated {} bytes, digest: {}...", size_bytes, &content_digest[..16]);
+                        return Ok(true);
+                    } else {
+                        error!("   ❌ No uniform_resource record updated");
+                    }
+                } else {
+                    // No existing uniform_resource, fall back to new ingestion
+                    info!("   📄 No existing uniform_resource found, will treat as new file");
+                    return Ok(false);
+                }
+                
+                return Ok(true); // Indicate this was handled as an update
+            }
+        }
+        Err(_) => {
+            // File doesn't exist in database
+            return Ok(false);
+        }
+    }
+    
+    Ok(false) // File doesn't exist, should be handled as new
 }
 
 // Handle file deletion by updating database records
