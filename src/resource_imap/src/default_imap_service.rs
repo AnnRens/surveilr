@@ -4,6 +4,7 @@ use async_imap::{
     Session,
 };
 use async_trait::async_trait;
+use chrono::Utc;
 use futures_util::TryStreamExt;
 use indicatif::{ProgressBar, ProgressStyle};
 use mail_parser::{Message, MessageParser, MimeHeaders, PartType};
@@ -314,7 +315,13 @@ impl DefaultImapService {
 
         // println!("attachment=={}", message.attachment_count());
 
-        let email_date = message.date().map(|d| d.to_rfc3339()).unwrap_or_default();
+        let email_date = message.date().map(|d| {
+            // Preserve the original timezone and format to avoid timezone conversion issues
+            d.to_rfc822()
+        }).unwrap_or_else(|| {
+            // Fallback to current UTC time in RFC822 format if no date is found
+            Utc::now().to_rfc2822()
+        });
         let email_subject = message.subject().unwrap_or_default().to_string();
 
         let email = EmailResource {
