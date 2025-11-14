@@ -94,7 +94,6 @@ async fn ingest_imap_core(args: &IngestImapArgs, lifecycle_sql: Option<Script>) 
     // Temporarily disable foreign key constraints before starting transaction
     dbc.conn.execute("PRAGMA foreign_keys = OFF;", [])
         .with_context(|| "[ingest_imap] Failed to disable foreign key constraints")?;
-    eprintln!("Foreign keys disabled for IMAP ingestion");
     
     let tx = start_transaction(&mut dbc, &args.state_db_init_sql, "imap", lifecycle_sql)?;
     
@@ -186,7 +185,6 @@ WHERE ur_ingest_session_id = ?1;",
     match dbc.conn.execute("PRAGMA foreign_keys = ON;", []) {
         Ok(_) => {
             debug!("Foreign key checks re-enabled for IMAP ingestion");
-            eprintln!("Foreign keys re-enabled after IMAP ingestion");
         }
         Err(err) => {
             eprintln!("[ingest_imap] Failed to re-enable foreign key constraints: {err}");

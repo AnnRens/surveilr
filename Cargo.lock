@@ -8123,6 +8123,7 @@ dependencies = [
  "async-imap",
  "async-trait",
  "aws-lc-rs",
+ "chrono",
  "futures-util",
  "graph-rs-sdk",
  "indicatif",

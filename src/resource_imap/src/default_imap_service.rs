@@ -38,6 +38,7 @@ trait SessionAbstraction: Debug + Send + Sync {
         ref_name: Option<&str>,
         folder_pattern: Option<&str>,
     ) -> anyhow::Result<Vec<Folder>>;
+    async fn fetch_recent_messages(&mut self, batch_size: u64) -> anyhow::Result<Vec<Fetch>>;
 }
 
 #[derive(Debug)]
@@ -76,22 +77,49 @@ impl SessionAbstraction for SessionHolder {
 
     // TODO: add error message on how to select the errors
     async fn fetch_messages_from_folder(&mut self, query: &str) -> anyhow::Result<Vec<Fetch>> {
-        // let query = r"RFC822";
-        // let messsages_stream = self.session.fetch(sequence_set, query).await?;
-        // Ok(messsages_stream.try_collect().await?)
         let uids = self.session.search(query).await?;
         let uids: Vec<_> = uids.into_iter().map(|v: u32| format!("{v}")).collect();
-        eprintln!("IMAP search returned {} UIDs: {:?}", uids.len(), uids);
+
+        if uids.is_empty() {
+            return Ok(Vec::new());
+        }
 
         let messsages_stream = self
             .session
             .uid_fetch(&uids.join(","), "(FLAGS RFC822)")
             .await?;
         let messages: Vec<Fetch> = messsages_stream.try_collect().await?;
-        eprintln!("Successfully fetched {} messages", messages.len());
         Ok(messages)
     }
+    
+    async fn fetch_recent_messages(&mut self, batch_size: u64) -> anyhow::Result<Vec<Fetch>> {
+        // Use sequence numbers which are guaranteed to be chronological
+        let mailbox = self.session.examine("INBOX").await?;
+        let total_messages = mailbox.exists as usize;
+        
+        if total_messages == 0 {
+            return Ok(Vec::new());
+        }
+        
+        // Calculate the range for the most recent messages using sequence numbers
+        let batch_size = std::cmp::min(batch_size as usize, total_messages);
+        let start_seq = if total_messages > batch_size {
+            total_messages - batch_size + 1
+        } else {
+            1
+        };
+        let end_seq = total_messages;
+        
+        // Fetch using sequence numbers (not UIDs) - this guarantees chronological order
+        let sequence_range = format!("{}:{}", start_seq, end_seq);
+        let messages_stream = self
+            .session
+            .fetch(&sequence_range, "(FLAGS RFC822)")
+            .await?;
+        Ok(messages_stream.try_collect().await?)
+    }
 }
+
 
 impl Default for MailStatus {
     fn default() -> Self {
@@ -276,13 +304,9 @@ impl DefaultImapService {
     ) -> anyhow::Result<EmailResource> {
         let flags = message.flags().collect::<Vec<_>>();
 
-        let body = match message.body() {
-            Some(body) => body,
-            None => {
-                eprintln!("Message UID {:?} has no body - flags: {:?}", message.uid, message.flags().collect::<Vec<_>>());
-                return Err(anyhow!("Message did not have a body"));
-            }
-        };
+        let body = message
+            .body()
+            .ok_or_else(|| anyhow!("Message did not have a body"))?;
 
         let message = MessageParser::default()
             .parse(body)
@@ -290,8 +314,11 @@ impl DefaultImapService {
 
         // println!("attachment=={}", message.attachment_count());
 
+        let email_date = message.date().map(|d| d.to_rfc3339()).unwrap_or_default();
+        let email_subject = message.subject().unwrap_or_default().to_string();
+
         let email = EmailResource {
-            subject: message.subject().unwrap_or_default().to_string(),
+            subject: email_subject,
             from: message
                 .from()
                 .map(|addresses| {
@@ -310,7 +337,7 @@ impl DefaultImapService {
             in_reply_to: None,
             message_id: message.message_id().unwrap_or_default().to_string(),
             to: Self::parse_addresses(message.to()),
-            date: message.date().map(|d| d.to_rfc3339()).unwrap_or_default(),
+            date: email_date,
             text_plain: {
                 message
                     .text_bodies()
@@ -385,7 +412,6 @@ impl DefaultImapService {
         };
 
         debug!("IMAP search query: {query}");
-        eprintln!("IMAP search query: {query}");
         query
     }
 }
@@ -448,7 +474,6 @@ impl ImapResource for DefaultImapService {
         &mut self,
         folder: &mut crate::Folder,
     ) -> anyhow::Result<()> {
-        let batch_size = self.batch_size;
         let extract_attachments = self.extract_attachments;
 
         self.update_progress(
@@ -473,58 +498,28 @@ impl ImapResource for DefaultImapService {
             return Ok(());
         }
 
-        // get no of batches and the size of each batch
-        let mut remaining_emails = std::cmp::min(batch_size as usize, messages_total as usize);
-        let mut start = messages_total as usize;
-        // Max number of emails to fetch per batch because of IMAP limitations
-        let batch_size = 1000;
+        // Use the new method to fetch recent messages directly by date
+        self.update_progress(
+            format!("Fetching {} most recent messages from {}", self.batch_size, folder.name),
+            true,
+        )?;
+
+        let batch_size = self.batch_size;
         let mut emails = Vec::new();
-
-        // TODO: do this part outside, fetch only the batch, then refetch if less
-        while remaining_emails > 0 {
-            let fetch_size = std::cmp::min(remaining_emails, batch_size);
-            let end = start;
-            start = start.saturating_sub(fetch_size);
-
-            let fetch_range = if start > 0 {
-                format!("{start}:{end}")
-            } else {
-                format!("1:{end}")
-            };
-            debug!("Fetching emails in range: {fetch_range}");
-
-            self.update_progress(
-                format!("Fetching {} messages from {}", fetch_size, folder.name),
-                false,
-            )?;
-
-            let query = self.imap_search_query(&fetch_range);
-            {
-                let sess = self.session_mut();
-                let fetched_messages = sess.fetch_messages_from_folder(&query).await?;
-                for message in fetched_messages.iter() {
-                    match Self::convert_to_email_resource(message, extract_attachments) {
-                        Ok(email) => {
-                            // println!("{:#?}", message.);
-                            // println!("{:#?}", email.text_html);
-                            emails.push(email);
-                        }
-                        Err(err) => {
-                            eprintln!("Warning: Failed to parse email message: {err}. Skipping message and continuing...");
-                            continue;
-                        }
+        {
+            let sess = self.session_mut();
+            let fetched_messages = sess.fetch_recent_messages(batch_size).await?;
+            
+            for message in fetched_messages.iter() {
+                match Self::convert_to_email_resource(message, extract_attachments) {
+                    Ok(email) => {
+                        emails.push(email);
+                    }
+                    Err(err) => {
+                        eprintln!("Warning: Failed to parse email message: {err}. Skipping message and continuing...");
+                        continue;
                     }
                 }
-            }
-
-            remaining_emails = remaining_emails.saturating_sub(fetch_size);
-            if start == 0 {
-                break;
-            }
-
-            if self.progress() {
-                let spinner = &self.progress.as_ref().unwrap();
-                spinner.inc(1);
             }
         }
 
