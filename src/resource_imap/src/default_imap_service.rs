@@ -40,6 +40,7 @@ trait SessionAbstraction: Debug + Send + Sync {
         folder_pattern: Option<&str>,
     ) -> anyhow::Result<Vec<Folder>>;
     async fn fetch_recent_messages(&mut self, batch_size: u64) -> anyhow::Result<Vec<Fetch>>;
+    async fn fetch_recent_messages_with_status(&mut self, batch_size: u64, status: Option<&MailStatus>) -> anyhow::Result<Vec<Fetch>>;
 }
 
 #[derive(Debug)]
@@ -119,6 +120,63 @@ impl SessionAbstraction for SessionHolder {
             .await?;
         Ok(messages_stream.try_collect().await?)
     }
+    
+    async fn fetch_recent_messages_with_status(&mut self, batch_size: u64, status: Option<&MailStatus>) -> anyhow::Result<Vec<Fetch>> {
+        // Use sequence numbers which are guaranteed to be chronological
+        let mailbox = self.session.examine("INBOX").await?;
+        let total_messages = mailbox.exists as usize;
+        
+        if total_messages == 0 {
+            return Ok(Vec::new());
+        }
+        
+        // Calculate the range for the most recent messages using sequence numbers
+        let batch_size = std::cmp::min(batch_size as usize, total_messages);
+        let start_seq = if total_messages > batch_size {
+            total_messages - batch_size + 1
+        } else {
+            1
+        };
+        let end_seq = total_messages;
+        
+        // Apply status filter if provided
+        if let Some(status) = status {
+            match status {
+                MailStatus::All => {
+                    // No filtering, use sequence range directly
+                    let sequence_range = format!("{start_seq}:{end_seq}");
+                    let messages_stream = self.session.fetch(&sequence_range, "(FLAGS RFC822)").await?;
+                    return Ok(messages_stream.try_collect().await?);
+                }
+                _ => {
+                    // Use IMAP search with status filter
+                    let status_flag = status.to_flag();
+                    let uids = self.session.search(&status_flag).await?;
+                    if uids.is_empty() {
+                        return Ok(Vec::new());
+                    }
+                    
+                    // Filter UIDs to recent messages only
+                    let mut uid_vec: Vec<u32> = uids.into_iter().collect();
+                    uid_vec.sort_by(|a, b| b.cmp(a)); // Sort descending (most recent first)
+                    let recent_uids: Vec<u32> = uid_vec.into_iter().take(batch_size).collect();
+                    
+                    if recent_uids.is_empty() {
+                        return Ok(Vec::new());
+                    }
+                    
+                    let uid_list: Vec<String> = recent_uids.into_iter().map(|v| format!("{v}")).collect();
+                    let messages_stream = self.session.uid_fetch(&uid_list.join(","), "(FLAGS RFC822)").await?;
+                    return Ok(messages_stream.try_collect().await?);
+                }
+            }
+        }
+        
+        // No status filter, use sequence range directly
+        let sequence_range = format!("{start_seq}:{end_seq}");
+        let messages_stream = self.session.fetch(&sequence_range, "(FLAGS RFC822)").await?;
+        Ok(messages_stream.try_collect().await?)
+    }
 }
 
 
@@ -144,7 +202,7 @@ impl MailStatus {
             MailStatus::All => "ALL",
             MailStatus::Read => "SEEN",
             MailStatus::Starred => "FLAGGED",
-            MailStatus::Unread => "RECENT",
+            MailStatus::Unread => "UNSEEN",  // UNSEEN is the correct IMAP flag for unread messages
             MailStatus::Deleted => "DELETED",
             MailStatus::Draft => "DRAFT",
         };
@@ -512,10 +570,11 @@ impl ImapResource for DefaultImapService {
         )?;
 
         let batch_size = self.batch_size;
+        let status = self.status.clone();
         let mut emails = Vec::new();
         {
             let sess = self.session_mut();
-            let fetched_messages = sess.fetch_recent_messages(batch_size).await?;
+            let fetched_messages = sess.fetch_recent_messages_with_status(batch_size, status.as_ref()).await?;
             
             for message in fetched_messages.iter() {
                 match Self::convert_to_email_resource(message, extract_attachments) {
