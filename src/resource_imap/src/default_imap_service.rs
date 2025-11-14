@@ -81,12 +81,15 @@ impl SessionAbstraction for SessionHolder {
         // Ok(messsages_stream.try_collect().await?)
         let uids = self.session.search(query).await?;
         let uids: Vec<_> = uids.into_iter().map(|v: u32| format!("{v}")).collect();
+        eprintln!("IMAP search returned {} UIDs: {:?}", uids.len(), uids);
 
         let messsages_stream = self
             .session
             .uid_fetch(&uids.join(","), "(FLAGS RFC822)")
             .await?;
-        Ok(messsages_stream.try_collect().await?)
+        let messages: Vec<Fetch> = messsages_stream.try_collect().await?;
+        eprintln!("Successfully fetched {} messages", messages.len());
+        Ok(messages)
     }
 }
 
@@ -273,9 +276,13 @@ impl DefaultImapService {
     ) -> anyhow::Result<EmailResource> {
         let flags = message.flags().collect::<Vec<_>>();
 
-        let body = message
-            .body()
-            .ok_or_else(|| anyhow!("Message did not have a body"))?;
+        let body = match message.body() {
+            Some(body) => body,
+            None => {
+                eprintln!("Message UID {:?} has no body - flags: {:?}", message.uid, message.flags().collect::<Vec<_>>());
+                return Err(anyhow!("Message did not have a body"));
+            }
+        };
 
         let message = MessageParser::default()
             .parse(body)
@@ -377,7 +384,8 @@ impl DefaultImapService {
             }
         };
 
-        debug!("{query}");
+        debug!("IMAP search query: {query}");
+        eprintln!("IMAP search query: {query}");
         query
     }
 }
@@ -495,10 +503,17 @@ impl ImapResource for DefaultImapService {
                 let sess = self.session_mut();
                 let fetched_messages = sess.fetch_messages_from_folder(&query).await?;
                 for message in fetched_messages.iter() {
-                    let email = Self::convert_to_email_resource(message, extract_attachments)?;
-                    // println!("{:#?}", message.);
-                    // println!("{:#?}", email.text_html);
-                    emails.push(email);
+                    match Self::convert_to_email_resource(message, extract_attachments) {
+                        Ok(email) => {
+                            // println!("{:#?}", message.);
+                            // println!("{:#?}", email.text_html);
+                            emails.push(email);
+                        }
+                        Err(err) => {
+                            eprintln!("Warning: Failed to parse email message: {err}. Skipping message and continuing...");
+                            continue;
+                        }
+                    }
                 }
             }
 
