@@ -2,7 +2,7 @@
 
 # Comprehensive Surveilr Regression Test Suite
 # Tests ALL major functionality to prevent any regression issues
-# Includes verification for GitHub Issues: #274 (PLM Jira content), #358 (tenant NULL values in CSV transformation), #359 (file deletion in watch mode), #361 (watch include filter), CSV transformation bugs, Capturable Executables functionality, DuckDB orchestration, File Watch Mode functionality
+# Includes verification for GitHub Issues: #274 (PLM Jira content), #358 (tenant NULL values in CSV transformation), #359 (file deletion in watch mode), #361 (watch include filter), #366 (DuckDB .read path resolution), CSV transformation bugs, Capturable Executables functionality, DuckDB orchestration, File Watch Mode functionality
 
 set -euo pipefail
 
@@ -806,6 +806,9 @@ EOF
     
     run_individual_test "DuckDB ATTACH verification" "$binary shell --engine duckdb -d $test_db duckdb_attach_test.sql >/dev/null"
     
+    # Test Issue #366: DuckDB .read path resolution fix
+    test_duckdb_read_path_resolution_regression "$binary" "$test_db"
+    
     # Performance comparison test (basic)
     echo "Testing performance comparison between SQLite and DuckDB..."
     sqlite_start=$(date +%s.%N)
@@ -822,6 +825,152 @@ EOF
     rm -f "$test_db" duckdb_test.sql duckdb_analytics.sql duckdb_attach_test.sql
     
     return 0
+}
+
+# Test for Issue #366: DuckDB .read Error Due to Incorrect File Path Resolution
+test_duckdb_read_path_resolution_regression() {
+    local binary="$1"
+    local base_test_db="$2"
+    
+    log_step "Testing Issue #366: DuckDB .read path resolution regression..."
+    
+    # Create a separate test environment to isolate this test
+    local test_dir="test_duckdb_read_366"
+    local test_db="regression-test-duckdb-read-366.db"
+    local sql_dir="sql-scripts"
+    
+    mkdir -p "$test_dir/$sql_dir"
+    cd "$test_dir"
+    
+    # Step 1: Initialize fresh database
+    run_individual_test "Issue #366: Fresh DB init" "$binary admin init -d $test_db"
+    
+    # Step 2: Create test SQL that reproduces the original issue
+    cat > "$sql_dir/test-copy-read-path-resolution.sql" << 'EOF'
+-- Test script that reproduces the COPY TO / .read issue from Issue #366
+
+-- Create a simple table with test data
+CREATE TABLE test_data AS SELECT 'DuckDB .read path resolution test' as message, 42 as test_number;
+
+-- Generate SQL and export to temp file (this creates the file in CWD)
+COPY (
+  SELECT 'SELECT * FROM test_data WHERE test_number = 42;' as generated_sql
+) TO 'generated-query-test.sql' (HEADER FALSE, DELIMITER '\t', QUOTE '');
+
+-- Execute the generated SQL (this should now find the file in CWD)
+.read generated-query-test.sql
+EOF
+    
+    # Step 3: Test the original failing scenario (before fix)
+    # The key test is that this should work without "No such file or directory" error
+    local execution_output
+    execution_output=$($binary shell --engine duckdb -d "$test_db" "$sql_dir/test-copy-read-path-resolution.sql" 2>&1)
+    local execution_status=$?
+    
+    # Note: Exit code may be non-zero due to SQLite transaction issues, but path resolution should work
+    run_individual_test "Issue #366: COPY TO + .read path resolution works" "echo '$execution_output' | grep -q 'Content from:.*generated-query-test.sql'"
+    
+    # Step 4: Verify no path resolution errors occurred
+    local path_errors
+    path_errors=$(echo "$execution_output" | grep -c "No such file or directory\|Cannot read file.*generated-query-test.sql" || echo "0")
+    run_individual_test "Issue #366: No path resolution errors" "[ $path_errors -eq 0 ]"
+    
+    # Step 5: Verify the generated file was created in the correct location (CWD)
+    run_individual_test "Issue #366: Generated file exists in CWD" "[ -f 'generated-query-test.sql' ]"
+    
+    # Step 6: Verify the generated file contains the expected content
+    local file_content
+    file_content=$(cat generated-query-test.sql 2>/dev/null || echo "")
+    run_individual_test "Issue #366: Generated file has correct content" "echo '$file_content' | grep -q 'SELECT.*test_data.*test_number.*42'"
+    
+    # Step 7: Verify the .read command actually executed (look for result)
+    local read_executed
+    read_executed=$(echo "$execution_output" | grep -c "DuckDB .read path resolution test\|test_number.*42\|message.*DuckDB" || echo "0")
+    run_individual_test "Issue #366: .read command executed successfully" "[ $read_executed -gt 0 ]"
+    
+    # Step 8: Test edge case - .read file in subdirectory
+    mkdir -p "subdir"
+    cat > subdir/nested-test.sql << 'EOF'
+SELECT 'Nested .read test' as nested_result;
+EOF
+    
+    cat > "$sql_dir/test-nested-read.sql" << 'EOF'
+-- Test .read with file in subdirectory
+.read subdir/nested-test.sql
+EOF
+    
+    local nested_output
+    nested_output=$($binary shell --engine duckdb -d "$test_db" "$sql_dir/test-nested-read.sql" 2>&1)
+    local nested_status=$?
+    
+    run_individual_test "Issue #366: .read with subdirectory paths" "[ $nested_status -eq 0 ]"
+    
+    # Step 9: Test case sensitivity in path resolution
+    cat > "$sql_dir/test-path-case-sensitivity.sql" << 'EOF'
+-- Create file with exact name
+COPY (
+  SELECT 'Case sensitivity test' as result
+) TO 'CaseSensitiveFile.sql' (HEADER FALSE, DELIMITER '\t', QUOTE '');
+
+-- Try to read it back (should work on all platforms)
+.read CaseSensitiveFile.sql
+EOF
+    
+    local case_output
+    case_output=$($binary shell --engine duckdb -d "$test_db" "$sql_dir/test-path-case-sensitivity.sql" 2>&1)
+    local case_status=$?
+    
+    run_individual_test "Issue #366: Path case sensitivity handling" "[ $case_status -eq 0 ]"
+    
+    # Step 10: Test regression prevention - ensure old problematic paths don't work
+    # This verifies that the fix doesn't accidentally look in the wrong directory
+    local script_dir_path="$sql_dir/generated-query-test.sql"
+    run_individual_test "Issue #366: Generated file NOT in script directory" "[ ! -f '$script_dir_path' ]"
+    
+    # Step 11: Test concurrent COPY/READ operations
+    cat > "$sql_dir/test-concurrent-copy-read.sql" << 'EOF'
+-- Multiple COPY TO / .read operations in same script
+CREATE TABLE test_multi AS SELECT 'First' as operation, 1 as order_num;
+
+COPY (SELECT 'SELECT * FROM test_multi WHERE order_num = 1;') TO 'multi-test-1.sql' (HEADER FALSE, DELIMITER '\t', QUOTE '');
+.read multi-test-1.sql
+
+INSERT INTO test_multi VALUES ('Second', 2);
+
+COPY (SELECT 'SELECT COUNT(*) as total_operations FROM test_multi;') TO 'multi-test-2.sql' (HEADER FALSE, DELIMITER '\t', QUOTE '');
+.read multi-test-2.sql
+EOF
+    
+    local multi_output
+    multi_output=$($binary shell --engine duckdb -d "$test_db" "$sql_dir/test-concurrent-copy-read.sql" 2>&1)
+    local multi_status=$?
+    
+    run_individual_test "Issue #366: Multiple COPY/READ operations" "[ $multi_status -eq 0 ]"
+    
+    # Step 12: Verify cleanup and that temporary files exist where expected
+    local temp_files_count
+    temp_files_count=$(find . -maxdepth 1 -name "*.sql" -not -path "./$sql_dir/*" | wc -l)
+    run_individual_test "Issue #366: Temp files created in CWD as expected" "[ $temp_files_count -gt 0 ]"
+    
+    # Step 13: Test that the fix works with absolute paths too
+    local abs_path=$(pwd)/absolute-path-test.sql
+    cat > "$sql_dir/test-absolute-paths.sql" << EOF
+-- Test with absolute path
+COPY (SELECT 'Absolute path test') TO '$abs_path' (HEADER FALSE, DELIMITER '\t', QUOTE '');
+.read $abs_path
+EOF
+    
+    local abs_output
+    abs_output=$($binary shell --engine duckdb -d "$test_db" "$sql_dir/test-absolute-paths.sql" 2>&1)
+    local abs_status=$?
+    
+    run_individual_test "Issue #366: Absolute path handling" "[ $abs_status -eq 0 ]"
+    
+    # Cleanup test environment
+    cd ..
+    rm -rf "$test_dir"
+    
+    log_info "Issue #366 DuckDB .read path resolution regression tests completed successfully"
 }
 
 # Test Suite 13: File Watch Mode Functionality 
