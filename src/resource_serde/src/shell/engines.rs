@@ -56,14 +56,23 @@ impl DuckdbEngine {
             }
         };
         
-        let sql = if self.no_attach {
+        let sql = self.build_sql_with_attachments(&processed_content);
+        
+        println!("{sql}");
+        conn.execute_batch(&sql)
+    }
+    
+    
+    fn build_sql_with_attachments(&self, processed_content: &str) -> String {
+        if self.no_attach {
             // Skip attachment entirely, just run the script
-            processed_content
+            processed_content.to_string()
         } else {
             // Use custom attach statement if provided, otherwise use default
             let attach_stmt = if let Some(ref custom_stmt) = self.attach_sql_stmt {
                 custom_stmt.clone()
             } else {
+                // Restore original working behavior
                 format!(
                     "ATTACH '{{}}' AS {} (TYPE SQLITE);\nUSE {};",
                     self.rssd_identifier, self.rssd_identifier
@@ -76,10 +85,7 @@ impl DuckdbEngine {
                 .replace("\\n", "\n")
                 .replace("\\t", "\t");
             format!("{attach_with_path}\n{processed_content}")
-        };
-        
-        println!("{sql}");
-        conn.execute_batch(&sql)
+        }
     }
 
     /// Preprocess script content to handle CLI commands like .read and resolve relative paths
@@ -93,9 +99,11 @@ impl DuckdbEngine {
             Path::new(script_url).parent().unwrap_or(Path::new("."))
         };
 
-        // Process .read commands
+        // Get current working directory for consistent path resolution
+        let current_dir = std::env::current_dir().unwrap_or_else(|_| Path::new(".").to_path_buf());
+
+        // Process .read commands by replacing them with file contents
         let read_regex = Regex::new(r"(?m)^\s*\.read\s+([^\s]+)\s*$").unwrap();
-        
         let mut processed_content = content.to_string();
         
         // Find all .read commands and replace them with file contents
@@ -103,11 +111,17 @@ impl DuckdbEngine {
             let full_match = captures.get(0).unwrap();
             let file_path = captures.get(1).unwrap().as_str();
             
-            // Resolve relative path based on script directory
+            // For .read commands, prioritize current working directory (where COPY TO creates files)
+            // but fall back to script directory for backward compatibility
             let resolved_path = if Path::new(file_path).is_absolute() {
                 file_path.to_string()
             } else {
-                script_dir.join(file_path).to_string_lossy().to_string()
+                let cwd_path = current_dir.join(file_path);
+                if cwd_path.exists() {
+                    cwd_path.to_string_lossy().to_string()
+                } else {
+                    script_dir.join(file_path).to_string_lossy().to_string()
+                }
             };
             
             // Read the file content
@@ -149,11 +163,11 @@ impl DuckdbEngine {
         processed_content = copy_to_regex.replace_all(&processed_content, |caps: &regex::Captures| {
             let file_path = &caps[1];
             
-            // Resolve relative path based on script directory
+            // For COPY TO, use current working directory for relative paths to match DuckDB behavior
             let resolved_path = if Path::new(file_path).is_absolute() {
                 file_path.to_string()
             } else {
-                script_dir.join(file_path).to_string_lossy().to_string()
+                current_dir.join(file_path).to_string_lossy().to_string()
             };
             
             caps[0].replace(&format!("'{file_path}'"), &format!("'{resolved_path}'"))
