@@ -48,3 +48,6 @@ markitdown = "0.1"
 
 # Image processing libraries
 image = "0.24"
+
+# File type detection
+magika.workspace = true
