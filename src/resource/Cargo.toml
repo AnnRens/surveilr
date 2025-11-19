@@ -49,5 +49,6 @@ markitdown = "0.1"
 # Image processing libraries
 image = "0.24"
 
-# File type detection
-magika.workspace = true
+# File type detection with dynamic loading
+magika = { workspace = true }
+ort = { workspace = true }

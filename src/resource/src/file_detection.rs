@@ -1,4 +1,6 @@
 use std::path::Path;
+use std::sync::{Arc, Mutex};
+use std::sync::LazyLock;
 use anyhow::Result;
 
 #[derive(Debug, Clone)]
@@ -10,11 +12,16 @@ pub struct FileDetectionConfig {
 impl Default for FileDetectionConfig {
     fn default() -> Self {
         Self {
-            use_magika: true,
+            use_magika: false, // Disabled by default due to threading issues
             magika_fallback_to_regex: true,
         }
     }
 }
+
+// Global Magika session using Arc<Mutex<Session>> for thread-safe mutable access
+static MAGIKA_SESSION: LazyLock<Option<Arc<Mutex<magika::Session>>>> = LazyLock::new(|| {
+    magika::Session::new().map(|session| Arc::new(Mutex::new(session))).ok()
+});
 
 #[derive(Debug, Clone)]
 pub struct FileTypeDetector {
@@ -49,10 +56,64 @@ impl FileTypeDetector {
     }
 
     fn detect_with_magika(&self, file_path: &str) -> Result<Option<String>> {
-        // TODO: Implement actual Magika integration
-        // For now, return None to trigger fallback
-        let _ = file_path; // Suppress unused parameter warning
-        Ok(None)
+        // Get the global Magika session
+        if let Some(session_arc) = &*MAGIKA_SESSION {
+            // Try to lock the mutex with a timeout to avoid blocking forever
+            match session_arc.try_lock() {
+                Ok(mut session) => {
+                    match session.identify_file_sync(file_path) {
+                        Ok(result) => {
+                            let file_type = result.info().label;
+                            Ok(Some(Self::map_magika_type_to_nature(file_type)))
+                        }
+                        Err(_) => Ok(None), // Magika failed, fallback to extension
+                    }
+                }
+                Err(_) => Ok(None), // Lock failed, fallback to extension detection
+            }
+        } else {
+            Ok(None) // No session available, fallback
+        }
+    }
+
+    fn map_magika_type_to_nature(magika_type: &str) -> String {
+        // Map Magika content type labels to surveilr nature strings
+        match magika_type.to_lowercase().as_str() {
+            "javascript" => "js".to_string(),
+            "typescript" => "ts".to_string(),
+            "python" => "py".to_string(),
+            "shell" => "sh".to_string(),
+            "batch" => "bat".to_string(),
+            "powershell" => "ps1".to_string(),
+            "ruby" => "rb".to_string(),
+            "php" => "php".to_string(),
+            "java" => "java".to_string(),
+            "rust" => "rs".to_string(),
+            "markdown" => "md".to_string(),
+            "html" => "html".to_string(),
+            "json" => "json".to_string(),
+            "jsonlines" => "jsonl".to_string(),
+            "xml" => "xml".to_string(),
+            "yaml" => "yml".to_string(),
+            "toml" => "toml".to_string(),
+            "csv" => "csv".to_string(),
+            "tsv" => "tsv".to_string(),
+            "pdf" => "pdf".to_string(),
+            "docx" => "docx".to_string(),
+            "pptx" => "pptx".to_string(),
+            "xlsx" => "xlsx".to_string(),
+            "zip" => "zip".to_string(),
+            "tar" => "tar".to_string(),
+            "gzip" => "gz".to_string(),
+            "jpeg" | "jpg" => "jpg".to_string(),
+            "png" => "png".to_string(),
+            "gif" => "gif".to_string(),
+            "svg" => "svg".to_string(),
+            "mp4" => "mp4".to_string(),
+            "mp3" => "mp3".to_string(),
+            "plaintext" | "text" => "txt".to_string(),
+            _ => magika_type.to_lowercase(), // Use Magika type as-is for unknown mappings
+        }
     }
 
     fn detect_with_extension(&self, file_path: &str) -> Result<Option<String>> {

@@ -1120,7 +1120,16 @@ impl IngestFilesBehavior {
         // field names in IngestBehavior should be longer and more descriptive
         // since IngestBehavior is stored as activity in the database.
         
-        let classifier = EncounterableResourcePathClassifier::default_from_conn(conn)?;
+        let mut classifier = EncounterableResourcePathClassifier::default_from_conn(conn)?;
+        
+        // Configure Magika based on CLI flag
+        if args.enable_magika {
+            use resource::file_detection::FileDetectionConfig;
+            classifier.set_file_detection_config(FileDetectionConfig {
+                use_magika: true,
+                magika_fallback_to_regex: true,
+            });
+        }
 
         Ok(IngestFilesBehavior {
             classifier,
