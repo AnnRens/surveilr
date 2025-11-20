@@ -297,9 +297,6 @@ pub struct IngestFilesArgs {
     #[arg(long, default_value = "4")]
     pub watch_concurrency: usize,
 
-    /// Enable Magika AI-powered file type detection (experimental)
-    #[arg(long)]
-    pub enable_magika: bool,
 }
 
 impl IngestFilesArgs {

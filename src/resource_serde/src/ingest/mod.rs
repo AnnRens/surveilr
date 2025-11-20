@@ -1122,14 +1122,9 @@ impl IngestFilesBehavior {
         
         let mut classifier = EncounterableResourcePathClassifier::default_from_conn(conn)?;
         
-        // Configure Magika based on CLI flag
-        if args.enable_magika {
-            use resource::file_detection::FileDetectionConfig;
-            classifier.set_file_detection_config(FileDetectionConfig {
-                use_magika: true,
-                magika_fallback_to_regex: true,
-            });
-        }
+        // Configure default Magika AI-powered file detection
+        use resource::file_detection::FileDetectionConfig;
+        classifier.set_file_detection_config(FileDetectionConfig::default());
 
         Ok(IngestFilesBehavior {
             classifier,

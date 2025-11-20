@@ -1,6 +1,5 @@
 use std::path::Path;
-use std::sync::{Arc, Mutex};
-use std::sync::LazyLock;
+use std::sync::{Arc, Mutex, Once};
 use anyhow::Result;
 
 #[derive(Debug, Clone)]
@@ -12,16 +11,15 @@ pub struct FileDetectionConfig {
 impl Default for FileDetectionConfig {
     fn default() -> Self {
         Self {
-            use_magika: false, // Disabled by default due to threading issues
+            use_magika: false, // Magika disabled due to ONNX Runtime mutex bug on macOS
             magika_fallback_to_regex: true,
         }
     }
 }
 
-// Global Magika session using Arc<Mutex<Session>> for thread-safe mutable access
-static MAGIKA_SESSION: LazyLock<Option<Arc<Mutex<magika::Session>>>> = LazyLock::new(|| {
-    magika::Session::new().map(|session| Arc::new(Mutex::new(session))).ok()
-});
+// Global session with proper once-only initialization
+static MAGIKA_SESSION_INIT: Once = Once::new();
+static mut MAGIKA_SESSION: Option<Arc<Mutex<magika::Session>>> = None;
 
 #[derive(Debug, Clone)]
 pub struct FileTypeDetector {
@@ -56,23 +54,33 @@ impl FileTypeDetector {
     }
 
     fn detect_with_magika(&self, file_path: &str) -> Result<Option<String>> {
-        // Get the global Magika session
-        if let Some(session_arc) = &*MAGIKA_SESSION {
-            // Try to lock the mutex with a timeout to avoid blocking forever
-            match session_arc.try_lock() {
-                Ok(mut session) => {
-                    match session.identify_file_sync(file_path) {
-                        Ok(result) => {
-                            let file_type = result.info().label;
-                            Ok(Some(Self::map_magika_type_to_nature(file_type)))
-                        }
-                        Err(_) => Ok(None), // Magika failed, fallback to extension
-                    }
+        // Initialize the global session once
+        unsafe {
+            MAGIKA_SESSION_INIT.call_once(|| {
+                if let Ok(session) = magika::Session::new() {
+                    MAGIKA_SESSION = Some(Arc::new(Mutex::new(session)));
                 }
-                Err(_) => Ok(None), // Lock failed, fallback to extension detection
+            });
+        }
+        
+        // Use the global session
+        unsafe {
+            if let Some(ref session_arc) = MAGIKA_SESSION {
+                match session_arc.lock() {
+                    Ok(mut session) => {
+                        match session.identify_file_sync(file_path) {
+                            Ok(result) => {
+                                let file_type = result.info().label;
+                                Ok(Some(Self::map_magika_type_to_nature(file_type)))
+                            }
+                            Err(_) => Ok(None), // Magika failed, fallback to extension detection
+                        }
+                    }
+                    Err(_) => Ok(None), // Mutex lock failed, fallback to extension detection
+                }
+            } else {
+                Ok(None) // Session initialization failed, fallback to extension detection
             }
-        } else {
-            Ok(None) // No session available, fallback
         }
     }
 
