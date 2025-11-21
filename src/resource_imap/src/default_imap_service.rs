@@ -149,25 +149,32 @@ impl SessionAbstraction for SessionHolder {
                     return Ok(messages_stream.try_collect().await?);
                 }
                 _ => {
-                    // Use IMAP search with status filter
-                    let status_flag = status.to_flag();
-                    let uids = self.session.search(&status_flag).await?;
-                    if uids.is_empty() {
-                        return Ok(Vec::new());
+                    // For status filtering, we need a different approach:
+                    // 1. Get recent messages by sequence number first
+                    // 2. Then filter by status flags from the fetched messages
+                    let sequence_range = format!("{start_seq}:{end_seq}");
+                    let messages_stream = self.session.fetch(&sequence_range, "(FLAGS RFC822)").await?;
+                    let all_messages: Vec<Fetch> = messages_stream.try_collect().await?;
+                    
+                    // Filter messages based on their flags
+                    let mut filtered_messages = Vec::new();
+                    for message in all_messages {
+                        let flags: Vec<_> = message.flags().collect();
+                        let matches_status = match status {
+                            MailStatus::Read => flags.iter().any(|f| matches!(f, async_imap::types::Flag::Seen)),
+                            MailStatus::Unread => !flags.iter().any(|f| matches!(f, async_imap::types::Flag::Seen)),
+                            MailStatus::Starred => flags.iter().any(|f| matches!(f, async_imap::types::Flag::Flagged)),
+                            MailStatus::Deleted => flags.iter().any(|f| matches!(f, async_imap::types::Flag::Deleted)),
+                            MailStatus::Draft => flags.iter().any(|f| matches!(f, async_imap::types::Flag::Draft)),
+                            MailStatus::All => true, // Already handled above
+                        };
+                        
+                        if matches_status {
+                            filtered_messages.push(message);
+                        }
                     }
                     
-                    // Filter UIDs to recent messages only
-                    let mut uid_vec: Vec<u32> = uids.into_iter().collect();
-                    uid_vec.sort_by(|a, b| b.cmp(a)); // Sort descending (most recent first)
-                    let recent_uids: Vec<u32> = uid_vec.into_iter().take(batch_size).collect();
-                    
-                    if recent_uids.is_empty() {
-                        return Ok(Vec::new());
-                    }
-                    
-                    let uid_list: Vec<String> = recent_uids.into_iter().map(|v| format!("{v}")).collect();
-                    let messages_stream = self.session.uid_fetch(&uid_list.join(","), "(FLAGS RFC822)").await?;
-                    return Ok(messages_stream.try_collect().await?);
+                    return Ok(filtered_messages);
                 }
             }
         }
