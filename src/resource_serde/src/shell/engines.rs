@@ -47,22 +47,92 @@ impl DuckdbEngine {
     pub fn process_script(&self, script: &Script) -> Result<()> {
         let conn = &self.conn;
         
-        // Preprocess the script content to handle CLI commands and relative paths
-        let processed_content = match self.preprocess_script_content(&script.content, &script.url) {
-            Ok(content) => content,
-            Err(e) => {
-                eprintln!("Script preprocessing error: {e}");
-                return Err(duckdb::Error::InvalidQuery);
-            }
-        };
+        // Check if script contains .read commands that need special handling
+        let read_regex = Regex::new(r"(?m)^\s*\.read\s+([^\s]+)\s*$").unwrap();
         
-        let sql = self.build_sql_with_attachments(&processed_content);
-        
-        println!("{sql}");
-        conn.execute_batch(&sql)
+        if read_regex.is_match(&script.content) {
+            // Handle scripts with .read commands using multi-pass execution
+            self.process_script_with_reads(script)
+        } else {
+            // Normal preprocessing for scripts without .read commands
+            let processed_content = match self.preprocess_script_content(&script.content, &script.url) {
+                Ok(content) => content,
+                Err(e) => {
+                    eprintln!("Script preprocessing error: {e}");
+                    return Err(duckdb::Error::InvalidQuery);
+                }
+            };
+            
+            let sql = self.build_sql_with_attachments(&processed_content);
+            
+            println!("{sql}");
+            conn.execute_batch(&sql)
+        }
     }
     
     
+    fn process_script_with_reads(&self, script: &Script) -> Result<()> {
+        let conn = &self.conn;
+        let current_dir = std::env::current_dir().unwrap_or_else(|_| Path::new(".").to_path_buf());
+        
+        // Split the script at .read commands and execute in segments
+        let read_regex = Regex::new(r"(?m)^\s*\.read\s+([^\s]+)\s*$").unwrap();
+        let mut remaining_content = script.content.clone();
+        
+        loop {
+            if let Some(read_match) = read_regex.find(&remaining_content) {
+                // Execute content before the .read command
+                let before_read = &remaining_content[..read_match.start()];
+                if !before_read.trim().is_empty() {
+                    let processed_before = self.preprocess_script_content(before_read, &script.url)
+                        .map_err(|_| duckdb::Error::InvalidQuery)?;
+                    let sql_before = self.build_sql_with_attachments(&processed_before);
+                    conn.execute_batch(&sql_before)?;
+                }
+                
+                // Process the .read command
+                let read_captures = read_regex.captures(&remaining_content[read_match.start()..])
+                    .ok_or(duckdb::Error::InvalidQuery)?;
+                let file_path = read_captures.get(1).unwrap().as_str();
+                
+                // Resolve the file path (prioritize current working directory)
+                let resolved_path = if Path::new(file_path).is_absolute() {
+                    file_path.to_string()
+                } else {
+                    current_dir.join(file_path).to_string_lossy().to_string()
+                };
+                
+                // Read and execute the file content
+                match std::fs::read_to_string(&resolved_path) {
+                    Ok(file_content) => {
+                        let processed_file = self.preprocess_script_content(&file_content, &resolved_path)
+                            .map_err(|_| duckdb::Error::InvalidQuery)?;
+                        let sql_file = self.build_sql_with_attachments(&processed_file);
+                        conn.execute_batch(&sql_file)?;
+                    }
+                    Err(err) => {
+                        eprintln!("Cannot read file '{resolved_path}': {err}");
+                        return Err(duckdb::Error::InvalidQuery);
+                    }
+                }
+                
+                // Continue with remaining content after the .read command
+                remaining_content = remaining_content[read_match.end()..].to_string();
+            } else {
+                // No more .read commands, execute remaining content
+                if !remaining_content.trim().is_empty() {
+                    let processed_remaining = self.preprocess_script_content(&remaining_content, &script.url)
+                        .map_err(|_| duckdb::Error::InvalidQuery)?;
+                    let sql_remaining = self.build_sql_with_attachments(&processed_remaining);
+                    conn.execute_batch(&sql_remaining)?;
+                }
+                break;
+            }
+        }
+        
+        Ok(())
+    }
+
     fn build_sql_with_attachments(&self, processed_content: &str) -> String {
         if self.no_attach {
             // Skip attachment entirely, just run the script
@@ -91,9 +161,8 @@ impl DuckdbEngine {
     /// Preprocess script content to handle CLI commands like .read and resolve relative paths
     fn preprocess_script_content(&self, content: &str, script_url: &str) -> std::result::Result<String, Box<dyn std::error::Error>> {
         // Get the directory containing the script for relative path resolution
-        let script_dir = if script_url.starts_with("file://") {
+        let script_dir = if let Some(path_str) = script_url.strip_prefix("file://") {
             // Remove file:// prefix if present
-            let path_str = &script_url[7..];
             Path::new(path_str).parent().unwrap_or(Path::new("."))
         } else {
             Path::new(script_url).parent().unwrap_or(Path::new("."))
@@ -102,43 +171,9 @@ impl DuckdbEngine {
         // Get current working directory for consistent path resolution
         let current_dir = std::env::current_dir().unwrap_or_else(|_| Path::new(".").to_path_buf());
 
-        // Process .read commands by replacing them with file contents
-        let read_regex = Regex::new(r"(?m)^\s*\.read\s+([^\s]+)\s*$").unwrap();
+        // Note: .read commands are handled separately in process_script_with_reads()
+        // This preprocessing is only for scripts without .read commands
         let mut processed_content = content.to_string();
-        
-        // Find all .read commands and replace them with file contents
-        while let Some(captures) = read_regex.captures(&processed_content) {
-            let full_match = captures.get(0).unwrap();
-            let file_path = captures.get(1).unwrap().as_str();
-            
-            // For .read commands, prioritize current working directory (where COPY TO creates files)
-            // but fall back to script directory for backward compatibility
-            let resolved_path = if Path::new(file_path).is_absolute() {
-                file_path.to_string()
-            } else {
-                let cwd_path = current_dir.join(file_path);
-                if cwd_path.exists() {
-                    cwd_path.to_string_lossy().to_string()
-                } else {
-                    script_dir.join(file_path).to_string_lossy().to_string()
-                }
-            };
-            
-            // Read the file content
-            match std::fs::read_to_string(&resolved_path) {
-                Ok(file_content) => {
-                    // Replace the .read command with the file content
-                    processed_content = processed_content.replace(
-                        full_match.as_str(),
-                        &format!("-- Content from: {resolved_path}\n{file_content}")
-                    );
-                }
-                Err(err) => {
-                    // Return an error for file read failures
-                    return Err(format!("Cannot read file '{resolved_path}': {err}").into());
-                }
-            }
-        }
 
         // Process ATTACH statements to resolve relative paths
         let attach_regex = Regex::new(r"(?i)\bATTACH\s+'([^']+)'\s+AS\s+(\w+)").unwrap();
