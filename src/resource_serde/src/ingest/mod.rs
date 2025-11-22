@@ -1122,9 +1122,6 @@ impl IngestFilesBehavior {
         
         let mut classifier = EncounterableResourcePathClassifier::default_from_conn(conn)?;
         
-        // Configure default Magika AI-powered file detection
-        use resource::file_detection::FileDetectionConfig;
-        classifier.set_file_detection_config(FileDetectionConfig::default());
 
         Ok(IngestFilesBehavior {
             classifier,

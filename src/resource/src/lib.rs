@@ -14,14 +14,12 @@ use serde_json::Value as JsonValue;
 use sha1::{Digest, Sha1};
 
 use crate::frontmatter::frontmatter;
-use crate::file_detection::{FileTypeDetector, FileDetectionConfig};
 use crate::shell::*;
 use common::query_sql_rows_no_args;
 
 mod attachment;
 
 pub mod collection;
-pub mod file_detection;
 pub mod frontmatter;
 pub mod resource_type;
 pub mod shell;
@@ -355,16 +353,12 @@ pub struct EncounterableResourcePathClassifier {
     pub flaggables: Vec<FlaggableRegEx>,
     pub rewrite_path_regexs: Vec<ResourcePathRewriteRule>, // we need to capture `nature` so we loop through each one
     pub smart_ignore_conf_files: Vec<String>,
-    #[serde(skip)]
-    pub file_detector: Option<FileTypeDetector>,
 }
 
 impl Default for EncounterableResourcePathClassifier {
     fn default() -> Self {
         let erpr = EncounterableResourcePathRules::default();
-        let mut classifier = EncounterableResourcePathClassifier::from_path_rules(erpr).unwrap();
-        classifier.file_detector = Some(FileTypeDetector::new(FileDetectionConfig::default()));
-        classifier
+        EncounterableResourcePathClassifier::from_path_rules(erpr).unwrap()
     }
 }
 
@@ -380,15 +374,12 @@ impl EncounterableResourcePathClassifier {
             flaggables,
             rewrite_path_regexs: rewrite_nature_regexs,
             smart_ignore_conf_files: erpr.smart_ignore_conf_files.to_owned(),
-            file_detector: None, // Will be set in Default or explicitly
         })
     }
 
     pub fn default_from_conn(conn: &Connection) -> anyhow::Result<Self> {
         let rules = EncounterableResourcePathRules::default_from_conn(conn)?;
-        let mut classifier = Self::from_path_rules(rules)?;
-        classifier.file_detector = Some(FileTypeDetector::new(FileDetectionConfig::default()));
-        Ok(classifier)
+        Self::from_path_rules(rules)
     }
 
     pub fn add_ignore_exact(&mut self, pattern: &str) {
@@ -399,18 +390,6 @@ impl EncounterableResourcePathClassifier {
         });
     }
 
-    pub fn set_file_detection_config(&mut self, config: FileDetectionConfig) {
-        self.file_detector = Some(FileTypeDetector::new(config));
-    }
-
-    pub fn disable_magika(&mut self) {
-        if let Some(detector) = &mut self.file_detector {
-            *detector = FileTypeDetector::new(FileDetectionConfig {
-                use_magika: false,
-                magika_fallback_to_regex: true,
-            });
-        }
-    }
 
     pub fn as_formatted_tables(&self) -> (comfy_table::Table, comfy_table::Table) {
         let mut flaggables: comfy_table::Table =
@@ -436,18 +415,7 @@ impl EncounterableResourcePathClassifier {
 
 impl EncounterableResourceUriClassifier for EncounterableResourcePathClassifier {
     fn classify(&self, text: &str, class: &mut EncounterableResourceClass) -> bool {
-        // First try Magika file type detection if available
-        if let Some(detector) = &self.file_detector {
-            if let Ok(Some(detected_nature)) = detector.detect_file_type(text) {
-                // Set appropriate flags based on detected file type
-                if Self::set_flags_from_nature(&detected_nature, class) {
-                    class.nature = Some(detected_nature);
-                    return true;
-                }
-            }
-        }
-
-        // Fallback to existing regex-based classification
+        // Use existing regex-based classification
         for rnr in &self.rewrite_path_regexs {
             if let Some(rewritten_text) = rnr.rewritten_text(text) {
                 // since we've rewritten the text, now recursively determine class
@@ -480,38 +448,6 @@ impl EncounterableResourceUriClassifier for EncounterableResourcePathClassifier 
         }
 
         false
-    }
-}
-
-impl EncounterableResourcePathClassifier {
-    fn set_flags_from_nature(nature: &str, class: &mut EncounterableResourceClass) -> bool {
-        // Map detected file nature to appropriate flags
-        match nature.to_lowercase().as_str() {
-            "md" | "mdx" | "html" | "json" | "jsonc" | "txt" | "toml" | "yml" | "yaml" 
-            | "xml" | "tap" | "csv" | "tsv" | "ssv" | "psv" | "js" | "ts" | "py" | "sh" 
-            | "bat" | "rb" | "ps1" | "php" | "java" | "rs" => {
-                class.flags.insert(EncounterableResourceFlags::CONTENT_ACQUIRABLE);
-                true
-            }
-            "pdf" | "docx" | "pptx" | "ppt" | "doc" => {
-                class.flags.insert(EncounterableResourceFlags::CONTENT_ACQUIRABLE 
-                    | EncounterableResourceFlags::CONTENT_ACQUIRABLE_TRANSFORM_MARKITDOWN
-                    | EncounterableResourceFlags::CONTENT_ACQUIRABLE_METADATA);
-                true
-            }
-            "jpg" | "jpeg" | "png" | "gif" | "bmp" | "tiff" | "svg" | "webp"
-            | "mp4" | "mp3" | "xlsx" | "xls" | "ods" | "zip" => {
-                class.flags.insert(EncounterableResourceFlags::CONTENT_ACQUIRABLE 
-                    | EncounterableResourceFlags::CONTENT_ACQUIRABLE_METADATA);
-                true
-            }
-            "jsonl" => {
-                class.flags.insert(EncounterableResourceFlags::CONTENT_ACQUIRABLE 
-                    | EncounterableResourceFlags::CONTENT_REPLACE_JSON_LINES);
-                true
-            }
-            _ => false // Unknown type, let fallback handle it
-        }
     }
 }
 

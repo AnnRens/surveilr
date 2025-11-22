@@ -142,9 +142,6 @@ fn ingest_files_core(
         .with_file_ingestion_behaviour(&device_id, ingest_args, &tx)
         .with_context(|| format!("[ingest_files] behavior issue {db_fs_path}"))?;
 
-    // Apply default Magika configuration for AI-powered file detection
-    use resource::file_detection::FileDetectionConfig;
-    file_ingestion_behaviour.classifier.set_file_detection_config(FileDetectionConfig::default());
 
     if !ingest_args.include_state_db_in_ingestion {
         let canonical_db_fs_path = std::fs::canonicalize(std::path::Path::new(&db_fs_path))
