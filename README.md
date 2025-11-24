@@ -912,6 +912,45 @@ export SURVEILR_OIDC_CLIENT_SECRET="your-client-secret"
 surveilr webui --open
 ```
 
+#### SQL Evaluation Endpoint (Dynamic SQL Execution)
+
+Surveilr's web UI includes a powerful SQL evaluation endpoint that allows for dynamic SQL execution through SQLPage using the SQLean `eval()` function. This feature enables real-time SQL query execution from web interfaces.
+
+##### Basic Usage
+```bash
+# Enable SQL eval endpoint at a specific path
+surveilr web-ui --allow-sql-eval "/sql-eval.sql"
+
+# Enable with authentication token
+surveilr web-ui --allow-sql-eval "/sql-eval.sql" --sql-eval-token "your-secret-token"
+```
+
+##### Making Requests to the Eval Endpoint
+```bash
+# Execute SQL without authentication (when no token is configured)
+curl -X POST http://localhost:9000/sql-eval.sql \
+  -d "SELECT COUNT(*) as file_count FROM uniform_resource"
+
+# Execute SQL with authentication token
+curl -X POST http://localhost:9000/sql-eval.sql \
+  -H "Content-Type: text/plain" \
+  -d "SELECT device_name FROM device LIMIT 5" \
+  --data-urlencode "token=your-secret-token"
+```
+
+##### Features
+- **Dynamic SQL Execution**: Execute any SQL query against your RSSD in real-time
+- **SQLean Integration**: Leverages SQLean extensions including `eval()`, `text`, `math`, and `stats` functions
+- **Optional Authentication**: Token-based authentication for secure environments
+- **JSON Response Format**: Returns structured JSON with query results and metadata
+- **Error Handling**: Comprehensive error responses for invalid requests or authentication failures
+
+##### Security Considerations
+- The SQL eval endpoint should only be enabled in trusted environments
+- Always use authentication tokens (`--sql-eval-token`) in production
+- The endpoint allows execution of any SQL statement, so access should be restricted
+- Consider network-level security (firewalls, VPNs) for additional protection
+
 ### Updating Content in SQLPage
 
 To update or add new content to SQLPage, you need to modify the SQL statements in the content column of the `sqlpage_files` database table. SQLPage is designed to reflect changes made to these SQL statements in real-time on the web interface.

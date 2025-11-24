@@ -1,9 +1,10 @@
-use std::{env, fs::File, net::ToSocketAddrs};
+use std::{env, fs::{File, create_dir_all}, io::Write, net::ToSocketAddrs, path::Path};
 
 use anyhow::{anyhow, Result};
 use openidconnect::IssuerUrl;
 use opentelemetry::{trace::get_active_span, KeyValue};
 use resource_serde::cmd::WebUiArgs;
+use resource_serde::functions::sqlean_extensions;
 use sqlpage::{
     app_config::AppConfig,
     cli::arguments::Cli,
@@ -31,6 +32,28 @@ impl WebUi {
         }
 
         Ok(prefix + db_path.to_str().unwrap())
+    }
+
+    fn create_sql_eval_endpoint(&self, endpoint_path: &str, _token: &Option<String>) -> Result<()> {
+        // Get the SQL content from embedded file
+        let sql_content = include_str!("../../resource_serde/src/sql_eval_endpoint.sql");
+        
+        // Create file path - remove leading slash if present
+        let file_path = endpoint_path.trim_start_matches('/');
+        
+        // Create any necessary directories
+        if let Some(parent) = Path::new(file_path).parent() {
+            if parent != Path::new("") {
+                create_dir_all(parent).map_err(|e| anyhow!("Failed to create directory structure: {e}"))?;
+            }
+        }
+        
+        // Write the SQL file
+        let mut file = File::create(file_path).map_err(|e| anyhow!("Failed to create SQL eval endpoint file: {e}"))?;
+        file.write_all(sql_content.as_bytes()).map_err(|e| anyhow!("Failed to write SQL eval endpoint: {e}"))?;
+        
+        debug!("Created SQL eval endpoint file: {}", file_path);
+        Ok(())
     }
 
     async fn start(&self, args: &WebUiArgs) -> Result<()> {
@@ -80,8 +103,25 @@ impl WebUi {
             )
         });
 
+        // Initialize sqlean extensions globally before creating AppState
+        // This ensures that any SQLite connections created afterward will have access to the extensions
+        sqlean_extensions();
+        debug!("Initialized sqlean extensions globally");
+        
         let state = AppState::init(&app_config).await?;
         webserver::database::migrations::apply(&app_config, &state.db).await?;
+
+        // Create SQL eval endpoint if requested
+        if let Some(endpoint_path) = &args.allow_sql_eval {
+            self.create_sql_eval_endpoint(endpoint_path, &args.sql_eval_token)?;
+            debug!("Created SQL eval endpoint at: {}", endpoint_path);
+        }
+
+        // Set environment variable for token if provided
+        if let Some(token) = &args.sql_eval_token {
+            env::set_var("SURVEILR_SQL_EVAL_TOKEN", token);
+            debug!("Set SQL eval authentication token");
+        }
 
         println!("Starting server...");
 

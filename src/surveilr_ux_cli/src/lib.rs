@@ -143,6 +143,8 @@ pub async fn execute(cli: &Cli) -> anyhow::Result<()> {
                 oidc_issuer_url: None,
                 oidc_client_id: None,
                 oidc_client_secret: None,
+                allow_sql_eval: None,
+                sql_eval_token: None,
             };
             webui::WebUi::default().execute(&default_args).await
         }

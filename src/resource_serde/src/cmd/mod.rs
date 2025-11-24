@@ -427,6 +427,14 @@ pub struct WebUiArgs {
     /// OIDC Client Secret for SSO authentication
     #[arg(long, env = "SURVEILR_OIDC_CLIENT_SECRET")]
     pub oidc_client_secret: Option<String>,
+
+    /// Enable SQL eval endpoint at specified path (e.g. "/sql-eval.sql")
+    #[arg(long)]
+    pub allow_sql_eval: Option<String>,
+
+    /// Token required for SQL eval endpoint authentication
+    #[arg(long)]
+    pub sql_eval_token: Option<String>,
 }
 
 /// Ask AI utilities for natural language database queries
