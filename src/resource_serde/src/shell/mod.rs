@@ -7,6 +7,7 @@ use execution::ExecutionEngineType;
 use serde::{Deserialize, Serialize};
 
 mod diagnostics;
+mod dot_processor;
 mod executable_script;
 mod execution;
 mod execution_statements;

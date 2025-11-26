@@ -4,26 +4,31 @@ use duckdb::{Connection, Result};
 use regex::Regex;
 
 use crate::script::Script;
+use super::dot_processor::{create_duckdb_dot_processor, DotProcessor};
 
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct DuckdbEngine {
     conn: Rc<Connection>,
     rssd: String,
     rssd_identifier: String,
     attach_sql_stmt: Option<String>,
     no_attach: bool,
+    dot_processor: DotProcessor,
 }
 
 impl DuckdbEngine {
     pub fn start(rssd: &str) -> Result<Self> {
         let conn = Rc::new(Connection::open_in_memory()?);
         let rssd_path = canonicalize(rssd).unwrap();
+        let dot_processor = create_duckdb_dot_processor()
+            .map_err(|_| duckdb::Error::InvalidQuery)?;
         Ok(Self {
             conn,
             rssd: rssd_path.to_str().unwrap().to_string(),
             rssd_identifier: "rssd".to_string(),
             attach_sql_stmt: None,
             no_attach: false,
+            dot_processor,
         })
     }
 
@@ -35,102 +40,42 @@ impl DuckdbEngine {
     ) -> Result<Self> {
         let conn = Rc::new(Connection::open_in_memory()?);
         let rssd_path = canonicalize(rssd).unwrap();
+        let dot_processor = create_duckdb_dot_processor()
+            .map_err(|_| duckdb::Error::InvalidQuery)?;
         Ok(Self {
             conn,
             rssd: rssd_path.to_str().unwrap().to_string(),
             rssd_identifier,
             attach_sql_stmt,
             no_attach,
+            dot_processor,
         })
     }
 
     pub fn process_script(&self, script: &Script) -> Result<()> {
         let conn = &self.conn;
         
-        // Check if script contains .read commands that need special handling
-        let read_regex = Regex::new(r"(?m)^\s*\.read\s+([^\s]+)\s*$").unwrap();
+        // Step 1: Process dot commands using DotProcessor
+        let dot_processed_content = self.dot_processor.process(&script.content)
+            .map_err(|e| {
+                eprintln!("Dot command processing error: {e}");
+                duckdb::Error::InvalidQuery
+            })?;
         
-        if read_regex.is_match(&script.content) {
-            // Handle scripts with .read commands using multi-pass execution
-            self.process_script_with_reads(script)
-        } else {
-            // Normal preprocessing for scripts without .read commands
-            let processed_content = match self.preprocess_script_content(&script.content, &script.url) {
-                Ok(content) => content,
-                Err(e) => {
-                    eprintln!("Script preprocessing error: {e}");
-                    return Err(duckdb::Error::InvalidQuery);
-                }
-            };
-            
-            let sql = self.build_sql_with_attachments(&processed_content);
-            
-            println!("{sql}");
-            conn.execute_batch(&sql)
-        }
-    }
-    
-    
-    fn process_script_with_reads(&self, script: &Script) -> Result<()> {
-        let conn = &self.conn;
-        let current_dir = std::env::current_dir().unwrap_or_else(|_| Path::new(".").to_path_buf());
-        
-        // Split the script at .read commands and execute in segments
-        let read_regex = Regex::new(r"(?m)^\s*\.read\s+([^\s]+)\s*$").unwrap();
-        let mut remaining_content = script.content.clone();
-        
-        loop {
-            if let Some(read_match) = read_regex.find(&remaining_content) {
-                // Execute content before the .read command
-                let before_read = &remaining_content[..read_match.start()];
-                if !before_read.trim().is_empty() {
-                    let processed_before = self.preprocess_script_content(before_read, &script.url)
-                        .map_err(|_| duckdb::Error::InvalidQuery)?;
-                    let sql_before = self.build_sql_with_attachments(&processed_before);
-                    conn.execute_batch(&sql_before)?;
-                }
-                
-                // Process the .read command
-                let read_captures = read_regex.captures(&remaining_content[read_match.start()..])
-                    .ok_or(duckdb::Error::InvalidQuery)?;
-                let file_path = read_captures.get(1).unwrap().as_str();
-                
-                // Resolve the file path (prioritize current working directory)
-                let resolved_path = if Path::new(file_path).is_absolute() {
-                    file_path.to_string()
-                } else {
-                    current_dir.join(file_path).to_string_lossy().to_string()
-                };
-                
-                // Read and execute the file content
-                match std::fs::read_to_string(&resolved_path) {
-                    Ok(file_content) => {
-                        let processed_file = self.preprocess_script_content(&file_content, &resolved_path)
-                            .map_err(|_| duckdb::Error::InvalidQuery)?;
-                        let sql_file = self.build_sql_with_attachments(&processed_file);
-                        conn.execute_batch(&sql_file)?;
-                    }
-                    Err(err) => {
-                        eprintln!("Cannot read file '{resolved_path}': {err}");
-                        return Err(duckdb::Error::InvalidQuery);
-                    }
-                }
-                
-                // Continue with remaining content after the .read command
-                remaining_content = remaining_content[read_match.end()..].to_string();
-            } else {
-                // No more .read commands, execute remaining content
-                if !remaining_content.trim().is_empty() {
-                    let processed_remaining = self.preprocess_script_content(&remaining_content, &script.url)
-                        .map_err(|_| duckdb::Error::InvalidQuery)?;
-                    let sql_remaining = self.build_sql_with_attachments(&processed_remaining);
-                    conn.execute_batch(&sql_remaining)?;
-                }
-                break;
+        // Step 2: Preprocess the result (handle ATTACH, COPY, etc.)
+        let processed_content = match self.preprocess_script_content(&dot_processed_content, &script.url) {
+            Ok(content) => content,
+            Err(e) => {
+                eprintln!("Script preprocessing error: {e}");
+                return Err(duckdb::Error::InvalidQuery);
             }
-        }
+        };
         
-        Ok(())
+        // Step 3: Build final SQL with attachments
+        let sql = self.build_sql_with_attachments(&processed_content);
+        
+        println!("{sql}");
+        conn.execute_batch(&sql)
     }
 
     fn build_sql_with_attachments(&self, processed_content: &str) -> String {
@@ -138,23 +83,31 @@ impl DuckdbEngine {
             // Skip attachment entirely, just run the script
             processed_content.to_string()
         } else {
-            // Use custom attach statement if provided, otherwise use default
-            let attach_stmt = if let Some(ref custom_stmt) = self.attach_sql_stmt {
-                custom_stmt.clone()
-            } else {
-                // Restore original working behavior
-                format!(
-                    "ATTACH '{{}}' AS {} (TYPE SQLITE);\nUSE {};",
-                    self.rssd_identifier, self.rssd_identifier
-                )
-            };
+            // Check if the user's script already contains ATTACH statements
+            let attach_regex = Regex::new(r"(?i)\bATTACH\s+'[^']+'\s+AS\s+\w+").unwrap();
             
-            // Replace '{}' placeholder with actual database path and process escape sequences
-            let attach_with_path = attach_stmt
-                .replace("{}", &self.rssd)
-                .replace("\\n", "\n")
-                .replace("\\t", "\t");
-            format!("{attach_with_path}\n{processed_content}")
+            if attach_regex.is_match(processed_content) {
+                // User script has its own ATTACH statements - don't prepend our own to avoid conflicts
+                processed_content.to_string()
+            } else {
+                // No user ATTACH statements, use surveilr's default attachment
+                let attach_stmt = if let Some(ref custom_stmt) = self.attach_sql_stmt {
+                    custom_stmt.clone()
+                } else {
+                    // Restore original working behavior
+                    format!(
+                        "ATTACH '{{}}' AS {} (TYPE SQLITE);\nUSE {};",
+                        self.rssd_identifier, self.rssd_identifier
+                    )
+                };
+                
+                // Replace '{}' placeholder with actual database path and process escape sequences
+                let attach_with_path = attach_stmt
+                    .replace("{}", &self.rssd)
+                    .replace("\\n", "\n")
+                    .replace("\\t", "\t");
+                format!("{attach_with_path}\n{processed_content}")
+            }
         }
     }
 
@@ -206,6 +159,20 @@ impl DuckdbEngine {
             };
             
             caps[0].replace(&format!("'{file_path}'"), &format!("'{resolved_path}'"))
+        }).to_string();
+
+        // Fix Bug #373: Convert sqlite_master queries for attached SQLite databases
+        // DuckDB doesn't expose sqlite_master for attached SQLite DBs, so convert to use system functions
+        let sqlite_master_regex = Regex::new(r"(?i)\b(\w+)\.sqlite_master\b").unwrap();
+        processed_content = sqlite_master_regex.replace_all(&processed_content, |caps: &regex::Captures| {
+            let alias = &caps[1];
+            // For now, suggest using duckdb_tables() function with a helpful comment
+            format!("/* Bug #373 Fix: {alias}.sqlite_master not available in DuckDB. Use: */ 
+            (SELECT table_name as name, 
+                    'table' as type, 
+                    NULL as sql 
+             FROM duckdb_tables() 
+             WHERE database_name = '{alias}' AND schema_name = 'main')")
         }).to_string();
 
         Ok(processed_content)
