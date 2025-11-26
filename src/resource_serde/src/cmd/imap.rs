@@ -99,8 +99,8 @@ pub struct IngestImapArgs {
     #[arg(long, default_value = "993")]
     pub port: u16,
 
-    /// Mailboxes to read from. i.e folders. Takes a regular expression matching the folder names.
-    /// The default is a "*" which means all folders.
+    /// Folder name to read from. Use exact folder name (case-sensitive) or "*" for all folders.
+    /// Examples: "INBOX", "[Gmail]/Important", "Sample". List available folders first if unsure.
     #[arg(short, long, default_value = "*")]
     pub folder: String,
 
@@ -119,6 +119,10 @@ pub struct IngestImapArgs {
     /// Display progress animation for emails downloading and processing
     #[arg(long, default_value = "false")]
     pub progress: bool,
+
+    /// List available folders and exit (does not ingest emails)
+    #[arg(long, default_value = "false")]
+    pub list_folders: bool,
 
     /// Filter messages that contain the specified string in the SUBJECT field.
     #[arg(long)]

@@ -24,6 +24,40 @@ use crate::{
 
 mod resources_insert;
 
+/// List available folders for the user without ingesting anything
+async fn list_available_folders(args: &IngestImapArgs) -> Result<()> {
+    println!("Connecting to IMAP server to list available folders...");
+    
+    let config: ImapConfig = args.clone().into();
+    let mut imap_resource = imap(&config).await?;
+    imap_resource.init().await?;
+    
+    let available_folders = imap_resource.folders().await?;
+    
+    if available_folders.is_empty() {
+        println!("No folders found in the mailbox.");
+        return Ok(());
+    }
+    
+    println!("\nAvailable folders ({} total):", available_folders.len());
+    println!("{}", "=".repeat(50));
+    
+    for (i, folder) in available_folders.iter().enumerate() {
+        println!("{}. {}", i + 1, folder);
+    }
+    
+    println!("\nTo ingest emails from a specific folder, use:");
+    println!("  --folder \"<exact_folder_name>\"");
+    println!("\nExample:");
+    if let Some(example_folder) = available_folders.iter().find(|&f| f != "INBOX") {
+        println!("  --folder \"{}\"", example_folder);
+    } else {
+        println!("  --folder \"INBOX\"");
+    }
+    
+    Ok(())
+}
+
 /// Main entry point for ingesting emails from IMAP.
 pub async fn ingest_imap(args: &IngestImapArgs, lifecycle_sql: Option<Script>) -> Result<()> {
     // Check if watch mode is enabled
@@ -88,6 +122,10 @@ async fn start_imap_watch_mode(args: &IngestImapArgs, lifecycle_sql: Option<Scri
 
 /// Core IMAP ingestion logic extracted from the main function
 async fn ingest_imap_core(args: &IngestImapArgs, lifecycle_sql: Option<Script>) -> Result<()> {
+    // Handle list-folders flag early
+    if args.list_folders {
+        return list_available_folders(args).await;
+    }
     let mut dbc = establish_db_connection(&args.state_db_fs_path, "imap")?;
     let db_fs_path = &dbc.db_fs_path.clone();
 
@@ -125,8 +163,54 @@ async fn ingest_imap_core(args: &IngestImapArgs, lifecycle_sql: Option<Script>) 
     let mut imap_resource = imap(&config).await?;
     imap_resource.init().await?;
     let available_folders = imap_resource.folders().await?;
+    
+    // Validate that the specified folder exists before attempting to ingest
+    if config.folder != "*" {
+        // Check if the folder exists (case-sensitive and exact match)
+        if !available_folders.contains(&config.folder) {
+            // Try case-insensitive match for better UX
+            let folder_lower = config.folder.to_lowercase();
+            let case_insensitive_matches: Vec<_> = available_folders
+                .iter()
+                .filter(|f| f.to_lowercase() == folder_lower)
+                .collect();
+            
+            if case_insensitive_matches.is_empty() {
+                // No matches found, provide helpful error message
+                let suggestion = if available_folders.len() <= 10 {
+                    format!(". Available folders are: {}", available_folders.join(", "))
+                } else {
+                    format!(". Found {} folders. Use '*' to see all available folders", available_folders.len())
+                };
+                return Err(anyhow::anyhow!(
+                    "Folder '{}' not found{}",
+                    config.folder,
+                    suggestion
+                ));
+            } else {
+                // Found case-insensitive match(es)
+                let suggested_folder = case_insensitive_matches[0];
+                return Err(anyhow::anyhow!(
+                    "Folder '{}' not found. Did you mean '{}'? (Folder names are case-sensitive)",
+                    config.folder,
+                    suggested_folder
+                ));
+            }
+        }
+        
+        info!("Validated folder '{}' exists. Processing messages...", config.folder);
+    }
+    
     let mut ingestion_folders = imap_resource.specified_folders(&config.folder).await?;
     resource_elaboration.elaboration.discovered_folder_count = available_folders.len();
+    
+    // Additional validation: ensure specified_folders returned results
+    if ingestion_folders.is_empty() && config.folder != "*" {
+        return Err(anyhow::anyhow!(
+            "Folder '{}' exists but could not be accessed. Check folder permissions or try a different folder name format",
+            config.folder
+        ));
+    }
 
     {
         let mut ingest_stmts = IngestContext::from_conn(&tx, db_fs_path)
