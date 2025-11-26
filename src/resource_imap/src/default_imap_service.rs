@@ -570,16 +570,58 @@ impl ImapResource for DefaultImapService {
             return Ok(());
         }
 
-        // Use the new method to fetch recent messages directly by date
-        self.update_progress(
-            format!("Fetching {} most recent messages from {}", self.batch_size, folder.name),
-            true,
-        )?;
-
         let batch_size = self.batch_size;
         let status = self.status.clone();
         let mut emails = Vec::new();
-        {
+        
+        // Check if any advanced filters are specified
+        let has_filters = if let Some(filter) = &self.filter {
+            filter.subject.is_some() || filter.to.is_some() || filter.cc.is_some() || 
+            filter.bcc.is_some() || filter.filter_text.is_some() || filter.from.is_some() || 
+            filter.sent_on.is_some()
+        } else {
+            false
+        };
+        
+        if has_filters {
+            // Use search-based approach when filters are specified
+            self.update_progress(
+                format!("Searching for filtered messages in folder: {}", folder.name),
+                true,
+            )?;
+            
+            let search_query = self.imap_search_query("ALL");
+            debug!("Using IMAP search with query: {}", search_query);
+            
+            let sess = self.session_mut();
+            let fetched_messages = sess.fetch_messages_from_folder(&search_query).await?;
+            
+            // Apply batch size limit to search results
+            let limited_messages = if fetched_messages.len() > batch_size as usize {
+                // Take the most recent messages (last N in the list)
+                &fetched_messages[fetched_messages.len() - batch_size as usize..]
+            } else {
+                &fetched_messages[..]
+            };
+            
+            for message in limited_messages.iter() {
+                match Self::convert_to_email_resource(message, extract_attachments) {
+                    Ok(email) => {
+                        emails.push(email);
+                    }
+                    Err(err) => {
+                        eprintln!("Warning: Failed to parse email message: {err}. Skipping message and continuing...");
+                        continue;
+                    }
+                }
+            }
+        } else {
+            // Use optimized sequence-based approach when no filters are specified
+            self.update_progress(
+                format!("Fetching {} most recent messages from {}", batch_size, folder.name),
+                true,
+            )?;
+            
             let sess = self.session_mut();
             let fetched_messages = sess.fetch_recent_messages_with_status(batch_size, status.as_ref()).await?;
             
