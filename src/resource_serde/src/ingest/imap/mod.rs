@@ -24,6 +24,33 @@ use crate::{
 
 mod resources_insert;
 
+/// Get the latest processed message date for incremental ingestion
+fn get_last_processed_message_date(conn: &rusqlite::Connection, username: &str, folder: &str) -> Result<Option<String>> {
+    let query = r#"
+        SELECT m.date 
+        FROM ur_ingest_session_imap_acct_folder_message m
+        JOIN ur_ingest_session_imap_acct_folder f ON m.ingest_imap_acct_folder_id = f.ur_ingest_session_imap_acct_folder_id
+        JOIN ur_ingest_session_imap_account a ON f.ingest_account_id = a.ur_ingest_session_imap_account_id
+        WHERE a.email = ? AND f.folder_name = ?
+        ORDER BY m.date DESC, m.created_at DESC
+        LIMIT 1
+    "#;
+    
+    match conn.query_row(query, params![username, folder], |row| {
+        Ok(row.get::<_, String>(0)?)
+    }) {
+        Ok(date) => {
+            debug!("Last processed message date for {}@{}: {}", username, folder, date);
+            Ok(Some(date))
+        }
+        Err(rusqlite::Error::QueryReturnedNoRows) => {
+            debug!("No previous messages found for {}@{}, will do full scan", username, folder);
+            Ok(None)
+        }
+        Err(e) => Err(anyhow::anyhow!("Failed to get last processed message date: {}", e)),
+    }
+}
+
 /// List available folders for the user without ingesting anything
 async fn list_available_folders(args: &IngestImapArgs) -> Result<()> {
     println!("Connecting to IMAP server to list available folders...");
@@ -81,7 +108,7 @@ async fn start_imap_watch_mode(args: &IngestImapArgs, lifecycle_sql: Option<Scri
     
     // Perform initial ingestion immediately
     info!("Starting initial IMAP ingestion...");
-    match ingest_imap_core(args, lifecycle_sql.clone()).await {
+    match ingest_imap_core_impl(args, lifecycle_sql.clone(), false).await {
         Ok(_) => {
             info!("Initial IMAP ingestion completed successfully");
         }
@@ -103,14 +130,14 @@ async fn start_imap_watch_mode(args: &IngestImapArgs, lifecycle_sql: Option<Scri
             // Wait until next scheduled time
             sleep(duration_until_next).await;
             
-            // Execute IMAP ingestion
-            info!("Starting scheduled IMAP ingestion...");
-            match ingest_imap_core(args, lifecycle_sql.clone()).await {
+            // Execute incremental IMAP ingestion
+            info!("Starting incremental IMAP ingestion...");
+            match ingest_imap_core_impl(args, lifecycle_sql.clone(), true).await {
                 Ok(_) => {
-                    info!("IMAP ingestion completed successfully");
+                    info!("Incremental IMAP ingestion completed successfully");
                 }
                 Err(e) => {
-                    warn!("IMAP ingestion failed: {}", e);
+                    warn!("Incremental IMAP ingestion failed: {}", e);
                 }
             }
         } else {
@@ -122,6 +149,11 @@ async fn start_imap_watch_mode(args: &IngestImapArgs, lifecycle_sql: Option<Scri
 
 /// Core IMAP ingestion logic extracted from the main function
 async fn ingest_imap_core(args: &IngestImapArgs, lifecycle_sql: Option<Script>) -> Result<()> {
+    ingest_imap_core_impl(args, lifecycle_sql, false).await
+}
+
+/// Internal implementation with incremental flag
+async fn ingest_imap_core_impl(args: &IngestImapArgs, lifecycle_sql: Option<Script>, is_incremental: bool) -> Result<()> {
     // Handle list-folders flag early
     if args.list_folders {
         return list_available_folders(args).await;
@@ -227,13 +259,32 @@ async fn ingest_imap_core(args: &IngestImapArgs, lifecycle_sql: Option<Script>) 
 
         let start = Instant::now();
         for folder in ingestion_folders.iter_mut() {
-            match imap_resource.process_messages_in_folder(folder).await {
+            let processing_result = if is_incremental {
+                // For incremental runs, check if we have a last processed date
+                match get_last_processed_message_date(&tx, &config.username.as_ref().unwrap(), &folder.name)? {
+                    Some(last_date) => {
+                        info!("Performing incremental ingestion for folder '{}' since {}", folder.name, last_date);
+                        imap_resource.process_messages_in_folder_since(folder, &last_date).await
+                    }
+                    None => {
+                        info!("No previous messages found for folder '{}', performing full scan", folder.name);
+                        imap_resource.process_messages_in_folder(folder).await
+                    }
+                }
+            } else {
+                // For initial runs, always do full scan
+                info!("Performing initial ingestion for folder '{}'", folder.name);
+                imap_resource.process_messages_in_folder(folder).await
+            };
+            
+            match processing_result {
                 Ok(_) => {}
                 Err(err) => {
-                    eprintln!("{err}");
+                    eprintln!("Error processing folder '{}': {}", folder.name, err);
                     continue;
                 }
             };
+            
             folder.insert(
                 &mut ingest_stmts,
                 Some((acct_id.clone(), imap_resource.username(), "".to_string())),

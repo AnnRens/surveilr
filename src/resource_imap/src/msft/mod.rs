@@ -284,6 +284,13 @@ impl ImapResource for MicrosoftImapResource {
         Ok(())
     }
 
+    async fn process_messages_in_folder_since(&mut self, folder: &mut Folder, _since_date: &str) -> anyhow::Result<()> {
+        // For Microsoft Graph API, we would need to implement date filtering
+        // For now, fall back to the regular method as Microsoft Graph has different date filtering mechanisms
+        warn!("Incremental ingestion for Microsoft 365 not yet implemented, performing full scan");
+        self.process_messages_in_folder(folder).await
+    }
+
     fn progress(&mut self) -> bool {
         self.progress.is_some()
     }

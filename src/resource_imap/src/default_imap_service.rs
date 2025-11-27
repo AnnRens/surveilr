@@ -21,7 +21,7 @@ use tokio_rustls::{
 };
 use tokio_rustls::{rustls::crypto::aws_lc_rs, TlsConnector};
 
-use tracing::debug;
+use tracing::{debug, info};
 
 use crate::{Attachment, EmailResource, Folder, ImapConfig, ImapFilter, ImapResource};
 
@@ -642,6 +642,120 @@ impl ImapResource for DefaultImapService {
             let spinner = &self.progress.as_ref().unwrap();
             spinner.finish_with_message(format!(
                 "Fetched {} from {} folder successfully",
+                emails.len(),
+                folder.name
+            ));
+        }
+        folder.messages(emails);
+
+        Ok(())
+    }
+
+    async fn process_messages_in_folder_since(
+        &mut self,
+        folder: &mut crate::Folder,
+        since_date: &str,
+    ) -> anyhow::Result<()> {
+        let extract_attachments = self.extract_attachments;
+
+        self.update_progress(
+            format!("Searching for new messages in folder: {} since {}", folder.name, since_date),
+            true,
+        )?;
+
+        let mailbox = {
+            let sess = self.session_mut();
+            sess.select_folder(&folder.name)
+                .await
+                .with_context(|| format!("Failed to select {} folder", folder.name))?
+        };
+        let folder_metadata = serde_json::to_value(mailbox.to_string())?;
+        folder.metadata(folder_metadata);
+
+        let messages_total = mailbox.exists;
+
+        debug!("Number of messages in folder: {messages_total}");
+        if messages_total == 0 {
+            info!("No messages in {} folder", folder.name);
+            return Ok(());
+        }
+
+        // Build IMAP search query for messages since the given date
+        let mut search_query = format!("SINCE {}", since_date);
+        
+        // Apply additional filters if specified
+        if let Some(status) = &self.status {
+            search_query.push_str(&format!(" {}", status.to_flag()));
+        }
+
+        if let Some(filter) = &self.filter {
+            let quote = '"';
+
+            if let Some(subject) = &filter.subject {
+                search_query.push_str(&format!(" SUBJECT {quote}{subject}{quote}"));
+            }
+
+            if let Some(cc) = &filter.cc {
+                search_query.push_str(&format!(" CC {quote}{cc}{quote}"));
+            }
+
+            if let Some(bcc) = &filter.bcc {
+                search_query.push_str(&format!(" BCC {quote}{bcc}{quote}"));
+            }
+
+            if let Some(to) = &filter.to {
+                search_query.push_str(&format!(" TO {quote}{to}{quote}"));
+            }
+
+            if let Some(from) = &filter.from {
+                search_query.push_str(&format!(" FROM {quote}{from}{quote}"));
+            }
+
+            if let Some(text) = &filter.filter_text {
+                search_query.push_str(&format!(" TEXT {quote}{text}{quote}"));
+            }
+
+            if let Some(on) = &filter.sent_on {
+                search_query.push_str(&format!(" SENTON {on}"));
+            }
+        };
+
+        debug!("Incremental IMAP search query: {}", search_query);
+
+        let mut emails = Vec::new();
+        {
+            let sess = self.session_mut();
+            let fetched_messages = sess.fetch_messages_from_folder(&search_query).await?;
+            
+            // Apply batch size limit to search results if we have too many new messages
+            let batch_size = self.batch_size;
+            let limited_messages = if fetched_messages.len() > batch_size as usize {
+                info!("Found {} new messages, limiting to {} most recent", fetched_messages.len(), batch_size);
+                // Take the most recent messages (last N in the list)
+                &fetched_messages[fetched_messages.len() - batch_size as usize..]
+            } else {
+                &fetched_messages[..]
+            };
+            
+            info!("Processing {} new messages from {} folder", limited_messages.len(), folder.name);
+            
+            for message in limited_messages.iter() {
+                match Self::convert_to_email_resource(message, extract_attachments) {
+                    Ok(email) => {
+                        emails.push(email);
+                    }
+                    Err(err) => {
+                        eprintln!("Warning: Failed to parse email message: {err}. Skipping message and continuing...");
+                        continue;
+                    }
+                }
+            }
+        }
+
+        if self.progress() {
+            let spinner = &self.progress.as_ref().unwrap();
+            spinner.finish_with_message(format!(
+                "Processed {} new messages from {} folder successfully",
                 emails.len(),
                 folder.name
             ));

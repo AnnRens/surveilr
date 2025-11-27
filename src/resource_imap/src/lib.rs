@@ -24,6 +24,8 @@ pub trait ImapResource {
     async fn specified_folders(&mut self, folder_pattern: &str) -> anyhow::Result<Vec<Folder>>;
     /// Get messages in that folder
     async fn process_messages_in_folder(&mut self, folder: &mut Folder) -> anyhow::Result<()>;
+    /// Get messages in that folder newer than the specified date (incremental)
+    async fn process_messages_in_folder_since(&mut self, folder: &mut Folder, since_date: &str) -> anyhow::Result<()>;
     /// Username of the IMAP server
     fn username(&mut self) -> String;
 }
