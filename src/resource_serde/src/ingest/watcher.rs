@@ -295,7 +295,7 @@ impl WatchEventProcessor {
                                       if is_new { "new file" } else { "modified file" },
                                       path.display());
                                 
-                                let ingestion_task = Self::ingest_file(path.clone());
+                                let ingestion_task = Self::ingest_file(path.clone(), is_new);
                                 ingestion_tasks.push(ingestion_task);
                             }
                         }
@@ -389,8 +389,8 @@ impl WatchEventProcessor {
     }
 
     /// Trigger file ingestion using existing ingestion logic
-    async fn ingest_file(path: PathBuf) -> Result<()> {
-        info!("Ingesting file: {}", path.display());
+    async fn ingest_file(path: PathBuf, is_new: bool) -> Result<()> {
+        info!("Ingesting file: {} ({})", path.display(), if is_new { "new" } else { "modified" });
         
         // For now, this is a placeholder that will be enhanced to call
         // the actual file ingestion logic. In Phase 2, we'll integrate

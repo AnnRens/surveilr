@@ -610,17 +610,29 @@ async fn start_watch_mode(
             if path.is_file() && should_process_file(path, &watch_config) {
                 info!("🔄 Processing initial file: {}", path.display());
                 
-                // Ingest this single file using the same logic as core but with filtering
-                let mut filtered_args = ingest_args.clone();
-                filtered_args.watch = false;
-                filtered_args.root_fs_path = vec![path.to_string_lossy().to_string()];
-                
-                match ingest_files_core(_debug, &filtered_args, _lifecycle_sql.clone(), _extns.clone()) {
-                    Ok(_) => {
-                        info!("✅ Ingested: {}", path.display());
+                // Check if file already exists and handle appropriately
+                match handle_file_modification(path, &ingest_args) {
+                    Ok(was_updated) => {
+                        if was_updated {
+                            info!("✅ Updated existing file: {}", path.display());
+                        } else {
+                            // File not in database, ingest as new
+                            let mut filtered_args = ingest_args.clone();
+                            filtered_args.watch = false;
+                            filtered_args.root_fs_path = vec![path.to_string_lossy().to_string()];
+                            
+                            match ingest_files_core(_debug, &filtered_args, _lifecycle_sql.clone(), _extns.clone()) {
+                                Ok(_) => {
+                                    info!("✅ Ingested new file: {}", path.display());
+                                }
+                                Err(e) => {
+                                    error!("❌ Failed to ingest {}: {}", path.display(), e);
+                                }
+                            }
+                        }
                     }
                     Err(e) => {
-                        error!("❌ Failed to ingest {}: {}", path.display(), e);
+                        error!("❌ Failed to process {}: {}", path.display(), e);
                     }
                 }
             }
