@@ -35,28 +35,28 @@ Transform Spry from a Markdown parsing framework into a dynamic **MCP-enabled Co
 
 ```markdown
 # All 8 relationship types documented
-@implements:SPEC-010      # Issue implements specification  
-@blocks:ISSUE-025         # Task blocks another task
-@depends-on:ISSUE-003     # Task depends on completion of another
-@discovered-from:ISSUE-012 # Found during implementation of another task
-@relates-to:SPEC-005      # General relationship
-@child-of:EPIC-001        # Hierarchical relationship
-@parent-of:ISSUE-015      # Parent-child relationship
-@references:DOC-003       # References external documentation
+implements SPEC-010      # Issue implements specification  
+blocks ISSUE-025         # Task blocks another task
+depends-on ISSUE-003     # Task depends on completion of another
+discovered-from ISSUE-012 # Found during implementation of another task
+relates-to SPEC-005      # General relationship
+child-of EPIC-001        # Hierarchical relationship
+parent-of ISSUE-015      # Parent-child relationship
+references DOC-003       # References external documentation
 ```
 
 #### Work Status State Machine (✅ SPEC COMPLETE)
 
 ```markdown
 # 8 status states with transition rules
-@status:open              # Ready to start
-@status:claimed           # Agent claimed but not started
-@status:in_progress       # Currently being worked on
-@status:blocked           # Waiting on dependencies
-@status:review            # Waiting for human review
-@status:completed         # Successfully finished
-@status:cancelled         # Cancelled/abandoned
-@status:deferred          # Postponed to future cycle
+status open              # Ready to start
+status claimed           # Agent claimed but not started
+status in_progress       # Currently being worked on
+status blocked           # Waiting on dependencies
+status review            # Waiting for human review
+status completed         # Successfully finished
+status cancelled         # Cancelled/abandoned
+status deferred          # Postponed to future cycle
 ```
 
 #### Enhanced Agent System (✅ SPEC COMPLETE)
@@ -77,11 +77,11 @@ agent_profiles:
 
 ```markdown
 # 4 feedback types with bidirectional linking
-> **@feedback:implementation** (from ISSUE-025)
+> **--feedback implementation** (from ISSUE-025)
 > Discovered during implementation: Stripe requires webhook signature verification.
 > Created ISSUE-030 for webhook security implementation.
 
-> **@feedback:clarification** (from ISSUE-015)
+> **--feedback clarification** (from ISSUE-015)
 > Requirements unclear: Should user preferences persist across sessions?
 > Requires product decision before proceeding.
 ```
@@ -90,12 +90,12 @@ agent_profiles:
 
 ```markdown
 # Work claiming and coordination patterns
-@claimed-by:backend-agent-1    # Agent claimed this task
-@claimed-at:2025-11-28T10:30:00Z
-@estimated-duration:2h
-@concurrent-safe:true          # Can be worked on by multiple agents
-@exclusive-lock:false          # Requires exclusive access
-@coordination-group:auth-team  # Group of related tasks
+claimed-by backend-agent-1    # Agent claimed this task
+claimed-at 2025-11-28T10:30:00Z
+estimated-duration 2h
+concurrent-safe true          # Can be worked on by multiple agents
+exclusive-lock false          # Requires exclusive access
+coordination-group auth-team  # Group of related tasks
 ```
 
 ### 1A.2 Enhanced Frontmatter Schema (✅ SPEC COMPLETE)
@@ -626,7 +626,7 @@ status: open
 priority: 1
 ---
 
-@implements:SPEC-010 @blocks:ISSUE-027
+@implements SPEC-010 --blocks ISSUE-027
 
 - [ ] Implement OAuth flow
 - [ ] Configure client credentials
@@ -886,7 +886,7 @@ END TOOL
 
 - [ ] **Task 1.1**: ✅ SPEC READY - Extend `lib/task/` with relationship types
 
-  - Implement all 8 relationship types: `@implements`, `@blocks`, `@discovered-from`, `@relates-to`, `@child-of`, `@parent-of`, `@references`, `@depends-on`
+  - Utilize as POSIX PI instructions all 8 relationship types: `implements`, `blocks`, `discovered-from`, `relates-to`, `child-of`, `parent-of`, `references`, `depends-on`.
   - **Note**: ✅ Annotation parser already exists in `lib/universal/code-comments.ts`
   - Add type definitions for relationship metadata from completed spec
   - Verify parsing of all relationship types per documented syntax
@@ -1073,7 +1073,7 @@ END TOOL
 ### 6.2 Annotation Syntax
 
 **Sudocode Approach**: CLI commands with flags
-**Spry Choice**: Inline annotations in Markdown (`@key:value`)
+**Spry Choice**: Use POSIX PI's in Markdown (`@key:value`)
 
 **Rationale**:
 
@@ -1087,7 +1087,7 @@ END TOOL
 **Examples**:
 
 ```markdown
-@id:oauth-flow @implements:SPEC-010 @blocks:ISSUE-027 @priority:1
+@id oauth-flow --implements SPEC-010 --blocks ISSUE-027 --priority 1
 
 - [ ] Implement OAuth flow
 ```
@@ -1466,11 +1466,11 @@ priority: 0
 status: open
 ---
 
-@id:task-graph-implementation @implements:SPEC-sudocode-parity @priority:0
+@id task-graph-implementation --implements SPEC-sudocode-parity --priority 0
 
 ## Implement task dependency graph in `lib/task/graph.ts`
 
-- [ ] Parse `@depends`, `@blocks`, `@implements` annotations
+- [ ] Parse `depends`, `blocks`, `implements` as POSIX PI's.
 - [ ] Build directed acyclic graph (DAG) from task relationships
 - [ ] Implement topological sort for execution ordering
 - [ ] Add cycle detection and reporting
@@ -1487,7 +1487,7 @@ priority: 1
 status: open
 ---
 
-@id:task-ready-command @depends:task-graph-implementation @priority:1
+@id task-ready-command --depends task-graph-implementation --priority 1
 
 ## Add `spry task ready` CLI command
 
@@ -1507,7 +1507,7 @@ priority: 2
 status: open
 ---
 
-@id:mcp-server-wrapper @depends:task-ready-command @priority:2
+@id mcp-server-wrapper --depends task-ready-command --priority 2
 
 ## Create MCP server in `lib/mcp-server/`
 
@@ -1535,7 +1535,7 @@ priority: 1
 created_at: 2025-11-27T10:00:00Z
 ---
 
-@id:TASK-20251127-001 @implements:SPEC-AUTH-010 @priority:1
+@id TASK-20251127-001 --implements SPEC-AUTH-010 --priority 1 
 
 ## Requirements
 
@@ -1631,7 +1631,7 @@ artifacts:
     timestamp: 2025-11-27T11:45:00Z
 ---
 
-@id:TASK-20251127-001 @implements:SPEC-AUTH-010 @priority:1
+@id TASK-20251127-001 --implements SPEC-AUTH-010 --priority 1
 
 ## Requirements
 

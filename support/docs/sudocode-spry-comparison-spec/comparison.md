@@ -80,13 +80,12 @@ Creates JSONL entry:
 
 - **Mechanism**: Parse GFM task lists with annotations from Markdown
 - **Implementation**:
-  ```markdown
-  @id:oauth-flow @implements:SPEC-010 @blocks:ISSUE-027 @priority:1
+@gfm-task-list --id oauth-flow --implements SPEC-010 --blocks ISSUE-027 --priority 1 { type: "task-list" }
+- [ ] Implement OAuth flow
+- [ ] Configure client credentials  
+- [ ] Add token refresh logic
+```
 
-  - [ ] Implement OAuth flow
-  - [ ] Configure client credentials
-  - [ ] Add token refresh logic
-  ```
 - **Parser Location**: `lib/universal/code-comments.ts` (already parses `@key:value` annotations)
 - **Graph Builder**: New module `lib/task/graph.ts` to construct dependency graph from annotations
 - **Query Interface**: Add `spry task ready` command to show unblocked tasks
@@ -281,9 +280,9 @@ Tracks which code files were created/modified for each issue.
 
 - [ ] **Task 1.1**: Extend `lib/task/` with relationship types
 
-  - Add `@implements`, `@blocks`, `@discovered-from` annotation support
+  - Use POSIX PI's instead of adding `@implements`, `@blocks`, `@discovered-from` annotation support
   - Extend annotation parser in `lib/universal/code-comments.ts`
-  - **Note**: ✅ Annotation parser already exists and parses `@key:value` syntax
+  - **Note**: ✅ Use POSIX PI for parsing `@key:value` syntax
 - [ ] **Task 1.2**: Add GFM task list extraction
 
   - Extend `lib/markdown/notebook/notebook.ts` to visit `listItem` nodes
@@ -386,7 +385,7 @@ Tracks which code files were created/modified for each issue.
 ### 2. Annotation Syntax
 
 **Sudocode**: CLI commands with flags
-**Spry Choice**: Inline annotations in Markdown (`@key:value`)
+**Spry Choice**: Use POSIX PI's for inline annotations in Markdown (`@key:value`)
 
 **Rationale**:
 
@@ -480,21 +479,21 @@ export function createMCPServer() {
 ### After (Specific Functional Requirements):
 
 ```markdown
-@id:task-graph-implementation @implements:SPEC-sudocode-parity @priority:0
+@id task-graph-implementation --implements SPEC-sudocode-parity --priority 0
 
 - [ ] Implement task dependency graph in `lib/task/graph.ts`
   - Parse `@depends`, `@blocks`, `@implements` annotations
   - Build directed acyclic graph (DAG) from task relationships
   - Implement topological sort for execution ordering
   
-@id:task-ready-command @depends:task-graph-implementation @priority:1
+@id task-ready-command --depends task-graph-implementation --priority 1
 
 - [ ] Add `spry task ready` CLI command
   - Query graph for tasks with no unresolved dependencies
   - Filter by priority and status (exclude completed/in_progress)
   - Display in tabular format using `lib/universal/lister-tabular-tui.ts`
 
-@id:mcp-server-wrapper @depends:task-ready-command @priority:2
+@id mcp-server-wrapper --depends task-ready-command --priority 2
 
 - [ ] Create MCP server in `lib/mcp-server/` for Claude/Cursor integration
   - Implement JSON-RPC handlers for task operations

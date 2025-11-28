@@ -121,27 +121,29 @@ execution:
 - [ ] Validate generated prompt output
 ```
 
-**Modified**: Enhanced with Sudocode annotations:
+**Modified**: Enhance with POSIX PI's:
 
 ```markdown
 **Execution Steps**
-- [ ] Review and parse the Author Meta Prompt specification @agent:spec-analyzer @id:parse-spec
+
+```sudocode --agent spec-analyzer --id parse-spec { type: "task" }
+- [ ] Review and parse the Author Meta Prompt specification
   - Extract all MANDATORY requirements
   - Identify output format requirements
   - Document frontmatter field requirements (14 fields)
   
-- [ ] Gather and validate required control data @agent:data-collector @depends:parse-spec @id:gather-data
+- [ ] Gather and validate required control data
   [detailed sub-tasks...]
-  
-- [ ] Map control data to frontmatter template @agent:prompt-engineer @depends:gather-data @id:map-frontmatter
+
+- [ ] Map control data to frontmatter template
   [detailed sub-tasks...]
 ```
 
-**Annotations Added**:
+**POSIX PI's Added**:
 
-- **@agent:{role}** - Assigns specific agent to execute the task
-- **@id:{identifier}** - Unique identifier for referencing the task
-- **@depends:{id}** - Declares dependency on another task (enables proper sequencing)
+- **agent:{role}** - Assigns specific agent to execute the task
+- **id:{identifier}** - Unique identifier for referencing the task
+- **depends:{id}** - Declares dependency on another task (enables proper sequencing)
 - **Detailed sub-tasks** - Breaks down each step into specific, measurable actions
 
 **Purpose**:
@@ -254,15 +256,15 @@ execution:
 **Syntax**: `@{relationship-type}:{target-id}`
 
 ```markdown
-# Supported Relationship Types
-@implements:SPEC-010      # Issue implements specification
-@blocks:ISSUE-025         # Task blocks another task
-@depends-on:ISSUE-003     # Task depends on completion of another
-@discovered-from:ISSUE-012 # Found during implementation of another task
-@relates-to:SPEC-005      # General relationship
-@child-of:EPIC-001        # Hierarchical relationship
-@parent-of:ISSUE-015      # Parent-child relationship
-@references:DOC-003       # References external documentation
+# Add POSIX PI Relationship Types
+implements:SPEC-010      # Issue implements specification
+blocks:ISSUE-025         # Task blocks another task
+depends-on:ISSUE-003     # Task depends on completion of another
+discovered-from:ISSUE-012 # Found during implementation of another task
+relates-to:SPEC-005      # General relationship
+child-of:EPIC-001        # Hierarchical relationship
+parent-of:ISSUE-015      # Parent-child relationship
+references:DOC-003       # References external documentation
 ```
 
 #### 1.2 Work Status Annotations
@@ -270,15 +272,15 @@ execution:
 **Syntax**: `@status:{state}` with automatic state machine transitions
 
 ```markdown
-# Status States
-@status:open              # Ready to start
-@status:claimed           # Agent claimed but not started
-@status:in_progress       # Currently being worked on
-@status:blocked           # Waiting on dependencies
-@status:review            # Waiting for human review
-@status:completed         # Successfully finished
-@status:cancelled         # Cancelled/abandoned
-@status:deferred          # Postponed to future cycle
+# Add POSIX PI Status States
+status:open              # Ready to start
+status:claimed           # Agent claimed but not started
+status:in_progress       # Currently being worked on
+status:blocked           # Waiting on dependencies
+status:review            # Waiting for human review
+status:completed         # Successfully finished
+status:cancelled         # Cancelled/abandoned
+status:deferred          # Postponed to future cycle
 ```
 
 #### 1.3 Agent Role System
@@ -336,13 +338,13 @@ agent_profiles:
 **Work claiming and coordination**:
 
 ```markdown
-# Agent Coordination Annotations
-@claimed-by:backend-agent-1    # Agent claimed this task
-@claimed-at:2025-11-28T10:30:00Z
-@estimated-duration:2h
-@concurrent-safe:true          # Can be worked on by multiple agents
-@exclusive-lock:false          # Requires exclusive access
-@coordination-group:auth-team  # Group of related tasks
+# Agent Coordination POSIX PI's
+claimed-by:backend-agent-1    # Agent claimed this task
+claimed-at:2025-11-28T10:30:00Z
+estimated-duration:2h
+concurrent-safe:true          # Can be worked on by multiple agents
+exclusive-lock:false          # Requires exclusive access
+coordination-group:auth-team  # Group of related tasks
 ```
 
 ### 2. Enhanced Frontmatter Schema
@@ -444,14 +446,14 @@ graph TD
 ```
 
 #### Task Readiness Query
-@query:ready-tasks
+query:ready-tasks
 - [ ] ISSUE-001 (no blockers) ← READY
 - [ ] ISSUE-005 (no blockers) ← READY  
 - [x] ISSUE-002 (blocked by ISSUE-001)
 - [x] ISSUE-003 (blocked by ISSUE-002)
 
 #### Topological Ordering
-@execution-order:topological
+execution-order:topological
 1. ISSUE-001, ISSUE-005 (parallel)
 2. ISSUE-002 (after ISSUE-001)
 3. ISSUE-003 (after ISSUE-002)
@@ -881,14 +883,14 @@ estimated_duration: 10 minutes
 
 ### Execution Steps
 
-@agent:spec-analyzer @id:parse-spec
+@agent spec-analyzer --id parse-spec
 
 - [ ] Review and parse the Author Meta Prompt specification
 - [ ] Extract all MANDATORY requirements
 - [ ] Identify output format requirements
 - [ ] Document frontmatter field requirements (14 fields)
 
-@agent:data-collector @depends:parse-spec @id:gather-data
+@agent data-collector --depends parse-spec --id gather-data
 
 - [ ] Gather and validate required control data
 - [ ] Extract control ID: `SI.L3-3.14.1E`
@@ -897,7 +899,7 @@ estimated_duration: 10 minutes
 - [ ] Extract FII identifier: `FII-SCF-CRY-0013`
 - [ ] Determine regime type and CMMC level
 
-@agent:prompt-engineer @depends:gather-data @id:map-frontmatter
+@agent:prompt-engineer --depends gather-data --id map-frontmatter
 
 - [ ] Map control data to frontmatter template
 - [ ] Populate all 14 required YAML frontmatter fields
@@ -905,7 +907,7 @@ estimated_duration: 10 minutes
 - [ ] Set `regimeType`, `cmmcLevel`, `domain`, `category`
 - [ ] Validate YAML syntax
 
-@agent:prompt-engineer @depends:map-frontmatter @id:apply-template
+@agent:prompt-engineer --depends map-frontmatter --id apply-template
 
 - [ ] Apply control data to meta prompt template body
 - [ ] Insert control data into prompt introduction
@@ -914,7 +916,7 @@ estimated_duration: 10 minutes
 - [ ] Preserve output format requirements
 - [ ] Ensure no code block wrappers
 
-@agent:prompt-engineer @depends:apply-template @id:generate-output
+@agent:prompt-engineer --depends apply-template --id generate-output
 
 - [ ] Generate the final Author Prompt output
 - [ ] Combine YAML frontmatter + prompt body
@@ -922,7 +924,7 @@ estimated_duration: 10 minutes
 - [ ] Begin body with: "You are an expert AI policy author..."
 - [ ] Include complete meta prompt content
 
-@agent:validator @depends:generate-output @id:validate-output
+@agent:validator --depends generate-output --id validate-output
 
 - [ ] Validate generated prompt against specification
 - [ ] Verify YAML frontmatter has all 14 fields
