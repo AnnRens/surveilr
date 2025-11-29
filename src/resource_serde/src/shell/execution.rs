@@ -494,8 +494,19 @@ impl SurveilrExecution {
             .execute_orchestration_finish_sql(&tx, params![orchestration_session_id])
             .context("[shell]: record end of orchestration execution")?;
 
-        tx.commit()
-            .context("[shell]: Failed to commit transaction")?;
+        // Only commit SQLite transaction for Rusqlite engine
+        // DuckDB engine handles its own transaction management
+        match self.engine_type {
+            ExecutionEngineType::Rusqlite | ExecutionEngineType::Rhai => {
+                tx.commit()
+                    .context("[shell]: Failed to commit transaction")?;
+            }
+            ExecutionEngineType::Duckdb => {
+                // DuckDB engine manages its own transactions, skip SQLite commit
+                // Explicitly drop the transaction to release the mutable borrow
+                drop(tx);
+            }
+        }
 
         if !script_errors.is_empty() {
             let first_status_code = script_errors.first().unwrap().result.code;

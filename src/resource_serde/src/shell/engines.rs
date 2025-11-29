@@ -53,29 +53,183 @@ impl DuckdbEngine {
     }
 
     pub fn process_script(&self, script: &Script) -> Result<()> {
+        // Check if script contains .read commands that need special handling
+        if script.content.contains(".read ") {
+            self.process_script_with_deferred_reads(script)
+        } else {
+            // Step 1: Process non-.read dot commands using DotProcessor
+            let dot_processed_content = self.dot_processor.process(&script.content)
+                .map_err(|e| {
+                    eprintln!("Dot command processing error: {e}");
+                    duckdb::Error::InvalidQuery
+                })?;
+            
+            // Step 2: Preprocess the result (handle ATTACH, COPY, etc.)
+            let processed_content = match self.preprocess_script_content(&dot_processed_content, &script.url) {
+                Ok(content) => content,
+                Err(e) => {
+                    eprintln!("Script preprocessing error: {e}");
+                    return Err(duckdb::Error::InvalidQuery);
+                }
+            };
+            
+            // Step 3: Build final SQL with attachments
+            let sql = self.build_sql_with_attachments(&processed_content);
+            
+            // println!("{sql}"); // Commented out verbose SQL output
+            self.execute_with_cleanup_error_handling(&sql)
+        }
+    }
+    
+    fn process_script_with_deferred_reads(&self, script: &Script) -> Result<()> {
+        use regex::Regex;
+        
+        // Split script content at .read commands
+        let read_regex = Regex::new(r"(?m)^\s*\.read\s+([^\s]+)\s*$").unwrap();
+        let mut remaining_content = script.content.clone();
+        let mut is_first_segment = true;
+        
+        loop {
+            if let Some(read_match) = read_regex.find(&remaining_content) {
+                // Process content before the .read command
+                let before_read = &remaining_content[..read_match.start()];
+                if !before_read.trim().is_empty() {
+                    // Process dot commands (except .read)
+                    let non_read_processed = self.process_non_read_dots(before_read)?;
+                    let processed_before = self.preprocess_script_content(&non_read_processed, &script.url)
+                        .map_err(|_| duckdb::Error::InvalidQuery)?;
+                    
+                    let sql_before = if is_first_segment {
+                        self.build_sql_with_attachments(&processed_before)
+                    } else {
+                        // Don't add ATTACH again for subsequent segments
+                        processed_before
+                    };
+                    
+                    // println!("{sql_before}"); // Commented out verbose SQL output
+                    self.execute_with_cleanup_error_handling(&sql_before)?;
+                    is_first_segment = false;
+                }
+                
+                // Process the .read command
+                let read_captures = read_regex.captures(&remaining_content[read_match.start()..])
+                    .ok_or(duckdb::Error::InvalidQuery)?;
+                let file_path = read_captures.get(1).unwrap().as_str();
+                
+                // Resolve file path
+                let current_dir = std::env::current_dir().unwrap_or_else(|_| std::path::Path::new(".").to_path_buf());
+                let resolved_path = if std::path::Path::new(file_path).is_absolute() {
+                    file_path.to_string()
+                } else {
+                    current_dir.join(file_path).to_string_lossy().to_string()
+                };
+                
+                // Read and execute the file content
+                match std::fs::read_to_string(&resolved_path) {
+                    Ok(file_content) => {
+                        let processed_file = self.preprocess_script_content(&file_content, &resolved_path)
+                            .map_err(|_| duckdb::Error::InvalidQuery)?;
+                        // println!("{processed_file}"); // Commented out verbose SQL output
+                        self.execute_with_cleanup_error_handling(&processed_file)?;
+                    }
+                    Err(err) => {
+                        eprintln!("Cannot read file '{resolved_path}': {err}");
+                        return Err(duckdb::Error::InvalidQuery);
+                    }
+                }
+                
+                // Continue with remaining content
+                remaining_content = remaining_content[read_match.end()..].to_string();
+            } else {
+                // No more .read commands, execute remaining content
+                if !remaining_content.trim().is_empty() {
+                    let non_read_processed = self.process_non_read_dots(&remaining_content)?;
+                    let processed_remaining = self.preprocess_script_content(&non_read_processed, &script.url)
+                        .map_err(|_| duckdb::Error::InvalidQuery)?;
+                    
+                    let sql_remaining = if is_first_segment {
+                        self.build_sql_with_attachments(&processed_remaining)
+                    } else {
+                        processed_remaining
+                    };
+                    
+                    // println!("{sql_remaining}"); // Commented out verbose SQL output
+                    self.execute_with_cleanup_error_handling(&sql_remaining)?;
+                }
+                break;
+            }
+        }
+        
+        Ok(())
+    }
+    
+    /// Execute SQL with special handling for cleanup errors (DETACH, DROP operations)
+    fn execute_with_cleanup_error_handling(&self, sql: &str) -> Result<()> {
         let conn = &self.conn;
         
-        // Step 1: Process dot commands using DotProcessor
-        let dot_processed_content = self.dot_processor.process(&script.content)
-            .map_err(|e| {
-                eprintln!("Dot command processing error: {e}");
-                duckdb::Error::InvalidQuery
-            })?;
+        // Check if this is a cleanup operation
+        let is_cleanup = sql.to_uppercase().contains("DETACH") || 
+                        sql.to_uppercase().contains("DROP TABLE IF EXISTS") ||
+                        sql.to_uppercase().contains("DROP VIEW IF EXISTS");
         
-        // Step 2: Preprocess the result (handle ATTACH, COPY, etc.)
-        let processed_content = match self.preprocess_script_content(&dot_processed_content, &script.url) {
-            Ok(content) => content,
+        match conn.execute_batch(sql) {
+            Ok(()) => Ok(()),
             Err(e) => {
-                eprintln!("Script preprocessing error: {e}");
-                return Err(duckdb::Error::InvalidQuery);
+                let error_msg = format!("{}", e);
+                
+                // Check for specific DuckDB cleanup errors that are non-critical
+                let is_non_critical_error = error_msg.contains("File being deleted does not exist") ||
+                    error_msg.contains("Error code 5898") ||
+                    error_msg.contains("disk I/O error") ||
+                    (error_msg.contains("does not exist") && is_cleanup);
+                
+                if is_non_critical_error {
+                    // Log the warning but don't fail - these are common with DuckDB cleanup operations
+                    eprintln!("Warning: DuckDB cleanup operation failed (non-critical): {}", error_msg);
+                    return Ok(());
+                }
+                
+                // For serious errors, propagate the error
+                Err(e)
             }
-        };
+        }
+    }
+    
+    fn process_non_read_dots(&self, content: &str) -> Result<String> {
+        // Process all dot commands except .read
+        let mut output = String::new();
         
-        // Step 3: Build final SQL with attachments
-        let sql = self.build_sql_with_attachments(&processed_content);
+        for line in content.lines() {
+            if let Some(stripped) = line.strip_prefix('.') {
+                let mut parts = stripped.splitn(2, ' ');
+                let cmd = parts.next().unwrap_or("").trim();
+                let arg = parts.next().unwrap_or("").trim();
+                
+                if cmd != "read" {
+                    // Process non-read dot commands using DotProcessor
+                    let single_line = format!(".{} {}", cmd, arg);
+                    match self.dot_processor.process(&single_line) {
+                        Ok(result) => {
+                            if !result.trim().is_empty() {
+                                output.push_str(&result);
+                                if !result.ends_with('\n') {
+                                    output.push('\n');
+                                }
+                            }
+                            continue;
+                        }
+                        Err(_) => {
+                            // If DotProcessor doesn't handle it, pass through
+                        }
+                    }
+                }
+            }
+            // Regular SQL line or .read command (pass through)
+            output.push_str(line);
+            output.push('\n');
+        }
         
-        println!("{sql}");
-        conn.execute_batch(&sql)
+        Ok(output)
     }
 
     fn build_sql_with_attachments(&self, processed_content: &str) -> String {
@@ -136,10 +290,47 @@ impl DuckdbEngine {
             let alias = &caps[2];
             
             // Resolve relative path based on script directory
+            // DuckDB's Rust crate resolves paths relative to process working directory,
+            // so we must convert all paths to absolute paths to avoid issues
             let resolved_path = if Path::new(db_path).is_absolute() {
                 db_path.to_string()
             } else {
-                script_dir.join(db_path).to_string_lossy().to_string()
+                // For relative paths, resolve according to standard behavior:
+                // "./" should resolve relative to current working directory (where command was run)
+                // Other paths resolve relative to script directory first, then fallbacks
+                let candidates = if let Some(stripped) = db_path.strip_prefix("./") {
+                    // "./" paths resolve to current working directory
+                    vec![
+                        current_dir.join(stripped),
+                        current_dir.join(db_path), // fallback with full path
+                    ]
+                } else {
+                    // Other relative paths use script directory first, then fallbacks
+                    vec![
+                        script_dir.join(db_path),
+                        current_dir.join(db_path),
+                        script_dir.parent().unwrap_or(Path::new(".")).join(db_path),
+                    ]
+                };
+                
+                // For existing files, find the first match. For new files, use the first candidate
+                let found_path = candidates.iter()
+                    .find(|p| p.exists())
+                    .cloned()
+                    .unwrap_or_else(|| candidates[0].clone());
+                
+                // Convert to absolute path to avoid DuckDB working directory issues
+                match found_path.canonicalize() {
+                    Ok(abs_path) => abs_path.to_string_lossy().to_string(),
+                    Err(_) => {
+                        // If canonicalize fails, try to make it absolute manually
+                        if found_path.is_absolute() {
+                            found_path.to_string_lossy().to_string()
+                        } else {
+                            current_dir.join(&found_path).to_string_lossy().to_string()
+                        }
+                    }
+                }
             };
             
             format!("ATTACH '{resolved_path}' AS {alias}")

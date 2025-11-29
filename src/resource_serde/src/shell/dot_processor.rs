@@ -3,17 +3,20 @@ use std::path::Path;
 use anyhow::Result;
 
 type Callback = Box<dyn Fn(&str) -> Result<String>>;
+type ContextCallback = Box<dyn Fn(&str, Option<&str>) -> Result<String>>;
 
 /// A processor for DuckDB CLI-style dot commands
 /// Provides an extensible way to handle custom dot commands like .read, .help, etc.
 pub struct DotProcessor {
     commands: HashMap<String, Callback>,
+    context_commands: HashMap<String, ContextCallback>,
 }
 
 impl std::fmt::Debug for DotProcessor {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("DotProcessor")
             .field("commands", &format!("{} registered commands", self.commands.len()))
+            .field("context_commands", &format!("{} context commands", self.context_commands.len()))
             .finish()
     }
 }
@@ -21,7 +24,8 @@ impl std::fmt::Debug for DotProcessor {
 impl DotProcessor {
     pub fn new() -> Self {
         Self { 
-            commands: HashMap::new() 
+            commands: HashMap::new(),
+            context_commands: HashMap::new()
         }
     }
 
@@ -33,9 +37,23 @@ impl DotProcessor {
         self.commands.insert(name.to_string(), Box::new(f));
     }
 
+    /// Register a new context-aware dot command handler
+    pub fn register_context<F>(&mut self, name: &str, f: F)
+    where
+        F: Fn(&str, Option<&str>) -> Result<String> + 'static,
+    {
+        self.context_commands.insert(name.to_string(), Box::new(f));
+    }
+
     /// Process input text, executing any dot commands found
     /// Returns the processed SQL with dot commands replaced by their output
     pub fn process(&self, input: &str) -> Result<String> {
+        self.process_with_context(input, None)
+    }
+
+    /// Process input text with context (script URL for relative path resolution)
+    /// Returns the processed SQL with dot commands replaced by their output
+    pub fn process_with_context(&self, input: &str, script_url: Option<&str>) -> Result<String> {
         let mut output = String::new();
         
         for line in input.lines() {
@@ -45,6 +63,20 @@ impl DotProcessor {
                 let cmd = parts.next().unwrap_or("").trim();
                 let arg = parts.next().unwrap_or("").trim();
                 
+                // Try context-aware commands first
+                if let Some(callback) = self.context_commands.get(cmd) {
+                    // Execute the context-aware dot command and include its output
+                    let result = callback(arg, script_url)?;
+                    if !result.trim().is_empty() {
+                        output.push_str(&result);
+                        if !result.ends_with('\n') {
+                            output.push('\n');
+                        }
+                    }
+                    continue;
+                }
+                
+                // Fall back to regular commands
                 if let Some(callback) = self.commands.get(cmd) {
                     // Execute the dot command and include its output
                     let result = callback(arg)?;
@@ -81,15 +113,24 @@ impl Default for DotProcessor {
 pub fn create_duckdb_dot_processor() -> Result<DotProcessor> {
     let mut processor = DotProcessor::new();
     
-    // Register .read command - reads and returns file content
-    processor.register("read", |path_arg| {
-        let current_dir = std::env::current_dir()
-            .unwrap_or_else(|_| Path::new(".").to_path_buf());
-        
+    // Register context-aware .read command - reads and returns file content
+    processor.register_context("read", |path_arg, script_url| {
         let resolved_path = if Path::new(path_arg).is_absolute() {
             path_arg.to_string()
         } else {
-            current_dir.join(path_arg).to_string_lossy().to_string()
+            // Get the directory containing the script for relative path resolution
+            let script_dir = if let Some(url) = script_url {
+                if let Some(path_str) = url.strip_prefix("file://") {
+                    // Remove file:// prefix if present
+                    Path::new(path_str).parent().unwrap_or(Path::new("."))
+                } else {
+                    Path::new(url).parent().unwrap_or(Path::new("."))
+                }
+            } else {
+                // Fall back to current directory if no script context
+                &std::env::current_dir().unwrap_or_else(|_| Path::new(".").to_path_buf())
+            };
+            script_dir.join(path_arg).to_string_lossy().to_string()
         };
         
         std::fs::read_to_string(&resolved_path)
