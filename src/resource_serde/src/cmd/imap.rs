@@ -99,8 +99,9 @@ pub struct IngestImapArgs {
     #[arg(long, default_value = "993")]
     pub port: u16,
 
-    /// Folder name to read from. Use exact folder name (case-sensitive) or "*" for all folders.
-    /// Examples: "INBOX", "[Gmail]/Important", "Sample". List available folders first if unsure.
+    /// Folder name to read from. Common names like "Inbox" are auto-normalized to "INBOX".
+    /// Use "*" for all folders. Examples: "INBOX", "Inbox", "[Gmail]/Important", "Sample". 
+    /// List available folders first if unsure.
     #[arg(short, long, default_value = "*")]
     pub folder: String,
 

@@ -24,6 +24,33 @@ use crate::{
 
 mod resources_insert;
 
+/// Normalize common folder names to their IMAP-standard equivalents
+fn normalize_folder_name(folder: &str) -> String {
+    match folder {
+        // Gmail/Common inbox variations
+        "Inbox" => "INBOX".to_string(),
+        "inbox" => "INBOX".to_string(),
+        // Gmail special folders
+        "Sent" => "[Gmail]/Sent Mail".to_string(),
+        "sent" => "[Gmail]/Sent Mail".to_string(),
+        "Drafts" => "[Gmail]/Drafts".to_string(),
+        "drafts" => "[Gmail]/Drafts".to_string(),
+        "Trash" => "[Gmail]/Trash".to_string(),
+        "trash" => "[Gmail]/Trash".to_string(),
+        "Spam" => "[Gmail]/Spam".to_string(),
+        "spam" => "[Gmail]/Spam".to_string(),
+        "Junk" => "[Gmail]/Spam".to_string(),
+        "junk" => "[Gmail]/Spam".to_string(),
+        // Outlook/Exchange common folders
+        "Deleted Items" => "INBOX/Deleted Items".to_string(),
+        "deleted items" => "INBOX/Deleted Items".to_string(),
+        "Sent Items" => "INBOX/Sent Items".to_string(),
+        "sent items" => "INBOX/Sent Items".to_string(),
+        // Return original if no normalization needed
+        _ => folder.to_string(),
+    }
+}
+
 /// Get the latest processed message date for incremental ingestion
 fn get_last_processed_message_date(conn: &rusqlite::Connection, username: &str, folder: &str) -> Result<Option<String>> {
     let query = r#"
@@ -196,12 +223,21 @@ async fn ingest_imap_core_impl(args: &IngestImapArgs, lifecycle_sql: Option<Scri
     imap_resource.init().await?;
     let available_folders = imap_resource.folders().await?;
     
+    // Normalize common folder names before validation
+    let normalized_folder = normalize_folder_name(&config.folder);
+    let folder_to_use = if normalized_folder != config.folder {
+        info!("Auto-corrected folder name from '{}' to '{}'", config.folder, normalized_folder);
+        normalized_folder
+    } else {
+        config.folder.clone()
+    };
+    
     // Validate that the specified folder exists before attempting to ingest
-    if config.folder != "*" {
+    if folder_to_use != "*" {
         // Check if the folder exists (case-sensitive and exact match)
-        if !available_folders.contains(&config.folder) {
+        if !available_folders.contains(&folder_to_use) {
             // Try case-insensitive match for better UX
-            let folder_lower = config.folder.to_lowercase();
+            let folder_lower = folder_to_use.to_lowercase();
             let case_insensitive_matches: Vec<_> = available_folders
                 .iter()
                 .filter(|f| f.to_lowercase() == folder_lower)
@@ -216,7 +252,7 @@ async fn ingest_imap_core_impl(args: &IngestImapArgs, lifecycle_sql: Option<Scri
                 };
                 return Err(anyhow::anyhow!(
                     "Folder '{}' not found{}",
-                    config.folder,
+                    folder_to_use,
                     suggestion
                 ));
             } else {
@@ -224,23 +260,23 @@ async fn ingest_imap_core_impl(args: &IngestImapArgs, lifecycle_sql: Option<Scri
                 let suggested_folder = case_insensitive_matches[0];
                 return Err(anyhow::anyhow!(
                     "Folder '{}' not found. Did you mean '{}'? (Folder names are case-sensitive)",
-                    config.folder,
+                    folder_to_use,
                     suggested_folder
                 ));
             }
         }
         
-        info!("Validated folder '{}' exists. Processing messages...", config.folder);
+        info!("Validated folder '{}' exists. Processing messages...", folder_to_use);
     }
     
-    let mut ingestion_folders = imap_resource.specified_folders(&config.folder).await?;
+    let mut ingestion_folders = imap_resource.specified_folders(&folder_to_use).await?;
     resource_elaboration.elaboration.discovered_folder_count = available_folders.len();
     
     // Additional validation: ensure specified_folders returned results
-    if ingestion_folders.is_empty() && config.folder != "*" {
+    if ingestion_folders.is_empty() && folder_to_use != "*" {
         return Err(anyhow::anyhow!(
             "Folder '{}' exists but could not be accessed. Check folder permissions or try a different folder name format",
-            config.folder
+            folder_to_use
         ));
     }
 
