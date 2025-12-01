@@ -13,6 +13,7 @@ use sha1::{Digest, Sha1};
 use std::{
     fmt::{Debug, Display},
     sync::Arc,
+    time::Duration,
 };
 use tokio::net::TcpStream;
 use tokio_rustls::{
@@ -503,18 +504,82 @@ impl ImapResource for DefaultImapService {
             .with_root_certificates(root_store)
             .with_no_client_auth();
         let config_ref = Arc::new(client_config);
-        let server_name = self.addr.clone().try_into()?;
+        let server_name = self.addr.clone().try_into()
+            .with_context(|| {
+                format!(
+                    "Invalid server address '{}'. Please provide a valid hostname or IP address",
+                    self.addr
+                )
+            })?;
 
         let conn = TlsConnector::from(config_ref.clone());
-        let stream = TcpStream::connect(format!("{}:{}", self.addr, self.port)).await?;
-        let tls = conn.connect(server_name, stream).await?;
+        
+        // Attempt TCP connection with timeout and better error handling
+        let stream = tokio::time::timeout(
+            Duration::from_secs(30),
+            TcpStream::connect(format!("{}:{}", self.addr, self.port))
+        )
+            .await
+            .map_err(|_| {
+                anyhow!(
+                    "Connection timeout: Failed to connect to IMAP server '{}:{}' within 30 seconds. Please check:\n\
+                     - Server address is correct (e.g., 'imap.gmail.com')\n\
+                     - Internet connection is available\n\
+                     - Server is not blocked by firewall\n\
+                     - Port {} is correct for your email provider",
+                    self.addr, self.port, self.port
+                )
+            })?
+            .with_context(|| {
+                format!(
+                    "Failed to connect to IMAP server '{}:{}'. Please check:\n\
+                     - Server address is correct (e.g., 'imap.gmail.com')\n\
+                     - Internet connection is available\n\
+                     - Server is not blocked by firewall\n\
+                     - Port {} is correct for your email provider",
+                    self.addr, self.port, self.port
+                )
+            })?;
+        
+        // Attempt TLS handshake with timeout and better error handling
+        let tls = tokio::time::timeout(
+            Duration::from_secs(30),
+            conn.connect(server_name, stream)
+        )
+            .await
+            .map_err(|_| {
+                anyhow!(
+                    "TLS handshake timeout: Failed to establish secure connection to '{}:{}' within 30 seconds",
+                    self.addr, self.port
+                )
+            })?
+            .with_context(|| {
+                format!(
+                    "Failed to establish secure connection to '{}:{}'. This could indicate:\n\
+                     - Invalid server certificate\n\
+                     - Server does not support TLS/SSL\n\
+                     - Network connectivity issues",
+                    self.addr, self.port
+                )
+            })?;
 
         let client = async_imap::Client::new(tls);
 
+        // Attempt IMAP login with better error handling
         let session = client
             .login(&self.username, &self.password)
             .await
-            .map_err(|e| e.0)?;
+            .map_err(|e| {
+                anyhow!(
+                    "IMAP authentication failed for user '{}' on '{}:{}'. Please verify:\n\
+                     - Username is correct\n\
+                     - Password/app password is correct\n\
+                     - Account has IMAP access enabled\n\
+                     - Two-factor authentication is properly configured\n\
+                     Details: {}",
+                    self.username, self.addr, self.port, e.0
+                )
+            })?;
 
         self.session = Some(Box::new(SessionHolder { session }));
 
