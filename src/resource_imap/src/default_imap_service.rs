@@ -97,8 +97,9 @@ impl SessionAbstraction for SessionHolder {
     
     async fn fetch_recent_messages(&mut self, batch_size: u64) -> anyhow::Result<Vec<Fetch>> {
         // Use sequence numbers which are guaranteed to be chronological
-        let mailbox = self.session.examine("INBOX").await?;
-        let total_messages = mailbox.exists as usize;
+        // Get message count from currently selected folder instead of hardcoding INBOX
+        let all_uids = self.session.search("ALL").await?;
+        let total_messages = all_uids.len();
         
         if total_messages == 0 {
             return Ok(Vec::new());
@@ -124,8 +125,9 @@ impl SessionAbstraction for SessionHolder {
     
     async fn fetch_recent_messages_with_status(&mut self, batch_size: u64, status: Option<&MailStatus>) -> anyhow::Result<Vec<Fetch>> {
         // Use sequence numbers which are guaranteed to be chronological
-        let mailbox = self.session.examine("INBOX").await?;
-        let total_messages = mailbox.exists as usize;
+        // Get message count from currently selected folder instead of hardcoding INBOX
+        let all_uids = self.session.search("ALL").await?;
+        let total_messages = all_uids.len();
         
         if total_messages == 0 {
             return Ok(Vec::new());
@@ -603,8 +605,20 @@ impl ImapResource for DefaultImapService {
         &mut self,
         folder_pattern: &str,
     ) -> anyhow::Result<Vec<crate::Folder>> {
-        let sess = self.session_mut();
-        sess.specified_folders(None, Some(folder_pattern)).await
+        // Handle wildcard patterns using LIST command
+        if folder_pattern == "*" || folder_pattern.contains('%') || folder_pattern.contains('*') {
+            let sess = self.session_mut();
+            return sess.specified_folders(None, Some(folder_pattern)).await;
+        }
+        
+        // For exact folder names, validate existence first then create folder directly
+        let available_folders = self.folders().await?;
+        if !available_folders.contains(&folder_pattern.to_string()) {
+            return Ok(vec![]); // Return empty if folder doesn't exist - validation will catch this
+        }
+        
+        // Create folder object directly for exact folder name
+        Ok(vec![crate::Folder::from(folder_pattern.to_string())])
     }
 
     async fn process_messages_in_folder(
