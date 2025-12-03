@@ -59,7 +59,7 @@ futures-util = "0.3.30"
 libsqlite3-sys = "0.30.1"
 opendal = { version = "0.50.2", features = ["default", "services-fs", "services-http", "services-s3", "services-dropbox", "services-gdrive", "services-postgresql"] }
 tokio-postgres = "0.7"
-mdq = { git = "https://github.com/yshavit/mdq", tag = "v0.4.1" }
+mdq = { git = "https://github.com/yshavit/mdq", tag = "v0.9.0" }
 
 # cargo update -p surveilr_extensions
 surveilr_extensions = { git = "https://github.com/surveilr/surveilr-extensions.git" }

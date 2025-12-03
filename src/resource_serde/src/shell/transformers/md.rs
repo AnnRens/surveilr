@@ -1,7 +1,4 @@
 use anyhow::anyhow;
-use clap::Parser;
-use mdq::cli::Cli;
-use mdq::run_in_memory;
 use rusqlite::Transaction;
 use serde_json::Value;
 
@@ -53,38 +50,46 @@ impl MarkdownTransformer {
     }
 
     fn convert_md_to_json(&self, md: &str) -> anyhow::Result<Value> {
-        let cli = Cli::try_parse_from(["mdq", "--output", "json"])
-            .map_err(|e| anyhow!("Failed to parse CLI arguments: {}", e))?;
+        let parsed_md = mdq::md_elem::MdDoc::parse(md, &mdq::md_elem::ParseOptions::default())
+            .map_err(|e| anyhow!("Failed to parse markdown: {}", e))?;
         
-        let (success, output) = run_in_memory(&cli, md);
+        let opts = mdq::output::InlineElemOptions {
+            link_format: mdq::output::LinkTransform::Keep,
+            renumber_footnotes: false,
+        };
+        let serializable = mdq::output::SerializableMd::new(&parsed_md.roots, &parsed_md.ctx, opts);
         
-        if success {
-            serde_json::from_str(&output)
-                .map_err(|err| anyhow!("Failed to parse JSON output from mdq: {}", err))
-        } else {
-            Err(anyhow!("Failed to convert markdown to JSON: {}", output))
-        }
+        serde_json::to_value(serializable)
+            .map_err(|err| anyhow!("Failed to serialize to JSON: {}", err))
     }
     
     /// Query specific elements in a Markdown document using mdq selectors
     fn query_markdown(&self, md: &str, selector: &str) -> anyhow::Result<Vec<Value>> {
-        let args = vec!["mdq", selector, "--output", "json"];
+        let parsed_md = mdq::md_elem::MdDoc::parse(md, &mdq::md_elem::ParseOptions::default())
+            .map_err(|e| anyhow!("Failed to parse markdown: {}", e))?;
         
-        let cli = Cli::try_parse_from(args)
-            .map_err(|e| anyhow!("Failed to parse CLI arguments: {}", e))?;
+        let selector: mdq::select::Selector = selector.try_into()
+            .map_err(|e| anyhow!("Failed to parse selector '{}': {}", selector, e))?;
         
-        let (success, output) = run_in_memory(&cli, md);
+        let (found_nodes, found_nodes_ctx) = selector.find_nodes(parsed_md)
+            .map_err(|e| anyhow!("Failed to find nodes with selector: {}", e))?;
         
-        if success {
-            let json_value: Value = serde_json::from_str(&output)
-                .map_err(|err| anyhow!("Failed to parse JSON output from mdq: {}", err))?;
-            
-            match json_value {
-                Value::Array(elements) => Ok(elements),
-                _ => Ok(vec![json_value]),
-            }
-        } else {
-            Err(anyhow!("Failed to query markdown with selector '{}': {}", selector, output))
+        if found_nodes.is_empty() {
+            return Ok(vec![]);
+        }
+        
+        let opts = mdq::output::InlineElemOptions {
+            link_format: mdq::output::LinkTransform::Keep,
+            renumber_footnotes: false,
+        };
+        let serializable = mdq::output::SerializableMd::new(&found_nodes, &found_nodes_ctx, opts);
+        
+        let json_value = serde_json::to_value(serializable)
+            .map_err(|err| anyhow!("Failed to serialize to JSON: {}", err))?;
+        
+        match json_value.get("items").and_then(|items| items.as_array()) {
+            Some(array) => Ok(array.clone()),
+            None => Ok(vec![json_value]),
         }
     }
 }
