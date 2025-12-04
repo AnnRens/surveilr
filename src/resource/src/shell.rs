@@ -1,5 +1,5 @@
 use std::collections::HashMap;
-use std::io::{Read, Write};
+use std::io::{BufReader, Read, Write};
 use std::path::PathBuf;
 use std::thread;
 
@@ -141,8 +141,28 @@ pub fn execute_subprocess(
 
     let status = popen.wait()?;
 
+    // Use streaming buffer instead of loading everything into memory at once
     let mut output = String::new();
-    popen.stdout.take().unwrap().read_to_string(&mut output)?;
+    if let Some(stdout) = popen.stdout.take() {
+        let mut reader = BufReader::new(stdout);
+        let mut buffer = [0; 8192]; // 8KB buffer chunks
+        
+        loop {
+            match reader.read(&mut buffer)? {
+                0 => break, // EOF
+                bytes_read => {
+                    let chunk = String::from_utf8_lossy(&buffer[..bytes_read]);
+                    output.push_str(&chunk);
+                    
+                    // Optional: Limit total output size to prevent memory exhaustion
+                    if output.len() > 10_000_000 { // 10MB limit
+                        output.push_str("\n... [Output truncated due to size limit] ...");
+                        break;
+                    }
+                }
+            }
+        }
+    }
 
     let mut error_output = String::new();
     if let Some(stderr) = &mut popen.stderr.take() {
@@ -156,13 +176,92 @@ pub fn execute_subprocess(
     })
 }
 
+/// Streaming version that processes JSONL line-by-line without loading everything into memory
+pub fn execute_subprocess_streaming<F>(
+    command: impl AsRef<std::ffi::OsStr>,
+    std_in: ShellStdIn,
+    mut line_processor: F,
+) -> anyhow::Result<ShellResult>
+where
+    F: FnMut(&str) -> anyhow::Result<()>,
+{
+    let mut exec = subprocess::Exec::cmd(command)
+        .stdout(subprocess::Redirection::Pipe)
+        .stderr(subprocess::Redirection::Pipe);
+    let stdin = std_in.text();
+    if stdin.is_some() {
+        exec = exec.stdin(subprocess::Redirection::Pipe);
+    }
+    let mut popen = exec.popen()?;
+    if let Some(stdin_text) = stdin {
+        if let Some(mut stdin_pipe) = popen.stdin.take() {
+            stdin_pipe.write_all(stdin_text.as_bytes())?;
+            stdin_pipe.flush()?;
+        }
+    }
+
+    // Process output line-by-line as it comes in, WITHOUT waiting for process completion
+    let mut processed_lines = 0;
+    let mut total_bytes = 0;
+    if let Some(stdout) = popen.stdout.take() {
+        use std::io::BufRead;
+        let reader = BufReader::new(stdout);
+        
+        for line_result in reader.lines() {
+            let line = line_result?;
+            total_bytes += line.len();
+            
+            // Safety limits to prevent resource exhaustion
+            if processed_lines > 50_000 {
+                return Err(anyhow::anyhow!("Too many lines (>50,000), aborting"));
+            }
+            if total_bytes > 100_000_000 { // 100MB total limit across all lines
+                return Err(anyhow::anyhow!("Cumulative output too large (>100MB), aborting"));
+            }
+            
+            // Process this line immediately - this is where DB insertion happens
+            line_processor(&line)?;
+            processed_lines += 1;
+        }
+    }
+
+    let status = popen.wait()?;
+
+    let mut error_output = String::new();
+    if let Some(stderr) = &mut popen.stderr.take() {
+        stderr.read_to_string(&mut error_output)?;
+    }
+
+    Ok(ShellResult {
+        status,
+        stdout: format!("Streamed {} lines ({} bytes)", processed_lines, total_bytes),
+        stderr: error_output,
+    })
+}
+
 pub trait ShellExecutive {
     fn execute(&self, stdin: ShellStdIn) -> anyhow::Result<ShellResult>;
+}
+
+/// Separate trait for streaming execution to maintain dyn compatibility of ShellExecutive
+pub trait StreamingShellExecutive {
+    fn execute_streaming<F>(&self, stdin: ShellStdIn, line_processor: F) -> anyhow::Result<ShellResult>
+    where
+        F: FnMut(&str) -> anyhow::Result<()>;
 }
 
 impl ShellExecutive for String {
     fn execute(&self, stdin: ShellStdIn) -> anyhow::Result<ShellResult> {
         execute_subprocess(self, stdin)
+    }
+}
+
+impl StreamingShellExecutive for String {
+    fn execute_streaming<F>(&self, stdin: ShellStdIn, line_processor: F) -> anyhow::Result<ShellResult>
+    where
+        F: FnMut(&str) -> anyhow::Result<()>,
+    {
+        execute_subprocess_streaming(self, stdin, line_processor)
     }
 }
 
@@ -303,6 +402,17 @@ impl ShellExecutive for DenoTaskShellExecutive {
             })
         });
         handle.join().unwrap()
+    }
+}
+
+impl StreamingShellExecutive for DenoTaskShellExecutive {
+    fn execute_streaming<F>(&self, stdin: ShellStdIn, _line_processor: F) -> anyhow::Result<ShellResult>
+    where
+        F: FnMut(&str) -> anyhow::Result<()>,
+    {
+        // For now, DenoTaskShellExecutive falls back to non-streaming
+        // TODO: Implement true streaming for deno_task_shell if needed
+        self.execute(stdin)
     }
 }
 

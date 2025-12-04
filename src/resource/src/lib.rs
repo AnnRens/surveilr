@@ -806,6 +806,15 @@ impl ShellExecutive for EncounterableResource {
     }
 }
 
+impl StreamingShellExecutive for EncounterableResource {
+    fn execute_streaming<F>(&self, stdin: ShellStdIn, line_processor: F) -> anyhow::Result<ShellResult>
+    where
+        F: FnMut(&str) -> anyhow::Result<()>,
+    {
+        execute_subprocess_streaming(self.uri(), stdin, line_processor)
+    }
+}
+
 impl EncounterableResource {
     pub fn uri(&self) -> String {
         match self {
