@@ -140,7 +140,19 @@ async fn start_imap_watch_mode(args: &IngestImapArgs, lifecycle_sql: Option<Scri
             info!("Initial IMAP ingestion completed successfully");
         }
         Err(e) => {
-            warn!("Initial IMAP ingestion failed: {}", e);
+            // Check if this is a connection/authentication error that should fail immediately
+            let error_msg = e.to_string();
+            if error_msg.contains("Connection timeout") || 
+               error_msg.contains("Failed to connect to IMAP server") ||
+               error_msg.contains("Invalid server address") ||
+               error_msg.contains("IMAP authentication failed") ||
+               error_msg.contains("TLS handshake timeout") ||
+               error_msg.contains("Failed to establish secure connection") {
+                eprintln!("IMAP connection/authentication error in watch mode: {}", e);
+                return Err(e);
+            } else {
+                warn!("Initial IMAP ingestion failed (will continue watch mode): {}", e);
+            }
         }
     }
     
@@ -164,7 +176,19 @@ async fn start_imap_watch_mode(args: &IngestImapArgs, lifecycle_sql: Option<Scri
                     info!("Incremental IMAP ingestion completed successfully");
                 }
                 Err(e) => {
-                    warn!("Incremental IMAP ingestion failed: {}", e);
+                    // Check if this is a connection/authentication error
+                    let error_msg = e.to_string();
+                    if error_msg.contains("Connection timeout") || 
+                       error_msg.contains("Failed to connect to IMAP server") ||
+                       error_msg.contains("Invalid server address") ||
+                       error_msg.contains("IMAP authentication failed") ||
+                       error_msg.contains("TLS handshake timeout") ||
+                       error_msg.contains("Failed to establish secure connection") {
+                        eprintln!("IMAP connection/authentication error in watch mode: {}", e);
+                        eprintln!("Will retry at next scheduled interval...");
+                    } else {
+                        warn!("Incremental IMAP ingestion failed: {}", e);
+                    }
                 }
             }
         } else {
