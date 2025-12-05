@@ -787,7 +787,7 @@ CREATE TABLE IF NOT EXISTS `uniform_resource_transform` (
 	`uniform_resource_id` text NOT NULL,
 	`uri` text NOT NULL,
 	`content_digest` text NOT NULL,
-	`content` blob,
+	`content` text,
 	`nature` text,
 	`size_bytes` integer,
 	`elaboration` text,

@@ -49,6 +49,33 @@ impl MarkdownTransformer {
         self.reset_transforms = reset
     }
 
+    /// Recursively sanitizes JSON values to ensure proper escaping for SQL JSON functions
+    fn sanitize_json_value(value: &mut Value) {
+        match value {
+            Value::String(s) => {
+                // Properly escape newlines, carriage returns, and other control characters
+                *s = s.replace('\n', "\\n")
+                     .replace('\r', "\\r")
+                     .replace('\t', "\\t")
+                     .replace('\\', "\\\\")
+                     .replace('"', "\\\"")
+                     .replace('\u{08}', "\\b")
+                     .replace('\u{0C}', "\\f");
+            }
+            Value::Array(arr) => {
+                for item in arr {
+                    Self::sanitize_json_value(item);
+                }
+            }
+            Value::Object(obj) => {
+                for (_, v) in obj {
+                    Self::sanitize_json_value(v);
+                }
+            }
+            _ => {} // Numbers, booleans, and null don't need escaping
+        }
+    }
+
     fn convert_md_to_json(&self, md: &str) -> anyhow::Result<Value> {
         let parsed_md = mdq::md_elem::MdDoc::parse(md, &mdq::md_elem::ParseOptions::default())
             .map_err(|e| anyhow!("Failed to parse markdown: {}", e))?;
@@ -59,8 +86,13 @@ impl MarkdownTransformer {
         };
         let serializable = mdq::output::SerializableMd::new(&parsed_md.roots, &parsed_md.ctx, opts);
         
-        serde_json::to_value(serializable)
-            .map_err(|err| anyhow!("Failed to serialize to JSON: {}", err))
+        let mut json_value = serde_json::to_value(serializable)
+            .map_err(|err| anyhow!("Failed to serialize to JSON: {}", err))?;
+        
+        // Sanitize the JSON to ensure proper escaping for SQL JSON functions
+        Self::sanitize_json_value(&mut json_value);
+        
+        Ok(json_value)
     }
     
     /// Query specific elements in a Markdown document using mdq selectors
@@ -84,11 +116,20 @@ impl MarkdownTransformer {
         };
         let serializable = mdq::output::SerializableMd::new(&found_nodes, &found_nodes_ctx, opts);
         
-        let json_value = serde_json::to_value(serializable)
+        let mut json_value = serde_json::to_value(serializable)
             .map_err(|err| anyhow!("Failed to serialize to JSON: {}", err))?;
         
+        // Sanitize the JSON to ensure proper escaping for SQL JSON functions
+        Self::sanitize_json_value(&mut json_value);
+        
         match json_value.get("items").and_then(|items| items.as_array()) {
-            Some(array) => Ok(array.clone()),
+            Some(array) => {
+                let mut sanitized_array = array.clone();
+                for item in &mut sanitized_array {
+                    Self::sanitize_json_value(item);
+                }
+                Ok(sanitized_array)
+            },
             None => Ok(vec![json_value]),
         }
     }
