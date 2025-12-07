@@ -5,7 +5,7 @@ use resource::AttachmentExtraction;
 use resource_imap::{elaboration::ImapElaboration, imap, ImapConfig};
 use rusqlite::params;
 use tracing::{debug, error, info, warn};
-use tokio::time::{sleep, Duration};
+use tokio::time::{sleep, timeout, Duration};
 use cron::Schedule;
 use std::str::FromStr;
 
@@ -41,6 +41,13 @@ fn normalize_folder_name(folder: &str) -> String {
         "spam" => "[Gmail]/Spam".to_string(),
         "Junk" => "[Gmail]/Spam".to_string(),
         "junk" => "[Gmail]/Spam".to_string(),
+        "Important" => "[Gmail]/Important".to_string(),
+        "important" => "[Gmail]/Important".to_string(),
+        "Starred" => "[Gmail]/Starred".to_string(),
+        "starred" => "[Gmail]/Starred".to_string(),
+        "All Mail" => "[Gmail]/All Mail".to_string(),
+        "all mail" => "[Gmail]/All Mail".to_string(),
+        "All mail" => "[Gmail]/All Mail".to_string(),
         // Outlook/Exchange common folders
         "Deleted Items" => "INBOX/Deleted Items".to_string(),
         "deleted items" => "INBOX/Deleted Items".to_string(),
@@ -124,7 +131,38 @@ pub async fn ingest_imap(args: &IngestImapArgs, lifecycle_sql: Option<Script>, d
     ingest_imap_core(args, lifecycle_sql, debug_level).await
 }
 
-/// Start IMAP watch mode with cron-based scheduling
+/// Classification of IMAP ingestion errors
+#[derive(Debug, Clone)]
+enum IngestionErrorType {
+    /// Critical connection/authentication errors that should cause watch mode to exit
+    Critical,
+    /// Recoverable errors that should retry with backoff
+    Recoverable,
+    /// Configuration errors that should be reported but allow continuation
+    Configuration,
+}
+
+/// Categorize IMAP errors for appropriate handling in watch mode
+fn categorize_imap_error(error_msg: &str) -> IngestionErrorType {
+    if error_msg.contains("Connection timeout") || 
+       error_msg.contains("Failed to connect to IMAP server") ||
+       error_msg.contains("Invalid server address") ||
+       error_msg.contains("IMAP authentication failed") ||
+       error_msg.contains("TLS handshake timeout") ||
+       error_msg.contains("Failed to establish secure connection") {
+        IngestionErrorType::Critical
+    } else if error_msg.contains("Folder") && error_msg.contains("not found") ||
+              error_msg.contains("Invalid folder") ||
+              error_msg.contains("Folder") && error_msg.contains("access") ||
+              error_msg.contains("No messages found") ||
+              error_msg.contains("Empty folder") {
+        IngestionErrorType::Configuration
+    } else {
+        IngestionErrorType::Recoverable
+    }
+}
+
+/// Start IMAP watch mode with cron-based scheduling and proper timeout handling
 async fn start_imap_watch_mode(args: &IngestImapArgs, lifecycle_sql: Option<Script>, debug_level: u8) -> Result<()> {
     info!("Starting IMAP watch mode with interval: {}", args.watch_interval);
     
@@ -134,66 +172,117 @@ async fn start_imap_watch_mode(args: &IngestImapArgs, lifecycle_sql: Option<Scri
     
     info!("IMAP daemon mode started. Press Ctrl+C to stop.");
     
-    // Perform initial ingestion immediately
+    // Configuration for timeout and retry logic
+    let ingestion_timeout = Duration::from_secs(300); // 5 minute timeout for ingestion
+    let mut consecutive_failures = 0;
+    let max_consecutive_failures = 5;
+    
+    // Perform initial ingestion with timeout
     info!("Starting initial IMAP ingestion...");
-    match ingest_imap_core_impl(args, lifecycle_sql.clone(), false, debug_level).await {
-        Ok(_) => {
+    let initial_result = timeout(
+        ingestion_timeout,
+        ingest_imap_core_impl(args, lifecycle_sql.clone(), false, debug_level)
+    ).await;
+    
+    match initial_result {
+        Ok(Ok(_)) => {
             info!("Initial IMAP ingestion completed successfully");
+            consecutive_failures = 0;
         }
-        Err(e) => {
-            // Check if this is a connection/authentication error that should fail immediately
+        Ok(Err(e)) => {
             let error_msg = e.to_string();
-            if error_msg.contains("Connection timeout") || 
-               error_msg.contains("Failed to connect to IMAP server") ||
-               error_msg.contains("Invalid server address") ||
-               error_msg.contains("IMAP authentication failed") ||
-               error_msg.contains("TLS handshake timeout") ||
-               error_msg.contains("Failed to establish secure connection") {
-                error!("IMAP connection/authentication error in watch mode: {}", e);
-                return Err(e);
-            } else {
-                warn!("Initial IMAP ingestion failed (will continue watch mode): {}", e);
+            match categorize_imap_error(&error_msg) {
+                IngestionErrorType::Critical => {
+                    error!("Critical IMAP error in watch mode: {}", e);
+                    return Err(e);
+                }
+                IngestionErrorType::Configuration => {
+                    warn!("IMAP configuration error (will continue watch mode): {}", e);
+                    consecutive_failures += 1;
+                }
+                IngestionErrorType::Recoverable => {
+                    warn!("Initial IMAP ingestion failed (will retry): {}", e);
+                    consecutive_failures += 1;
+                }
             }
+        }
+        Err(_) => {
+            error!("Initial IMAP ingestion timed out after {} seconds", ingestion_timeout.as_secs());
+            consecutive_failures += 1;
         }
     }
     
     loop {
-        // Calculate next execution time
+        // Check if we've had too many consecutive failures
+        if consecutive_failures >= max_consecutive_failures {
+            error!("Too many consecutive failures ({}/{}), exiting watch mode", consecutive_failures, max_consecutive_failures);
+            return Err(anyhow::anyhow!("IMAP watch mode failed after {} consecutive failures", consecutive_failures));
+        }
+        
+        // Calculate next execution time with backoff for failures
         let now = chrono::Utc::now();
         let next_run = schedule.upcoming(chrono::Utc).next();
         
         if let Some(next_time) = next_run {
-            let duration_until_next = (next_time - now).to_std().unwrap_or(Duration::from_secs(60));
+            let base_duration = (next_time - now).to_std().unwrap_or(Duration::from_secs(60));
             
-            info!("Next IMAP check scheduled for: {}", next_time.format("%Y-%m-%d %H:%M:%S UTC"));
+            // Apply exponential backoff for consecutive failures
+            let backoff_multiplier = if consecutive_failures > 0 { 2_u64.pow(consecutive_failures.min(4) as u32) } else { 1 };
+            let duration_until_next = Duration::from_secs(base_duration.as_secs() * backoff_multiplier);
+            
+            if consecutive_failures > 0 {
+                warn!("Next IMAP check scheduled for: {} (with {}x backoff due to {} failures)", 
+                      (now + chrono::Duration::seconds(duration_until_next.as_secs() as i64)).format("%Y-%m-%d %H:%M:%S UTC"),
+                      backoff_multiplier, consecutive_failures);
+            } else {
+                info!("Next IMAP check scheduled for: {}", next_time.format("%Y-%m-%d %H:%M:%S UTC"));
+            }
             
             // Wait until next scheduled time
             sleep(duration_until_next).await;
             
-            // Execute incremental IMAP ingestion
+            // Execute incremental IMAP ingestion with timeout
             info!("Starting incremental IMAP ingestion...");
-            match ingest_imap_core_impl(args, lifecycle_sql.clone(), true, debug_level).await {
-                Ok(_) => {
+            let ingestion_result = timeout(
+                ingestion_timeout,
+                ingest_imap_core_impl(args, lifecycle_sql.clone(), true, debug_level)
+            ).await;
+            
+            match ingestion_result {
+                Ok(Ok(_)) => {
                     info!("Incremental IMAP ingestion completed successfully");
+                    consecutive_failures = 0; // Reset failure counter on success
                 }
-                Err(e) => {
-                    // Check if this is a connection/authentication error
+                Ok(Err(e)) => {
                     let error_msg = e.to_string();
-                    if error_msg.contains("Connection timeout") || 
-                       error_msg.contains("Failed to connect to IMAP server") ||
-                       error_msg.contains("Invalid server address") ||
-                       error_msg.contains("IMAP authentication failed") ||
-                       error_msg.contains("TLS handshake timeout") ||
-                       error_msg.contains("Failed to establish secure connection") {
-                        error!("IMAP connection/authentication error in watch mode: {}", e);
-                        warn!("Will retry at next scheduled interval...");
-                    } else {
-                        warn!("Incremental IMAP ingestion failed: {}", e);
+                    match categorize_imap_error(&error_msg) {
+                        IngestionErrorType::Critical => {
+                            error!("Critical IMAP error in watch mode: {}", e);
+                            return Err(e);
+                        }
+                        IngestionErrorType::Configuration => {
+                            warn!("IMAP configuration error: {}", e);
+                            consecutive_failures += 1;
+                        }
+                        IngestionErrorType::Recoverable => {
+                            warn!("Incremental IMAP ingestion failed: {}", e);
+                            consecutive_failures += 1;
+                        }
                     }
+                    
+                    if consecutive_failures > 0 {
+                        warn!("Consecutive failures: {}/{}", consecutive_failures, max_consecutive_failures);
+                    }
+                }
+                Err(_) => {
+                    error!("IMAP ingestion timed out after {} seconds", ingestion_timeout.as_secs());
+                    consecutive_failures += 1;
+                    warn!("Consecutive failures (including timeout): {}/{}", consecutive_failures, max_consecutive_failures);
                 }
             }
         } else {
             warn!("No future execution time found for cron expression: {}", args.watch_interval);
+            consecutive_failures += 1;
             sleep(Duration::from_secs(60)).await;
         }
     }
