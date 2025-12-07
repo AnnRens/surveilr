@@ -15,7 +15,7 @@ use common::query_sql_single;
 use resource::{collection::ResourcesCollection, extract_path_info, UriNatureSupplier};
 use rusqlite::{params, Connection, Result as RusqliteResult, ToSql};
 use serde_json::json;
-use tracing::{debug, error};
+use tracing::{debug, error, warn};
 
 query_sql_single!(
     select_organization_party_id,
@@ -248,7 +248,7 @@ fn ingest_files_core(
             let path = std::path::Path::new(&normalized_path);
             if !path.exists() {
                 if debug > 0 {
-                    eprintln!("Warning: Path '{normalized_path}' does not exist, skipping ingestion");
+                    warn!("Path '{}' does not exist, skipping ingestion", normalized_path);
                 }
                 return Ok(None);
             }
@@ -279,7 +279,7 @@ fn ingest_files_core(
                     
                     // Always emit warning to STDERR when --verbose is set (debug > 0)
                     if debug > 0 {
-                        eprintln!("Warning: Path '{root_path}' does not exist, skipping ingestion");
+                        warn!("Path '{}' does not exist, skipping ingestion", root_path);
                     }
                     continue;
                 }
@@ -294,7 +294,7 @@ fn ingest_files_core(
                     
                     // Always emit error to STDERR when --verbose is set (debug > 0)  
                     if debug > 0 {
-                        eprintln!("Error processing path '{root_path}': {err}");
+                        error!("Error processing path '{}': {}", root_path, err);
                     }
                     continue;
                 }

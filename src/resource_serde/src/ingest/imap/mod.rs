@@ -4,7 +4,7 @@ use anyhow::{Context, Result};
 use resource::AttachmentExtraction;
 use resource_imap::{elaboration::ImapElaboration, imap, ImapConfig};
 use rusqlite::params;
-use tracing::{debug, info, warn};
+use tracing::{debug, error, info, warn};
 use tokio::time::{sleep, Duration};
 use cron::Schedule;
 use std::str::FromStr;
@@ -79,8 +79,8 @@ fn get_last_processed_message_date(conn: &rusqlite::Connection, username: &str, 
 }
 
 /// List available folders for the user without ingesting anything
-async fn list_available_folders(args: &IngestImapArgs) -> Result<()> {
-    println!("Connecting to IMAP server to list available folders...");
+async fn list_available_folders(args: &IngestImapArgs, _debug_level: u8) -> Result<()> {
+    info!("Connecting to IMAP server to list available folders...");
     
     let config: ImapConfig = args.clone().into();
     let mut imap_resource = imap(&config).await?;
@@ -89,10 +89,11 @@ async fn list_available_folders(args: &IngestImapArgs) -> Result<()> {
     let available_folders = imap_resource.folders().await?;
     
     if available_folders.is_empty() {
-        println!("No folders found in the mailbox.");
+        info!("No folders found in the mailbox.");
         return Ok(());
     }
     
+    // Always show folder list for --list-folders command
     println!("\nAvailable folders ({} total):", available_folders.len());
     println!("{}", "=".repeat(50));
     
@@ -113,18 +114,18 @@ async fn list_available_folders(args: &IngestImapArgs) -> Result<()> {
 }
 
 /// Main entry point for ingesting emails from IMAP.
-pub async fn ingest_imap(args: &IngestImapArgs, lifecycle_sql: Option<Script>) -> Result<()> {
+pub async fn ingest_imap(args: &IngestImapArgs, lifecycle_sql: Option<Script>, debug_level: u8) -> Result<()> {
     // Check if watch mode is enabled
     if args.watch {
-        return start_imap_watch_mode(args, lifecycle_sql).await;
+        return start_imap_watch_mode(args, lifecycle_sql, debug_level).await;
     }
     
     // Call the core ingestion logic
-    ingest_imap_core(args, lifecycle_sql).await
+    ingest_imap_core(args, lifecycle_sql, debug_level).await
 }
 
 /// Start IMAP watch mode with cron-based scheduling
-async fn start_imap_watch_mode(args: &IngestImapArgs, lifecycle_sql: Option<Script>) -> Result<()> {
+async fn start_imap_watch_mode(args: &IngestImapArgs, lifecycle_sql: Option<Script>, debug_level: u8) -> Result<()> {
     info!("Starting IMAP watch mode with interval: {}", args.watch_interval);
     
     // Parse the cron expression
@@ -135,7 +136,7 @@ async fn start_imap_watch_mode(args: &IngestImapArgs, lifecycle_sql: Option<Scri
     
     // Perform initial ingestion immediately
     info!("Starting initial IMAP ingestion...");
-    match ingest_imap_core_impl(args, lifecycle_sql.clone(), false).await {
+    match ingest_imap_core_impl(args, lifecycle_sql.clone(), false, debug_level).await {
         Ok(_) => {
             info!("Initial IMAP ingestion completed successfully");
         }
@@ -148,7 +149,7 @@ async fn start_imap_watch_mode(args: &IngestImapArgs, lifecycle_sql: Option<Scri
                error_msg.contains("IMAP authentication failed") ||
                error_msg.contains("TLS handshake timeout") ||
                error_msg.contains("Failed to establish secure connection") {
-                eprintln!("IMAP connection/authentication error in watch mode: {}", e);
+                error!("IMAP connection/authentication error in watch mode: {}", e);
                 return Err(e);
             } else {
                 warn!("Initial IMAP ingestion failed (will continue watch mode): {}", e);
@@ -171,7 +172,7 @@ async fn start_imap_watch_mode(args: &IngestImapArgs, lifecycle_sql: Option<Scri
             
             // Execute incremental IMAP ingestion
             info!("Starting incremental IMAP ingestion...");
-            match ingest_imap_core_impl(args, lifecycle_sql.clone(), true).await {
+            match ingest_imap_core_impl(args, lifecycle_sql.clone(), true, debug_level).await {
                 Ok(_) => {
                     info!("Incremental IMAP ingestion completed successfully");
                 }
@@ -184,8 +185,8 @@ async fn start_imap_watch_mode(args: &IngestImapArgs, lifecycle_sql: Option<Scri
                        error_msg.contains("IMAP authentication failed") ||
                        error_msg.contains("TLS handshake timeout") ||
                        error_msg.contains("Failed to establish secure connection") {
-                        eprintln!("IMAP connection/authentication error in watch mode: {}", e);
-                        eprintln!("Will retry at next scheduled interval...");
+                        error!("IMAP connection/authentication error in watch mode: {}", e);
+                        warn!("Will retry at next scheduled interval...");
                     } else {
                         warn!("Incremental IMAP ingestion failed: {}", e);
                     }
@@ -199,15 +200,15 @@ async fn start_imap_watch_mode(args: &IngestImapArgs, lifecycle_sql: Option<Scri
 }
 
 /// Core IMAP ingestion logic extracted from the main function
-async fn ingest_imap_core(args: &IngestImapArgs, lifecycle_sql: Option<Script>) -> Result<()> {
-    ingest_imap_core_impl(args, lifecycle_sql, false).await
+async fn ingest_imap_core(args: &IngestImapArgs, lifecycle_sql: Option<Script>, debug_level: u8) -> Result<()> {
+    ingest_imap_core_impl(args, lifecycle_sql, false, debug_level).await
 }
 
 /// Internal implementation with incremental flag
-async fn ingest_imap_core_impl(args: &IngestImapArgs, lifecycle_sql: Option<Script>, is_incremental: bool) -> Result<()> {
+async fn ingest_imap_core_impl(args: &IngestImapArgs, lifecycle_sql: Option<Script>, is_incremental: bool, debug_level: u8) -> Result<()> {
     // Handle list-folders flag early
     if args.list_folders {
-        return list_available_folders(args).await;
+        return list_available_folders(args, debug_level).await;
     }
     let mut dbc = establish_db_connection(&args.state_db_fs_path, "imap")?;
     let db_fs_path = &dbc.db_fs_path.clone();
@@ -340,7 +341,7 @@ async fn ingest_imap_core_impl(args: &IngestImapArgs, lifecycle_sql: Option<Scri
             match processing_result {
                 Ok(_) => {}
                 Err(err) => {
-                    eprintln!("Error processing folder '{}': {}", folder.name, err);
+                    error!("Error processing folder '{}': {}", folder.name, err);
                     continue;
                 }
             };
@@ -368,9 +369,7 @@ WHERE ur_ingest_session_id = ?1;",
     ) {
         Ok(_) => {}
         Err(err) => {
-            eprintln!(
-                "[ingest_imap] unable to execute ingest session end time: {err}"
-            )
+            error!("[ingest_imap] unable to execute ingest session end time: {}", err);
         }
     }
 
@@ -382,7 +381,7 @@ WHERE ur_ingest_session_id = ?1;",
             debug!("Foreign key checks re-enabled for IMAP ingestion");
         }
         Err(err) => {
-            eprintln!("[ingest_imap] Failed to re-enable foreign key constraints: {err}");
+            error!("[ingest_imap] Failed to re-enable foreign key constraints: {}", err);
         }
     }
     

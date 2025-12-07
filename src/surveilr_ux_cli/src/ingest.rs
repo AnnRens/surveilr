@@ -33,7 +33,7 @@ impl Ingest {
                 }
             }
             IngestCommands::Tasks(ifa) => self.tasks(cli, ifa, lifecycle_sql.clone()),
-            IngestCommands::Imap(ima) => ingest::ingest_imap(ima, lifecycle_sql.clone()).await,
+            IngestCommands::Imap(ima) => ingest::ingest_imap(ima, lifecycle_sql.clone(), cli.debug).await,
             IngestCommands::Plm(ipa) => ingest::ingest_plm(ipa, lifecycle_sql).await,
         }
     }
