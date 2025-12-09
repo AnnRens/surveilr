@@ -12,8 +12,9 @@ anyhow.workspace = true
 octocrab = "0.42.1"
 async-trait.workspace = true
 indicatif.workspace = true
-jira_query = "1.5.0"
-# jira_query = { git = "https://github.com/opsfolio/jira_query" }
+# jira_query = "1.6.0"
+jira_query = { git = "https://github.com/opsfolio/jira_query" }
+# jira_query = { path = "/Users/macbook/Downloads/jira_query" }
 regex.workspace = true
 sha1.workspace = true
 reqwest.workspace = true
