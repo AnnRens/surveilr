@@ -112,7 +112,7 @@ async fn list_available_folders(args: &IngestImapArgs, _debug_level: u8) -> Resu
     println!("  --folder \"<exact_folder_name>\"");
     println!("\nExample:");
     if let Some(example_folder) = available_folders.iter().find(|&f| f != "INBOX") {
-        println!("  --folder \"{}\"", example_folder);
+        println!("  --folder \"{example_folder}\"");
     } else {
         println!("  --folder \"INBOX\"");
     }
@@ -162,10 +162,83 @@ fn categorize_imap_error(error_msg: &str) -> IngestionErrorType {
     }
 }
 
+/// Perform initial IMAP connection and folder validation (for watch mode)
+async fn validate_imap_connection_and_folder(args: &IngestImapArgs) -> Result<String> {
+    info!("Performing initial IMAP connection and folder validation...");
+
+    let config: ImapConfig = args.clone().into();
+    let mut imap_resource = imap(&config).await
+        .with_context(|| "Failed to connect to IMAP server for initial validation")?;
+    
+    imap_resource.init().await
+        .with_context(|| "Failed to initialize IMAP resource for initial validation")?;
+
+    let available_folders = imap_resource.folders().await
+        .with_context(|| "Failed to list available folders for initial validation")?;
+    
+    // Normalize common folder names before validation
+    let normalized_folder = normalize_folder_name(&config.folder);
+    let folder_to_use = if normalized_folder != config.folder {
+        info!("Auto-corrected folder name from '{}' to '{}'", config.folder, normalized_folder);
+        normalized_folder
+    } else {
+        config.folder.clone()
+    };
+    
+    // Validate that the specified folder exists before attempting to ingest
+    if folder_to_use != "*" {
+        // Check if the folder exists (case-sensitive and exact match)
+        if !available_folders.contains(&folder_to_use) {
+            // Try case-insensitive match for better UX
+            let folder_lower = folder_to_use.to_lowercase();
+            let case_insensitive_matches: Vec<_> = available_folders
+                .iter()
+                .filter(|f| f.to_lowercase() == folder_lower)
+                .collect();
+            
+            if case_insensitive_matches.is_empty() {
+                // No matches found, provide helpful error message
+                let suggestion = if available_folders.len() <= 10 {
+                    format!(". Available folders are: {}", available_folders.join(", "))
+                } else {
+                    format!(". Found {} folders. Use '*' to see all available folders", available_folders.len())
+                };
+                return Err(anyhow::anyhow!(
+                    "Critical: Folder '{}' not found{}. Watch mode cannot start.",
+                    folder_to_use,
+                    suggestion
+                ));
+            } else {
+                // Found case-insensitive match(es) - Treat as critical error to force correction
+                let suggested_folder = case_insensitive_matches[0];
+                return Err(anyhow::anyhow!(
+                    "Critical: Folder '{}' not found. Did you mean '{}'? (Folder names are case-sensitive). Watch mode cannot start.",
+                    folder_to_use,
+                    suggested_folder
+                ));
+            }
+        }
+        
+        info!("Validated folder '{}' exists. Initial check successful.", folder_to_use);
+    } else {
+        info!("Using '*' to process all folders. Initial check successful.");
+    }
+    
+    // Success - return the final, validated folder name
+    Ok(folder_to_use)
+}
+
 /// Start IMAP watch mode with cron-based scheduling and proper timeout handling
 async fn start_imap_watch_mode(args: &IngestImapArgs, lifecycle_sql: Option<Script>, debug_level: u8) -> Result<()> {
     info!("Starting IMAP watch mode with interval: {}", args.watch_interval);
-    
+
+    // Perform critical validation once before starting the loop
+    if let Err(e) = validate_imap_connection_and_folder(args).await {
+        error!("Pre-flight IMAP validation failed: {}", e);
+        // Return the error immediately, preventing the watch mode from starting
+        return Err(e); 
+    }
+
     // Parse the cron expression
     let schedule = Schedule::from_str(&args.watch_interval)
         .with_context(|| format!("Invalid cron expression: {}", args.watch_interval))?;
