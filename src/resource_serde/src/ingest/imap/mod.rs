@@ -273,13 +273,20 @@ async fn start_imap_watch_mode(args: &IngestImapArgs, lifecycle_sql: Option<Scri
                 info!("Next IMAP check scheduled for: {}", next_time.format("%Y-%m-%d %H:%M:%S UTC"));
             }
             
-            // Wait until next scheduled time
-            sleep(duration_until_next).await;
+            // Wait until next scheduled time with periodic database checks
+            let check_interval = Duration::from_secs(5);
+            let mut remaining = duration_until_next;
             
-            // Check if database still exists before attempting ingestion
-            if !Path::new(&args.state_db_fs_path).exists() {
-                warn!("Database file '{}' was deleted. Terminating watch mode.", args.state_db_fs_path);
-                return Ok(());
+            while remaining > Duration::from_secs(0) {
+                let sleep_time = if remaining > check_interval { check_interval } else { remaining };
+                sleep(sleep_time).await;
+                remaining = remaining.saturating_sub(sleep_time);
+                
+                // Check if database still exists during wait
+                if !Path::new(&args.state_db_fs_path).exists() {
+                    eprintln!("❌ Database file has been deleted: {}", args.state_db_fs_path);
+                    return Ok(());
+                }
             }
             
             // Execute incremental IMAP ingestion with timeout

@@ -673,9 +673,18 @@ async fn start_watch_mode(
     // Pure async event loop (like the servers)
     let mut last_events: HashMap<std::path::PathBuf, SystemTime> = HashMap::new();
     let mut cleanup_timer = tokio::time::interval(Duration::from_secs(30));
+    let mut db_check_timer = tokio::time::interval(Duration::from_secs(5));
     
     loop {
         tokio::select! {
+            // Check if database still exists (every 5 seconds)
+            _ = db_check_timer.tick() => {
+                if !std::path::Path::new(&ingest_args.state_db_fs_path).exists() {
+                    eprintln!("❌ Database file has been deleted: {}", ingest_args.state_db_fs_path);
+                    break;
+                }
+            }
+            
             // Handle file system events
             event = rx.recv() => {
                 match event {
@@ -798,7 +807,13 @@ async fn start_watch_mode(
     }
     
     drop(watcher);
-    Ok("File watching daemon stopped".to_string())
+    
+    // Check the reason for termination
+    if !std::path::Path::new(&ingest_args.state_db_fs_path).exists() {
+        Ok("File watching terminated: Database file was deleted".to_string())
+    } else {
+        Ok("File watching daemon stopped".to_string())
+    }
 }
 
 // Helper function for file filtering
