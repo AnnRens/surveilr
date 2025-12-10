@@ -8,6 +8,8 @@ use tracing::{debug, error, info, warn};
 use tokio::time::{sleep, timeout, Duration};
 use cron::Schedule;
 use std::str::FromStr;
+use std::path::Path;
+use chrono::DateTime;
 
 use crate::{
     cmd::imap::{ExtractAttachment, IngestImapArgs},
@@ -58,6 +60,25 @@ fn normalize_folder_name(folder: &str) -> String {
     }
 }
 
+/// Convert RFC822 date format to IMAP date format for SINCE queries
+/// RFC822: "Tue, 10 Dec 2024 14:30:00 +0000" -> IMAP: "10-Dec-2024"
+fn rfc822_to_imap_date(rfc822_date: &str) -> Result<String> {
+    // Try to parse as RFC2822 first
+    match DateTime::parse_from_rfc2822(rfc822_date) {
+        Ok(parsed) => Ok(parsed.format("%d-%b-%Y").to_string()),
+        Err(_) => {
+            // Fallback: try to parse as RFC3339 or other formats
+            match DateTime::parse_from_rfc3339(rfc822_date) {
+                Ok(parsed) => Ok(parsed.format("%d-%b-%Y").to_string()),
+                Err(_) => {
+                    warn!("Unable to parse date '{}', using current date", rfc822_date);
+                    Ok(chrono::Utc::now().format("%d-%b-%Y").to_string())
+                }
+            }
+        }
+    }
+}
+
 /// Get the latest processed message date for incremental ingestion
 fn get_last_processed_message_date(conn: &rusqlite::Connection, username: &str, folder: &str) -> Result<Option<String>> {
     let query = r#"
@@ -74,11 +95,11 @@ fn get_last_processed_message_date(conn: &rusqlite::Connection, username: &str, 
         Ok(row.get::<_, String>(0)?)
     }) {
         Ok(date) => {
-            debug!("Last processed message date for {}@{}: {}", username, folder, date);
+            info!("🕒 Last processed message date for {}@{}: {}", username, folder, date);
             Ok(Some(date))
         }
         Err(rusqlite::Error::QueryReturnedNoRows) => {
-            debug!("No previous messages found for {}@{}, will do full scan", username, folder);
+            info!("🆕 No previous messages found for {}@{}, will do full scan", username, folder);
             Ok(None)
         }
         Err(e) => Err(anyhow::anyhow!("Failed to get last processed message date: {}", e)),
@@ -144,100 +165,41 @@ enum IngestionErrorType {
 
 /// Categorize IMAP errors for appropriate handling in watch mode
 fn categorize_imap_error(error_msg: &str) -> IngestionErrorType {
+    // Critical errors that should stop watch mode immediately
     if error_msg.contains("Connection timeout") || 
        error_msg.contains("Failed to connect to IMAP server") ||
        error_msg.contains("Invalid server address") ||
        error_msg.contains("IMAP authentication failed") ||
        error_msg.contains("TLS handshake timeout") ||
-       error_msg.contains("Failed to establish secure connection") {
+       error_msg.contains("Failed to establish secure connection") ||
+       error_msg.contains("Folder") && error_msg.contains("not found") ||
+       error_msg.contains("Invalid folder") ||
+       error_msg.contains("Folder") && error_msg.contains("exists but could not be accessed") {
         IngestionErrorType::Critical
-    } else if error_msg.contains("Folder") && error_msg.contains("not found") ||
-              error_msg.contains("Invalid folder") ||
-              error_msg.contains("Folder") && error_msg.contains("access") ||
-              error_msg.contains("No messages found") ||
-              error_msg.contains("Empty folder") {
+    } else if error_msg.contains("No messages found") ||
+              error_msg.contains("Empty folder") ||
+              error_msg.contains("No messages") {
         IngestionErrorType::Configuration
     } else {
         IngestionErrorType::Recoverable
     }
 }
 
-/// Perform initial IMAP connection and folder validation (for watch mode)
-async fn validate_imap_connection_and_folder(args: &IngestImapArgs) -> Result<String> {
-    info!("Performing initial IMAP connection and folder validation...");
-
-    let config: ImapConfig = args.clone().into();
-    let mut imap_resource = imap(&config).await
-        .with_context(|| "Failed to connect to IMAP server for initial validation")?;
-    
-    imap_resource.init().await
-        .with_context(|| "Failed to initialize IMAP resource for initial validation")?;
-
-    let available_folders = imap_resource.folders().await
-        .with_context(|| "Failed to list available folders for initial validation")?;
-    
-    // Normalize common folder names before validation
-    let normalized_folder = normalize_folder_name(&config.folder);
-    let folder_to_use = if normalized_folder != config.folder {
-        info!("Auto-corrected folder name from '{}' to '{}'", config.folder, normalized_folder);
-        normalized_folder
-    } else {
-        config.folder.clone()
-    };
-    
-    // Validate that the specified folder exists before attempting to ingest
-    if folder_to_use != "*" {
-        // Check if the folder exists (case-sensitive and exact match)
-        if !available_folders.contains(&folder_to_use) {
-            // Try case-insensitive match for better UX
-            let folder_lower = folder_to_use.to_lowercase();
-            let case_insensitive_matches: Vec<_> = available_folders
-                .iter()
-                .filter(|f| f.to_lowercase() == folder_lower)
-                .collect();
-            
-            if case_insensitive_matches.is_empty() {
-                // No matches found, provide helpful error message
-                let suggestion = if available_folders.len() <= 10 {
-                    format!(". Available folders are: {}", available_folders.join(", "))
-                } else {
-                    format!(". Found {} folders. Use '*' to see all available folders", available_folders.len())
-                };
-                return Err(anyhow::anyhow!(
-                    "Critical: Folder '{}' not found{}. Watch mode cannot start.",
-                    folder_to_use,
-                    suggestion
-                ));
-            } else {
-                // Found case-insensitive match(es) - Treat as critical error to force correction
-                let suggested_folder = case_insensitive_matches[0];
-                return Err(anyhow::anyhow!(
-                    "Critical: Folder '{}' not found. Did you mean '{}'? (Folder names are case-sensitive). Watch mode cannot start.",
-                    folder_to_use,
-                    suggested_folder
-                ));
-            }
-        }
-        
-        info!("Validated folder '{}' exists. Initial check successful.", folder_to_use);
-    } else {
-        info!("Using '*' to process all folders. Initial check successful.");
-    }
-    
-    // Success - return the final, validated folder name
-    Ok(folder_to_use)
-}
 
 /// Start IMAP watch mode with cron-based scheduling and proper timeout handling
 async fn start_imap_watch_mode(args: &IngestImapArgs, lifecycle_sql: Option<Script>, debug_level: u8) -> Result<()> {
     info!("Starting IMAP watch mode with interval: {}", args.watch_interval);
 
-    // Perform critical validation once before starting the loop
-    if let Err(e) = validate_imap_connection_and_folder(args).await {
-        error!("Pre-flight IMAP validation failed: {}", e);
-        // Return the error immediately, preventing the watch mode from starting
-        return Err(e); 
+    // Basic parameter validation only
+    let config: ImapConfig = args.clone().into();
+    if config.username.is_none() || config.password.is_none() || config.addr.is_none() {
+        return Err(anyhow::anyhow!("Missing required IMAP connection parameters"));
     }
+    if args.folder.trim().is_empty() {
+        return Err(anyhow::anyhow!("Folder name cannot be empty"));
+    }
+    
+    info!("✅ IMAP parameters validated");
 
     // Parse the cron expression
     let schedule = Schedule::from_str(&args.watch_interval)
@@ -313,6 +275,12 @@ async fn start_imap_watch_mode(args: &IngestImapArgs, lifecycle_sql: Option<Scri
             
             // Wait until next scheduled time
             sleep(duration_until_next).await;
+            
+            // Check if database still exists before attempting ingestion
+            if !Path::new(&args.state_db_fs_path).exists() {
+                warn!("Database file '{}' was deleted. Terminating watch mode.", args.state_db_fs_path);
+                return Ok(());
+            }
             
             // Execute incremental IMAP ingestion with timeout
             info!("Starting incremental IMAP ingestion...");
@@ -486,8 +454,18 @@ async fn ingest_imap_core_impl(args: &IngestImapArgs, lifecycle_sql: Option<Scri
                 // For incremental runs, check if we have a last processed date
                 match get_last_processed_message_date(&tx, &config.username.as_ref().unwrap(), &folder.name)? {
                     Some(last_date) => {
-                        info!("Performing incremental ingestion for folder '{}' since {}", folder.name, last_date);
-                        imap_resource.process_messages_in_folder_since(folder, &last_date).await
+                        // Convert RFC822/RFC2822 date to IMAP date format for SINCE query
+                        match rfc822_to_imap_date(&last_date) {
+                            Ok(imap_date) => {
+                                info!("📧 Incremental: folder '{}' since {} → IMAP format: {}", 
+                                      folder.name, last_date, imap_date);
+                                imap_resource.process_messages_in_folder_since(folder, &imap_date).await
+                            }
+                            Err(e) => {
+                                warn!("Failed to convert date format: {}. Doing full scan instead.", e);
+                                imap_resource.process_messages_in_folder(folder).await
+                            }
+                        }
                     }
                     None => {
                         info!("No previous messages found for folder '{}', performing full scan", folder.name);
