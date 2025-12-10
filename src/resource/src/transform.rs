@@ -118,9 +118,9 @@ impl DocumentTransformer for MarkItDownTransformer {
         // Write the content to temp file
         fs::write(&temp_file, content)?;
         
-        // Create conversion options with file extension
+        // Create conversion options with file extension (normalized to lowercase)
         let options = file_path.extension().and_then(|s| s.to_str()).map(|ext| ConversionOptions {
-            file_extension: Some(format!(".{ext}")),
+            file_extension: Some(format!(".{}", ext.to_lowercase())),
             url: None,
             llm_client: None,
             llm_model: None,

@@ -542,7 +542,7 @@ fn extract_carved_files_to_disk(
         nature: path
             .extension()
             .and_then(|ext| ext.to_str())
-            .map(String::from),
+            .map(|s| s.to_lowercase()),
         size: Some(content.len()),
         content: Some(content),
         checksum: None,

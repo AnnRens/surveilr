@@ -146,19 +146,19 @@ const PFRE_READ_NATURE_FROM_REGEX_CAPTURE: &str = "nature";
 
 const DEFAULT_IGNORE_PATHS_REGEX_PATTERNS: [&str; 1] = [r"/(\.git|node_modules)/"];
 const DEFAULT_ACQUIRE_CONTENT_EXTNS_REGEX_PATTERNS: [&str; 1] = [
-    r"\.(?P<nature>md|mdx|html|json|jsonc|puml|txt|toml|yml|yaml|xml|tap|csv|tsv|ssv|psv|tm7|js|ts|bat|sh|rb|py|ps1|php|java|jpg|jpeg|png|gif|bmp|tiff|svg|webp|mp4|mp3|xlsx|xls|ods|pptx|ppt|doc|zip)$",
+    r"(?i)\.(?P<nature>md|mdx|html|json|jsonc|puml|txt|toml|yml|yaml|xml|tap|csv|tsv|ssv|psv|tm7|js|ts|bat|sh|rb|py|ps1|php|java|jpg|jpeg|png|gif|bmp|tiff|svg|webp|mp4|mp3|xlsx|xls|ods|pptx|ppt|doc|zip)$",
 ];
 const DEFAULT_MARKITDOWN_TRANSFORM_REGEX_PATTERNS: [&str; 1] =
-    [r"\.(?P<nature>pdf|docx|pptx|ppt|doc)$"];
+    [r"(?i)\.(?P<nature>pdf|docx|pptx|ppt|doc)$"];
 const DEFAULT_METADATA_EXTRACT_REGEX_PATTERNS: [&str; 4] = [
-    r"\.(?P<nature>pdf|docx|xlsx|xls|ods|pptx|ppt|doc)$",
-    r"\.(?P<nature>jpg|jpeg|png|gif|bmp|tiff|svg|webp)$",
-    r"\.(?P<nature>mp4|mp3)$",
-    r"\.(?P<nature>zip)$",
+    r"(?i)\.(?P<nature>pdf|docx|xlsx|xls|ods|pptx|ppt|doc)$",
+    r"(?i)\.(?P<nature>jpg|jpeg|png|gif|bmp|tiff|svg|webp)$",
+    r"(?i)\.(?P<nature>mp4|mp3)$",
+    r"(?i)\.(?P<nature>zip)$",
 ];
 const DEFAULT_CAPTURE_EXEC_REGEX_PATTERNS: [&str; 1] = [r"surveilr\[(?P<nature>[^\]]*)\]"];
 const DEFAULT_CAPTURE_SQL_EXEC_REGEX_PATTERNS: [&str; 1] = [r"surveilr-SQL"];
-const DEFAULT_JSONL_REGEX_PATTERNS: [&str; 1] = [r"\.(?P<nature>jsonl)$"];
+const DEFAULT_JSONL_REGEX_PATTERNS: [&str; 1] = [r"(?i)\.(?P<nature>jsonl)$"];
 
 // Rewrite patterns will look for a single capture group and replace it in the
 // path (allows "rewriting" of extensions / nature to allow "aliases"). Rewritten
@@ -431,7 +431,7 @@ impl EncounterableResourceUriClassifier for EncounterableResourcePathClassifier 
                     if let Some(caps) = f.regex.captures(text) {
                         if let Some(nature) = caps.name(PFRE_READ_NATURE_FROM_REGEX_CAPTURE) {
                             class.flags.insert(f.flags);
-                            class.nature = Some(nature.as_str().to_string());
+                            class.nature = Some(nature.as_str().to_lowercase());
                             return true;
                         }
                     }
@@ -578,7 +578,7 @@ impl EncounteredResourceMetaData {
 
         let nature = fs_path
             .extension()
-            .map(|ext| ext.to_string_lossy().to_string());
+            .map(|ext| ext.to_string_lossy().to_lowercase());
 
         Ok(EncounteredResourceMetaData {
             flags,
@@ -613,7 +613,7 @@ impl EncounteredResourceMetaData {
         let nature = vfs_path
             .as_str()
             .rsplit_once('.')
-            .map(|(_, ext)| ext.to_string());
+            .map(|(_, ext)| ext.to_lowercase());
 
         Ok(EncounteredResourceMetaData {
             flags,
@@ -977,7 +977,7 @@ pub fn extract_path_info(
     let file_extn = root_path_entry
         .extension()
         .and_then(|s| s.to_str())
-        .map(String::from);
+        .map(|s| s.to_lowercase());
 
     Some((
         file_path_abs,
