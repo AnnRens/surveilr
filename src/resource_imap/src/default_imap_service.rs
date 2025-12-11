@@ -34,7 +34,7 @@ trait SessionAbstraction: Debug + Send + Sync {
         folder_pattern: Option<&str>,
     ) -> anyhow::Result<Vec<String>>;
     async fn select_folder(&mut self, folder_name: &str) -> anyhow::Result<Mailbox>;
-    async fn fetch_messages_from_folder(&mut self, query: &str) -> anyhow::Result<Vec<Fetch>>;
+    async fn fetch_messages_from_folder(&mut self, query: &str, batch_limit: u64) -> anyhow::Result<Vec<Fetch>>;
     async fn specified_folders(
         &mut self,
         ref_name: Option<&str>,
@@ -78,18 +78,32 @@ impl SessionAbstraction for SessionHolder {
         Ok(self.session.select(folder_name).await?)
     }
 
-    // TODO: add error message on how to select the errors
-    async fn fetch_messages_from_folder(&mut self, query: &str) -> anyhow::Result<Vec<Fetch>> {
-        let uids = self.session.search(query).await?;
-        let uids: Vec<_> = uids.into_iter().map(|v: u32| format!("{v}")).collect();
+    // TODO: add error message on how to select the errors  
+    async fn fetch_messages_from_folder(&mut self, query: &str, batch_limit: u64) -> anyhow::Result<Vec<Fetch>> {
+        let sequence_numbers = self.session.search(query).await?;
+        let mut seq_nums: Vec<_> = sequence_numbers.into_iter().collect();
 
-        if uids.is_empty() {
+        if seq_nums.is_empty() {
             return Ok(Vec::new());
         }
 
+        // Sort sequence numbers and take the most recent ones (highest seq = newest messages)
+        seq_nums.sort_unstable();
+        let batch_limit = batch_limit as usize;
+        
+        let recent_seqs: Vec<String> = if seq_nums.len() > batch_limit {
+            let selected_seqs: Vec<u32> = seq_nums.clone().into_iter()
+                .rev()  // Reverse to get highest sequence numbers first (most recent)
+                .take(batch_limit)  // Take only the batch_limit count
+                .collect();
+            selected_seqs.into_iter().map(|v| format!("{v}")).collect()
+        } else {
+            seq_nums.into_iter().map(|v| format!("{v}")).collect()
+        };
+
         let messsages_stream = self
             .session
-            .uid_fetch(&uids.join(","), "(FLAGS RFC822)")
+            .fetch(&recent_seqs.join(","), "(FLAGS BODY.PEEK[])")
             .await?;
         let messages: Vec<Fetch> = messsages_stream.try_collect().await?;
         Ok(messages)
@@ -433,10 +447,19 @@ impl DefaultImapService {
             },
             raw_text: String::from_utf8_lossy(message.raw_message()).into_owned(),
             raw_json: serde_json::to_string(&message)?,
-            status: flags
-                .into_iter()
-                .map(|f| MailStatus::from(f).to_string())
-                .collect(),
+            status: {
+                let mut statuses: Vec<String> = flags
+                    .into_iter()
+                    .map(|f| MailStatus::from(f).to_string())
+                    .collect();
+                
+                // If no flags (empty), this is an UNSEEN message  
+                if statuses.is_empty() {
+                    statuses.push("UNREAD".to_string());
+                }
+                
+                statuses
+            },
             attachments: if extract_attachments {
                 Some(Self::extract_attachments(&message))
             } else {
@@ -451,7 +474,12 @@ impl DefaultImapService {
         let mut query = sequence_set.to_string();
 
         if let Some(status) = &self.status {
-            query.push_str(&format!(" {}", status.to_flag()))
+            let status_flag = status.to_flag();
+            if query.is_empty() {
+                query = status_flag;
+            } else {
+                query.push_str(&format!(" {}", status_flag));
+            }
         }
 
         if let Some(filter) = &self.filter {
@@ -653,8 +681,8 @@ impl ImapResource for DefaultImapService {
         let status = self.status.clone();
         let mut emails = Vec::new();
         
-        // Check if any advanced filters are specified
-        let has_filters = if let Some(filter) = &self.filter {
+        // Check if any filters are specified
+        let has_content_filters = if let Some(filter) = &self.filter {
             filter.subject.is_some() || filter.to.is_some() || filter.cc.is_some() || 
             filter.bcc.is_some() || filter.filter_text.is_some() || filter.from.is_some() || 
             filter.sent_on.is_some()
@@ -662,28 +690,28 @@ impl ImapResource for DefaultImapService {
             false
         };
         
-        if has_filters {
+        // Check if we have a status filter that requires search
+        let has_status_filter = match &status {
+            Some(MailStatus::All) | None => false,
+            Some(_) => true,  // Any other status requires search
+        };
+        
+        if has_content_filters || has_status_filter {
             // Use search-based approach when filters are specified
             self.update_progress(
                 format!("Searching for filtered messages in folder: {}", folder.name),
                 true,
             )?;
             
-            let search_query = self.imap_search_query("ALL");
+            // Use empty base for status-only filters to trigger recent date filtering
+            let base_query = if has_content_filters { "ALL" } else { "" };
+            let search_query = self.imap_search_query(base_query);
             debug!("Using IMAP search with query: {}", search_query);
             
             let sess = self.session_mut();
-            let fetched_messages = sess.fetch_messages_from_folder(&search_query).await?;
+            let fetched_messages = sess.fetch_messages_from_folder(&search_query, batch_size).await?;
             
-            // Apply batch size limit to search results
-            let limited_messages = if fetched_messages.len() > batch_size as usize {
-                // Take the most recent messages (last N in the list)
-                &fetched_messages[fetched_messages.len() - batch_size as usize..]
-            } else {
-                &fetched_messages[..]
-            };
-            
-            for message in limited_messages.iter() {
+            for message in fetched_messages.iter() {
                 match Self::convert_to_email_resource(message, extract_attachments) {
                     Ok(email) => {
                         emails.push(email);
@@ -803,22 +831,13 @@ impl ImapResource for DefaultImapService {
 
         let mut emails = Vec::new();
         {
-            let sess = self.session_mut();
-            let fetched_messages = sess.fetch_messages_from_folder(&search_query).await?;
-            
-            // Apply batch size limit to search results if we have too many new messages
             let batch_size = self.batch_size;
-            let limited_messages = if fetched_messages.len() > batch_size as usize {
-                info!("Found {} new messages, limiting to {} most recent", fetched_messages.len(), batch_size);
-                // Take the most recent messages (last N in the list)
-                &fetched_messages[fetched_messages.len() - batch_size as usize..]
-            } else {
-                &fetched_messages[..]
-            };
+            let sess = self.session_mut();
+            let fetched_messages = sess.fetch_messages_from_folder(&search_query, batch_size).await?;
             
-            info!("Processing {} new messages from {} folder", limited_messages.len(), folder.name);
+            info!("Processing {} new messages from {} folder", fetched_messages.len(), folder.name);
             
-            for message in limited_messages.iter() {
+            for message in fetched_messages.iter() {
                 match Self::convert_to_email_resource(message, extract_attachments) {
                     Ok(email) => {
                         emails.push(email);
