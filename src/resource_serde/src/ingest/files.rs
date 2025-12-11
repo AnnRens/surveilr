@@ -247,9 +247,7 @@ fn ingest_files_core(
             // Check if path exists
             let path = std::path::Path::new(&normalized_path);
             if !path.exists() {
-                if debug > 0 {
-                    warn!("Path '{}' does not exist, skipping ingestion", normalized_path);
-                }
+                    eprintln!("Path '{normalized_path}' does not exist, skipping ingestion");
                 return Ok(None);
             }
 
