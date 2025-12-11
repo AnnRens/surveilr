@@ -14,7 +14,7 @@ use zip::ZipArchive;
 // See src/resources.states.puml for PlantUML specification of the state machine
 
 /// This enum defines how attachments are handled for a resource.
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 pub enum AttachmentExtraction {
     /// Put it into `ur_ingest_session_attachment table` only, which corresponds to `--extract-attachment=yes` at the command line.
     AttachmentTable,

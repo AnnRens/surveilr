@@ -1,7 +1,7 @@
 use crate::{EmailResource, Folder};
 use anyhow::Context;
 use graph_rs_sdk::{oauth::AccessToken, Graph, ODataQuery};
-use resource::Attachment;
+use resource::{Attachment, AttachmentExtraction};
 use serde::{Deserialize, Serialize};
 use sha1::{Digest, Sha1};
 
@@ -123,11 +123,11 @@ impl TryFrom<Message> for EmailResource {
 #[derive(Debug, Clone)]
 pub struct MsftGraphApiEmail {
     graph_client: Graph,
-    extract_attachments: bool,
+    extract_attachments: AttachmentExtraction,
 }
 
 impl MsftGraphApiEmail {
-    pub fn new(token: &AccessToken, extract_attachments: bool) -> Self {
+    pub fn new(token: &AccessToken, extract_attachments: AttachmentExtraction) -> Self {
         MsftGraphApiEmail {
             graph_client: Graph::new(token.bearer_token()),
             extract_attachments,
@@ -276,7 +276,7 @@ impl MsftGraphApiEmail {
             let has_attachments = message.has_attachments;
             let message_id = message.id.clone();
             let mut email_resource = EmailResource::try_from(message)?;
-            if has_attachments && self.extract_attachments {
+            if has_attachments && !matches!(self.extract_attachments, AttachmentExtraction::Skip) {
                 let attachments = match self.message_attachments(&message_id).await {
                     Ok(att) => att,
                     Err(_err) => {
@@ -355,16 +355,16 @@ mod tests {
     #[test]
     fn test_msft_graph_api_email_new() {
         let token = AccessToken::new("Bearer", 3600, "https://test.com", "dummy_token");
-        let client = MsftGraphApiEmail::new(&token, true);
+        let client = MsftGraphApiEmail::new(&token, AttachmentExtraction::AttachmentTable);
 
-        assert!(client.extract_attachments);
+        assert!(!matches!(client.extract_attachments, AttachmentExtraction::Skip));
         // We can't easily test the graph_client internals in this case
     }
 
     #[tokio::test]
     async fn test_folders_empty() {
         let token = AccessToken::new("Bearer", 3600, "https://test.com", "dummy_token");
-        let client = MsftGraphApiEmail::new(&token, false);
+        let client = MsftGraphApiEmail::new(&token, AttachmentExtraction::Skip);
 
         // This test will fail because it tries to make a real API call
         // In a real scenario, you'd mock the API response

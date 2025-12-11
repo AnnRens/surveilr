@@ -1,5 +1,5 @@
 use async_trait::async_trait;
-use resource::Attachment;
+use resource::{Attachment, AttachmentExtraction};
 use serde::{Deserialize, Serialize};
 use tracing::debug;
 
@@ -70,7 +70,7 @@ pub struct ImapConfig {
     pub folder: String,
     pub mailboxes: Vec<String>,
     pub batch_size: u64,
-    pub extract_attachments: bool,
+    pub extract_attachments: AttachmentExtraction,
     pub microsoft365: Option<Microsoft365Config>,
     pub progress: bool,
     pub status: Option<MailStatus>,

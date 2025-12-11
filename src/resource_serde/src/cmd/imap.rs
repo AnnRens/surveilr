@@ -1,4 +1,5 @@
 use clap::{Args, Subcommand, ValueEnum};
+use resource::AttachmentExtraction;
 use resource_imap::{ImapConfig, ImapFilter, Microsoft365AuthServerConfig, Microsoft365Config};
 use serde::Serialize;
 const DEFAULT_STATEDB_FS_PATH: &str = "resource-surveillance.sqlite.db";
@@ -179,9 +180,13 @@ impl From<IngestImapArgs> for ImapConfig {
             batch_size: value.batch_size,
             extract_attachments: {
                 if let Some(method) = value.extract_attachments {
-                    !matches!(method, ExtractAttachment::No)
+                    match method {
+                        ExtractAttachment::No => AttachmentExtraction::Skip,
+                        ExtractAttachment::Yes => AttachmentExtraction::AttachmentTable,
+                        ExtractAttachment::UniformResource => AttachmentExtraction::UniformResource,
+                    }
                 } else {
-                    false
+                    AttachmentExtraction::Skip
                 }
             },
             progress: value.progress,

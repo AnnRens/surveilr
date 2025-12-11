@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use std::{fmt::Display, sync::Arc};
 use tokio::sync::{mpsc, Mutex};
 use tracing::warn;
+use resource::AttachmentExtraction;
 
 use crate::{Folder, ImapConfig, ImapResource};
 
@@ -65,7 +66,7 @@ pub struct MicrosoftImapResource {
     /// MAIL API Client
     mail_api_client: Option<MsftGraphApiEmail>,
     /// Extract Attachments
-    extract_attachments: bool,
+    extract_attachments: AttachmentExtraction,
     batch_size: usize,
     progress: Option<ProgressBar>,
 }

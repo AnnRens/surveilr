@@ -25,6 +25,7 @@ use tokio_rustls::{rustls::crypto::aws_lc_rs, TlsConnector};
 use tracing::{debug, info};
 
 use crate::{Attachment, EmailResource, Folder, ImapConfig, ImapFilter, ImapResource};
+use resource::AttachmentExtraction;
 
 #[async_trait]
 trait SessionAbstraction: Debug + Send + Sync {
@@ -282,7 +283,7 @@ pub struct DefaultImapService {
     addr: String,
     port: u16,
     batch_size: u64,
-    extract_attachments: bool,
+    extract_attachments: AttachmentExtraction,
     session: Option<Box<dyn SessionAbstraction>>,
     // session: Option<Session<TlsStream<TcpStream>>>,
     progress: Option<ProgressBar>,
@@ -383,7 +384,7 @@ impl DefaultImapService {
 
     fn convert_to_email_resource(
         message: &Fetch,
-        extract_attachments: bool,
+        extract_attachments: AttachmentExtraction,
     ) -> anyhow::Result<EmailResource> {
         let flags = message.flags().collect::<Vec<_>>();
 
@@ -460,10 +461,11 @@ impl DefaultImapService {
                 
                 statuses
             },
-            attachments: if extract_attachments {
-                Some(Self::extract_attachments(&message))
-            } else {
-                None
+            attachments: match extract_attachments {
+                AttachmentExtraction::Skip => None,
+                AttachmentExtraction::AttachmentTable | AttachmentExtraction::UniformResource => {
+                    Some(Self::extract_attachments(&message))
+                }
             },
         };
 
