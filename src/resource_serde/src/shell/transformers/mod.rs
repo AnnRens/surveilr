@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use anyhow::Context;
+use anyhow::{Context,anyhow};
 use common::query_sql_rows;
 use rusqlite::{params, Connection, Result as RusqliteResult, ToSql, Transaction};
 use serde::{Deserialize, Serialize};
@@ -206,11 +206,16 @@ pub trait Transformer {
             }
 
             for tc in transformed_resources {
-                let content = serde_json::to_string_pretty(&tc.content)?;
-                let size = content.len();
+                let content_text = serde_json::to_string(&tc.content)
+                    .with_context(|| format!("failed to serialize transformed content for ur_id={}", tc.ur_id))?;
+
+
+                validate_json_text(&content_text)
+                    .with_context(|| format!("invalid JSON for transformed content ur_id={}", tc.ur_id))?;
+                let size = content_text.len();
                 let hash = {
                     let mut hasher = Sha1::new();
-                    hasher.update(content.as_bytes());
+                    hasher.update(content_text.as_bytes());
                     format!("{:x}", hasher.finalize())
                 };
                 let _ur_transform_id: String = stmt
@@ -221,13 +226,13 @@ pub trait Transformer {
                             // Since the transform is actually in json
                             "json",
                             hash,
-                            content,
+                            content_text,
                             size,
                             serde_json::to_string(&tc.elaboration)?,
                         ],
                         |row| row.get(0),
                     )
-                    .unwrap();
+                    .with_context(|| format!("failed to insert transform for ur_id={}", tc.ur_id))?;
 
                 // self.orchestrate_item(tc, &tx, &orchestration_details.orchestration_session_id)
                 //     .with_context(|| "[orchestration]: failed to insert orchestration")?;
@@ -249,5 +254,22 @@ pub trait Transformer {
         }
 
         Ok(())
+    }
+}
+
+fn validate_json_text(s: &str) -> anyhow::Result<()> {
+// serde_json::from_str returns an error with a useful message and byte offset.
+match serde_json::from_str::<serde_json::Value>(s) {
+    Ok(_) => Ok(()),
+        Err(e) => {
+            // give a helpful snippet in the error
+            let len = s.len();
+            let snippet = if len <= 1024 { s } else { &s[..1024] };
+            Err(anyhow!(
+                "JSON validation failed: {}. Snippet (first 1KB):\n{}",
+                e,
+                snippet
+            ))
+        }
     }
 }

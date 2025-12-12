@@ -1,6 +1,7 @@
 use anyhow::anyhow;
 use rusqlite::Transaction;
 use serde_json::Value;
+use tracing::error;
 
 use super::{
     ResourceContent, TransformedContent, Transformer, UniformResourceTransformerElaboration,
@@ -90,7 +91,7 @@ impl MarkdownTransformer {
             .map_err(|err| anyhow!("Failed to serialize to JSON: {}", err))?;
         
         // Sanitize the JSON to ensure proper escaping for SQL JSON functions
-        Self::sanitize_json_value(&mut json_value);
+        //Self::sanitize_json_value(&mut json_value);
         
         Ok(json_value)
     }
@@ -116,19 +117,16 @@ impl MarkdownTransformer {
         };
         let serializable = mdq::output::SerializableMd::new(&found_nodes, &found_nodes_ctx, opts);
         
-        let mut json_value = serde_json::to_value(serializable)
+        let json_value = serde_json::to_value(serializable)
             .map_err(|err| anyhow!("Failed to serialize to JSON: {}", err))?;
         
         // Sanitize the JSON to ensure proper escaping for SQL JSON functions
-        Self::sanitize_json_value(&mut json_value);
+       // Self::sanitize_json_value(&mut json_value);
         
         match json_value.get("items").and_then(|items| items.as_array()) {
             Some(array) => {
-                let mut sanitized_array = array.clone();
-                for item in &mut sanitized_array {
-                    Self::sanitize_json_value(item);
-                }
-                Ok(sanitized_array)
+                // Now we just return the array content as-is, since it is 
+                Ok(array.clone())
             },
             None => Ok(vec![json_value]),
         }
@@ -186,7 +184,7 @@ impl Transformer for MarkdownTransformer {
                         });
                     }
                     Err(_err) => {
-                        continue; 
+                        error!("Error transforming file {uri}: {_err}");
                     }
                 }
             } else {
@@ -204,7 +202,7 @@ impl Transformer for MarkdownTransformer {
                             }
                         }
                         Err(_err) => {
-                            continue; 
+                            error!("Error querying file {uri} with selector {select_query_name}: {_err}");                        
                         }
                     }
                 }
