@@ -15,7 +15,7 @@ use common::query_sql_single;
 use resource::{collection::ResourcesCollection, extract_path_info, UriNatureSupplier};
 use rusqlite::{params, Connection, Result as RusqliteResult, ToSql};
 use serde_json::json;
-use tracing::{debug, error, warn};
+use tracing::{debug, error, warn, info};
 
 query_sql_single!(
     select_organization_party_id,
@@ -878,15 +878,15 @@ fn should_process_file_deletion(path: &std::path::Path, config: &WatchConfig) ->
 
 // Check if a file already exists in the database and handle it as an update
 fn handle_file_modification(path: &std::path::Path, ingest_args: &IngestFilesArgs) -> anyhow::Result<bool> {
-    use rusqlite::Connection;
-    use tracing::info;
-    
     // Open database connection
     let db_path = &ingest_args.state_db_fs_path;
     let conn = Connection::open(db_path)
-        .with_context(|| format!("Failed to open database: {}", db_path))?;
+        .with_context(|| format!("Failed to open database: {db_path}"))?;
     
-    let path_str = path.to_string_lossy();
+    let canonical_path = std::fs::canonicalize(path)
+        .unwrap_or_else(|_| path.to_path_buf()); // fallback
+
+    let canonical_path_str = canonical_path.to_string_lossy().to_string();
     
     // Check if this file already exists in the database and get its details
     let existing_entry = conn.query_row(
@@ -895,7 +895,7 @@ fn handle_file_modification(path: &std::path::Path, ingest_args: &IngestFilesArg
          WHERE file_path_abs = ?1 
          ORDER BY created_at DESC 
          LIMIT 1",
-        [&*path_str],
+        [&*canonical_path_str],
         |row| Ok((
             row.get::<_, String>(0)?, // entry_id
             row.get::<_, Option<String>>(1)?, // uniform_resource_id
@@ -915,10 +915,10 @@ fn handle_file_modification(path: &std::path::Path, ingest_args: &IngestFilesArg
                      elaboration = json_set(COALESCE(elaboration, '{}'), '$.last_modified', datetime('now'))
                  WHERE ur_ingest_session_fs_path_entry_id = ?1",
                 [&entry_id],
-            ).with_context(|| format!("Failed to mark file as updated: {}", path_str))?;
+            ).with_context(|| format!("Failed to mark file as updated: {canonical_path_str}"))?;
             
             if affected_rows > 0 {
-                info!("   📊 Updated tracking record for: {} (session: {})", path_str, session_id);
+                info!("   📊 Updated tracking record for: {} (session: {})", canonical_path_str, session_id);
                 
                 // Re-ingest the file content by directly updating the uniform_resource
                 if let Some(ur_id) = uniform_resource_id_opt {
@@ -1009,16 +1009,16 @@ fn handle_file_modification(path: &std::path::Path, ingest_args: &IngestFilesArg
 }
 
 // Handle file deletion by updating database records
-fn handle_file_deletion(path: &std::path::Path, ingest_args: &IngestFilesArgs) -> anyhow::Result<()> {
-    use rusqlite::Connection;
-    use tracing::info;
-    
+fn handle_file_deletion(path: &std::path::Path, ingest_args: &IngestFilesArgs) -> anyhow::Result<()> {    
     // Open database connection
     let db_path = &ingest_args.state_db_fs_path;
     let conn = Connection::open(db_path)
-        .with_context(|| format!("Failed to open database: {}", db_path))?;
+        .with_context(|| format!("Failed to open database: {db_path}"))?;
     
-    let path_str = path.to_string_lossy();
+    let canonical_path = std::fs::canonicalize(path)
+        .unwrap_or_else(|_| path.to_path_buf()); // fallback
+
+    let canonical_path_str = canonical_path.to_string_lossy().to_string();
     
     // Option 1: Mark as deleted instead of removing (preserves history)
     let affected_rows = conn.execute(
@@ -1026,14 +1026,14 @@ fn handle_file_deletion(path: &std::path::Path, ingest_args: &IngestFilesArgs) -
          SET ur_status = 'DELETED', 
              elaboration = json_set(COALESCE(elaboration, '{}'), '$.deleted_at', datetime('now')) 
          WHERE file_path_abs = ?1",
-        [&*path_str],
-    ).with_context(|| format!("Failed to update deletion status for: {}", path_str))?;
+        [&*canonical_path_str],
+    ).with_context(|| format!("Failed to update deletion status for: {canonical_path_str}"))?;
     
     if affected_rows > 0 {
-        info!("   📊 Marked {} record(s) as deleted for: {}", affected_rows, path_str);
+        info!("   📊 Marked {} record(s) as deleted for: {}", affected_rows, canonical_path_str);
     } else {
         // File wasn't in database, which is fine
-        info!("   ℹ️  File not found in database (may not have been ingested): {}", path_str);
+        info!("   ℹ️  File not found in database (may not have been ingested): {}", canonical_path_str);
     }
     
     Ok(())
