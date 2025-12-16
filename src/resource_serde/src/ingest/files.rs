@@ -693,8 +693,8 @@ async fn start_watch_mode(
                             // Handle different event types
                             match event.kind {
                                 EventKind::Create(_) => {
-                                    // File created - only process if file exists and matches filter
-                                    if path.is_file() && should_process_file(&path, &watch_config) {
+                                    if path.is_file() && should_process_file(path, &watch_config) {
+                                        // File created - process individual file
                                         let now = SystemTime::now();
                                         
                                         // Simple debouncing
@@ -722,11 +722,77 @@ async fn start_watch_mode(
                                                 error!("   ❌ Failed to ingest new file: {}", e);
                                             }
                                         }
+                                    } else if path.is_dir() {
+                                        // Directory created - handle cross-platform folder move/creation
+                                        let now = SystemTime::now();
+                                        
+                                        // Simple debouncing for directories
+                                        if let Some(last_time) = last_events.get(path) {
+                                            if now.duration_since(*last_time).unwrap_or(Duration::from_secs(0)) 
+                                                < watch_config.debounce_duration {
+                                                continue; // Skip if within debounce period
+                                            }
+                                        }
+                                        
+                                        last_events.insert(path.clone(), now);
+                                        info!("📁 New directory detected: {}", path.display());
+                                        
+                                        // Give the filesystem a moment to settle (especially for move operations)
+                                        tokio::time::sleep(Duration::from_millis(100)).await;
+                                        
+                                        // Recursively scan the directory for files to ingest
+                                        info!("🔄 Scanning directory for files to ingest...");
+                                        let walker = walkdir::WalkDir::new(path).into_iter();
+                                        let mut files_found = 0;
+                                        let mut files_ingested = 0;
+                                        
+                                        for entry in walker.filter_map(Result::ok) {
+                                            let entry_path = entry.path();
+                                            if entry_path.is_file() && should_process_file(entry_path, &watch_config) {
+                                                files_found += 1;
+                                                
+                                                // Check if this file was already ingested to avoid duplicates
+                                                // (This handles the case where macOS generates both directory AND individual file events)
+                                                match handle_file_modification(entry_path, ingest_args) {
+                                                    Ok(was_updated) => {
+                                                        if was_updated {
+                                                            info!("   📄 Updated existing file: {}", entry_path.display());
+                                                            files_ingested += 1;
+                                                        } else {
+                                                            // File not in database, ingest as new
+                                                            info!("   📄 Processing new file: {}", entry_path.display());
+                                                            let mut single_file_args = ingest_args.clone();
+                                                            single_file_args.root_fs_path = vec![entry_path.to_string_lossy().to_string()];
+                                                            single_file_args.watch = false; // Prevent infinite recursion
+                                                            
+                                                            match ingest_files_core(0, &single_file_args, None, vec![]) {
+                                                                Ok(_) => {
+                                                                    files_ingested += 1;
+                                                                    info!("      ✅ File ingested successfully");
+                                                                }
+                                                                Err(e) => {
+                                                                    error!("      ❌ Failed to ingest file: {}", e);
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                    Err(e) => {
+                                                        error!("      ❌ Failed to check file status: {}", e);
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        
+                                        if files_found > 0 {
+                                            info!("   📊 Directory scan completed: {} files found, {} processed", files_found, files_ingested);
+                                        } else {
+                                            info!("   ℹ️  No eligible files found in directory: {}", path.display());
+                                        }
                                     }
                                 }
                                 EventKind::Modify(_) => {
                                     // File modified - check if it should be updated or ingested as new
-                                    if path.is_file() && should_process_file(&path, &watch_config) {
+                                    if path.is_file() && should_process_file(path, &watch_config) {
                                         let now = SystemTime::now();
                                         
                                         // Simple debouncing
@@ -741,7 +807,7 @@ async fn start_watch_mode(
                                         info!("📝 File modification detected: {}", path.display());
                                         
                                         // Check if file exists in database and handle as update or new ingestion
-                                        match handle_file_modification(&path, &ingest_args) {
+                                        match handle_file_modification(path, ingest_args) {
                                             Ok(was_updated) => {
                                                 if !was_updated {
                                                     // File wasn't in database, treat as new file
@@ -773,7 +839,7 @@ async fn start_watch_mode(
                                         info!("🗑️  File deletion detected: {}", path.display());
                                         
                                         // Handle file deletion in database
-                                        match handle_file_deletion(&path, &ingest_args) {
+                                        match handle_file_deletion(path, ingest_args) {
                                             Ok(_) => {
                                                 info!("   ✅ File deletion handled successfully");
                                             }
@@ -883,10 +949,39 @@ fn handle_file_modification(path: &std::path::Path, ingest_args: &IngestFilesArg
     let conn = Connection::open(db_path)
         .with_context(|| format!("Failed to open database: {db_path}"))?;
     
-    let canonical_path = std::fs::canonicalize(path)
-        .unwrap_or_else(|_| path.to_path_buf()); // fallback
-
-    let canonical_path_str = canonical_path.to_string_lossy().to_string();
+    // Try to get canonical path, but with better fallback handling
+    let canonical_path_str = match std::fs::canonicalize(path) {
+        Ok(canonical) => canonical.to_string_lossy().to_string(),
+        Err(_) => {
+            // Canonicalization failed (file might be deleted or path has issues)
+            // Try to manually normalize the path by resolving relative components
+            let mut normalized = std::path::PathBuf::new();
+            for component in path.components() {
+                match component {
+                    std::path::Component::CurDir => {
+                        // Skip "." components
+                        continue;
+                    }
+                    std::path::Component::ParentDir => {
+                        // Handle ".." by popping the last component
+                        normalized.pop();
+                    }
+                    _ => {
+                        normalized.push(component);
+                    }
+                }
+            }
+            
+            // If the path is relative, make it absolute based on current dir
+            if !normalized.is_absolute() {
+                if let Ok(current_dir) = std::env::current_dir() {
+                    normalized = current_dir.join(normalized);
+                }
+            }
+            
+            normalized.to_string_lossy().to_string()
+        }
+    };
     
     // Check if this file already exists in the database and get its details
     let existing_entry = conn.query_row(
@@ -1015,10 +1110,39 @@ fn handle_file_deletion(path: &std::path::Path, ingest_args: &IngestFilesArgs) -
     let conn = Connection::open(db_path)
         .with_context(|| format!("Failed to open database: {db_path}"))?;
     
-    let canonical_path = std::fs::canonicalize(path)
-        .unwrap_or_else(|_| path.to_path_buf()); // fallback
-
-    let canonical_path_str = canonical_path.to_string_lossy().to_string();
+    // Try to get canonical path, but with better fallback handling for deleted files
+    let canonical_path_str = match std::fs::canonicalize(path) {
+        Ok(canonical) => canonical.to_string_lossy().to_string(),
+        Err(_) => {
+            // Canonicalization failed (file is deleted or path has issues)
+            // Try to manually normalize the path by resolving relative components
+            let mut normalized = std::path::PathBuf::new();
+            for component in path.components() {
+                match component {
+                    std::path::Component::CurDir => {
+                        // Skip "." components
+                        continue;
+                    }
+                    std::path::Component::ParentDir => {
+                        // Handle ".." by popping the last component
+                        normalized.pop();
+                    }
+                    _ => {
+                        normalized.push(component);
+                    }
+                }
+            }
+            
+            // If the path is relative, make it absolute based on current dir
+            if !normalized.is_absolute() {
+                if let Ok(current_dir) = std::env::current_dir() {
+                    normalized = current_dir.join(normalized);
+                }
+            }
+            
+            normalized.to_string_lossy().to_string()
+        }
+    };
     
     // Option 1: Mark as deleted instead of removing (preserves history)
     let affected_rows = conn.execute(
