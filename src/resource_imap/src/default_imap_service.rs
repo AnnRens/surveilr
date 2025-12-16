@@ -133,7 +133,7 @@ impl SessionAbstraction for SessionHolder {
         let sequence_range = format!("{}:{}", start_seq, end_seq);
         let messages_stream = self
             .session
-            .fetch(&sequence_range, "(FLAGS RFC822)")
+            .fetch(&sequence_range, "(FLAGS BODY.PEEK[])")
             .await?;
         Ok(messages_stream.try_collect().await?)
     }
@@ -163,7 +163,7 @@ impl SessionAbstraction for SessionHolder {
                 MailStatus::All => {
                     // No filtering, use sequence range directly
                     let sequence_range = format!("{start_seq}:{end_seq}");
-                    let messages_stream = self.session.fetch(&sequence_range, "(FLAGS RFC822)").await?;
+                    let messages_stream = self.session.fetch(&sequence_range, "(FLAGS BODY.PEEK[])").await?;
                     return Ok(messages_stream.try_collect().await?);
                 }
                 _ => {
@@ -171,7 +171,7 @@ impl SessionAbstraction for SessionHolder {
                     // 1. Get recent messages by sequence number first
                     // 2. Then filter by status flags from the fetched messages
                     let sequence_range = format!("{start_seq}:{end_seq}");
-                    let messages_stream = self.session.fetch(&sequence_range, "(FLAGS RFC822)").await?;
+                    let messages_stream = self.session.fetch(&sequence_range, "(FLAGS BODY.PEEK[])").await?;
                     let all_messages: Vec<Fetch> = messages_stream.try_collect().await?;
                     
                     // Filter messages based on their flags
@@ -199,7 +199,7 @@ impl SessionAbstraction for SessionHolder {
         
         // No status filter, use sequence range directly
         let sequence_range = format!("{start_seq}:{end_seq}");
-        let messages_stream = self.session.fetch(&sequence_range, "(FLAGS RFC822)").await?;
+        let messages_stream = self.session.fetch(&sequence_range, "(FLAGS BODY.PEEK[])").await?;
         Ok(messages_stream.try_collect().await?)
     }
 }
