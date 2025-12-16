@@ -604,22 +604,15 @@ pub trait UniformResourceWriter<Resource> {
             None
         };
 
-        let (content_to_store, final_nature): (rusqlite::types::Value, Option<String>) = if let Some(markdown) = markdown_content {
-            // Store as TEXT and set nature to "md"
-            (rusqlite::types::Value::Text(markdown), Some("md".to_string()))
-        } else {
-            // Store original binary as BLOB with original nature
-            (rusqlite::types::Value::Blob(bc.content_binary().clone()), resource.nature.clone())
-        };
-
-        match urw_state.ingest_stmts.ins_ur_stmt.query_row(
+        // Always store the original file with its correct nature
+        let original_result = urw_state.ingest_stmts.ins_ur_stmt.query_row(
             params![
                 urw_state.device_id,
                 urw_state.ingest_session_id,
                 urw_state.ingest_fs_path_id,
                 resource.uri,
-                final_nature,
-                content_to_store,
+                resource.nature,  // Keep original nature (pdf, docx, etc.)
+                rusqlite::types::Value::Blob(bc.content_binary().clone()), // Store original binary content
                 bc.content_digest_hash(),
                 resource.size,
                 resource.last_modified_at.unwrap().to_string(),
@@ -629,7 +622,39 @@ pub trait UniformResourceWriter<Resource> {
                 &None::<String>, // ur_ingest_session_plm_acct_project_id
             ],
             |row| row.get(0),
-        ) {
+        );
+
+        // If we have markdown content, store it as a transformation
+        if let Some(markdown) = markdown_content {
+            if let Ok(uniform_resource_id) = &original_result {
+                let markdown_hash = {
+                    let mut hasher = sha1::Sha1::new();
+                    hasher.update(markdown.as_bytes());
+                    format!("{:x}", hasher.finalize())
+                };
+
+                // Store the markdown transformation in uniform_resource_transform
+                let transform_uri = format!("{}/md", resource.uri);
+                let _transform_result = urw_state.ingest_stmts.ins_ur_transform_stmt.query_row(
+                    params![
+                        uniform_resource_id,
+                        transform_uri,
+                        "md", // nature of the transformation
+                        markdown_hash,
+                        markdown,
+                        markdown.len(),
+                        serde_json::to_string(&serde_json::json!({
+                            "transformer": "markitdown",
+                            "original_nature": resource.nature,
+                            "transformation_type": "document_to_markdown"
+                        })).unwrap(),
+                    ],
+                    |row| row.get::<_, String>(0),
+                );
+            }
+        }
+
+        match original_result {
             Ok(new_or_existing_ur_id) => UniformResourceWriterResult {
                 uri,
                 action: UniformResourceWriterAction::Inserted(new_or_existing_ur_id, None),
