@@ -191,6 +191,28 @@ $ surveilr ingest files --root-fs-path /documents --watch \
 
 The file watching daemon runs until interrupted with Ctrl+C, continuously monitoring for changes and maintaining an up-to-date RSSD.
 
+## Singer Tap Data Ingestion
+
+`surveilr` supports ingesting data from [Singer taps](https://hub.meltano.com/), which are standardized data extraction tools that output JSONL format with `SCHEMA`, `RECORD`, and `STATE` message types.
+
+```bash
+# Ingest Singer tap JSONL output
+$ surveilr ingest singer --jsonl-file-path tap-github.jsonl
+$ surveilr ingest singer --jsonl-file-path tap-salesforce.jsonl
+
+# View ingested Singer tap data  
+$ sqlite3 resource-surveillance.sqlite.db ".tables" | grep singer
+$ sqlite3 resource-surveillance.sqlite.db "SELECT COUNT(*) FROM singer_users;"
+```
+
+**Singer Tap Features:**
+- **Automatic table creation**: Tables are created automatically from Singer `SCHEMA` messages
+- **Type mapping**: Singer types (string, number, boolean) are mapped to appropriate SQL types
+- **Structured data**: Each Singer stream becomes a `singer_<stream_name>` table
+- **Column safety**: All columns are prefixed with `col_` to avoid SQL keyword conflicts
+
+Singer taps are available for hundreds of data sources including GitHub, Salesforce, MySQL, PostgreSQL, and more. Visit the [Singer Hub](https://hub.meltano.com/) to find taps for your data sources.
+
 ## Creating `RSSD`s by executing shell tasks
 
 The `surveilr ingest tasks` commands accepts one or more lines of Deno Task

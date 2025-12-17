@@ -306,6 +306,30 @@ impl IngestFilesArgs {
     }
 }
 
+/// Ingest content from Singer tap JSONL files
+#[derive(Debug, Serialize, Args, Clone)]
+pub struct IngestSingerArgs {
+    /// target SQLite database
+    #[arg(short='d', long, default_value = DEFAULT_STATEDB_FS_PATH, default_missing_value = "always", env="SURVEILR_STATEDB_FS_PATH")]
+    pub state_db_fs_path: String,
+
+    /// one or more globs to match as SQL files and batch execute them in alpha order
+    #[arg(short = 'I', long)]
+    pub state_db_init_sql: Vec<String>,
+
+    /// Path to the Singer tap JSONL file
+    #[arg(short, long)]
+    pub jsonl_file_path: String,
+
+    /// show stats as an ASCII table after completion
+    #[arg(long)]
+    pub stats: bool,
+
+    /// show stats in JSON after completion
+    #[arg(long)]
+    pub stats_json: bool,
+}
+
 /// Notebooks maintenance utilities
 #[derive(Debug, Serialize, Args, Clone)]
 pub struct IngestTasksArgs {
@@ -338,6 +362,7 @@ pub enum IngestCommands {
     Tasks(IngestTasksArgs),
     Imap(IngestImapArgs),
     Plm(IngestPlmArgs),
+    Singer(IngestSingerArgs),
 }
 
 /// Notebooks maintenance utilities
