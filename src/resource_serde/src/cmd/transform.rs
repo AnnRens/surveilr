@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     shell::orchestration::orchestration_args::OrchestrationCommands,
-    shell::transformers::{CsvTransformer, HtmlTransformer, MarkdownTransformer, Transformer},
+    shell::transformers::{CsvTransformer, HtmlTransformer, MarkdownTransformer, SingerTransformer, Transformer},
 };
 
 /// Resource transformation utilities for CSV data stored in the RSSD.
@@ -75,6 +75,22 @@ pub struct TransformMarkdownArgs {
     pub format: Format,
 }
 
+/// Resource transformation utilities for Singer tap data stored in the RSSD.
+#[derive(Debug, Serialize, Args, Clone, Deserialize)]
+pub struct TransformSingerArgs {
+    /// Indicates if all current transforms should be deleted before running the transform.
+    #[arg(short, long, default_value = "false")]
+    pub reset_transforms: bool,
+
+    /// Nulls out the `content` table in `uniform_resource` for those content which were transformed to tables.
+    #[arg(short = 'm', long, default_value = "true")]
+    pub reduce_data_duplication: bool,
+
+    /// State mode: 'latest' (use final STATE bookmarks), 'full' (ignore STATE, process all), or specific bookmark timestamp
+    #[arg(short, long, default_value = "latest")]
+    pub state: String,
+}
+
 #[derive(Debug, Serialize, Clone, ValueEnum, Default, Deserialize)]
 /// Format the content should be transformed into
 pub enum Format {
@@ -119,6 +135,16 @@ impl OrchestrationCommands {
                 tr.set_reduce_data_duplication(md_args.reduce_data_duplication);
                 tr.set_resource_transforms(md_args.reset_transforms);
                 Box::new(tr)
+            }
+            OrchestrationCommands::TransformSinger(singer_args) => {
+                let transformer = SingerTransformer::new(
+                    state_db_fs_path,
+                    cmd,
+                    singer_args.reduce_data_duplication,
+                    singer_args.reset_transforms,
+                    singer_args.state.clone(),
+                );
+                Box::new(transformer)
             }
             _ => return Err(anyhow!("Unsupported transformer type")),
         };

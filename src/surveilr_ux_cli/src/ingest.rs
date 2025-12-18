@@ -8,7 +8,7 @@ use serde_rusqlite::rusqlite;
 use tracing::info;
 
 use resource::{collection::ResourcesCollection, resource_type::*, *};
-use resource_serde::cmd::{IngestArgs, IngestCommands, IngestFilesArgs, IngestSingerArgs, IngestTasksArgs};
+use resource_serde::cmd::{IngestArgs, IngestCommands, IngestFilesArgs, IngestTasksArgs};
 use resource_serde::{ingest, persist::*};
 
 // Implement methods for `AdminCommands`, ensure that whether the commands
@@ -35,7 +35,6 @@ impl Ingest {
             IngestCommands::Tasks(ifa) => self.tasks(cli, ifa, lifecycle_sql.clone()),
             IngestCommands::Imap(ima) => ingest::ingest_imap(ima, lifecycle_sql.clone(), cli.debug).await,
             IngestCommands::Plm(ipa) => ingest::ingest_plm(ipa, lifecycle_sql).await,
-            IngestCommands::Singer(isa) => self.singer(cli, isa, lifecycle_sql),
         }
     }
 
@@ -441,31 +440,6 @@ impl Ingest {
         Ok(())
     }
 
-    fn singer(
-        &self,
-        cli: &super::Cli,
-        args: &IngestSingerArgs,
-        lifecycle_sql: Option<Script>,
-    ) -> anyhow::Result<()> {
-        let mut dbc = DbConn::new(&args.state_db_fs_path, cli.debug, None)?;
-        let tx = dbc.init(Some(&args.state_db_init_sql), lifecycle_sql)?;
-        
-        let device_id = common::DEVICE.name();
-        let ingest_session_id = "singer-session";
-        
-        match ingest::ingest_singer_tap(&tx, &args.jsonl_file_path, &device_id, &ingest_session_id) {
-            Ok(_) => {
-                tx.commit()?;
-                println!("✅ Singer tap data ingested successfully from: {}", args.jsonl_file_path);
-                println!("   Check the singer_* tables in your database for the data");
-                Ok(())
-            }
-            Err(err) => {
-                eprintln!("❌ Failed to ingest Singer tap data: {}", err);
-                Err(err)
-            }
-        }
-    }
 }
 
 #[cfg(test)]

@@ -27,6 +27,7 @@ pub const TRANSFORM_CSV: &str = "Transform CSV";
 pub const TRANSFORM_HTML: &str = "Transform HTML";
 pub const TRANSFORM_XML: &str = "Transform XML";
 pub const TRANSFORM_MARKDOWN: &str = "Transform MARKDOWN";
+pub const TRANSFORM_SINGER: &str = "Transform SINGER";
 pub const DEIDENTIFICATION: &str = "De-identification";
 pub const VERIFICATION: &str = "Verification and Validation";
 pub const NOTEBOOK: &str = "Notebook";

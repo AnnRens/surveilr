@@ -34,6 +34,7 @@ use super::{
     TRANSFORM_HTML,
     TRANSFORM_XML,
     TRANSFORM_MARKDOWN,
+    TRANSFORM_SINGER,
     VERIFICATION,
 };
 
@@ -372,6 +373,7 @@ impl SurveilrExecution {
                     OrchestrationNature::TransformHtml => (nature.to_string(), TRANSFORM_HTML),
                     OrchestrationNature::TransformXml => (nature.to_string(), TRANSFORM_XML),
                     OrchestrationNature::TransformMarkdown => (nature.to_string(), TRANSFORM_MARKDOWN),
+                    OrchestrationNature::TransformSinger => (nature.to_string(), TRANSFORM_SINGER),
                     OrchestrationNature::VandV => (nature.to_string(), VERIFICATION),
                     OrchestrationNature::Notebook => (nature.to_string(), NOTEBOOK),
                 }

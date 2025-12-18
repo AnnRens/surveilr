@@ -3,7 +3,7 @@ use clap::{Args, Subcommand, ValueEnum};
 use serde::Serialize;
 use std::str::FromStr;
 
-use crate::cmd::transform::{TransformCsvArgs, TransformHtmlArgs, TransformXmlArgs, TransformMarkdownArgs};
+use crate::cmd::transform::{TransformCsvArgs, TransformHtmlArgs, TransformXmlArgs, TransformMarkdownArgs, TransformSingerArgs};
 use crate::script::Script;
 use crate::shell::{SurveilrExecution, DEFAULT_STATEDB_FS_PATH};
 
@@ -18,6 +18,7 @@ pub enum OrchNature {
     TransformHtml,
     TransformXml,
     TransformMarkdown,
+    TransformSinger,
 }
 
 impl ValueEnum for OrchNature {
@@ -29,6 +30,7 @@ impl ValueEnum for OrchNature {
             OrchNature::TransformHtml,
             OrchNature::TransformXml,
             OrchNature::TransformMarkdown,
+            OrchNature::TransformSinger,
         ]
     }
 
@@ -55,6 +57,11 @@ impl ValueEnum for OrchNature {
                     .alias("md")
                     .alias("markdown")
             }
+            OrchNature::TransformSinger => {
+                clap::builder::PossibleValue::new("surveilr-transform-singer")
+                    .alias("transform-singer")
+                    .alias("singer")
+            }
         })
     }
 }
@@ -70,6 +77,7 @@ impl FromStr for OrchNature {
             "transform-html" | "surveilr-transform-html" | "html" => Ok(OrchNature::TransformHtml),
             "transform-xml" | "surveilr-transform-xml" | "xml" => Ok(OrchNature::TransformXml),
             "transform-md" | "surveilr-transform-md" | "markdown" | "md" => Ok(OrchNature::TransformMarkdown),
+            "transform-singer" | "surveilr-transform-singer" | "singer" => Ok(OrchNature::TransformSinger),
             _ => Err(format!("'{s}' is not a valid value for OrchNature")),
         }
     }
@@ -84,6 +92,7 @@ impl std::fmt::Display for OrchNature {
             OrchNature::TransformHtml => write!(f, "surveilr-transform-html"),
             OrchNature::TransformXml => write!(f, "surveilr-transform-xml"),
             OrchNature::TransformMarkdown => write!(f, "surveilr-transform-md"),
+            OrchNature::TransformSinger => write!(f, "surveilr-transform-singer"),
         }
     }
 }
@@ -97,6 +106,7 @@ impl From<OrchNature> for OrchestrationNature {
             OrchNature::TransformHtml => OrchestrationNature::TransformHtml,
             OrchNature::TransformXml => OrchestrationNature::TransformXml,
             OrchNature::TransformMarkdown => OrchestrationNature::TransformMarkdown,
+            OrchNature::TransformSinger => OrchestrationNature::TransformSinger,
         }
     }
 }
@@ -170,6 +180,7 @@ pub enum OrchestrationCommands {
     TransformHtml(TransformHtmlArgs),
     TransformXml(TransformXmlArgs),
     TransformMarkdown(TransformMarkdownArgs),
+    TransformSinger(TransformSingerArgs),
 }
 
 impl OrchestrationArgs {
@@ -184,7 +195,8 @@ impl OrchestrationArgs {
                     OrchestrationCommands::TransformCsv(_) |
                     OrchestrationCommands::TransformHtml(_) |
                     OrchestrationCommands::TransformMarkdown(_) |
-                    OrchestrationCommands::TransformXml(_) => {
+                    OrchestrationCommands::TransformXml(_) |
+                    OrchestrationCommands::TransformSinger(_) => {
                         let mut transformer = command.create_transformer(
                             &self.state_db_fs_path,
                             &self.to_pretty_json()?.to_string(),

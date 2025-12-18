@@ -9,11 +9,13 @@ use sha1::{Digest, Sha1};
 mod csv;
 mod html;
 mod md;
+mod singer;
 
 use crate::{ingest::INS_UR_TRANSFORM_SQL, persist::DbConn};
 pub use csv::CsvTransformer;
 pub use html::HtmlTransformer;
 pub use md::MarkdownTransformer;
+pub use singer::SingerTransformer;
 
 use super::orchestration::{
     ExecutionNature, InsertableOrchestrableData, OrchestratedItem, SessionExecution, SessionState,
