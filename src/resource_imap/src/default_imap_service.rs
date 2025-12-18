@@ -4,7 +4,8 @@ use async_imap::{
     Session,
 };
 use async_trait::async_trait;
-use chrono::Utc;
+use chrono::{DateTime, Utc};
+use chrono_tz::Tz;
 use futures_util::TryStreamExt;
 use indicatif::{ProgressBar, ProgressStyle};
 use mail_parser::{Message, MessageParser, MimeHeaders, PartType};
@@ -289,6 +290,7 @@ pub struct DefaultImapService {
     progress: Option<ProgressBar>,
     status: Option<MailStatus>,
     filter: Option<ImapFilter>,
+    local_timezone: Option<String>,
 }
 
 impl DefaultImapService {
@@ -303,6 +305,7 @@ impl DefaultImapService {
             session: None,
             status: value.status,
             filter: value.filters,
+            local_timezone: value.local_timezone,
             progress: if value.progress {
                 Some(ProgressBar::new_spinner())
             } else {
@@ -382,9 +385,33 @@ impl DefaultImapService {
         attachments
     }
 
+    /// Convert email date to local timezone if specified
+    fn convert_to_local_timezone(original_date: &str, target_timezone: Option<&str>) -> Option<String> {
+        if let Some(tz_str) = target_timezone {
+            // Parse the original RFC822 date
+            if let Ok(dt) = DateTime::parse_from_rfc2822(original_date) {
+                // Parse target timezone
+                if let Ok(target_tz) = tz_str.parse::<Tz>() {
+                    // Convert to target timezone
+                    let local_dt = dt.with_timezone(&target_tz);
+                    return Some(local_dt.to_rfc2822());
+                }
+            }
+            // Fallback: try RFC3339 format
+            if let Ok(dt) = DateTime::parse_from_rfc3339(original_date) {
+                if let Ok(target_tz) = tz_str.parse::<Tz>() {
+                    let local_dt = dt.with_timezone(&target_tz);
+                    return Some(local_dt.to_rfc2822());
+                }
+            }
+        }
+        None
+    }
+
     fn convert_to_email_resource(
         message: &Fetch,
         extract_attachments: AttachmentExtraction,
+        local_timezone: Option<&str>,
     ) -> anyhow::Result<EmailResource> {
         let flags = message.flags().collect::<Vec<_>>();
 
@@ -405,6 +432,10 @@ impl DefaultImapService {
             // Fallback to current UTC time in RFC822 format if no date is found
             Utc::now().to_rfc2822()
         });
+
+        // Convert to local timezone if specified
+        let local_date = Self::convert_to_local_timezone(&email_date, local_timezone);
+        
         let email_subject = message.subject().unwrap_or_default().to_string();
 
         let email = EmailResource {
@@ -428,6 +459,7 @@ impl DefaultImapService {
             message_id: message.message_id().unwrap_or_default().to_string(),
             to: Self::parse_addresses(message.to()),
             date: email_date,
+            local_date,
             text_plain: {
                 message
                     .text_bodies()
@@ -714,7 +746,7 @@ impl ImapResource for DefaultImapService {
             let fetched_messages = sess.fetch_messages_from_folder(&search_query, batch_size).await?;
             
             for message in fetched_messages.iter() {
-                match Self::convert_to_email_resource(message, extract_attachments) {
+                match Self::convert_to_email_resource(message, extract_attachments, self.local_timezone.as_deref()) {
                     Ok(email) => {
                         emails.push(email);
                     }
@@ -735,7 +767,7 @@ impl ImapResource for DefaultImapService {
             let fetched_messages = sess.fetch_recent_messages_with_status(batch_size, status.as_ref()).await?;
             
             for message in fetched_messages.iter() {
-                match Self::convert_to_email_resource(message, extract_attachments) {
+                match Self::convert_to_email_resource(message, extract_attachments, self.local_timezone.as_deref()) {
                     Ok(email) => {
                         emails.push(email);
                     }
@@ -840,7 +872,7 @@ impl ImapResource for DefaultImapService {
             info!("Processing {} new messages from {} folder", fetched_messages.len(), folder.name);
             
             for message in fetched_messages.iter() {
-                match Self::convert_to_email_resource(message, extract_attachments) {
+                match Self::convert_to_email_resource(message, extract_attachments, self.local_timezone.as_deref()) {
                     Ok(email) => {
                         emails.push(email);
                     }

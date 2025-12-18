@@ -110,6 +110,7 @@ impl TryFrom<Message> for EmailResource {
                 .map(|r| r.email_address.name)
                 .collect(),
             date: message.last_modified_date_time,
+            local_date: None, // Timezone conversion handled by SQL view
             text_plain: vec![],
             text_html: vec![message.body.content],
             raw_text: message.body_preview,

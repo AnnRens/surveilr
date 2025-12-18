@@ -163,6 +163,10 @@ pub struct IngestImapArgs {
     #[arg(long, default_value = "0 */5 * * * * *")]
     pub watch_interval: String,
 
+    /// Convert email timestamps to local timezone (e.g., "Asia/Kolkata", "America/New_York", "UTC")
+    #[arg(long)]
+    pub local_timezone: Option<String>,
+
     /// Command line configuration for services that need extra authenctication to access emails.
     #[command(subcommand)]
     pub command: Option<ServiceCommands>,
@@ -254,6 +258,7 @@ impl From<IngestImapArgs> for ImapConfig {
                     None
                 }
             },
+            local_timezone: value.local_timezone,
         }
     }
 }

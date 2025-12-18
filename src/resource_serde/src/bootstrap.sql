@@ -1337,6 +1337,39 @@ CREATE VIEW IF NOT EXISTS `console_information_schema_view` AS
 ;
 CREATE VIEW IF NOT EXISTS `filesystem_graph` AS select "uniform_resource_edge"."graph_name", "uniform_resource"."uniform_resource_id", "uniform_resource"."nature", "uniform_resource"."uri", "ur_ingest_session_fs_path"."ur_ingest_session_fs_path_id", "ur_ingest_session_fs_path"."root_path" from "uniform_resource_edge" inner join "uniform_resource" on "uniform_resource_edge"."uniform_resource_id" = "uniform_resource"."uniform_resource_id" inner join "ur_ingest_session_fs_path" on "uniform_resource_edge"."node_id" = "ur_ingest_session_fs_path"."ur_ingest_session_fs_path_id" where "uniform_resource_edge"."graph_name" = 'filesystem';
 CREATE VIEW IF NOT EXISTS `imap_graph` AS select "uniform_resource_edge"."graph_name", "uniform_resource"."uniform_resource_id", "uniform_resource"."nature", "uniform_resource"."uri", "uniform_resource"."content", "ur_ingest_session_imap_acct_folder_message"."ur_ingest_session_imap_acct_folder_message_id", "ur_ingest_session_imap_acct_folder_message"."ingest_imap_acct_folder_id", "ur_ingest_session_imap_acct_folder_message"."message_id" from "uniform_resource_edge" inner join "uniform_resource" on "uniform_resource_edge"."uniform_resource_id" = "uniform_resource"."uniform_resource_id" inner join "ur_ingest_session_imap_acct_folder_message" on "uniform_resource_edge"."node_id" = "ur_ingest_session_imap_acct_folder_message"."ur_ingest_session_imap_acct_folder_message_id" where "uniform_resource_edge"."graph_name" = 'imap';
+
+-- Email messages with timezone conversion support
+-- Converts RFC2822 email timestamps to different timezones
+-- Usage: SELECT subject, ist_time, detected_timezone FROM email_messages_with_timezone;
+CREATE VIEW IF NOT EXISTS `email_messages_with_timezone` AS
+SELECT 
+    m.*,
+    -- Extract time from RFC2822 format and convert to different timezones
+    time(substr(date, 18, 8), '+5 hours', '+30 minutes') as ist_time,  -- India Standard Time
+    time(substr(date, 18, 8)) as utc_time,                            -- UTC time
+    time(substr(date, 18, 8), '-5 hours') as est_time,               -- Eastern time  
+    time(substr(date, 18, 8), '-8 hours') as pst_time,               -- Pacific time
+    -- Full datetime conversions for India
+    datetime(
+        substr(date, 6, 4) || '-' ||  -- year  
+        CASE substr(date, 9, 3)       -- month conversion
+            WHEN 'Jan' THEN '01' WHEN 'Feb' THEN '02' WHEN 'Mar' THEN '03' WHEN 'Apr' THEN '04'
+            WHEN 'May' THEN '05' WHEN 'Jun' THEN '06' WHEN 'Jul' THEN '07' WHEN 'Aug' THEN '08'
+            WHEN 'Sep' THEN '09' WHEN 'Oct' THEN '10' WHEN 'Nov' THEN '11' WHEN 'Dec' THEN '12'
+            ELSE '01'
+        END || '-' ||
+        printf('%02d', CAST(substr(date, 6, 2) AS INTEGER)) || ' ' ||  -- day
+        substr(date, 18, 8),    -- time
+        '+5 hours', '+30 minutes'  -- Convert to IST
+    ) as ist_datetime,
+    -- Detect original timezone
+    CASE 
+        WHEN date LIKE '%+0000%' OR date LIKE '%+00:00%' THEN 'UTC'
+        WHEN date LIKE '%-0500%' OR date LIKE '%-05:00%' THEN 'EST' 
+        WHEN date LIKE '%+0530%' OR date LIKE '%+05:30%' THEN 'IST'
+        ELSE 'Unknown'
+    END as detected_timezone
+FROM ur_ingest_session_imap_acct_folder_message m;
 CREATE VIEW IF NOT EXISTS `orchestration_execution_success_rate_by_type` AS select "exec_nature", count(*) as "total_executions", sum(CASE WHEN "orchestration_session_exec"."exec_status" = 0 THEN 1 ELSE 0 END) as "successful_executions", (CAST(SUM(CASE WHEN "exec_status" = 0 THEN 1 ELSE 0 END) AS FLOAT) / COUNT(*)) * 100 as "success_rate" from "orchestration_session_exec" group by "orchestration_session_exec"."exec_nature";
 CREATE VIEW IF NOT EXISTS `orchestration_executions_by_type` AS select "exec_nature", count("orchestration_session_exec_id") as "execution_count" from "orchestration_session_exec" group by "orchestration_session_exec"."exec_nature";
 CREATE VIEW IF NOT EXISTS `orchestration_issue_remediation` AS select "orchestration_session_issue_id", "issue_type", "issue_message", "remediation" from "orchestration_session_issue" where "orchestration_session_issue"."remediation" IS NOT NULL;

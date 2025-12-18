@@ -41,6 +41,7 @@ pub struct EmailResource {
     pub message_id: String,
     pub to: Vec<String>,
     pub date: String,
+    pub local_date: Option<String>, // Converted to local timezone
     pub text_plain: Vec<String>,
     pub text_html: Vec<String>,
     pub raw_text: String,
@@ -75,6 +76,7 @@ pub struct ImapConfig {
     pub progress: bool,
     pub status: Option<MailStatus>,
     pub filters: Option<ImapFilter>,
+    pub local_timezone: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Debug)]

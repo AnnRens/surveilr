@@ -21,6 +21,7 @@ async-trait.workspace = true
 tokio-rustls = "0.26.0"
 sha1.workspace = true
 chrono.workspace = true
+chrono-tz = "0.9"
 
 # This isn't needed for macos releases
 [target.'cfg(any(target_os = "linux", target_os = "windows"))'.dependencies]
