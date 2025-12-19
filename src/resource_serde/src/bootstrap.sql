@@ -1339,34 +1339,40 @@ CREATE VIEW IF NOT EXISTS `filesystem_graph` AS select "uniform_resource_edge"."
 CREATE VIEW IF NOT EXISTS `imap_graph` AS select "uniform_resource_edge"."graph_name", "uniform_resource"."uniform_resource_id", "uniform_resource"."nature", "uniform_resource"."uri", "uniform_resource"."content", "ur_ingest_session_imap_acct_folder_message"."ur_ingest_session_imap_acct_folder_message_id", "ur_ingest_session_imap_acct_folder_message"."ingest_imap_acct_folder_id", "ur_ingest_session_imap_acct_folder_message"."message_id" from "uniform_resource_edge" inner join "uniform_resource" on "uniform_resource_edge"."uniform_resource_id" = "uniform_resource"."uniform_resource_id" inner join "ur_ingest_session_imap_acct_folder_message" on "uniform_resource_edge"."node_id" = "ur_ingest_session_imap_acct_folder_message"."ur_ingest_session_imap_acct_folder_message_id" where "uniform_resource_edge"."graph_name" = 'imap';
 
 -- Email messages with timezone conversion support
--- Converts RFC2822 email timestamps to different timezones
+-- Smart timezone conversion that handles multiple input timezones correctly
 -- Usage: SELECT subject, ist_time, detected_timezone FROM email_messages_with_timezone;
 CREATE VIEW IF NOT EXISTS `email_messages_with_timezone` AS
 SELECT 
     m.*,
-    -- Extract time from RFC2822 format and convert to different timezones
-    time(substr(date, 18, 8), '+5 hours', '+30 minutes') as ist_time,  -- India Standard Time
-    time(substr(date, 18, 8)) as utc_time,                            -- UTC time
-    time(substr(date, 18, 8), '-5 hours') as est_time,               -- Eastern time  
-    time(substr(date, 18, 8), '-8 hours') as pst_time,               -- Pacific time
-    -- Full datetime conversions for India
-    datetime(
-        substr(date, 6, 4) || '-' ||  -- year  
-        CASE substr(date, 9, 3)       -- month conversion
-            WHEN 'Jan' THEN '01' WHEN 'Feb' THEN '02' WHEN 'Mar' THEN '03' WHEN 'Apr' THEN '04'
-            WHEN 'May' THEN '05' WHEN 'Jun' THEN '06' WHEN 'Jul' THEN '07' WHEN 'Aug' THEN '08'
-            WHEN 'Sep' THEN '09' WHEN 'Oct' THEN '10' WHEN 'Nov' THEN '11' WHEN 'Dec' THEN '12'
-            ELSE '01'
-        END || '-' ||
-        printf('%02d', CAST(substr(date, 6, 2) AS INTEGER)) || ' ' ||  -- day
-        substr(date, 18, 8),    -- time
-        '+5 hours', '+30 minutes'  -- Convert to IST
-    ) as ist_datetime,
-    -- Detect original timezone
+    -- Smart timezone conversion based on original timezone
     CASE 
-        WHEN date LIKE '%+0000%' OR date LIKE '%+00:00%' THEN 'UTC'
-        WHEN date LIKE '%-0500%' OR date LIKE '%-05:00%' THEN 'EST' 
-        WHEN date LIKE '%+0530%' OR date LIKE '%+05:30%' THEN 'IST'
+        -- If already IST (+0530), just extract the time
+        WHEN date LIKE '%+0530%' THEN substr(date, 18, 8)
+        -- If UTC (+0000), convert to IST
+        WHEN date LIKE '%+0000%' THEN time(substr(date, 18, 8), '+5 hours', '+30 minutes')
+        -- If EST (-0500), convert to IST  
+        WHEN date LIKE '%-0500%' THEN time(substr(date, 18, 8), '+10 hours', '+30 minutes')
+        -- If PST (-0800), convert to IST
+        WHEN date LIKE '%-0800%' THEN time(substr(date, 18, 8), '+13 hours', '+30 minutes')
+        -- Default: assume UTC and convert
+        ELSE time(substr(date, 18, 8), '+5 hours', '+30 minutes')
+    END as ist_time,
+    
+    -- Always show UTC time (convert from any timezone to UTC first)
+    CASE 
+        WHEN date LIKE '%+0530%' THEN time(substr(date, 18, 8), '-5 hours', '-30 minutes')
+        WHEN date LIKE '%+0000%' THEN substr(date, 18, 8)
+        WHEN date LIKE '%-0500%' THEN time(substr(date, 18, 8), '+5 hours')
+        WHEN date LIKE '%-0800%' THEN time(substr(date, 18, 8), '+8 hours')
+        ELSE substr(date, 18, 8)
+    END as utc_time,
+    
+    -- Detect original timezone more accurately
+    CASE 
+        WHEN date LIKE '%+0530%' THEN 'IST'
+        WHEN date LIKE '%+0000%' THEN 'UTC'
+        WHEN date LIKE '%-0500%' THEN 'EST' 
+        WHEN date LIKE '%-0800%' THEN 'PST'
         ELSE 'Unknown'
     END as detected_timezone
 FROM ur_ingest_session_imap_acct_folder_message m;
