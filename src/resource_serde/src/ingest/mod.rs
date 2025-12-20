@@ -794,33 +794,70 @@ impl UniformResourceWriter<ContentResource> for CapturableExecResource<ContentRe
                             let final_bytes = *total_bytes.lock().unwrap();
                             let buffer = chunk_buffer.lock().unwrap();
                             
-                            // Create and store the combined output
+                            // Check if this should be processed as JSONL line-by-line
                             if !buffer.is_empty() {
-                                let combined_output = buffer.join("\n");
-                                let output_size = combined_output.len();
+                                // Detect if this is a JSONL emitter by checking the filename pattern
+                                let should_process_as_jsonl = self.resource.uri.contains(".surveilr[jsonl].");
                                 
-                                let hash = format!("{:x}", sha1::Sha1::digest(combined_output.as_bytes()));
-                                let output_res = ContentResource {
-                                    flags: self.resource.flags,
-                                    uri: self.resource.uri.clone(),
-                                    nature: Some(nature.clone()),
-                                    size: Some(output_size.try_into().unwrap()),
-                                    created_at: Some(chrono::Utc::now()),
-                                    last_modified_at: Some(chrono::Utc::now()),
-                                    content_binary_supplier: None,
-                                    content_text_supplier: Some(Box::new({
-                                        let output = combined_output.clone();
-                                        let hash = hash.clone();
-                                        move || -> Result<Box<dyn resource::TextContent>, Box<dyn std::error::Error>> {
-                                            Ok(Box::new(resource::ResourceTextContent { 
-                                                text: output.clone(), 
-                                                hash: hash.clone() 
-                                            }) as Box<dyn resource::TextContent>)
+                                if should_process_as_jsonl && final_json_count > 0 {
+                                    // Process each JSON line separately like JSONL files
+                                    for (line_number, line) in buffer.iter().enumerate() {
+                                        let line = line.trim();
+                                        if line.is_empty() || serde_json::from_str::<serde_json::Value>(line).is_err() {
+                                            continue;
                                         }
-                                    })),
-                                };
-                                
-                                let _insert_result = self.insert_text(urw_state, &output_res, entry);
+                                        
+                                        let line_hash = format!("{:x}", sha1::Sha1::digest(line.as_bytes()));
+                                        let line_uri = format!("{}#L{}", self.resource.uri, line_number + 1);
+                                        
+                                        // Insert each JSON line as a separate row
+                                        let _ = urw_state.ingest_stmts.ins_ur_stmt.query_row(
+                                            params![
+                                                urw_state.device_id,
+                                                urw_state.ingest_session_id,
+                                                urw_state.ingest_fs_path_id,
+                                                line_uri,
+                                                "jsonl", // Set nature as jsonl for line-by-line entries
+                                                line,
+                                                line_hash,
+                                                line.len() as u64,
+                                                chrono::Utc::now().to_string(),
+                                                &None::<String>,
+                                                &None::<String>,
+                                                &None::<String>,
+                                                &None::<String>,
+                                            ],
+                                            |row| row.get::<_, String>(0),
+                                        );
+                                    }
+                                } else {
+                                    // Regular processing for non-JSONL output
+                                    let combined_output = buffer.join("\n");
+                                    let output_size = combined_output.len();
+                                    
+                                    let hash = format!("{:x}", sha1::Sha1::digest(combined_output.as_bytes()));
+                                    let output_res = ContentResource {
+                                        flags: self.resource.flags,
+                                        uri: self.resource.uri.clone(),
+                                        nature: Some(nature.clone()),
+                                        size: Some(output_size.try_into().unwrap()),
+                                        created_at: Some(chrono::Utc::now()),
+                                        last_modified_at: Some(chrono::Utc::now()),
+                                        content_binary_supplier: None,
+                                        content_text_supplier: Some(Box::new({
+                                            let output = combined_output.clone();
+                                            let hash = hash.clone();
+                                            move || -> Result<Box<dyn resource::TextContent>, Box<dyn std::error::Error>> {
+                                                Ok(Box::new(resource::ResourceTextContent { 
+                                                    text: output.clone(), 
+                                                    hash: hash.clone() 
+                                                }) as Box<dyn resource::TextContent>)
+                                            }
+                                        })),
+                                    };
+                                    
+                                    let _insert_result = self.insert_text(urw_state, &output_res, entry);
+                                }
                             }
                             
                             return UniformResourceWriterResult {

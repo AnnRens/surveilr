@@ -61,10 +61,10 @@ impl Transformer for SingerTransformer {
     fn resources(&self, tx: &Transaction) -> anyhow::Result<Vec<ResourceContent>> {
         let mut results = Vec::new();
         
-        // Always get all Singer JSON resources - we'll filter by STATE in transform logic
-        let sql = "SELECT content, uniform_resource_id, uri FROM uniform_resource WHERE nature = ?";
+        // Get both JSON and JSONL resources for Singer transformation
+        let sql = "SELECT content, uniform_resource_id, uri FROM uniform_resource WHERE nature IN ('json', 'jsonl')";
         let mut stmt = tx.prepare_cached(sql)?;
-        let mut rows = stmt.query([self.nature()])?;
+        let mut rows = stmt.query([])?;
 
         while let Some(row) = rows.next()? {
             results.push(ResourceContent {
@@ -81,28 +81,55 @@ impl Transformer for SingerTransformer {
         let mut results = Vec::new();
         let resources = self.resources(tx)?;
 
+        // Group resources by their base URI (without #L suffix) to process Singer messages together
+        let mut grouped_resources: std::collections::HashMap<String, Vec<ResourceContent>> = std::collections::HashMap::new();
+        
         for resource in resources {
-            // Only process if it contains Singer messages
             if self.is_singer_content(&resource.content) {
-                // Parse Singer content and extract STATE info
-                let (final_state, should_process) = self.analyze_singer_state(&resource.content)?;
+                // Extract base URI by removing #L suffix
+                let base_uri = if let Some(pos) = resource.uri.rfind("#L") {
+                    resource.uri[..pos].to_string()
+                } else {
+                    resource.uri.clone()
+                };
                 
-                if should_process {
-                    let transformed_data = self.transform_singer_content_with_state(&resource, tx, &final_state)?;
-                    if !transformed_data.is_empty() {
-                        results.push(TransformedContent {
-                            ur_id: resource.ur_id.clone(),
-                            uri: resource.uri.clone(),
-                            content: transformed_data,
-                            elaboration: UniformResourceTransformerElaboration {
-                                uniform_resource_id: resource.ur_id.clone(),
-                                new_table: None,
-                                from_nature: "json".to_string(),
-                                to_nature: "json".to_string(),
-                                cmd: self.cmd.clone(),
-                            },
-                        });
-                    }
+                grouped_resources.entry(base_uri).or_insert_with(Vec::new).push(resource);
+            }
+        }
+
+        // Process each group of Singer messages
+        for (base_uri, group_resources) in grouped_resources {
+            // Combine all Singer messages from the same source
+            let combined_content = group_resources.iter()
+                .map(|r| r.content.as_str())
+                .collect::<Vec<&str>>()
+                .join("\n");
+            
+            // Create a virtual resource with combined content
+            let combined_resource = ResourceContent {
+                content: combined_content,
+                ur_id: group_resources[0].ur_id.clone(),
+                uri: base_uri,
+            };
+            
+            // Parse combined Singer content and extract STATE info
+            let (final_state, should_process) = self.analyze_singer_state(&combined_resource.content)?;
+            
+            if should_process {
+                let transformed_data = self.transform_singer_content_with_state(&combined_resource, tx, &final_state)?;
+                if !transformed_data.is_empty() {
+                    results.push(TransformedContent {
+                        ur_id: combined_resource.ur_id.clone(),
+                        uri: combined_resource.uri.clone(),
+                        content: transformed_data,
+                        elaboration: UniformResourceTransformerElaboration {
+                            uniform_resource_id: combined_resource.ur_id.clone(),
+                            new_table: None,
+                            from_nature: "jsonl".to_string(),
+                            to_nature: "json".to_string(),
+                            cmd: self.cmd.clone(),
+                        },
+                    });
                 }
             }
         }
@@ -137,7 +164,7 @@ struct SingerSchema {
     pub properties: HashMap<String, SingerProperty>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Clone)]
 struct SingerProperty {
     #[serde(rename = "type")]
     pub property_type: Value,
@@ -173,6 +200,68 @@ impl SingerProperty {
 }
 
 impl SingerTransformer {
+    fn extract_filename_prefix(&self, uri: &str) -> Option<String> {
+        // Extract filename prefix from URIs like:
+        // - "github.singer.surveilr[jsonl].sh" -> "github"  
+        // - "/path/to/csv.surveilr[jsonl].py" -> "csv"
+        // - "database.postgres.surveilr[jsonl].js" -> "database"
+        
+        use std::path::Path;
+        let filename = Path::new(uri).file_name()?.to_str()?;
+        
+        // Look for patterns like "prefix.*.surveilr[jsonl].*" or "prefix.surveilr[jsonl].*"
+        if let Some(pos) = filename.find(".surveilr[jsonl]") {
+            let prefix_part = &filename[..pos];
+            // Get the first part before any dots
+            if let Some(first_dot) = prefix_part.find('.') {
+                Some(prefix_part[..first_dot].to_string())
+            } else {
+                Some(prefix_part.to_string())
+            }
+        } else {
+            None
+        }
+    }
+    
+    fn flatten_schema_properties(&self, properties: &HashMap<String, SingerProperty>) -> HashMap<String, SingerProperty> {
+        let mut flattened = HashMap::new();
+        
+        for (key, prop) in properties {
+            // For now, keep properties as-is. In a full implementation, we'd recursively
+            // flatten nested objects using double underscore notation (object__property)
+            flattened.insert(key.clone(), prop.clone());
+        }
+        
+        flattened
+    }
+    
+    fn flatten_record_data(&self, record: &Value) -> HashMap<String, Value> {
+        let mut flattened = HashMap::new();
+        
+        if let Value::Object(obj) = record {
+            for (key, value) in obj {
+                match value {
+                    Value::Object(nested_obj) => {
+                        // Flatten nested objects with double underscore
+                        for (nested_key, nested_value) in nested_obj {
+                            let flattened_key = format!("{}__{}",  key, nested_key);
+                            flattened.insert(flattened_key, nested_value.clone());
+                        }
+                    }
+                    Value::Array(_) => {
+                        // Store arrays as JSON strings (target-sqlite style)
+                        flattened.insert(key.clone(), Value::String(value.to_string()));
+                    }
+                    _ => {
+                        flattened.insert(key.clone(), value.clone());
+                    }
+                }
+            }
+        }
+        
+        flattened
+    }
+
     fn analyze_singer_state(&self, content: &str) -> Result<(Option<Value>, bool)> {
         let mut final_state: Option<Value> = None;
         let mut has_bookmarks = false;
@@ -258,8 +347,15 @@ impl SingerTransformer {
 
             if let Ok(message) = serde_json::from_str::<SingerMessage>(line) {
                 if let SingerMessage::Schema { stream, schema, .. } = message {
-                    self.create_singer_table(tx, &stream, &schema)?;
-                    tables_created.push(format!("singer_{}", self.sanitize_table_name(&stream)));
+                    self.create_singer_table(tx, &stream, &schema, &resource.uri)?;
+                    let table_name = if let Some(prefix) = self.extract_filename_prefix(&resource.uri) {
+                        let sanitized_prefix = self.sanitize_table_name(&prefix);
+                        let sanitized_stream = self.sanitize_table_name(&stream);
+                        format!("{}_{}", sanitized_prefix, sanitized_stream)
+                    } else {
+                        self.sanitize_table_name(&stream)
+                    };
+                    tables_created.push(table_name);
                     schemas.insert(stream, schema);
                 }
             }
@@ -275,7 +371,7 @@ impl SingerTransformer {
             if let Ok(message) = serde_json::from_str::<SingerMessage>(line) {
                 if let SingerMessage::Record { stream, record, .. } = message {
                     if let Some(schema) = schemas.get(&stream) {
-                        self.insert_singer_record(tx, &stream, &record, schema)?;
+                        self.insert_singer_record(tx, &stream, &record, schema, &resource.uri)?;
                     }
                 }
             }
@@ -295,16 +391,31 @@ impl SingerTransformer {
         tx: &Transaction,
         stream_name: &str,
         schema: &SingerSchema,
+        uri: &str,
     ) -> Result<()> {
         let mut columns = Vec::new();
 
-        for (prop_name, prop_def) in &schema.properties {
+        // Flatten nested properties target-sqlite style
+        let flattened_properties = self.flatten_schema_properties(&schema.properties);
+        
+        for (prop_name, prop_def) in flattened_properties {
             let sql_type = prop_def.to_sql_type();
-            let safe_name = self.sanitize_column_name(prop_name);
+            let safe_name = self.sanitize_column_name(&prop_name);
             columns.push(format!("{} {}", safe_name, sql_type));
         }
 
-        let table_name = format!("singer_{}", self.sanitize_table_name(stream_name));
+        // Add __loaded_at timestamp column (target-sqlite compatibility)
+        columns.push("__loaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP".to_string());
+
+        // Create table name with filename prefix if available
+        let table_name = if let Some(prefix) = self.extract_filename_prefix(uri) {
+            let sanitized_prefix = self.sanitize_table_name(&prefix);
+            let sanitized_stream = self.sanitize_table_name(stream_name);
+            format!("{}_{}", sanitized_prefix, sanitized_stream)
+        } else {
+            // Use stream name directly (no singer_ prefix for target-sqlite compatibility)
+            self.sanitize_table_name(stream_name)
+        };
         let create_sql = format!(
             "CREATE TABLE IF NOT EXISTS {} ({})",
             table_name,
@@ -323,65 +434,80 @@ impl SingerTransformer {
         stream_name: &str,
         record: &Value,
         schema: &SingerSchema,
+        uri: &str,
     ) -> Result<()> {
-        let table_name = format!("singer_{}", self.sanitize_table_name(stream_name));
+        // Create table name with filename prefix if available
+        let table_name = if let Some(prefix) = self.extract_filename_prefix(uri) {
+            let sanitized_prefix = self.sanitize_table_name(&prefix);
+            let sanitized_stream = self.sanitize_table_name(stream_name);
+            format!("{}_{}", sanitized_prefix, sanitized_stream)
+        } else {
+            // Use stream name directly (target-sqlite compatibility)
+            self.sanitize_table_name(stream_name)
+        };
 
-        if let Value::Object(record_obj) = record {
-            let mut column_names = Vec::new();
-            let mut placeholders = Vec::new();
-            let mut value_strings = Vec::new();
+        // Flatten the record data target-sqlite style
+        let flattened_record = self.flatten_record_data(record);
+        let flattened_properties = self.flatten_schema_properties(&schema.properties);
 
-            // Build values as strings
-            for (prop_name, _) in &schema.properties {
-                let safe_name = self.sanitize_column_name(prop_name);
-                column_names.push(safe_name);
-                placeholders.push("?");
+        let mut column_names = Vec::new();
+        let mut placeholders = Vec::new();
+        let mut value_strings = Vec::new();
 
-                let value_str = match record_obj.get(prop_name) {
-                    Some(Value::String(s)) => s.clone(),
-                    Some(Value::Number(n)) => {
-                        if let Some(i) = n.as_i64() {
-                            i.to_string()
-                        } else if let Some(f) = n.as_f64() {
-                            f.to_string()
-                        } else {
-                            n.to_string()
-                        }
+        // Build values using flattened properties
+        for (prop_name, _) in &flattened_properties {
+            let safe_name = self.sanitize_column_name(prop_name);
+            column_names.push(safe_name);
+            placeholders.push("?");
+
+            let value_str = match flattened_record.get(prop_name) {
+                Some(Value::String(s)) => s.clone(),
+                Some(Value::Number(n)) => {
+                    if let Some(i) = n.as_i64() {
+                        i.to_string()
+                    } else if let Some(f) = n.as_f64() {
+                        f.to_string()
+                    } else {
+                        n.to_string()
                     }
-                    Some(Value::Bool(b)) => {
-                        if *b {
-                            "1".to_string()
-                        } else {
-                            "0".to_string()
-                        }
+                }
+                Some(Value::Bool(b)) => {
+                    if *b {
+                        "1".to_string()
+                    } else {
+                        "0".to_string()
                     }
-                    Some(value) => serde_json::to_string(value).unwrap_or_default(),
-                    None => "".to_string(),
-                };
-                value_strings.push(value_str);
-            }
+                }
+                Some(value) => serde_json::to_string(value).unwrap_or_default(),
+                None => "".to_string(),
+            };
+            value_strings.push(value_str);
+        }
 
-            // Convert to refs
-            let values: Vec<&dyn rusqlite::ToSql> = value_strings
-                .iter()
-                .map(|s| s as &dyn rusqlite::ToSql)
-                .collect();
+        // Add __loaded_at timestamp
+        column_names.push("__loaded_at".to_string());
+        placeholders.push("CURRENT_TIMESTAMP");
 
-            let insert_sql = format!(
-                "INSERT INTO {} ({}) VALUES ({})",
-                table_name,
-                column_names.join(", "),
-                placeholders.join(", ")
-            );
+        // Convert to refs
+        let values: Vec<&dyn rusqlite::ToSql> = value_strings
+            .iter()
+            .map(|s| s as &dyn rusqlite::ToSql)
+            .collect();
 
-            tx.execute(&insert_sql, &values[..])
+        let insert_sql = format!(
+            "INSERT INTO {} ({}) VALUES ({})",
+            table_name,
+            column_names.join(", "),
+            placeholders.join(", ")
+        );
+
+        tx.execute(&insert_sql, &values[..])
                 .with_context(|| {
                     format!(
                         "Failed to insert record into Singer table: {}",
                         table_name
                     )
                 })?;
-        }
 
         Ok(())
     }
@@ -398,7 +524,20 @@ impl SingerTransformer {
             .map(|c| if c.is_alphanumeric() || c == '_' { c } else { '_' })
             .collect::<String>();
 
-        // Add col_ prefix to avoid SQL reserved keyword conflicts
-        format!("col_{}", sanitized)
+        // Check for SQL reserved keywords and handle them
+        match sanitized.to_lowercase().as_str() {
+            "order" | "group" | "table" | "select" | "where" | "from" | "join" | "index" | 
+            "default" | "commit" | "primary" | "key" | "foreign" | "references" => {
+                format!("{}_", sanitized) // Add underscore suffix for reserved keywords
+            }
+            _ => {
+                // For target-sqlite compatibility, don't add col_ prefix
+                if sanitized.chars().next().map_or(false, |c| c.is_ascii_digit()) {
+                    format!("_{}", sanitized) // Add underscore prefix only if starts with number
+                } else {
+                    sanitized
+                }
+            }
+        }
     }
 }

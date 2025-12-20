@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     shell::orchestration::orchestration_args::OrchestrationCommands,
-    shell::transformers::{CsvTransformer, HtmlTransformer, MarkdownTransformer, SingerTransformer, Transformer},
+    shell::transformers::{CsvTransformer, HtmlTransformer, MarkdownTransformer, SingerTransformer, SingerAdapter, Transformer},
 };
 
 /// Resource transformation utilities for CSV data stored in the RSSD.
@@ -145,6 +145,16 @@ impl OrchestrationCommands {
                     singer_args.state.clone(),
                 );
                 Box::new(transformer)
+            }
+            OrchestrationCommands::AdaptSinger(singer_args) => {
+                let adapter = SingerAdapter::new(
+                    state_db_fs_path,
+                    cmd,
+                    singer_args.reduce_data_duplication,
+                    singer_args.reset_transforms,
+                    singer_args.state.clone(),
+                );
+                Box::new(adapter)
             }
             _ => return Err(anyhow!("Unsupported transformer type")),
         };

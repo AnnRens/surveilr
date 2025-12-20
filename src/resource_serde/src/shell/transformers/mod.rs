@@ -10,12 +10,14 @@ mod csv;
 mod html;
 mod md;
 mod singer;
+mod singer_adapter;
 
 use crate::{ingest::INS_UR_TRANSFORM_SQL, persist::DbConn};
 pub use csv::CsvTransformer;
 pub use html::HtmlTransformer;
 pub use md::MarkdownTransformer;
 pub use singer::SingerTransformer;
+pub use singer_adapter::SingerAdapter;
 
 use super::orchestration::{
     ExecutionNature, InsertableOrchestrableData, OrchestratedItem, SessionExecution, SessionState,

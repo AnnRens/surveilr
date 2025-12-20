@@ -181,6 +181,7 @@ pub enum OrchestrationCommands {
     TransformXml(TransformXmlArgs),
     TransformMarkdown(TransformMarkdownArgs),
     TransformSinger(TransformSingerArgs),
+    AdaptSinger(TransformSingerArgs),
 }
 
 impl OrchestrationArgs {
@@ -196,7 +197,8 @@ impl OrchestrationArgs {
                     OrchestrationCommands::TransformHtml(_) |
                     OrchestrationCommands::TransformMarkdown(_) |
                     OrchestrationCommands::TransformXml(_) |
-                    OrchestrationCommands::TransformSinger(_) => {
+                    OrchestrationCommands::TransformSinger(_) |
+                    OrchestrationCommands::AdaptSinger(_) => {
                         let mut transformer = command.create_transformer(
                             &self.state_db_fs_path,
                             &self.to_pretty_json()?.to_string(),

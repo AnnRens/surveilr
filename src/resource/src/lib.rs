@@ -158,7 +158,9 @@ const DEFAULT_METADATA_EXTRACT_REGEX_PATTERNS: [&str; 4] = [
 ];
 const DEFAULT_CAPTURE_EXEC_REGEX_PATTERNS: [&str; 1] = [r"surveilr\[(?P<nature>[^\]]*)\]"];
 const DEFAULT_CAPTURE_SQL_EXEC_REGEX_PATTERNS: [&str; 1] = [r"surveilr-SQL"];
-const DEFAULT_JSONL_REGEX_PATTERNS: [&str; 1] = [r"(?i)\.(?P<nature>jsonl)$"];
+const DEFAULT_JSONL_REGEX_PATTERNS: [&str; 1] = [
+    r"(?i)(\.jsonl$|\.surveilr\[jsonl\]\.)"
+];
 
 // Rewrite patterns will look for a single capture group and replace it in the
 // path (allows "rewriting" of extensions / nature to allow "aliases"). Rewritten
@@ -256,7 +258,7 @@ impl Default for EncounterableResourcePathRules {
             DEFAULT_JSONL_REGEX_PATTERNS.map(|p| PersistableFlaggableRegEx {
                 regex: p.to_string(),
                 flags: "CONTENT_ACQUIRABLE | CONTENT_REPLACE_JSON_LINES".to_string(),
-                nature: Some(PFRE_READ_NATURE_FROM_REGEX.to_string()),
+                nature: None, // Let the file's actual extension determine the nature
             });
 
         // using strings to set flags to show how to obtain rules from DB/external
