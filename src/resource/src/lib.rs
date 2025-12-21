@@ -159,7 +159,7 @@ const DEFAULT_METADATA_EXTRACT_REGEX_PATTERNS: [&str; 4] = [
 const DEFAULT_CAPTURE_EXEC_REGEX_PATTERNS: [&str; 1] = [r"surveilr\[(?P<nature>[^\]]*)\]"];
 const DEFAULT_CAPTURE_SQL_EXEC_REGEX_PATTERNS: [&str; 1] = [r"surveilr-SQL"];
 const DEFAULT_JSONL_REGEX_PATTERNS: [&str; 1] = [
-    r"(?i)(\.jsonl$|\.surveilr\[jsonl\]\.)"
+    r"(?i)(\.jsonl$|\.surveilr\[(?P<service>singer|meltano|airbyte|jsonl)\]\.)"
 ];
 
 // Rewrite patterns will look for a single capture group and replace it in the

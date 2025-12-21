@@ -797,7 +797,10 @@ impl UniformResourceWriter<ContentResource> for CapturableExecResource<ContentRe
                             // Check if this should be processed as JSONL line-by-line
                             if !buffer.is_empty() {
                                 // Detect if this is a JSONL emitter by checking the filename pattern
-                                let should_process_as_jsonl = self.resource.uri.contains(".surveilr[jsonl].");
+                                let should_process_as_jsonl = self.resource.uri.contains(".surveilr[singer].") 
+                                    || self.resource.uri.contains(".surveilr[meltano].") 
+                                    || self.resource.uri.contains(".surveilr[airbyte].")
+                                    || self.resource.uri.contains(".surveilr[jsonl].");
                                 
                                 if should_process_as_jsonl && final_json_count > 0 {
                                     // Process each JSON line separately like JSONL files

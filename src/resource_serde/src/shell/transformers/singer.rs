@@ -61,17 +61,22 @@ impl Transformer for SingerTransformer {
     fn resources(&self, tx: &Transaction) -> anyhow::Result<Vec<ResourceContent>> {
         let mut results = Vec::new();
         
-        // Get both JSON and JSONL resources for Singer transformation
+        // Get all JSON and JSONL resources and filter for Singer service dynamically
         let sql = "SELECT content, uniform_resource_id, uri FROM uniform_resource WHERE nature IN ('json', 'jsonl')";
         let mut stmt = tx.prepare_cached(sql)?;
         let mut rows = stmt.query([])?;
 
         while let Some(row) = rows.next()? {
-            results.push(ResourceContent {
-                content: row.get(0)?,
-                ur_id: row.get(1)?,
-                uri: row.get(2)?,
-            });
+            let uri: String = row.get(2)?;
+            
+            // Only process if this is a Singer service file or regular JSON/JSONL
+            if self.is_singer_service(&uri) || !self.has_service_bracket(&uri) {
+                results.push(ResourceContent {
+                    content: row.get(0)?,
+                    ur_id: row.get(1)?,
+                    uri,
+                });
+            }
         }
 
         Ok(results)
@@ -202,15 +207,15 @@ impl SingerProperty {
 impl SingerTransformer {
     fn extract_filename_prefix(&self, uri: &str) -> Option<String> {
         // Extract filename prefix from URIs like:
-        // - "github.singer.surveilr[jsonl].sh" -> "github"  
-        // - "/path/to/csv.surveilr[jsonl].py" -> "csv"
-        // - "database.postgres.surveilr[jsonl].js" -> "database"
+        // - "github.singer.surveilr[singer].sh" -> "github"  
+        // - "/path/to/csv.meltano.surveilr[meltano].py" -> "csv"
+        // - "database.postgres.surveilr[airbyte].js" -> "database"
         
         use std::path::Path;
         let filename = Path::new(uri).file_name()?.to_str()?;
         
-        // Look for patterns like "prefix.*.surveilr[jsonl].*" or "prefix.surveilr[jsonl].*"
-        if let Some(pos) = filename.find(".surveilr[jsonl]") {
+        // Look for patterns like "prefix.*.surveilr[service].*" or "prefix.surveilr[service].*"
+        if let Some(pos) = filename.find(".surveilr[") {
             let prefix_part = &filename[..pos];
             // Get the first part before any dots
             if let Some(first_dot) = prefix_part.find('.') {
@@ -510,6 +515,18 @@ impl SingerTransformer {
                 })?;
 
         Ok(())
+    }
+
+    fn is_singer_service(&self, uri: &str) -> bool {
+        // Check if URI contains [singer] service bracket
+        uri.contains(".surveilr[singer].")
+    }
+
+    fn has_service_bracket(&self, uri: &str) -> bool {
+        // Check if URI has any service bracket pattern
+        use regex::Regex;
+        let pattern = Regex::new(r"\.surveilr\[(?P<service>\w+)\]\.").unwrap();
+        pattern.is_match(uri)
     }
 
     fn sanitize_table_name(&self, name: &str) -> String {
