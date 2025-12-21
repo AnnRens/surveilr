@@ -693,33 +693,35 @@ async fn start_watch_mode(
                             // Handle different event types
                             match event.kind {
                                 EventKind::Create(_) => {
-                                    if path.is_file() && should_process_file(path, &watch_config) {
-                                        // File created - process individual file
-                                        let now = SystemTime::now();
-                                        
-                                        // Simple debouncing
-                                        if let Some(last_time) = last_events.get(path) {
-                                            if now.duration_since(*last_time).unwrap_or(Duration::from_secs(0)) 
-                                                < watch_config.debounce_duration {
-                                                continue; // Skip if within debounce period
+                                    if path.is_file() {
+                                        if should_process_file(path, &watch_config) {
+                                            // File created - process individual file
+                                            let now = SystemTime::now();
+                                            
+                                            // Simple debouncing
+                                            if let Some(last_time) = last_events.get(path) {
+                                                if now.duration_since(*last_time).unwrap_or(Duration::from_secs(0)) 
+                                                    < watch_config.debounce_duration {
+                                                    continue; // Skip if within debounce period
+                                                }
                                             }
-                                        }
-                                        
-                                        last_events.insert(path.clone(), now);
-                                        info!("📄 New file created: {}", path.display());
-                                        
-                                        // Create modified args for single file ingestion
-                                        let mut single_file_args = ingest_args.clone();
-                                        single_file_args.root_fs_path = vec![path.to_string_lossy().to_string()];
-                                        single_file_args.watch = false; // Prevent infinite recursion
-                                        
-                                        // Call the core ingestion function (non-async, no recursion)
-                                        match ingest_files_core(0, &single_file_args, None, vec![]) {
-                                            Ok(_) => {
-                                                info!("   ✅ New file ingested successfully");
-                                            }
-                                            Err(e) => {
-                                                error!("   ❌ Failed to ingest new file: {}", e);
+                                            
+                                            last_events.insert(path.clone(), now);
+                                            info!("📄 New file created: {}", path.display());
+                                            
+                                            // Create modified args for single file ingestion
+                                            let mut single_file_args = ingest_args.clone();
+                                            single_file_args.root_fs_path = vec![path.to_string_lossy().to_string()];
+                                            single_file_args.watch = false; // Prevent infinite recursion
+                                            
+                                            // Call the core ingestion function (non-async, no recursion)
+                                            match ingest_files_core(0, &single_file_args, None, vec![]) {
+                                                Ok(_) => {
+                                                    info!("   ✅ New file ingested successfully");
+                                                }
+                                                Err(e) => {
+                                                    error!("   ❌ Failed to ingest new file: {}", e);
+                                                }
                                             }
                                         }
                                     } else if path.is_dir() {
