@@ -17,6 +17,10 @@ pub struct SingerAdapter {
     pub reset_transforms: bool,
     /// State mode for incremental processing
     pub state_mode: String,
+    /// Stream prefix for view names
+    pub stream_prefix: Option<String>,
+    /// Filter streams by criteria
+    pub filter: Option<String>,
 }
 
 impl SingerAdapter {
@@ -26,6 +30,8 @@ impl SingerAdapter {
         reduce_data_duplication: bool,
         reset_transforms: bool,
         state_mode: String,
+        stream_prefix: Option<String>,
+        filter: Option<String>,
     ) -> Self {
         SingerAdapter {
             db_path: db_path.to_string(),
@@ -33,6 +39,8 @@ impl SingerAdapter {
             reduce_data_duplication,
             reset_transforms,
             state_mode,
+            stream_prefix,
+            filter,
         }
     }
 }
@@ -51,7 +59,8 @@ impl Transformer for SingerAdapter {
     }
 
     fn reduce_data_duplication(&self) -> bool {
-        self.reduce_data_duplication
+        // Views need the original content to remain available, so never reduce data
+        false
     }
 
     fn reset_transforms(&self) -> bool {
@@ -175,14 +184,24 @@ impl SingerAdapter {
         use std::path::Path;
         let filename = Path::new(uri).file_name()?.to_str()?;
         
-        // Look for patterns like "prefix.*.surveilr[jsonl].*" or "prefix.surveilr[jsonl].*"
-        if let Some(pos) = filename.find(".surveilr[jsonl]") {
-            let prefix_part = &filename[..pos];
-            // Get the first part before any dots
-            if let Some(first_dot) = prefix_part.find('.') {
-                Some(prefix_part[..first_dot].to_string())
+        // Look for patterns like "prefix.*.surveilr[service].*" - works for singer, meltano, airbyte
+        if let Some(pos) = filename.find(".surveilr[") {
+            if let Some(end_pos) = filename[pos..].find("]") {
+                let service_part = &filename[pos..pos + end_pos + 1];
+                // Extract service type from brackets - support multiple ELT services
+                if service_part.contains("singer") || service_part.contains("meltano") || service_part.contains("airbyte") {
+                    let prefix_part = &filename[..pos];
+                    // Get the first part before any dots
+                    if let Some(first_dot) = prefix_part.find('.') {
+                        Some(prefix_part[..first_dot].to_string())
+                    } else {
+                        Some(prefix_part.to_string())
+                    }
+                } else {
+                    None
+                }
             } else {
-                Some(prefix_part.to_string())
+                None
             }
         } else {
             None
@@ -271,7 +290,22 @@ impl SingerAdapter {
 
         // Second pass: create views based on schemas
         for (stream_name, _schema) in &schemas {
-            let view_name = if let Some(prefix) = self.extract_filename_prefix(&resource.uri) {
+            // Apply stream filtering if specified
+            if let Some(filter) = &self.filter {
+                if filter.contains("schema_name=") {
+                    let filter_stream = filter.replace("schema_name=", "").replace("'", "").replace("\"", "");
+                    if stream_name != &filter_stream {
+                        continue; // Skip this stream
+                    }
+                }
+            }
+            
+            // Use CLI prefix, then filename prefix, or just stream name
+            let view_name = if let Some(prefix) = &self.stream_prefix {
+                let sanitized_prefix = self.sanitize_table_name(prefix);
+                let sanitized_stream = self.sanitize_table_name(stream_name);
+                format!("{}{}_view", sanitized_prefix, sanitized_stream)
+            } else if let Some(prefix) = self.extract_filename_prefix(&resource.uri) {
                 let sanitized_prefix = self.sanitize_table_name(&prefix);
                 let sanitized_stream = self.sanitize_table_name(stream_name);
                 format!("{}_{}_{}", sanitized_prefix, sanitized_stream, "view")
@@ -279,49 +313,15 @@ impl SingerAdapter {
                 format!("{}_view", self.sanitize_table_name(stream_name))
             };
 
-            // Create view that selects from the actual table created by transform-singer
-            let table_name = if let Some(prefix) = self.extract_filename_prefix(&resource.uri) {
-                let sanitized_prefix = self.sanitize_table_name(&prefix);
-                let sanitized_stream = self.sanitize_table_name(stream_name);
-                format!("{}_{}", sanitized_prefix, sanitized_stream)
-            } else {
-                self.sanitize_table_name(stream_name)
-            };
+            // Generate view SQL based on JSON schema
+            let view_sql = self.generate_view_sql_from_schema(&view_name, stream_name, _schema, &resource.uri)?;
 
-            // Check if the table exists first
-            let table_exists_sql = format!(
-                "SELECT name FROM sqlite_master WHERE type='table' AND name='{}';",
-                table_name
-            );
-            
-            let table_exists = tx.prepare(&table_exists_sql)
-                .and_then(|mut stmt| stmt.query_row([], |_| Ok(true)))
-                .is_ok();
-
-            let create_view_sql = if table_exists {
-                // Create view from the actual Singer table
-                format!(
-                    "CREATE VIEW IF NOT EXISTS {} AS 
-                     SELECT *, 'view' as source_type
-                     FROM {}",
-                    view_name, table_name
-                )
-            } else {
-                // Fallback: create view from uniform_resource_transform
-                format!(
-                    "CREATE VIEW IF NOT EXISTS {} AS 
-                     SELECT 
-                       uniform_resource_id,
-                       uri,
-                       content as transformed_content,
-                       'transform' as source_type
-                     FROM uniform_resource_transform 
-                     WHERE uri LIKE '%{}%'",
-                    view_name, resource.uri.split("#").next().unwrap_or(&resource.uri)
-                )
-            };
-
-            tx.execute(&create_view_sql, [])
+            // Execute DROP and CREATE as separate statements
+            let drop_sql = format!("DROP VIEW IF EXISTS {}", view_name);
+            tx.execute(&drop_sql, [])
+                .with_context(|| format!("Failed to drop existing view: {}", view_name))?;
+                
+            tx.execute(&view_sql, [])
                 .with_context(|| format!("Failed to create Singer view: {}", view_name))?;
 
             views_created.push(view_name);
@@ -340,5 +340,66 @@ impl SingerAdapter {
         name.chars()
             .map(|c| if c.is_alphanumeric() || c == '_' { c } else { '_' })
             .collect()
+    }
+
+    fn generate_view_sql_from_schema(
+        &self,
+        view_name: &str,
+        stream_name: &str,
+        schema: &SingerSchema,
+        source_uri: &str,
+    ) -> anyhow::Result<String> {
+        
+        // Generate column selections from schema properties
+        let mut column_selections = Vec::new();
+        
+        if !schema.properties.is_empty() {
+            for (field_name, field_schema) in &schema.properties {
+                let sanitized_field = self.sanitize_table_name(field_name);
+                let json_path = format!("$.record.{}", field_name);
+                
+                // Determine SQLite type based on schema type
+                let cast_type = match field_schema.property_type.as_str() {
+                    Some("integer") => "INTEGER",
+                    Some("number") => "REAL", 
+                    Some("boolean") => "BOOLEAN",
+                    _ => "TEXT",
+                };
+                
+                column_selections.push(format!(
+                    "    CAST(JSON_EXTRACT(content, '{}') AS {}) as \"{}\"",
+                    json_path, cast_type, sanitized_field
+                ));
+            }
+        }
+        
+        // If no properties found, create basic columns
+        if column_selections.is_empty() {
+            column_selections.push("    JSON_EXTRACT(content, '$.record') as record_data".to_string());
+            column_selections.push("    uniform_resource_id".to_string());
+            column_selections.push("    uri".to_string());
+        } else {
+            // Add metadata columns
+            column_selections.push("    uniform_resource_id".to_string());
+            column_selections.push("    uri".to_string());
+        }
+        
+        // Extract prefix from source URI for filtering
+        let uri_filter = if let Some(prefix) = self.extract_filename_prefix(source_uri) {
+            format!("uri LIKE '%{}%'", prefix)
+        } else {
+            // Support all ELT services
+            "(uri LIKE '%.surveilr[singer].%' OR uri LIKE '%.surveilr[meltano].%' OR uri LIKE '%.surveilr[airbyte].%')".to_string()
+        };
+        
+        let create_view_sql = format!(
+            "CREATE VIEW {} AS\nSELECT\n{}\nFROM uniform_resource\nWHERE {}\n  AND JSON_EXTRACT(content, '$.type') = 'RECORD'\n  AND JSON_EXTRACT(content, '$.stream') = '{}'",
+            view_name,
+            column_selections.join(",\n"),
+            uri_filter,
+            stream_name
+        );
+        
+        Ok(create_view_sql)
     }
 }

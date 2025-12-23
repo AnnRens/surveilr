@@ -17,6 +17,10 @@ pub struct SingerTransformer {
     pub reset_transforms: bool,
     /// State mode for incremental processing
     pub state_mode: String,
+    /// Stream prefix for table names
+    pub stream_prefix: Option<String>,
+    /// Filter streams by criteria
+    pub filter: Option<String>,
 }
 
 impl SingerTransformer {
@@ -26,6 +30,8 @@ impl SingerTransformer {
         reduce_data_duplication: bool,
         reset_transforms: bool,
         state_mode: String,
+        stream_prefix: Option<String>,
+        filter: Option<String>,
     ) -> Self {
         SingerTransformer {
             db_path: db_path.to_string(),
@@ -33,6 +39,8 @@ impl SingerTransformer {
             reduce_data_duplication,
             reset_transforms,
             state_mode,
+            stream_prefix,
+            filter,
         }
     }
 }

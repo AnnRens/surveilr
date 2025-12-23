@@ -87,8 +87,16 @@ pub struct TransformSingerArgs {
     pub reduce_data_duplication: bool,
 
     /// State mode: 'latest' (use final STATE bookmarks), 'full' (ignore STATE, process all), or specific bookmark timestamp
-    #[arg(short, long, default_value = "latest")]
+    #[arg(short, long, default_value = "full")]
     pub state: String,
+
+    /// Stream prefix for table/view names (e.g., 'github_' creates 'github_issues' table)
+    #[arg(long)]
+    pub stream_prefix: Option<String>,
+
+    /// Filter streams by schema name (e.g., "schema_name='issues'" to process only issues stream)
+    #[arg(long)]
+    pub filter: Option<String>,
 }
 
 #[derive(Debug, Serialize, Clone, ValueEnum, Default, Deserialize)]
@@ -143,6 +151,8 @@ impl OrchestrationCommands {
                     singer_args.reduce_data_duplication,
                     singer_args.reset_transforms,
                     singer_args.state.clone(),
+                    singer_args.stream_prefix.clone(),
+                    singer_args.filter.clone(),
                 );
                 Box::new(transformer)
             }
@@ -153,6 +163,8 @@ impl OrchestrationCommands {
                     singer_args.reduce_data_duplication,
                     singer_args.reset_transforms,
                     singer_args.state.clone(),
+                    singer_args.stream_prefix.clone(),
+                    singer_args.filter.clone(),
                 );
                 Box::new(adapter)
             }
