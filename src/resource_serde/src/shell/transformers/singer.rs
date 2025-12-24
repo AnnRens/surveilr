@@ -414,11 +414,11 @@ impl SingerTransformer {
         for (prop_name, prop_def) in flattened_properties {
             let sql_type = prop_def.to_sql_type();
             let safe_name = self.sanitize_column_name(&prop_name);
-            columns.push(format!("{} {}", safe_name, sql_type));
+            columns.push(format!("\"{}\" {}", safe_name, sql_type));
         }
 
         // Add __loaded_at timestamp column (target-sqlite compatibility)
-        columns.push("__loaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP".to_string());
+        columns.push("\"__loaded_at\" TIMESTAMP DEFAULT CURRENT_TIMESTAMP".to_string());
 
         // Create table name with filename prefix if available
         let table_name = if let Some(prefix) = self.extract_filename_prefix(uri) {
@@ -510,7 +510,7 @@ impl SingerTransformer {
         let insert_sql = format!(
             "INSERT INTO {} ({}) VALUES ({})",
             table_name,
-            column_names.join(", "),
+            column_names.iter().map(|name| format!("\"{}\"", name)).collect::<Vec<_>>().join(", "),
             placeholders.join(", ")
         );
 
