@@ -76,11 +76,28 @@ impl Transformer for SingerAdapter {
         let mut rows = stmt.query([])?;
 
         while let Some(row) = rows.next()? {
-            results.push(ResourceContent {
-                content: row.get(0)?,
-                ur_id: row.get(1)?,
-                uri: row.get(2)?,
-            });
+            let uri: String = row.get(2)?;
+            
+            // If CLI prefix is specified, only process files that match the prefix
+            if let Some(cli_prefix) = &self.stream_prefix {
+                if let Some(file_prefix) = self.extract_filename_prefix(&uri) {
+                    // Only process if file prefix matches CLI prefix (e.g., gitlab_ matches gitlab)
+                    if file_prefix == cli_prefix.trim_end_matches('_') {
+                        results.push(ResourceContent {
+                            content: row.get(0)?,
+                            ur_id: row.get(1)?,
+                            uri,
+                        });
+                    }
+                }
+            } else {
+                // No CLI prefix specified, process all Singer files
+                results.push(ResourceContent {
+                    content: row.get(0)?,
+                    ur_id: row.get(1)?,
+                    uri,
+                });
+            }
         }
 
         Ok(results)
@@ -300,17 +317,17 @@ impl SingerAdapter {
                 }
             }
             
-            // Use CLI prefix, then filename prefix, or just stream name
-            let view_name = if let Some(prefix) = &self.stream_prefix {
-                let sanitized_prefix = self.sanitize_table_name(prefix);
+            // Use CLI prefix if specified, otherwise use filename prefix, or just stream name
+            let view_name = if let Some(cli_prefix) = &self.stream_prefix {
+                let sanitized_prefix = self.sanitize_table_name(cli_prefix);
                 let sanitized_stream = self.sanitize_table_name(stream_name);
-                format!("{}{}_view", sanitized_prefix, sanitized_stream)
+                format!("{}{}", sanitized_prefix, sanitized_stream)
             } else if let Some(prefix) = self.extract_filename_prefix(&resource.uri) {
                 let sanitized_prefix = self.sanitize_table_name(&prefix);
                 let sanitized_stream = self.sanitize_table_name(stream_name);
-                format!("{}_{}_{}", sanitized_prefix, sanitized_stream, "view")
+                format!("{}_{}", sanitized_prefix, sanitized_stream)
             } else {
-                format!("{}_view", self.sanitize_table_name(stream_name))
+                format!("{}", self.sanitize_table_name(stream_name))
             };
 
             // Generate view SQL based on JSON schema
@@ -384,13 +401,9 @@ impl SingerAdapter {
             column_selections.push("    uri".to_string());
         }
         
-        // Extract prefix from source URI for filtering
-        let uri_filter = if let Some(prefix) = self.extract_filename_prefix(source_uri) {
-            format!("uri LIKE '%{}%'", prefix)
-        } else {
-            // Support all ELT services
-            "(uri LIKE '%.surveilr[singer].%' OR uri LIKE '%.surveilr[meltano].%' OR uri LIKE '%.surveilr[airbyte].%')".to_string()
-        };
+        // Extract source URI base for exact filtering (remove #L suffixes)
+        let base_uri = source_uri.split('#').next().unwrap_or(source_uri);
+        let uri_filter = format!("uri LIKE '{}#%'", base_uri);
         
         let create_view_sql = format!(
             "CREATE VIEW {} AS\nSELECT\n{}\nFROM uniform_resource\nWHERE {}\n  AND JSON_EXTRACT(content, '$.type') = 'RECORD'\n  AND JSON_EXTRACT(content, '$.stream') = '{}'",
