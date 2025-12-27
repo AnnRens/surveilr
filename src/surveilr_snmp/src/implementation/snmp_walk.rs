@@ -25,6 +25,7 @@ fn perform_single_getnext(
     let response = session.getnext(&current_oid)
         .map_err(|e| anyhow!("SNMP GET failed for {}:{}: {:?}", device_host, device_port, e))?;
         
+    #[allow(clippy::useless_conversion)]
     if let Some((response_oid, value)) = response.varbinds.into_iter().next() {
         // Convert OID to owned format
         let response_oid_str = response_oid.to_id_string();

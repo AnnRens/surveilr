@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use anyhow::Context;
-use clap::{command, Parser, Subcommand, ValueEnum};
+use clap::{Parser, Subcommand, ValueEnum};
 use common::DEVICE;
 use doctor::DoctorArgs;
 use osquery::OsqueryCtlArgs;
@@ -183,7 +183,7 @@ async fn execute_snmp_command(args: &SnmpArgs) -> anyhow::Result<()> {
             println!("✅ Found {} SNMP devices", discovered_devices.len());
             
             // Store discovered devices if requested
-            if save_behavior.is_some() || discovered_devices.len() > 0 {
+            if save_behavior.is_some() || !discovered_devices.is_empty() {
                 let mut db_conn = DbConn::new(state_db_fs_path, 0, None)?;
                 let tx = db_conn.init(Some(&[]), None)?;
                 
@@ -242,7 +242,7 @@ async fn execute_snmp_command(args: &SnmpArgs) -> anyhow::Result<()> {
                 
                 let device_key: String = db_conn.conn.query_row(
                     "SELECT device_key FROM surveilr_snmp_device WHERE snmp_host = ? AND status = 'active'",
-                    [host], |row| Ok(row.get("device_key")?)
+                    [host], |row| row.get("device_key")
                 )?;
                 
                 // Determine OIDs to walk
@@ -462,7 +462,7 @@ async fn execute_snmp_command(args: &SnmpArgs) -> anyhow::Result<()> {
                         let check_sql = "SELECT device_key FROM surveilr_snmp_device WHERE snmp_host = ? AND snmp_port = ?";
                         let mut check_stmt = tx.prepare(check_sql)?;
                         check_stmt.query_row([host, &port.to_string()], |row| {
-                            Ok(row.get::<_, String>("device_key")?)
+                            row.get::<_, String>("device_key")
                         })
                     };
                     

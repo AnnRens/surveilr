@@ -93,7 +93,9 @@ impl EventDebouncer {
 
 /// Main file watcher that monitors file system changes and triggers ingestion
 pub struct FileWatcher {
+    #[allow(dead_code)]
     config: WatchConfig,
+    #[allow(dead_code)]
     event_sender: mpsc::Sender<WatchEvent>,
     _watcher: RecommendedWatcher, // Keep alive to continue receiving events
 }
@@ -169,6 +171,7 @@ impl FileWatcher {
     }
 
     /// Check if a file should be processed based on include/ignore patterns
+    #[allow(dead_code)]
     fn should_process_file(&self, path: &Path) -> bool {
         let file_name = path.file_name()
             .and_then(|n| n.to_str())
@@ -202,6 +205,7 @@ impl FileWatcher {
     }
 
     /// Simple pattern matching for file names (supports * wildcard)
+    #[allow(dead_code)]
     fn matches_pattern(filename: &str, pattern: &str) -> bool {
         // Handle exact match first
         if pattern == "*" {
@@ -358,6 +362,7 @@ impl WatchEventProcessor {
     }
 
     /// Simple pattern matching for file names (supports * wildcard)
+    #[allow(dead_code)]
     fn matches_pattern(filename: &str, pattern: &str) -> bool {
         // Handle exact match first
         if pattern == "*" {

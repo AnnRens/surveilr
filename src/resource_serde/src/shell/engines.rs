@@ -17,6 +17,7 @@ pub struct DuckdbEngine {
 }
 
 impl DuckdbEngine {
+    #[allow(dead_code)]
     pub fn start(rssd: &str) -> Result<Self> {
         let conn = Rc::new(Connection::open_in_memory()?);
         let rssd_path = canonicalize(rssd).unwrap();

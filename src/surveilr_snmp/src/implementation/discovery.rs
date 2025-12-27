@@ -196,6 +196,7 @@ fn perform_snmp_get(
         .map_err(|e| anyhow!("SNMP GET failed for {}:{}: {:?}", host, port, e))?;
     
     // Process response
+    #[allow(clippy::useless_conversion)]
     if let Some((response_oid, value)) = response.varbinds.into_iter().next() {
         let (value_str, oid_type) = match value {
             Value::Integer(i) => (i.to_string(), "INTEGER"),

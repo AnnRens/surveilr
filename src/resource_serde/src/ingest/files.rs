@@ -219,7 +219,7 @@ fn ingest_files_core(
         // Helper function to normalize and validate paths
         fn normalize_and_validate_path(
             root_path: &str,
-            debug: u8,
+            _debug: u8,
         ) -> Result<Option<String>, String> {
             // Normalize the path
             let normalized_path = if root_path == "." {
@@ -227,11 +227,11 @@ fn ingest_files_core(
                     .map_err(|e| format!("Failed to get current directory: {e}"))?
                     .to_string_lossy()
                     .to_string()
-            } else if root_path.starts_with("./") {
+            } else if let Some(stripped) = root_path.strip_prefix("./") {
                 // Handle relative paths starting with ./
                 let mut current_dir = std::env::current_dir()
                     .map_err(|e| format!("Failed to get current directory: {e}"))?;
-                current_dir.push(&root_path[2..]);
+                current_dir.push(stripped);
                 current_dir.to_string_lossy().to_string()
             } else if root_path.starts_with("../") {
                 // Handle relative paths starting with ../
@@ -513,7 +513,7 @@ async fn start_watch_mode(
     // Convert CLI args to WatchConfig
     let watch_config = WatchConfig {
         watch_paths: ingest_args.root_fs_path.iter()
-            .map(|p| PathBuf::from(p))
+            .map(PathBuf::from)
             .collect(),
         ignore_patterns: if ingest_args.watch_ignore.is_empty() {
             // Default ignore patterns
@@ -609,7 +609,7 @@ async fn start_watch_mode(
                 info!("🔄 Processing initial file: {}", path.display());
                 
                 // Check if file already exists and handle appropriately
-                match handle_file_modification(path, &ingest_args) {
+                match handle_file_modification(path, ingest_args) {
                     Ok(was_updated) => {
                         if was_updated {
                             info!("✅ Updated existing file: {}", path.display());
@@ -837,7 +837,7 @@ async fn start_watch_mode(
                                 }
                                 EventKind::Remove(_) => {
                                     // File deleted - check if it was previously processed and should be handled
-                                    if should_process_file_deletion(&path, &watch_config) {
+                                    if should_process_file_deletion(path, &watch_config) {
                                         info!("🗑️  File deletion detected: {}", path.display());
                                         
                                         // Handle file deletion in database

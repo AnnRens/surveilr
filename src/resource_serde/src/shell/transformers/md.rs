@@ -51,6 +51,7 @@ impl MarkdownTransformer {
     }
 
     /// Recursively sanitizes JSON values to ensure proper escaping for SQL JSON functions
+    #[allow(dead_code)]
     fn sanitize_json_value(value: &mut Value) {
         match value {
             Value::String(s) => {
@@ -87,7 +88,7 @@ impl MarkdownTransformer {
         };
         let serializable = mdq::output::SerializableMd::new(&parsed_md.roots, &parsed_md.ctx, opts);
         
-        let mut json_value = serde_json::to_value(serializable)
+        let json_value = serde_json::to_value(serializable)
             .map_err(|err| anyhow!("Failed to serialize to JSON: {}", err))?;
         
         // Sanitize the JSON to ensure proper escaping for SQL JSON functions

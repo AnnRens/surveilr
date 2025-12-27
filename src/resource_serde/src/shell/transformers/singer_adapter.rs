@@ -119,7 +119,7 @@ impl Transformer for SingerAdapter {
                     resource.uri.clone()
                 };
                 
-                grouped_resources.entry(base_uri).or_insert_with(Vec::new).push(resource);
+                grouped_resources.entry(base_uri).or_default().push(resource);
             }
         }
 
@@ -171,12 +171,16 @@ enum SingerMessage {
     Schema {
         stream: String,
         schema: SingerSchema,
+        #[allow(dead_code)]
         key_properties: Vec<String>,
     },
     #[serde(rename = "RECORD")]
     Record {
+        #[allow(dead_code)]
         stream: String,
+        #[allow(dead_code)]
         record: Value,
+        #[allow(dead_code)]
         time_extracted: Option<String>,
     },
     #[serde(rename = "STATE")]
@@ -186,6 +190,7 @@ enum SingerMessage {
 #[derive(Debug, Deserialize)]
 struct SingerSchema {
     #[serde(rename = "type")]
+    #[allow(dead_code)]
     pub schema_type: Option<Value>,
     pub properties: HashMap<String, SingerProperty>,
 }
@@ -327,7 +332,7 @@ impl SingerAdapter {
                 let sanitized_stream = self.sanitize_table_name(stream_name);
                 format!("{}_{}", sanitized_prefix, sanitized_stream)
             } else {
-                format!("{}", self.sanitize_table_name(stream_name))
+                self.sanitize_table_name(stream_name).to_string()
             };
 
             // Generate view SQL based on JSON schema

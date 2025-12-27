@@ -94,7 +94,7 @@ fn get_last_processed_message_date(conn: &rusqlite::Connection, username: &str, 
     "#;
     
     match conn.query_row(query, params![username, folder], |row| {
-        Ok(row.get::<_, String>(0)?)
+        row.get::<_, String>(0)
     }) {
         Ok(date) => {
             info!("🕒 Last processed message date for {}@{}: {}", username, folder, date);
@@ -461,7 +461,7 @@ async fn ingest_imap_core_impl(args: &IngestImapArgs, lifecycle_sql: Option<Scri
         for folder in ingestion_folders.iter_mut() {
             let processing_result = if is_incremental {
                 // For incremental runs, check if we have a last processed date
-                match get_last_processed_message_date(&tx, &config.username.as_ref().unwrap(), &folder.name)? {
+                match get_last_processed_message_date(&tx, config.username.as_ref().unwrap(), &folder.name)? {
                     Some(last_date) => {
                         // Convert RFC822/RFC2822 date to IMAP date format for SINCE query
                         match rfc822_to_imap_date(&last_date) {

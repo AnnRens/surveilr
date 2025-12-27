@@ -741,7 +741,7 @@ impl UniformResourceWriter<ContentResource> for CapturableExecResource<ContentRe
                 // Use streaming execution for ALL capturable executables to avoid memory issues
                 if true {
                     use resource::shell::execute_subprocess_streaming;
-                    use sha1::{Digest, Sha1};
+                    use sha1::Digest;
                     
                     // Use direct streaming execution with chunked storage
                     let command_path = interpretable_code.clone();
@@ -749,7 +749,7 @@ impl UniformResourceWriter<ContentResource> for CapturableExecResource<ContentRe
                     let json_count = std::sync::Arc::new(std::sync::Mutex::new(0u32));
                     let total_bytes = std::sync::Arc::new(std::sync::Mutex::new(0usize));
                     let chunk_buffer = std::sync::Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
-                    let chunk_size = 1000; // Process in chunks of 1000 lines
+                    let _chunk_size = 1000; // Process in chunks of 1000 lines
                     
                     let count_clone = line_count.clone();
                     let json_clone = json_count.clone();
@@ -1289,7 +1289,7 @@ impl IngestFilesBehavior {
         // field names in IngestBehavior should be longer and more descriptive
         // since IngestBehavior is stored as activity in the database.
         
-        let mut classifier = EncounterableResourcePathClassifier::default_from_conn(conn)?;
+        let classifier = EncounterableResourcePathClassifier::default_from_conn(conn)?;
         
 
         Ok(IngestFilesBehavior {

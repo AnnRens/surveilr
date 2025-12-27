@@ -127,7 +127,7 @@ impl DbConn {
         &mut self,
         db_init_sql: Option<&[String]>,
         lifecycle_script: Option<Script>,
-    ) -> Result<rusqlite::Transaction> {
+    ) -> Result<rusqlite::Transaction<'_>> {
         // Set busy timeout before starting transaction
         // This will make SQLite wait up to the specified duration when the database is locked
         // instead of immediately returning SQLITE_BUSY

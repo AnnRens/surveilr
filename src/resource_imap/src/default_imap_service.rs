@@ -42,6 +42,7 @@ trait SessionAbstraction: Debug + Send + Sync {
         ref_name: Option<&str>,
         folder_pattern: Option<&str>,
     ) -> anyhow::Result<Vec<Folder>>;
+    #[allow(dead_code)]
     async fn fetch_recent_messages(&mut self, batch_size: u64) -> anyhow::Result<Vec<Fetch>>;
     async fn fetch_recent_messages_with_status(&mut self, batch_size: u64, status: Option<&MailStatus>) -> anyhow::Result<Vec<Fetch>>;
 }
@@ -206,15 +207,11 @@ impl SessionAbstraction for SessionHolder {
 }
 
 
-impl Default for MailStatus {
-    fn default() -> Self {
-        Self::Unread
-    }
-}
 
-#[derive(Debug, Serialize, Clone, Deserialize)]
+#[derive(Debug, Serialize, Clone, Deserialize, Default)]
 pub enum MailStatus {
     All,
+    #[default]
     Unread,
     Read,
     Starred,

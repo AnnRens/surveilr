@@ -106,7 +106,7 @@ impl Transformer for SingerTransformer {
                     resource.uri.clone()
                 };
                 
-                grouped_resources.entry(base_uri).or_insert_with(Vec::new).push(resource);
+                grouped_resources.entry(base_uri).or_default().push(resource);
             }
         }
 
@@ -158,12 +158,14 @@ enum SingerMessage {
     Schema {
         stream: String,
         schema: SingerSchema,
+        #[allow(dead_code)]
         key_properties: Vec<String>,
     },
     #[serde(rename = "RECORD")]
     Record {
         stream: String,
         record: Value,
+        #[allow(dead_code)]
         time_extracted: Option<String>,
     },
     #[serde(rename = "STATE")]
@@ -173,6 +175,7 @@ enum SingerMessage {
 #[derive(Debug, Deserialize)]
 struct SingerSchema {
     #[serde(rename = "type")]
+    #[allow(dead_code)]
     pub schema_type: Option<Value>,
     pub properties: HashMap<String, SingerProperty>,
 }
@@ -468,7 +471,7 @@ impl SingerTransformer {
         let mut value_strings = Vec::new();
 
         // Build values using flattened properties
-        for (prop_name, _) in &flattened_properties {
+        for prop_name in flattened_properties.keys() {
             let safe_name = self.sanitize_column_name(prop_name);
             column_names.push(safe_name);
             placeholders.push("?");
@@ -557,7 +560,7 @@ impl SingerTransformer {
             }
             _ => {
                 // For target-sqlite compatibility, don't add col_ prefix
-                if sanitized.chars().next().map_or(false, |c| c.is_ascii_digit()) {
+                if sanitized.chars().next().is_some_and(|c| c.is_ascii_digit()) {
                     format!("_{}", sanitized) // Add underscore prefix only if starts with number
                 } else {
                     sanitized
