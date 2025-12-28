@@ -1842,7 +1842,7 @@ dependencies = [
 
 [[package]]
 name = "common"
-version = "3.18.0"
+version = "3.19.0"
 dependencies = [
  "anyhow",
  "assert_cmd",
@@ -3453,7 +3453,7 @@ dependencies = [
 
 [[package]]
 name = "generate_docs_macro_derive"
-version = "3.18.0"
+version = "3.19.0"
 dependencies = [
  "quote",
  "serde_json",
@@ -6433,7 +6433,7 @@ checksum = "f017d3949731e436bc1bb9a1fbc34197c2f39c588cdcb60d21adb1f8dd3b8514"
 dependencies = [
  "atoi",
  "log",
- "odbc-sys",
+ "odbc-sys 0.27.4",
  "thiserror 2.0.17",
  "widestring",
  "winit",
@@ -6444,6 +6444,12 @@ name = "odbc-sys"
 version = "0.27.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1896e52e97c2f0cf997cc627380f1af1ecb3f6c29ce6175047cd38adaadb46f5"
+
+[[package]]
+name = "odbc-sys"
+version = "0.28.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "348f5e1d16a8aa07e9e76fc62f82bf44d94c099c0d291b4b4b7e10574447434c"
 dependencies = [
  "unix-odbc",
 ]
@@ -8125,7 +8131,7 @@ dependencies = [
 
 [[package]]
 name = "resource"
-version = "3.18.0"
+version = "3.19.0"
 dependencies = [
  "anyhow",
  "assert_cmd",
@@ -8171,7 +8177,7 @@ dependencies = [
 
 [[package]]
 name = "resource_imap"
-version = "3.18.0"
+version = "3.19.0"
 dependencies = [
  "anyhow",
  "async-imap",
@@ -8197,7 +8203,7 @@ dependencies = [
 
 [[package]]
 name = "resource_plm"
-version = "3.18.0"
+version = "3.19.0"
 dependencies = [
  "anyhow",
  "async-recursion",
@@ -8219,7 +8225,7 @@ dependencies = [
 
 [[package]]
 name = "resource_serde"
-version = "3.18.0"
+version = "3.19.0"
 dependencies = [
  "ammonia",
  "anyhow",
@@ -9489,9 +9495,9 @@ dependencies = [
 
 [[package]]
 name = "sqlpage"
-version = "0.39.1"
+version = "0.41.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cf6b04e6eb2b8ad99bbfd9c4c65c3073852fe9ffaba18cc55890afd7c03b94fb"
+checksum = "b78acd6662f9d2a1a4d60132fe85d52071ac2aaadbca528a25a16a76944202b5"
 dependencies = [
  "actix-multipart",
  "actix-rt",
@@ -9520,7 +9526,7 @@ dependencies = [
  "log",
  "markdown",
  "mime_guess",
- "odbc-sys",
+ "odbc-sys 0.28.0",
  "openidconnect",
  "password-hash",
  "percent-encoding",
@@ -9531,7 +9537,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
- "sqlparser 0.59.0",
+ "sqlparser 0.60.0",
  "sqlx-oldapi",
  "tokio",
  "tokio-stream",
@@ -9558,9 +9564,9 @@ dependencies = [
 
 [[package]]
 name = "sqlparser"
-version = "0.59.0"
+version = "0.60.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4591acadbcf52f0af60eafbb2c003232b2b4cd8de5f0e9437cb8b1b59046cc0f"
+checksum = "505aa16b045c4c1375bf5f125cce3813d0176325bfe9ffc4a903f423de7774ff"
 dependencies = [
  "log",
  "sqlparser_derive",
@@ -9568,9 +9574,9 @@ dependencies = [
 
 [[package]]
 name = "sqlparser_derive"
-version = "0.3.0"
+version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "da5fc6819faabb412da764b99d3b713bb55083c11e7e0c00144d386cd6a1939c"
+checksum = "028e551d5e270b31b9f3ea271778d9d827148d4287a5d96167b6bb9787f5cc38"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -10085,7 +10091,7 @@ checksum = "13c2bddecc57b384dee18652358fb23172facb8a2c51ccc10d74c157bdea3292"
 
 [[package]]
 name = "surveilr"
-version = "3.18.0"
+version = "3.19.0"
 dependencies = [
  "anyhow",
  "autometrics",
@@ -10125,7 +10131,7 @@ dependencies = [
 
 [[package]]
 name = "surveilr_deno_core"
-version = "3.18.0"
+version = "3.19.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -10150,7 +10156,7 @@ dependencies = [
 
 [[package]]
 name = "surveilr_extensions_docs_macro"
-version = "3.18.0"
+version = "3.19.0"
 dependencies = [
  "quote",
  "reqwest 0.12.8",
@@ -10160,7 +10166,7 @@ dependencies = [
 
 [[package]]
 name = "surveilr_osquery_ms"
-version = "3.18.0"
+version = "3.19.0"
 dependencies = [
  "anyhow",
  "aws-lc-rs",
@@ -10194,7 +10200,7 @@ dependencies = [
 
 [[package]]
 name = "surveilr_snmp"
-version = "3.18.0"
+version = "3.19.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -11029,7 +11035,7 @@ checksum = "2896d95c02a80c6d6a5d6e953d479f5ddf2dfdb6a244441010e373ac0fb88971"
 
 [[package]]
 name = "udi_pgp"
-version = "3.18.0"
+version = "3.19.0"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -11074,7 +11080,7 @@ dependencies = [
 
 [[package]]
 name = "udi_pgp_osquery"
-version = "3.18.0"
+version = "3.19.0"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -11180,9 +11186,9 @@ checksum = "39ec24b3121d976906ece63c9daad25b85969647682eee313cb5779fdd69e14e"
 
 [[package]]
 name = "unix-odbc"
-version = "0.1.3"
+version = "0.1.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c8579f2e2aaba57c09f10990cf9ab50eef8c0155820ed8a72d962c1c05af4a8a"
+checksum = "26bdaf2156eebadc0dbabec5b2c2a6f92bff5cface28f3f0a367d2ee9aeca0e2"
 dependencies = [
  "cc",
 ]
