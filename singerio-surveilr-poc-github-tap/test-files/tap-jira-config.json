@@ -1,0 +1,9 @@
+ {
+     "start_date": "2010-01-01",
+     "username": "mukhtaronif@gmail.com",
+     "password": "",
+     "base_url": "https://mukhtaronif.atlassian.net/",
+     "user_agent": "<user-agent>",
+     "request_timeout": 300,
+     "groups": "jira-administrators, site-admins, jira-software-users"
+ }
