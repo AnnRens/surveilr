@@ -13,15 +13,45 @@ from pathlib import Path
 from typing import Dict, Any, Optional
 
 # =============================================================================
-# CONFIGURATION SECTION - MODIFY AS NEEDED
+# CONFIGURATION SECTION - LOADED FROM .env FILE
 # =============================================================================
 
-CONFIG = {
-  "private_token": "",
-  "projects": "Basfar-group/Basfar-project",
-  "start_date": "2018-01-01T00:00:00Z",
-  "api_url": "https://gitlab.com/api/v4"
-}
+def load_config_from_env() -> Dict[str, Any]:
+    """Load configuration from .env file"""
+    script_dir = Path(__file__).parent
+    env_file = script_dir / ".env"
+    
+    # Default config
+    config = {
+        "private_token": "",
+        "projects": "",
+        "start_date": "2023-01-01T00:00:00Z",
+        "api_url": "https://gitlab.com/api/v4"
+    }
+    
+    # Load from .env file if it exists
+    if env_file.exists():
+        with open(env_file, 'r') as f:
+            for line in f:
+                line = line.strip()
+                if line and not line.startswith('#') and '=' in line:
+                    key, value = line.split('=', 1)
+                    key = key.strip()
+                    value = value.strip().strip('"').strip("'")
+                    
+                    # Map environment variables to config keys
+                    if key == "GITLAB_PRIVATE_TOKEN":
+                        config["private_token"] = value
+                    elif key == "GITLAB_PROJECTS":
+                        config["projects"] = value
+                    elif key == "GITLAB_START_DATE":
+                        config["start_date"] = value
+                    elif key == "GITLAB_API_URL":
+                        config["api_url"] = value
+    
+    return config
+
+CONFIG = load_config_from_env()
 
 SELECTED_STREAMS = [
     "projects",

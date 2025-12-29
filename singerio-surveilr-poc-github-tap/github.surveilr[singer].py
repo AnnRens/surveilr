@@ -13,14 +13,42 @@ from pathlib import Path
 from typing import Dict, Any, Optional
 
 # =============================================================================
-# CONFIGURATION SECTION - MODIFY AS NEEDED
+# CONFIGURATION SECTION - LOADED FROM .env FILE
 # =============================================================================
 
-CONFIG = {
-    "access_token": "your_github_token_here",
-    "repository": "your_org/your_repo", 
-    "start_date": "2023-01-01T00:00:00Z"
-}
+def load_config_from_env() -> Dict[str, Any]:
+    """Load configuration from .env file"""
+    script_dir = Path(__file__).parent
+    env_file = script_dir / ".env"
+    
+    # Default config
+    config = {
+        "access_token": "",
+        "repository": "",
+        "start_date": "2023-01-01T00:00:00Z"
+    }
+    
+    # Load from .env file if it exists
+    if env_file.exists():
+        with open(env_file, 'r') as f:
+            for line in f:
+                line = line.strip()
+                if line and not line.startswith('#') and '=' in line:
+                    key, value = line.split('=', 1)
+                    key = key.strip()
+                    value = value.strip().strip('"').strip("'")
+                    
+                    # Map environment variables to config keys
+                    if key == "GITHUB_ACCESS_TOKEN":
+                        config["access_token"] = value
+                    elif key == "GITHUB_REPOSITORY":
+                        config["repository"] = value
+                    elif key == "GITHUB_START_DATE":
+                        config["start_date"] = value
+    
+    return config
+
+CONFIG = load_config_from_env()
 
 SELECTED_STREAMS = [
     "issues",

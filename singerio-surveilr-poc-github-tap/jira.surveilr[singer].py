@@ -13,18 +13,54 @@ from pathlib import Path
 from typing import Dict, Any, Optional
 
 # =============================================================================
-# CONFIGURATION SECTION - MODIFY AS NEEDED
+# CONFIGURATION SECTION - LOADED FROM .env FILE
 # =============================================================================
 
-CONFIG = {
-     "start_date": "2010-01-01",
-     "username": "mukhtaronif@gmail.com",
-     "password": "",
-     "base_url": "https://mukhtaronif.atlassian.net/",
-     "user_agent": "<user-agent>",
-     "request_timeout": 300,
-     "groups": "jira-administrators, site-admins, jira-software-users"
-}
+def load_config_from_env() -> Dict[str, Any]:
+    """Load configuration from .env file"""
+    script_dir = Path(__file__).parent
+    env_file = script_dir / ".env"
+    
+    # Default config
+    config = {
+        "start_date": "2023-01-01",
+        "username": "",
+        "password": "",
+        "base_url": "",
+        "user_agent": "surveilr-jira-tap",
+        "request_timeout": 300,
+        "groups": ""
+    }
+    
+    # Load from .env file if it exists
+    if env_file.exists():
+        with open(env_file, 'r') as f:
+            for line in f:
+                line = line.strip()
+                if line and not line.startswith('#') and '=' in line:
+                    key, value = line.split('=', 1)
+                    key = key.strip()
+                    value = value.strip().strip('"').strip("'")
+                    
+                    # Map environment variables to config keys
+                    if key == "JIRA_START_DATE":
+                        config["start_date"] = value
+                    elif key == "JIRA_USERNAME":
+                        config["username"] = value
+                    elif key == "JIRA_PASSWORD":
+                        config["password"] = value
+                    elif key == "JIRA_BASE_URL":
+                        config["base_url"] = value
+                    elif key == "JIRA_USER_AGENT":
+                        config["user_agent"] = value
+                    elif key == "JIRA_REQUEST_TIMEOUT":
+                        config["request_timeout"] = int(value)
+                    elif key == "JIRA_GROUPS":
+                        config["groups"] = value
+    
+    return config
+
+CONFIG = load_config_from_env()
 
 SELECTED_STREAMS = [
     "issues",
