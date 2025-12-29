@@ -17,7 +17,7 @@ from typing import Dict, Any, Optional
 # =============================================================================
 
 CONFIG = {
-  "private_token": "glpat-KMBbCt6yOszKobV_7uC24286MQp1OmMwMGRjCw.01.1210mzykx",
+  "private_token": "",
   "projects": "Basfar-group/Basfar-project",
   "start_date": "2018-01-01T00:00:00Z",
   "api_url": "https://gitlab.com/api/v4"
