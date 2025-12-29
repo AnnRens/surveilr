@@ -740,7 +740,7 @@ async fn start_watch_mode(
                                         info!("📁 New directory detected: {}", path.display());
                                         
                                         // Give the filesystem a moment to settle (especially for move operations)
-                                        tokio::time::sleep(Duration::from_millis(100)).await;
+                                        tokio::time::sleep(Duration::from_millis(200)).await;
                                         
                                         // Recursively scan the directory for files to ingest
                                         info!("🔄 Scanning directory for files to ingest...");
@@ -753,33 +753,21 @@ async fn start_watch_mode(
                                             if entry_path.is_file() && should_process_file(entry_path, &watch_config) {
                                                 files_found += 1;
                                                 
-                                                // Check if this file was already ingested to avoid duplicates
-                                                // (This handles the case where macOS generates both directory AND individual file events)
-                                                match handle_file_modification(entry_path, ingest_args) {
-                                                    Ok(was_updated) => {
-                                                        if was_updated {
-                                                            info!("   📄 Updated existing file: {}", entry_path.display());
-                                                            files_ingested += 1;
-                                                        } else {
-                                                            // File not in database, ingest as new
-                                                            info!("   📄 Processing new file: {}", entry_path.display());
-                                                            let mut single_file_args = ingest_args.clone();
-                                                            single_file_args.root_fs_path = vec![entry_path.to_string_lossy().to_string()];
-                                                            single_file_args.watch = false; // Prevent infinite recursion
-                                                            
-                                                            match ingest_files_core(0, &single_file_args, None, vec![]) {
-                                                                Ok(_) => {
-                                                                    files_ingested += 1;
-                                                                    info!("      ✅ File ingested successfully");
-                                                                }
-                                                                Err(e) => {
-                                                                    error!("      ❌ Failed to ingest file: {}", e);
-                                                                }
-                                                            }
-                                                        }
+                                                // For moved/new directories, directly ingest all files
+                                                // This addresses the Linux vs macOS difference where Linux doesn't
+                                                // generate individual file events when folders are moved
+                                                info!("   📄 Processing file from moved/new directory: {}", entry_path.display());
+                                                let mut single_file_args = ingest_args.clone();
+                                                single_file_args.root_fs_path = vec![entry_path.to_string_lossy().to_string()];
+                                                single_file_args.watch = false; // Prevent infinite recursion
+                                                
+                                                match ingest_files_core(0, &single_file_args, None, vec![]) {
+                                                    Ok(_) => {
+                                                        files_ingested += 1;
+                                                        info!("      ✅ File ingested successfully");
                                                     }
                                                     Err(e) => {
-                                                        error!("      ❌ Failed to check file status: {}", e);
+                                                        error!("      ❌ Failed to ingest file: {}", e);
                                                     }
                                                 }
                                             }
