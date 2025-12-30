@@ -16,8 +16,8 @@ from typing import Dict, Any, Optional
 # CONFIGURATION SECTION - LOADED FROM .env FILE
 # =============================================================================
 
-def load_config_from_env() -> Dict[str, Any]:
-    """Load configuration from .env file"""
+def load_config_hybrid() -> Dict[str, Any]:
+    """Load configuration from .env (credentials) and stdin (dynamic dates/sessions)"""
     script_dir = Path(__file__).parent
     env_file = script_dir / ".env"
     
@@ -32,7 +32,7 @@ def load_config_from_env() -> Dict[str, Any]:
         "groups": ""
     }
     
-    # Load from .env file if it exists
+    # Load static credentials from .env file
     if env_file.exists():
         with open(env_file, 'r') as f:
             for line in f:
@@ -42,10 +42,7 @@ def load_config_from_env() -> Dict[str, Any]:
                     key = key.strip()
                     value = value.strip().strip('"').strip("'")
                     
-                    # Map environment variables to config keys
-                    if key == "JIRA_START_DATE":
-                        config["start_date"] = value
-                    elif key == "JIRA_USERNAME":
+                    if key == "JIRA_USERNAME":
                         config["username"] = value
                     elif key == "JIRA_PASSWORD":
                         config["password"] = value
@@ -57,10 +54,34 @@ def load_config_from_env() -> Dict[str, Any]:
                         config["request_timeout"] = int(value)
                     elif key == "JIRA_GROUPS":
                         config["groups"] = value
+                    elif key == "JIRA_START_DATE":
+                        config["start_date"] = value  # Allow override from .env
+    
+    # Check for dynamic date/session data from stdin
+    if not sys.stdin.isatty():
+        try:
+            stdin_content = sys.stdin.read().strip()
+            if stdin_content:
+                stdin_data = json.loads(stdin_content)
+                
+                # Extract dynamic start date from session context
+                if "jira_start_date" in stdin_data:
+                    config["start_date"] = stdin_data["jira_start_date"]
+                elif "start_date" in stdin_data:
+                    config["start_date"] = stdin_data["start_date"]
+                # Extract date from surveilr session context if available
+                elif "surveilr-ingest" in stdin_data:
+                    session_data = stdin_data["surveilr-ingest"]
+                    if "session" in session_data and "start_date" in session_data["session"]:
+                        config["start_date"] = session_data["session"]["start_date"]
+                    
+        except (json.JSONDecodeError, KeyError, ValueError) as e:
+            logger = logging.getLogger("tap-jira")
+            logger.warning(f"Failed to parse stdin session data: {e}. Using .env/default date.")
     
     return config
 
-CONFIG = load_config_from_env()
+CONFIG = load_config_hybrid()
 
 SELECTED_STREAMS = [
     "issues",

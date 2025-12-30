@@ -141,6 +141,7 @@ fn process_ingest_task(
             resources: &resources,
             ingest_stmts: &mut ingest_stmts,
             carver_state,
+            ingest_args: None, // Tasks don't have file args
         };
 
         for resource_result in resources.uniform_resources() {

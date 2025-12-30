@@ -328,7 +328,8 @@ fn ingest_files_core(
                 ingest_fs_path_id: Some(&ingest_fs_path_id),
                 resources: &resources,
                 ingest_stmts: &mut ingest_stmts,
-                carver_state: None
+                carver_state: None,
+                ingest_args: Some(ingest_args),
             };
 
             for resource_result in resources.uniform_resources() {

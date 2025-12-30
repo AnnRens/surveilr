@@ -494,6 +494,8 @@ mod tests {
             watch_include: vec![],
             watch_debounce: 2,
             watch_concurrency: 4,
+            capex_stdin_key: None,
+            capex_stdin_sql: None,
         };
 
         let cli = build_cli(
@@ -539,6 +541,8 @@ mod tests {
             watch_include: vec![],
             watch_debounce: 2,
             watch_concurrency: 4,
+            capex_stdin_key: None,
+            capex_stdin_sql: None,
         };
 
         let cli = build_cli(

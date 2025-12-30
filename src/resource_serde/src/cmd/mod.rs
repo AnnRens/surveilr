@@ -297,6 +297,14 @@ pub struct IngestFilesArgs {
     #[arg(long, default_value = "4")]
     pub watch_concurrency: usize,
 
+    /// Key identifier for capex stdin configuration
+    #[arg(long)]
+    pub capex_stdin_key: Option<String>,
+
+    /// SQL query to retrieve configuration for capex stdin
+    #[arg(long)]
+    pub capex_stdin_sql: Option<String>,
+
 }
 
 impl IngestFilesArgs {

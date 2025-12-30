@@ -251,6 +251,7 @@ pub struct UniformResourceWriterState<'a, 'conn> {
     ingest_files_behavior: Option<&'a IngestFilesBehavior>,
     ingest_fs_path_id: Option<&'a String>,
     carver_state: Option<CarverTaskState>,
+    ingest_args: Option<&'a crate::cmd::IngestFilesArgs>,
 }
 
 impl UniformResourceWriterState<'_, '_> {
@@ -260,6 +261,18 @@ impl UniformResourceWriterState<'_, '_> {
         } else {
             json!(null)
         };
+
+        // Check if we should use capex-stdin configuration
+        if let Some(ingest_args) = &self.ingest_args {
+            if let (Some(_key), Some(sql)) = (&ingest_args.capex_stdin_key, &ingest_args.capex_stdin_sql) {
+                // Execute the SQL query to get configuration data
+                if let Ok(config_data) = self.execute_capex_stdin_sql(sql) {
+                    return ShellStdIn::Json(config_data);
+                }
+                // Fall through to default behavior if SQL execution fails
+            }
+        }
+
         let ctx = match &self.carver_state {
             Some(c) => {
                 json!({
@@ -293,6 +306,50 @@ impl UniformResourceWriterState<'_, '_> {
             }
         };
         ShellStdIn::Json(ctx)
+    }
+
+    fn execute_capex_stdin_sql(&self, sql: &str) -> Result<serde_json::Value> {
+        use rusqlite::Connection;
+        
+        let conn = Connection::open(self.state_db_fs_path)?;
+        let mut stmt = conn.prepare(sql)?;
+        
+        // Get column names from the statement
+        let column_names: Vec<String> = stmt.column_names().into_iter().map(|s| s.to_string()).collect();
+        
+        // Execute query and collect results as JSON
+        let rows = stmt.query_map([], |row| {
+            let mut map = serde_json::Map::new();
+            
+            // Get values for each column
+            for (i, column_name) in column_names.iter().enumerate() {
+                // Try different types to get the value
+                let value = if let Ok(string_val) = row.get::<_, String>(i) {
+                    serde_json::Value::String(string_val)
+                } else if let Ok(int_val) = row.get::<_, i64>(i) {
+                    serde_json::Value::Number(int_val.into())
+                } else if let Ok(float_val) = row.get::<_, f64>(i) {
+                    serde_json::Value::Number(serde_json::Number::from_f64(float_val).unwrap_or_else(|| serde_json::Number::from(0)))
+                } else if let Ok(bool_val) = row.get::<_, bool>(i) {
+                    serde_json::Value::Bool(bool_val)
+                } else {
+                    serde_json::Value::Null
+                };
+                
+                map.insert(column_name.clone(), value);
+            }
+            
+            Ok(serde_json::Value::Object(map))
+        })?;
+
+        // If we have exactly one row, return it as an object
+        // If we have multiple rows, return them as an array
+        let results: Result<Vec<_>, _> = rows.collect();
+        match results? {
+            rows if rows.is_empty() => Ok(json!({})),
+            rows if rows.len() == 1 => Ok(rows.into_iter().next().unwrap()),
+            rows => Ok(json!(rows)),
+        }
     }
 }
 
