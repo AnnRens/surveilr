@@ -60,22 +60,22 @@ You have **flexible date options** - you don't need exact dates:
 
 ```bash
 # Option A1: Specific date
-surveilr ingest files --capex-stdin-key "start_date" --capex-stdin-sql "SELECT '2024-01-01T00:00:00Z' as start_date" ./singerio-surveilr-poc-github-tap/gitlab.surveilr[singer].py
+surveilr ingest files -r ./singerio-surveilr-poc-github-tap/gitlab.surveilr[singer].py --capex-stdin-key "start_date" --capex-stdin-sql "SELECT '2024-01-01T00:00:00Z' as start_date" 
 
 # Option A2: Last 30 days (recommended for testing)
-surveilr ingest files --capex-stdin-key "start_date" --capex-stdin-sql "SELECT date('now', '-30 days') || 'T00:00:00Z' as start_date" ./singerio-surveilr-poc-github-tap/gitlab.surveilr[singer].py
+surveilr ingest files -r ./singerio-surveilr-poc-github-tap/gitlab.surveilr[singer].py --capex-stdin-key "start_date" --capex-stdin-sql "SELECT date('now', '-30 days') || 'T00:00:00Z' as start_date" 
 
 # Option A3: Last 7 days (smaller data set)
-surveilr ingest files --capex-stdin-key "start_date" --capex-stdin-sql "SELECT date('now', '-7 days') || 'T00:00:00Z' as start_date" ./singerio-surveilr-poc-github-tap/github.surveilr[singer].py
+surveilr ingest files -r ./singerio-surveilr-poc-github-tap/github.surveilr[singer].py --capex-stdin-key "start_date" --capex-stdin-sql "SELECT date('now', '-7 days') || 'T00:00:00Z' as start_date" 
 
 # Option A4: Start of current month
-surveilr ingest files --capex-stdin-key "start_date" --capex-stdin-sql "SELECT date('now', 'start of month') || 'T00:00:00Z' as start_date" ./singerio-surveilr-poc-github-tap/github.surveilr[singer].py
+surveilr ingest files -r ./singerio-surveilr-poc-github-tap/github.surveilr[singer].py --capex-stdin-key "start_date" --capex-stdin-sql "SELECT date('now', 'start of month') || 'T00:00:00Z' as start_date" 
 
 # Option A5: Using session-based dates (for production)
-surveilr ingest files --capex-stdin-key "start_date" --capex-stdin-sql "SELECT finished_at as start_date FROM ur_ingest_session ORDER BY finished_at DESC LIMIT 1" ./singerio-surveilr-poc-github-tap/gitlab.surveilr[singer].py
+surveilr ingest files -r ./singerio-surveilr-poc-github-tap/gitlab.surveilr[singer].py --capex-stdin-key "start_date" --capex-stdin-sql "SELECT finished_at as start_date FROM ur_ingest_session ORDER BY finished_at DESC LIMIT 1" 
 
 # For Jira (different date format - no time component)
-surveilr ingest files --capex-stdin-key "start_date" --capex-stdin-sql "SELECT date('now', '-30 days') as start_date" ./singerio-surveilr-poc-github-tap/jira.surveilr[singer].py
+surveilr ingest files -r ./singerio-surveilr-poc-github-tap/jira.surveilr[singer].py --capex-stdin-key "start_date" --capex-stdin-sql "SELECT date('now', '-30 days') as start_date" 
 ```
 
 #### Option B: Using .env Dates (simpler for testing)
@@ -83,9 +83,9 @@ If you've set the `*_START_DATE` values in your `.env` file, you can run without
 
 ```bash
 # Test using .env dates - much simpler!
-surveilr ingest files ./singerio-surveilr-poc-github-tap/gitlab.surveilr[singer].py
-surveilr ingest files ./singerio-surveilr-poc-github-tap/github.surveilr[singer].py  
-surveilr ingest files ./singerio-surveilr-poc-github-tap/jira.surveilr[singer].py
+surveilr ingest files -r ./singerio-surveilr-poc-github-tap/gitlab.surveilr[singer].py
+surveilr ingest files -r ./singerio-surveilr-poc-github-tap/github.surveilr[singer].py  
+surveilr ingest files -r ./singerio-surveilr-poc-github-tap/jira.surveilr[singer].py
 ```
 
 **Date Flexibility Notes:**
