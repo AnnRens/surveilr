@@ -326,7 +326,7 @@ impl SingerAdapter {
             let view_name = if let Some(cli_prefix) = &self.stream_prefix {
                 let sanitized_prefix = self.sanitize_table_name(cli_prefix);
                 let sanitized_stream = self.sanitize_table_name(stream_name);
-                format!("{}{}", sanitized_prefix, sanitized_stream)
+                format!("{}_{}", sanitized_prefix, sanitized_stream)
             } else if let Some(prefix) = self.extract_filename_prefix(&resource.uri) {
                 let sanitized_prefix = self.sanitize_table_name(&prefix);
                 let sanitized_stream = self.sanitize_table_name(stream_name);
@@ -345,6 +345,27 @@ impl SingerAdapter {
                 
             tx.execute(&view_sql, [])
                 .with_context(|| format!("Failed to create Singer view: {}", view_name))?;
+
+            // Create performance indexes for this view
+            // Note: Index creation is now handled generically without base_uri parsing
+            
+            // URI index for exact equality matching
+            let index_name = format!("idx_singer_uri_{}", view_name);
+            let create_index_sql = format!(
+                "CREATE INDEX IF NOT EXISTS {} ON uniform_resource(uri)",
+                index_name
+            );
+            tx.execute(&create_index_sql, [])
+                .with_context(|| format!("Failed to create URI index for view: {}", view_name))?;
+            
+            // JSON type and stream composite index for performance
+            let json_composite_index = format!("idx_singer_composite_{}", view_name);
+            let create_composite_index = format!(
+                "CREATE INDEX IF NOT EXISTS {} ON uniform_resource(JSON_EXTRACT(content, '$.type'), JSON_EXTRACT(content, '$.stream'), uri)",
+                json_composite_index
+            );
+            tx.execute(&create_composite_index, [])
+                .unwrap_or_else(|_| 0); // Non-critical, continue if fails
 
             views_created.push(view_name);
         }
@@ -408,7 +429,16 @@ impl SingerAdapter {
         
         // Extract source URI base for exact filtering (remove #L suffixes)
         let base_uri = source_uri.split('#').next().unwrap_or(source_uri);
-        let uri_filter = format!("uri LIKE '{}#%'", base_uri);
+        
+        // Performance optimization: Use exact equality by identifying the source file
+        // Filter by the exact source file URI (without #L fragments) and let JSON filtering handle the rest
+        let base_uri_escaped = base_uri.replace("'", "''");
+        let uri_filter = format!(
+            "SUBSTR(uri, 1, LENGTH('{}')) = '{}'",
+            base_uri_escaped, base_uri_escaped
+        );
+        
+        // Note: Indexes are created at the execution level, not here
         
         let create_view_sql = format!(
             "CREATE VIEW {} AS\nSELECT\n{}\nFROM uniform_resource\nWHERE {}\n  AND JSON_EXTRACT(content, '$.type') = 'RECORD'\n  AND JSON_EXTRACT(content, '$.stream') = '{}'",
@@ -417,6 +447,9 @@ impl SingerAdapter {
             uri_filter,
             stream_name
         );
+        
+        // Return the view creation SQL - indexes will be created separately
+        // Note: Index creation should be handled at the caller level
         
         Ok(create_view_sql)
     }

@@ -867,10 +867,37 @@ impl UniformResourceWriter<ContentResource> for CapturableExecResource<ContentRe
                                             continue;
                                         }
                                         
-                                        let line_hash = format!("{:x}", sha1::Sha1::digest(line.as_bytes()));
+                                        // Normalize Singer RECORD content before hashing to avoid duplicates from time_extracted
+                                        let normalize_timestamps = urw_state.ingest_args
+                                            .map(|args| args.normalize_singer_timestamps)
+                                            .unwrap_or(true); // Default to true if no args
+                                        
+                                        let normalized_content = if normalize_timestamps {
+                                            if let Ok(json_value) = serde_json::from_str::<serde_json::Value>(line) {
+                                                if let Some(obj) = json_value.as_object() {
+                                                    if obj.get("type").and_then(|v| v.as_str()) == Some("RECORD") {
+                                                        // For Singer RECORD messages, remove time_extracted before hashing
+                                                        let mut normalized = obj.clone();
+                                                        normalized.remove("time_extracted");
+                                                        serde_json::to_string(&normalized).unwrap_or_else(|_| line.to_string())
+                                                    } else {
+                                                        line.to_string()
+                                                    }
+                                                } else {
+                                                    line.to_string()
+                                                }
+                                            } else {
+                                                line.to_string()
+                                            }
+                                        } else {
+                                            // Don't normalize, use original content
+                                            line.to_string()
+                                        };
+                                        
+                                        let line_hash = format!("{:x}", sha1::Sha1::digest(normalized_content.as_bytes()));
                                         let line_uri = format!("{}#L{}", self.resource.uri, line_number + 1);
                                         
-                                        // Insert each JSON line as a separate row
+                                        // Insert each JSON line as a separate row (use normalized content)
                                         let _ = urw_state.ingest_stmts.ins_ur_stmt.query_row(
                                             params![
                                                 urw_state.device_id,
@@ -878,9 +905,9 @@ impl UniformResourceWriter<ContentResource> for CapturableExecResource<ContentRe
                                                 urw_state.ingest_fs_path_id,
                                                 line_uri,
                                                 "jsonl", // Set nature as jsonl for line-by-line entries
-                                                line,
+                                                normalized_content, // Use normalized content without time_extracted
                                                 line_hash,
-                                                line.len() as u64,
+                                                normalized_content.len() as u64, // Use normalized length
                                                 chrono::Utc::now().to_string(),
                                                 &None::<String>,
                                                 &None::<String>,

@@ -305,6 +305,10 @@ pub struct IngestFilesArgs {
     #[arg(long)]
     pub capex_stdin_sql: Option<String>,
 
+    /// Normalize Singer RECORD timestamps to prevent duplicates from time_extracted fields (default: true)
+    #[arg(long, default_value_t = true, env = "SURVEILR_NORMALIZE_SINGER_TIMESTAMPS", action = clap::ArgAction::Set)]
+    pub normalize_singer_timestamps: bool,
+
 }
 
 impl IngestFilesArgs {
