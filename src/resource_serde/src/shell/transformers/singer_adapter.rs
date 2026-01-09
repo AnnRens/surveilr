@@ -198,7 +198,18 @@ struct SingerSchema {
 #[derive(Debug, Deserialize, Clone)]
 struct SingerProperty {
     #[serde(rename = "type")]
-    pub property_type: Value,
+    pub property_type: Option<Value>,
+    #[serde(rename = "anyOf")]
+    pub any_of: Option<Vec<Value>>,
+    #[serde(rename = "items")]
+    #[allow(dead_code)]
+    pub items: Option<Value>,
+    #[serde(rename = "properties")]
+    #[allow(dead_code)]
+    pub properties: Option<HashMap<String, Value>>,
+    #[serde(flatten)]
+    #[allow(dead_code)]
+    pub additional: HashMap<String, Value>,
 }
 
 impl SingerAdapter {
@@ -241,15 +252,11 @@ impl SingerAdapter {
                 continue;
             }
             
-            if let Ok(message) = serde_json::from_str::<SingerMessage>(line) {
-                if let SingerMessage::State { value } = message {
-                    final_state = Some(value.clone());
-                    // Check if this STATE has bookmarks (indicating completion)
-                    if let Some(obj) = value.as_object() {
-                        if obj.contains_key("bookmarks") {
-                            has_bookmarks = true;
-                        }
-                    }
+            if let Ok(SingerMessage::State { value }) = serde_json::from_str::<SingerMessage>(line) {
+                final_state = Some(value.clone());
+                // Check if this STATE has bookmarks (indicating completion)
+                if let Some(_obj) = value.as_object().filter(|obj| obj.contains_key("bookmarks")) {
+                    has_bookmarks = true;
                 }
             }
         }
@@ -303,10 +310,8 @@ impl SingerAdapter {
                 continue;
             }
 
-            if let Ok(message) = serde_json::from_str::<SingerMessage>(line) {
-                if let SingerMessage::Schema { stream, schema, .. } = message {
-                    schemas.insert(stream, schema);
-                }
+            if let Ok(SingerMessage::Schema { stream, schema, .. }) = serde_json::from_str::<SingerMessage>(line) {
+                schemas.insert(stream, schema);
             }
         }
 
@@ -365,7 +370,7 @@ impl SingerAdapter {
                 json_composite_index
             );
             tx.execute(&create_composite_index, [])
-                .unwrap_or_else(|_| 0); // Non-critical, continue if fails
+                .unwrap_or(0); // Non-critical, continue if fails
 
             views_created.push(view_name);
         }
@@ -385,6 +390,57 @@ impl SingerAdapter {
             .collect()
     }
 
+    fn determine_sqlite_type(&self, field_schema: &SingerProperty) -> &'static str {
+        // Handle simple type field
+        if let Some(type_val) = &field_schema.property_type {
+            match type_val {
+                Value::String(s) => match s.as_str() {
+                    "integer" => "INTEGER",
+                    "number" => "REAL",
+                    "boolean" => "BOOLEAN",
+                    _ => "TEXT",
+                },
+                Value::Array(arr) => {
+                    // Handle array types like ["null", "integer"]
+                    for item in arr {
+                        if let Value::String(s) = item {
+                            match s.as_str() {
+                                "integer" => return "INTEGER",
+                                "number" => return "REAL", 
+                                "boolean" => return "BOOLEAN",
+                                "string" => return "TEXT",
+                                _ => continue,
+                            }
+                        }
+                    }
+                    "TEXT"
+                },
+                _ => "TEXT",
+            }
+        }
+        // Handle anyOf field
+        else if let Some(any_of) = &field_schema.any_of {
+            for option in any_of {
+                if let Some(obj) = option.as_object() {
+                    if let Some(Value::String(s)) = obj.get("type") {
+                        match s.as_str() {
+                            "integer" => return "INTEGER",
+                            "number" => return "REAL",
+                            "boolean" => return "BOOLEAN", 
+                            "string" => return "TEXT",
+                            _ => continue,
+                        }
+                    }
+                }
+            }
+            "TEXT"
+        }
+        // Default for complex objects, arrays, etc.
+        else {
+            "TEXT"
+        }
+    }
+
     fn generate_view_sql_from_schema(
         &self,
         view_name: &str,
@@ -402,12 +458,7 @@ impl SingerAdapter {
                 let json_path = format!("$.record.{}", field_name);
                 
                 // Determine SQLite type based on schema type
-                let cast_type = match field_schema.property_type.as_str() {
-                    Some("integer") => "INTEGER",
-                    Some("number") => "REAL", 
-                    Some("boolean") => "BOOLEAN",
-                    _ => "TEXT",
-                };
+                let cast_type = self.determine_sqlite_type(field_schema);
                 
                 column_selections.push(format!(
                     "    CAST(JSON_EXTRACT(content, '{}') AS {}) as \"{}\"",
