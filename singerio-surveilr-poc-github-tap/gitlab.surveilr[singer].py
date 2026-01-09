@@ -229,7 +229,7 @@ def create_state_file(script_dir: Path) -> Path:
 
 def discover_and_select_streams(script_dir: Path, config_file: Path) -> Path:
     """Discover available streams and select configured ones"""
-    properties_file = script_dir / "properties.json"
+    properties_file = script_dir / f"{TAP_NAME}-properties.json"
     
     # Use environment variable override if available
     if "TAP_GITLAB_PROPERTIES" in os.environ:
@@ -253,14 +253,70 @@ def discover_and_select_streams(script_dir: Path, config_file: Path) -> Path:
             "--discover"
         ], capture_output=True, text=True, check=True)
         
-        catalog = json.loads(result.stdout)
+        # Parse output - tap-gitlab can output either:
+        # 1. A proper catalog object with "streams" key
+        # 2. Multiple SCHEMA messages (one per line)
+        catalog = None
+        streams = []
         
-        # Select configured streams
+        for line in result.stdout.strip().split('\n'):
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                obj = json.loads(line)
+                if not isinstance(obj, dict):
+                    continue
+                    
+                # Check if this is a complete catalog
+                if "streams" in obj:
+                    catalog = obj
+                    break
+                
+                # Check if this is a SCHEMA message - build catalog from these
+                if obj.get("type") == "SCHEMA":
+                    stream_obj = {
+                        "tap_stream_id": obj.get("stream"),
+                        "schema": obj.get("schema", {}),
+                        "metadata": []
+                    }
+                    if "key_properties" in obj:
+                        stream_obj["key_properties"] = obj["key_properties"]
+                    streams.append(stream_obj)
+                    
+            except json.JSONDecodeError:
+                continue
+        
+        # If we got SCHEMA messages instead of catalog, build the catalog
+        if catalog is None and streams:
+            logger.info(f"Building catalog from {len(streams)} SCHEMA messages")
+            catalog = {"streams": streams}
+        
+        if catalog is None:
+            logger.error("Could not find catalog or SCHEMA messages in discover output")
+            logger.error(f"Output (first 1000 chars): {result.stdout[:1000]}")
+            raise ValueError("No catalog or SCHEMA messages found in discover output")
+        
+        # Select configured streams using Singer catalog metadata format
         selected_streams = set(SELECTED_STREAMS)
         for stream in catalog.get("streams", []):
             stream_id = stream.get("tap_stream_id")
-            stream["schema"]["selected"] = stream_id in selected_streams
-            if stream_id in selected_streams:
+            is_selected = stream_id in selected_streams
+            
+            # Use proper Singer catalog metadata format
+            if "metadata" not in stream:
+                stream["metadata"] = []
+            
+            # Add selection metadata at root level (breadcrumb: [])
+            stream["metadata"].append({
+                "breadcrumb": [],
+                "metadata": {
+                    "selected": is_selected,
+                    "inclusion": "available"
+                }
+            })
+            
+            if is_selected:
                 logger.info(f"Selected stream: {stream_id}")
         
         # Write properties file
