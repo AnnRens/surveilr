@@ -64,6 +64,9 @@ impl WebUi {
             env::set_var("SQLPAGE_SITE_PREFIX", "");
         }
 
+        let db_url = self.database_url(&args.state_db_fs_path)?;
+        env::set_var("DATABASE_URL", &db_url);
+
         let sqlpage_cli = Cli {
             web_root: None,
             config_dir: None,
@@ -77,7 +80,6 @@ impl WebUi {
             .next();
 
         app_config.listen_on = addr;
-        app_config.database_url = self.database_url(&args.state_db_fs_path)?;
         // we use this to enable sqlpage.exec() to call surveilr from the web-ui
         app_config.allow_exec = true;
 
