@@ -1,29 +1,18 @@
 #!/usr/bin/env python3
 """
-OpenProject Singer Tap wrapper for surveilr integration.
+OpenProject Singer Tap Capturable Executable for surveilr
 
-This script integrates tap_open_project with surveilr's ingestion system by:
-1. Reading credentials from .env file (secure)
-2. Accepting dynamic dates via stdin (flexible)
-3. Outputting Singer-formatted JSON to stdout (compatible)
-4. Supporting standard Singer --discover mode
-5. Self-managing virtual environment and dependencies
+This script integrates tap-openproject with surveilr's ingestion system.
+Supports both standard Singer protocol and surveilr dynamic date injection.
 
-Usage with surveilr:
-    # Using dynamic date
-    surveilr ingest files \\
-      --capex-stdin-key "start_date" \\
-      --capex-stdin-sql "SELECT date('now', '-30 days') as start_date" \\
-      ./singerio-surveilr-poc-github-tap/openproject.surveilr[singer].py
-
-    # Using .env defaults
-    surveilr ingest files ./singerio-surveilr-poc-github-tap/openproject.surveilr[singer].py
+Usage:
+    # Standard surveilr ingestion
+    surveilr ingest files -r ./openproject.surveilr[singer].py
     
-Standard Singer usage:
-    # Discovery mode
-    python openproject.surveilr[singer].py --discover > catalog.json
+    # Singer discovery mode
+    python openproject.surveilr[singer].py --discover
     
-    # Sync mode with config
+    # Singer sync mode with config
     python openproject.surveilr[singer].py --config config.json
 """
 
@@ -43,7 +32,7 @@ tap_dir = script_dir / "tap_openproject"
 # Configure logging to stderr (surveilr reads stdout for data)
 logging.basicConfig(
     level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+    format='[tap-openproject] %(levelname)s: %(message)s',
     stream=sys.stderr
 )
 logger = logging.getLogger(__name__)
@@ -59,9 +48,10 @@ def setup_virtual_environment() -> Path:
     
     if not venv_path.exists():
         logger.info("Creating virtual environment for OpenProject tap...")
+        logger.info("This may take a few minutes on first run...")
         try:
             subprocess.run([sys.executable, "-m", "venv", str(venv_path)], 
-                         check=True, capture_output=True)
+                         check=True)
             logger.info("Virtual environment created successfully")
         except subprocess.CalledProcessError as e:
             logger.error(f"Failed to create virtual environment: {e}")
@@ -83,48 +73,49 @@ def install_dependencies(venv_path: Path):
     python_cmd = get_venv_python(venv_path)
     pip_cmd = str(venv_path / ("Scripts" if os.name == 'nt' else "bin") / "pip")
     
-    # Check if tap_open_project is already installed
+    # Check if tap-openproject (SDK version) is already installed
     try:
         result = subprocess.run(
-            [python_cmd, "-c", "import tap_open_project, requests, singer; print('ok')"],
+            [python_cmd, "-c", "import tap_openproject; from tap_openproject.tap import TapOpenProject; print('ok')"],
             capture_output=True, text=True, timeout=5
         )
         if result.returncode == 0 and "ok" in result.stdout:
-            logger.info("Dependencies already installed")
+            logger.info("SDK-based tap-openproject already installed")
             return
     except:
         pass
     
-    logger.info("Installing tap dependencies...")
+    logger.info("Installing SDK-based tap-openproject...")
     try:
         # Upgrade pip first
+        logger.info("Upgrading pip...")
         subprocess.run([pip_cmd, "install", "--upgrade", "pip"], 
-                      check=True, capture_output=True)
+                      check=True)
         
-        # Try to install from GitHub first, fall back to local
+        # Install from GitHub main branch
         github_repo = os.getenv('TAP_OPENPROJECT_REPO', 
                                 'git+https://github.com/avinashkurup/tap-openproject.git')
         
         try:
-            logger.info(f"Attempting to install tap-openproject from GitHub: {github_repo}")
-            subprocess.run([pip_cmd, "install", github_repo], 
-                          check=True, capture_output=True, timeout=120)
-            logger.info("Successfully installed tap-openproject from GitHub")
+            logger.info(f"Installing tap-openproject (SDK version) from: {github_repo}")
+            result = subprocess.run([pip_cmd, "install", github_repo], 
+                          check=True, timeout=180)
+            logger.info("Successfully installed SDK-based tap-openproject from GitHub")
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as e:
             logger.warning(f"GitHub installation failed: {e}")
-            logger.info("Falling back to local tap_open_project directory...")
+            logger.info("Falling back to local installation...")
             
-            # Fall back to local installation
-            local_tap_dir = tap_dir
-            if local_tap_dir.exists():
-                # Install in editable mode from local directory
+            # Fall back to local installation (parent directory of script)
+            local_tap_dir = script_dir.parent / "tap-openproject"
+            if local_tap_dir.exists() and (local_tap_dir / "pyproject.toml").exists():
+                logger.info(f"Installing from local directory: {local_tap_dir}")
                 subprocess.run([pip_cmd, "install", "-e", str(local_tap_dir)], 
-                              check=True, capture_output=True)
+                              check=True)
                 logger.info("Successfully installed from local directory")
             else:
-                raise Exception(f"Local tap directory not found: {local_tap_dir}")
+                raise Exception(f"Local tap directory not found or missing pyproject.toml: {local_tap_dir}")
         
-        logger.info("Dependencies installed successfully")
+        logger.info("SDK dependencies installed successfully")
     except subprocess.CalledProcessError as e:
         logger.error(f"Failed to install dependencies: {e}")
         raise
@@ -132,24 +123,39 @@ def install_dependencies(venv_path: Path):
 
 def ensure_dependencies():
     """Ensure all dependencies are available"""
-    # Check if we're already in the virtual environment
+    # First, always try to import the tap
+    try:
+        from tap_openproject.tap import TapOpenProject
+        logger.info("SDK tap-openproject is already available")
+        return
+    except ImportError:
+        pass
+    
+    # Check if we're in the tap-openproject source directory
+    # (parent dir has pyproject.toml with tap-openproject)
+    in_tap_project = False
+    parent_pyproject = script_dir.parent / "pyproject.toml"
+    if parent_pyproject.exists():
+        try:
+            with open(parent_pyproject) as f:
+                content = f.read()
+                if 'name = "tap-openproject"' in content:
+                    in_tap_project = True
+        except:
+            pass
+    
+    # Check if we're in a virtual environment
     in_venv = hasattr(sys, 'real_prefix') or (
         hasattr(sys, 'base_prefix') and sys.base_prefix != sys.prefix
     )
     
-    if in_venv:
-        # Already in a venv, check if dependencies are installed
-        try:
-            import requests
-            import singer
-            logger.info("Running in virtual environment with dependencies available")
-            return
-        except ImportError:
-            logger.error("Virtual environment is active but dependencies are missing")
-            logger.error("Please install: pip install requests singer-python")
-            sys.exit(1)
+    if in_venv and not in_tap_project:
+        # In a managed venv (not source project), tap should have been installed
+        logger.error("Virtual environment is active but SDK tap-openproject is missing")
+        logger.error("This shouldn't happen - installation may have failed")
+        sys.exit(1)
     
-    # Not in a venv, need to re-execute in our managed venv
+    # Not in a venv (or in tap project without tap), need to set up managed venv
     venv_path = setup_virtual_environment()
     install_dependencies(venv_path)
     
@@ -171,11 +177,10 @@ def ensure_dependencies():
 # Ensure dependencies before importing tap modules
 ensure_dependencies()
 
-# Now safe to import tap components (after dependencies are ensured)
-sys.path.insert(0, str(script_dir))
-from tap_openproject.http_client import HttpClient
-from tap_openproject.streams import ProjectStream
-import singer
+# Now safe to import tap components (SDK-based)
+from tap_openproject.tap import TapOpenProject
+import io
+import json
 
 
 def normalize_base_url(base_url: str) -> str:
@@ -184,29 +189,6 @@ def normalize_base_url(base_url: str) -> str:
     if not base_url.endswith('/api/v3'):
         base_url = f"{base_url}/api/v3"
     return base_url
-
-
-def load_schema():
-    """Load project schema from installed package or local directory."""
-    # Try to load schema from installed package first, then local directory
-    try:
-        import tap_openproject
-        import importlib.resources
-        # Python 3.9+ way to read package data
-        if hasattr(importlib.resources, 'files'):
-            schema_data = importlib.resources.files('tap_openproject').joinpath('schemas/projects.json').read_text()
-            return json.loads(schema_data)
-        else:
-            # Fallback for older Python
-            schema_path = Path(tap_openproject.__file__).parent / 'schemas' / 'projects.json'
-            with open(schema_path, 'r', encoding='utf-8') as f:
-                return json.load(f)
-    except (ImportError, FileNotFoundError) as e:
-        # Fall back to local directory if package doesn't have schema
-        logger.warning(f"Could not load schema from package: {e}. Trying local directory.")
-        schema_path = tap_dir / 'schemas' / 'projects.json'
-        with open(schema_path, 'r', encoding='utf-8') as f:
-            return json.load(f)
 
 
 def load_env_file():
@@ -222,7 +204,9 @@ def load_env_file():
             line = line.strip()
             if line and not line.startswith('#') and '=' in line:
                 key, value = line.split('=', 1)
-                os.environ[key.strip()] = value.strip()
+                key = key.strip()
+                value = value.strip().strip('"').strip("'")
+                os.environ[key] = value
 
 
 def get_stdin_date(args):
@@ -353,18 +337,26 @@ def get_catalog():
 
 
 def do_discover():
-    """
-    Run discovery mode and output catalog to stdout.
-    """
-    catalog = get_catalog()
+    """Run discovery mode using SDK tap and output catalog to stdout."""
+    # Create a minimal config (just for discovery, doesn't need credentials)
+    config = {
+        "api_key": "dummy",  # Not used for discovery
+        "base_url": "https://community.openproject.org/api/v3"
+    }
+    
+    # Create tap instance (SDK instantiation without parse_args)
+    tap = TapOpenProject(config=config)
+    
+    # Run discovery
+    catalog = tap.catalog_dict
     json.dump(catalog, sys.stdout, indent=2)
     sys.stdout.write('\n')
-    logger.info("Discovery mode completed")
+    logger.info("Discovery mode completed using SDK tap")
 
 
 def do_sync(args=None, config_file=None, state_file=None, catalog_file=None):
     """
-    Execute the OpenProject tap and output Singer messages.
+    Execute the OpenProject tap using subprocess and output Singer messages.
     
     Args:
         args: Parsed arguments (for surveilr stdin data)
@@ -372,86 +364,64 @@ def do_sync(args=None, config_file=None, state_file=None, catalog_file=None):
         state_file: Path to state file (optional)
         catalog_file: Path to catalog file (optional)
     """
+    import tempfile
+    import subprocess
+    
+    temp_config_file = None
     try:
         # Load configuration
         config = get_config(args, config_file)
         
-        logger.info(f"Connecting to OpenProject at {config['base_url']}")
+        logger.info(f"Connecting to OpenProject at {config['base_url']} using SDK tap")
         
-        # Load state if provided
-        state = {}
-        if state_file and os.path.exists(state_file):
-            with open(state_file, 'r', encoding='utf-8') as f:
-                state = json.load(f)
-            logger.info(f"Loaded state from {state_file}")
-        
-        # Load catalog if provided, otherwise use default catalog
-        if catalog_file and os.path.exists(catalog_file):
-            with open(catalog_file, 'r', encoding='utf-8') as f:
-                catalog = json.load(f)
-            logger.info(f"Loaded catalog from {catalog_file}")
+        # Create temporary config file if not provided
+        if config_file:
+            config_arg = config_file
         else:
-            # Use default catalog (all streams selected)
-            catalog = get_catalog()
-            logger.info("Using default catalog (all streams selected)")
+            # Write config to temp file
+            temp_config_file = tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False)
+            json.dump(config, temp_config_file)
+            temp_config_file.close()
+            config_arg = temp_config_file.name
         
-        # Check if projects stream is selected
-        sync_projects = False
-        for stream_entry in catalog.get('streams', []):
-            if stream_entry['tap_stream_id'] == 'projects':
-                metadata = stream_entry.get('metadata', [])
-                for meta in metadata:
-                    if meta.get('breadcrumb') == []:
-                        sync_projects = meta.get('metadata', {}).get('selected', False)
-                        break
+        # Get path to tap executable in virtual environment
+        venv_path = script_dir / ".tap-venv"
+        venv_bin = venv_path / "bin"
+        tap_executable = venv_bin / "tap-openproject"
         
-        if not sync_projects:
-            logger.info("Projects stream not selected in catalog, skipping")
-            return
+        if not tap_executable.exists():
+            logger.error(f"tap-openproject executable not found at {tap_executable}")
+            sys.exit(1)
         
-        # Initialize HTTP client
-        client = HttpClient(
-            base_url=config['base_url'],
-            api_key=config['api_key'],
-            timeout=config['timeout'],
-            max_retries=config['max_retries']
-        )
+        # Build command with arguments
+        tap_cmd = [str(tap_executable), '--config', config_arg]
         
-        try:
-            # Initialize stream
-            stream = ProjectStream(client)
-            
-            # Fetch projects
-            projects = stream.get_records()
-            logger.info(f"Retrieved {len(projects)} projects")
-            
-            # Load and emit schema
-            schema = load_schema()
-            
-            # Output Singer messages to stdout (surveilr will capture this)
-            singer.write_schema(stream.name, schema, ["id"])
-            
-            # Emit records
-            for project in projects:
-                singer.write_record(stream.name, project)
-            
-            # Emit state
-            new_state = state.copy() if state else {}
-            new_state.update({
-                "last_sync": datetime.now(timezone.utc).isoformat(),
-                "projects_count": len(projects)
-            })
-            singer.write_state(new_state)
-            
-            logger.info(f"Successfully emitted {len(projects)} project records")
-            
-        finally:
-            # Ensure cleanup happens even on error
-            client.close()
+        if state_file:
+            tap_cmd.extend(['--state', state_file])
         
+        if catalog_file:
+            tap_cmd.extend(['--catalog', catalog_file])
+        
+        logger.info("Running SDK tap...")
+        
+        # Run tap as subprocess - output goes directly to stdout
+        result = subprocess.run(tap_cmd, check=True)
+        
+        logger.info("SDK tap sync completed successfully")
+        
+    except subprocess.CalledProcessError as e:
+        logger.error(f"SDK tap command failed with exit code {e.returncode}")
+        sys.exit(e.returncode)
     except Exception as e:
-        logger.error(f"Error running tap: {e}", exc_info=True)
+        logger.error(f"Error running SDK tap: {e}", exc_info=True)
         sys.exit(1)
+    finally:
+        # Clean up temporary config file
+        if temp_config_file and os.path.exists(temp_config_file.name):
+            try:
+                os.unlink(temp_config_file.name)
+            except Exception as e:
+                logger.warning(f"Failed to delete temporary config file: {e}")
 
 
 def parse_args():
