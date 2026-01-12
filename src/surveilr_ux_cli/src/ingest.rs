@@ -496,6 +496,7 @@ mod tests {
             watch_concurrency: 4,
             capex_stdin_key: None,
             capex_stdin_sql: None,
+            normalize_singer_timestamps: true,
         };
 
         let cli = build_cli(
@@ -543,6 +544,7 @@ mod tests {
             watch_concurrency: 4,
             capex_stdin_key: None,
             capex_stdin_sql: None,
+            normalize_singer_timestamps: true,
         };
 
         let cli = build_cli(
