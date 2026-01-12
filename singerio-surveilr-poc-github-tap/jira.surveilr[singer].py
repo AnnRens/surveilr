@@ -87,8 +87,8 @@ SELECTED_STREAMS = [
     "issues",
     "issue_comments", 
     "issue_transitions",
-    "projects",
-    "users"
+    "projects"
+    # "users"  # Commented out - requires group access permissions
 ]
 
 TAP_NAME = "tap-jira"
@@ -237,11 +237,16 @@ def create_state_file(script_dir: Path) -> Path:
 
 def discover_and_select_streams(script_dir: Path, config_file: Path) -> Path:
     """Discover available streams and select configured ones"""
-    properties_file = script_dir / "properties.json"
+    properties_file = script_dir / f"{TAP_NAME}-properties.json"
     
     # Use environment variable override if available
     if "TAP_JIRA_PROPERTIES" in os.environ:
-        properties_file = Path(os.environ["TAP_JIRA_PROPERTIES"])
+        properties_path = os.environ["TAP_JIRA_PROPERTIES"]
+        # Handle relative paths by resolving from script directory
+        if not properties_path.startswith('/'):
+            properties_file = script_dir / properties_path
+        else:
+            properties_file = Path(properties_path)
         if properties_file.exists():
             return properties_file
     
@@ -263,12 +268,26 @@ def discover_and_select_streams(script_dir: Path, config_file: Path) -> Path:
         
         catalog = json.loads(result.stdout)
         
-        # Select configured streams
+        # Select configured streams using Singer catalog metadata format
         selected_streams = set(SELECTED_STREAMS)
         for stream in catalog.get("streams", []):
             stream_id = stream.get("tap_stream_id")
-            stream["schema"]["selected"] = stream_id in selected_streams
-            if stream_id in selected_streams:
+            is_selected = stream_id in selected_streams
+            
+            # Use proper Singer catalog metadata format
+            if "metadata" not in stream:
+                stream["metadata"] = []
+            
+            # Add selection metadata at root level (breadcrumb: [])
+            stream["metadata"].append({
+                "breadcrumb": [],
+                "metadata": {
+                    "selected": is_selected,
+                    "inclusion": "available"
+                }
+            })
+            
+            if is_selected:
                 logger.info(f"Selected stream: {stream_id}")
         
         # Write properties file
