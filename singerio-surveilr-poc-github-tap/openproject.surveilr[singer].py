@@ -178,6 +178,37 @@ from tap_openproject.streams import ProjectStream
 import singer
 
 
+def normalize_base_url(base_url: str) -> str:
+    """Ensure base URL ends with /api/v3 for OpenProject API."""
+    base_url = base_url.rstrip('/')
+    if not base_url.endswith('/api/v3'):
+        base_url = f"{base_url}/api/v3"
+    return base_url
+
+
+def load_schema():
+    """Load project schema from installed package or local directory."""
+    # Try to load schema from installed package first, then local directory
+    try:
+        import tap_openproject
+        import importlib.resources
+        # Python 3.9+ way to read package data
+        if hasattr(importlib.resources, 'files'):
+            schema_data = importlib.resources.files('tap_openproject').joinpath('schemas/projects.json').read_text()
+            return json.loads(schema_data)
+        else:
+            # Fallback for older Python
+            schema_path = Path(tap_openproject.__file__).parent / 'schemas' / 'projects.json'
+            with open(schema_path, 'r', encoding='utf-8') as f:
+                return json.load(f)
+    except (ImportError, FileNotFoundError) as e:
+        # Fall back to local directory if package doesn't have schema
+        logger.warning(f"Could not load schema from package: {e}. Trying local directory.")
+        schema_path = tap_dir / 'schemas' / 'projects.json'
+        with open(schema_path, 'r', encoding='utf-8') as f:
+            return json.load(f)
+
+
 def load_env_file():
     """Load .env file from script directory."""
     env_file = script_dir / ".env"
@@ -255,6 +286,13 @@ def get_config(args=None, config_file=None):
             logger.error("OPENPROJECT_API_KEY not found in environment or .env file")
             sys.exit(1)
         
+        # Validate API key format (basic check)
+        if len(api_key) < 20:
+            logger.warning("API key seems too short - may be invalid")
+        
+        # Normalize base URL to ensure /api/v3 suffix
+        base_url = normalize_base_url(base_url)
+        
         config = {
             'api_key': api_key,
             'base_url': base_url,
@@ -289,24 +327,7 @@ def get_catalog():
     Returns:
         dict: Singer catalog with available streams
     """
-    # Try to load schema from installed package first, then local directory
-    try:
-        import tap_openproject
-        import importlib.resources
-        # Python 3.9+ way to read package data
-        if hasattr(importlib.resources, 'files'):
-            schema_data = importlib.resources.files('tap_openproject').joinpath('schemas/projects.json').read_text()
-            schema = json.loads(schema_data)
-        else:
-            # Fallback for older Python
-            schema_path = Path(tap_openproject.__file__).parent / 'schemas' / 'projects.json'
-            with open(schema_path, 'r', encoding='utf-8') as f:
-                schema = json.load(f)
-    except (ImportError, FileNotFoundError):
-        # Fall back to local directory
-        schema_path = tap_dir / 'schemas' / 'projects.json'
-        with open(schema_path, 'r', encoding='utf-8') as f:
-            schema = json.load(f)
+    schema = load_schema()
     
     catalog = {
         "streams": [
@@ -396,37 +417,37 @@ def do_sync(args=None, config_file=None, state_file=None, catalog_file=None):
             max_retries=config['max_retries']
         )
         
-        # Initialize stream
-        stream = ProjectStream(client)
-        
-        # Fetch projects
-        projects = stream.get_records()
-        logger.info(f"Retrieved {len(projects)} projects")
-        
-        # Load and emit schema
-        schema_path = tap_dir / stream.schema
-        with open(schema_path, 'r', encoding='utf-8') as f:
-            schema = json.load(f)
-        
-        # Output Singer messages to stdout (surveilr will capture this)
-        singer.write_schema(stream.name, schema, ["id"])
-        
-        # Emit records
-        for project in projects:
-            singer.write_record(stream.name, project)
-        
-        # Emit state
-        new_state = state.copy() if state else {}
-        new_state.update({
-            "last_sync": datetime.now(timezone.utc).isoformat(),
-            "projects_count": len(projects)
-        })
-        singer.write_state(new_state)
-        
-        logger.info(f"Successfully emitted {len(projects)} project records")
-        
-        # Clean up
-        client.close()
+        try:
+            # Initialize stream
+            stream = ProjectStream(client)
+            
+            # Fetch projects
+            projects = stream.get_records()
+            logger.info(f"Retrieved {len(projects)} projects")
+            
+            # Load and emit schema
+            schema = load_schema()
+            
+            # Output Singer messages to stdout (surveilr will capture this)
+            singer.write_schema(stream.name, schema, ["id"])
+            
+            # Emit records
+            for project in projects:
+                singer.write_record(stream.name, project)
+            
+            # Emit state
+            new_state = state.copy() if state else {}
+            new_state.update({
+                "last_sync": datetime.now(timezone.utc).isoformat(),
+                "projects_count": len(projects)
+            })
+            singer.write_state(new_state)
+            
+            logger.info(f"Successfully emitted {len(projects)} project records")
+            
+        finally:
+            # Ensure cleanup happens even on error
+            client.close()
         
     except Exception as e:
         logger.error(f"Error running tap: {e}", exc_info=True)
