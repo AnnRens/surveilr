@@ -30,8 +30,8 @@ Design philosophy where all data operations use standard SQL interfaces, ensurin
 ### assurance_schema
 Table storing data quality assurance definitions and validation frameworks. Contains schemas for JSON, XML, SQL constraints, and business rules that can be applied to validate evidence integrity and compliance standards.
 
-### code_notebook_kernel  
-Computational engines that execute code contained in notebook cells. Kernels support different programming languages (SQL, Python, Shell, Rhai, AI-Prompt) and enable programmable compliance automation.
+### code_notebook_kernel
+Computational engines that execute code contained in notebook cells. Kernels support different programming languages (SQL, Python, Shell, AI-Prompt) and enable programmable compliance automation.
 
 ### code_notebook_cell
 Individual units of executable code within notebooks. Each cell contains interpretable code, governance policies, and parameter definitions. Cells enable automated compliance checks, security monitoring, and data analysis workflows.

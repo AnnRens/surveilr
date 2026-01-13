@@ -979,7 +979,7 @@ Execute `sqlite3` and `duckdb` commands directly with unopinionated and very lig
 
   Default value: `rusqlite`
 
-  Possible values: `rusqlite`, `duckdb`, `rhai`
+  Possible values: `rusqlite`, `duckdb`
 
 * `--cmd <CMD>` — run "COMMAND" before reading stdin
 * `--no-observability` — skip logging. shell executions are logged in `orchestration_*`` related tables

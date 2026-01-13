@@ -43,14 +43,12 @@ pub enum ExecutionEngineType {
     #[default]
     Rusqlite,
     Duckdb,
-    Rhai,
 }
 
 impl Display for ExecutionEngineType {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match &self {
             ExecutionEngineType::Duckdb => f.write_str("duckdb"),
-            ExecutionEngineType::Rhai => f.write_str("rhai"),
             ExecutionEngineType::Rusqlite => f.write_str("rusqlite"),
         }
     }
@@ -499,7 +497,7 @@ impl SurveilrExecution {
         // Only commit SQLite transaction for Rusqlite engine
         // DuckDB engine handles its own transaction management
         match self.engine_type {
-            ExecutionEngineType::Rusqlite | ExecutionEngineType::Rhai => {
+            ExecutionEngineType::Rusqlite => {
                 tx.commit()
                     .context("[shell]: Failed to commit transaction")?;
             }
@@ -635,17 +633,11 @@ impl SurveilrExecution {
                     self.rssd_no_attach,
                 )
                 .map_err(|err| anyhow!("Failed to initialize DuckDB engine: {}", err))?;
-                
+
                 duckdb_engine.process_script(script)
                     .map_err(|err| anyhow!("DuckDB execution failed: {}", err))?;
-                
+
                 Ok(None::<String>)
-            }
-            ExecutionEngineType::Rhai => {
-                unimplemented!(
-                    "Rhai script execution is not yet implemented for: {}",
-                    script.url
-                );
             }
         };
 

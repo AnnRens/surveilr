@@ -25,7 +25,7 @@ The code notebooks system uses a **multi-kernel execution approach** where:
 - **Governance** = Policy-based execution control with security and scheduling
 
 ### Key Design Principles
-- **Multi-language support** through pluggable kernel architecture (SQL, Python, Shell, Rhai, AI-Prompt)
+- **Multi-language support** through pluggable kernel architecture (SQL, Python, Shell, AI-Prompt)
 - **Version control through content hashing** ensures code integrity and prevents duplicates
 - **State management enables stateful operations** and dependency tracking between cells
 - **Governance policies control execution** permissions, scheduling, and resource limits

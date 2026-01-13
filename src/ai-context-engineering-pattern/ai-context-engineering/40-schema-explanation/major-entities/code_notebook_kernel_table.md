@@ -22,7 +22,7 @@ The `code_notebook_kernel` table defines computational engines that execute code
 
 *(AI note: When users ask about "what programming languages are supported" or "execution environments", they're asking about the kernels registered in this table. Each kernel defines a specific language or execution capability.)*
 
-Every kernel represents a specific execution environment with its own configuration, capabilities, and governance policies, enabling Surveilr to execute code in SQL, Python, Shell, Rhai, AI-Prompt, and other languages.
+Every kernel represents a specific execution environment with its own configuration, capabilities, and governance policies, enabling Surveilr to execute code in SQL, Python, Shell, AI-Prompt, and other languages.
 
 *(AI note: Kernels are the "execution engines" - they don't contain code themselves, but rather define HOW to execute code. The actual code lives in code_notebook_cell table.)*
 
@@ -89,14 +89,6 @@ CREATE TABLE "code_notebook_kernel" (
 - File operations and data movement
 - External tool integration
 - DevOps automation workflows
-
-### Rhai Kernel
-**Purpose**: Rhai scripting language execution
-**Use Cases**:
-- Lightweight scripting tasks
-- Configuration processing
-- Simple automation workflows
-- Template processing
 
 ### AI-Prompt Kernel
 **Purpose**: LLM prompt preparation and execution
