@@ -84,18 +84,18 @@ def install_dependencies(venv_path: Path):
             return
     except:
         pass
-    
+
     logger.info("Installing SDK-based tap-openproject...")
     try:
         # Upgrade pip first
         logger.info("Upgrading pip...")
         subprocess.run([pip_cmd, "install", "--upgrade", "pip"], 
                       check=True)
-        
-        # Install from GitHub main branch
+
+        # Install from GitHub (netspective-labs repo)
         github_repo = os.getenv('TAP_OPENPROJECT_REPO', 
-                                'git+https://github.com/avinashkurup/tap-openproject.git')
-        
+                                'git+https://github.com/netspective-labs/tap-openproject.git')
+
         try:
             logger.info(f"Installing tap-openproject (SDK version) from: {github_repo}")
             result = subprocess.run([pip_cmd, "install", github_repo], 
@@ -104,7 +104,7 @@ def install_dependencies(venv_path: Path):
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as e:
             logger.warning(f"GitHub installation failed: {e}")
             logger.info("Falling back to local installation...")
-            
+
             # Fall back to local installation (parent directory of script)
             local_tap_dir = script_dir.parent / "tap-openproject"
             if local_tap_dir.exists() and (local_tap_dir / "pyproject.toml").exists():
@@ -114,7 +114,7 @@ def install_dependencies(venv_path: Path):
                 logger.info("Successfully installed from local directory")
             else:
                 raise Exception(f"Local tap directory not found or missing pyproject.toml: {local_tap_dir}")
-        
+
         logger.info("SDK dependencies installed successfully")
     except subprocess.CalledProcessError as e:
         logger.error(f"Failed to install dependencies: {e}")
