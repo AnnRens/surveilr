@@ -898,8 +898,47 @@ impl UniformResourceWriter<ContentResource> for CapturableExecResource<ContentRe
                                         };
                                         
                                         let line_hash = format!("{:x}", sha1::Sha1::digest(normalized_content.as_bytes()));
-                                        let line_uri = format!("{}#L{}", self.resource.uri, line_number + 1);
-                                        
+
+                                        // For Singer RECORD messages, create deterministic line number based on record ID
+                                        // This ensures same RECORD always gets same URI, enabling deduplication
+                                        let line_uri = if normalize_timestamps {
+                                            if let Ok(json_value) = serde_json::from_str::<serde_json::Value>(&normalized_content) {
+                                                if let Some(obj) = json_value.as_object() {
+                                                    if obj.get("type").and_then(|v| v.as_str()) == Some("RECORD") {
+                                                        // Extract record ID to create deterministic line number
+                                                        if let Some(record) = obj.get("record").and_then(|v| v.as_object()) {
+                                                            if let Some(id_value) = record.get("id") {
+                                                                // Hash the ID to get a consistent "line number"
+                                                                let id_str = match id_value {
+                                                                    serde_json::Value::Number(n) => n.to_string(),
+                                                                    serde_json::Value::String(s) => s.clone(),
+                                                                    _ => serde_json::to_string(id_value).unwrap_or_default()
+                                                                };
+                                                                let id_hash = format!("{:x}", sha1::Sha1::digest(id_str.as_bytes()));
+                                                                // Use first 8 hex chars as deterministic line number
+                                                                let deterministic_line = u32::from_str_radix(&id_hash[..8], 16).unwrap_or(line_number as u32 + 1);
+                                                                format!("{}#L{}", self.resource.uri, deterministic_line)
+                                                            } else {
+                                                                // No ID, use content hash for line number
+                                                                let deterministic_line = u32::from_str_radix(&line_hash[..8], 16).unwrap_or(line_number as u32 + 1);
+                                                                format!("{}#L{}", self.resource.uri, deterministic_line)
+                                                            }
+                                                        } else {
+                                                            format!("{}#L{}", self.resource.uri, line_number + 1)
+                                                        }
+                                                    } else {
+                                                        format!("{}#L{}", self.resource.uri, line_number + 1)
+                                                    }
+                                                } else {
+                                                    format!("{}#L{}", self.resource.uri, line_number + 1)
+                                                }
+                                            } else {
+                                                format!("{}#L{}", self.resource.uri, line_number + 1)
+                                            }
+                                        } else {
+                                            format!("{}#L{}", self.resource.uri, line_number + 1)
+                                        };
+
                                         // Insert each JSON line as a separate row (use normalized content)
                                         let _ = urw_state.ingest_stmts.ins_ur_stmt.query_row(
                                             params![
