@@ -794,12 +794,15 @@ impl UniformResourceWriter<ContentResource> for CapturableExecResource<ContentRe
                 is_batched_sql,
             ) => {
                 let stdin = urw_state.capturable_exec_ctx(entry);
-                
-                // Use streaming execution for ALL capturable executables to avoid memory issues
-                if true {
+
+                // Use streaming execution only for file-based executables to avoid memory issues.
+                // For DenoTaskShellLine (shell command strings), use the regular execution path
+                // which properly handles shell command parsing via deno_task_shell.
+                let is_file_executable = std::path::Path::new(interpretable_code).exists();
+                if is_file_executable {
                     use resource::shell::execute_subprocess_streaming;
                     use sha1::Digest;
-                    
+
                     // Use direct streaming execution with chunked storage
                     let command_path = interpretable_code.clone();
                     let line_count = std::sync::Arc::new(std::sync::Mutex::new(0u32));
