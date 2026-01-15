@@ -404,17 +404,32 @@ def main():
     
     try:
         logger.info("Starting GitLab tap extraction")
-        
-        # Setup files
-        config_file = create_config_file(script_dir)
-        state_file = create_state_file(script_dir)
-        properties_file = discover_and_select_streams(script_dir, config_file)
-        
-        # Run tap
-        run_tap(config_file, properties_file, state_file, script_dir)
-        
-        logger.info("Ingestion complete")
-        
+
+        # Support multiple projects (comma-separated)
+        projects = [p.strip() for p in CONFIG["projects"].split(",") if p.strip()]
+        if not projects:
+            logger.error("No projects specified in configuration.")
+            sys.exit(1)
+
+        for project in projects:
+            logger.info(f"Processing project: {project}")
+            # Update config for this project
+            project_config = CONFIG.copy()
+            project_config["projects"] = project
+
+            # Write config file for this project
+            config_file = script_dir / f"tap-gitlab-config-{project.replace('/', '_')}.json"
+            with open(config_file, 'w') as f:
+                json.dump(project_config, f, indent=2)
+
+            state_file = create_state_file(script_dir)
+            properties_file = discover_and_select_streams(script_dir, config_file)
+
+            # Run tap for this project
+            run_tap(config_file, properties_file, state_file, script_dir)
+
+        logger.info("Ingestion complete for all projects")
+
     except Exception as e:
         logger.error(f"Tap execution failed: {e}")
         sys.exit(1)
