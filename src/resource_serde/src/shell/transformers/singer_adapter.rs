@@ -353,7 +353,7 @@ impl SingerAdapter {
 
             // Create performance indexes for this view
             // Note: Index creation is now handled generically without base_uri parsing
-            
+
             // URI index for exact equality matching
             let index_name = format!("idx_singer_uri_{}", view_name);
             let create_index_sql = format!(
@@ -362,7 +362,7 @@ impl SingerAdapter {
             );
             tx.execute(&create_index_sql, [])
                 .with_context(|| format!("Failed to create URI index for view: {}", view_name))?;
-            
+
             // JSON type and stream composite index for performance
             let json_composite_index = format!("idx_singer_composite_{}", view_name);
             let create_composite_index = format!(
@@ -372,7 +372,45 @@ impl SingerAdapter {
             tx.execute(&create_composite_index, [])
                 .unwrap_or(0); // Non-critical, continue if fails
 
-            views_created.push(view_name);
+            views_created.push(view_name.clone());
+
+            // Create attachments view for any stream with attachment-containing fields
+            // Check for common fields: body, description, content, notes, comment, text
+            let attachment_field = ["body", "description", "content", "notes", "comment", "text"]
+                .iter()
+                .find(|&&field| _schema.properties.contains_key(field))
+                .map(|s| s.to_string());
+
+            if let Some(field_name) = attachment_field {
+                // Check if any records actually have markdown links/images OR HTML img/a tags before creating view
+                let check_sql = format!(
+                    "SELECT COUNT(*) FROM {} WHERE {} IS NOT NULL AND ({} LIKE '%![%](%' OR {} LIKE '%[%](http%' OR {} LIKE '%<img%src=%' OR {} LIKE '%<a%href=%')",
+                    view_name, field_name, field_name, field_name, field_name, field_name
+                );
+
+                let has_attachments: i64 = tx
+                    .query_row(&check_sql, [], |row| row.get(0))
+                    .unwrap_or(0);
+
+                // Only create attachments view if there's actual data with markdown or HTML patterns
+                if has_attachments > 0 {
+                    let attachments_view_name = format!("{}_attachments", view_name);
+                    let attachments_view_sql = self.generate_attachments_view_sql(
+                        &attachments_view_name,
+                        &view_name,
+                        &field_name
+                    )?;
+
+                    let drop_attachments_sql = format!("DROP VIEW IF EXISTS {}", attachments_view_name);
+                    tx.execute(&drop_attachments_sql, [])
+                        .with_context(|| format!("Failed to drop existing attachments view: {}", attachments_view_name))?;
+
+                    tx.execute(&attachments_view_sql, [])
+                        .with_context(|| format!("Failed to create attachments view: {}", attachments_view_name))?;
+
+                    views_created.push(attachments_view_name);
+                }
+            }
         }
 
         // Return metadata about what was processed
@@ -503,5 +541,134 @@ impl SingerAdapter {
         // Note: Index creation should be handled at the caller level
         
         Ok(create_view_sql)
+    }
+
+    fn generate_attachments_view_sql(
+        &self,
+        attachments_view_name: &str,
+        source_view_name: &str,
+        content_field_name: &str,
+    ) -> anyhow::Result<String> {
+        // Generate SQL view that extracts attachment URLs from text fields (body, description, notes, etc.)
+        // Works for GitHub, GitLab, Jira, and any other platform
+        // Handles both markdown format and HTML format (img/a tags)
+        let view_sql = format!(
+            r#"CREATE VIEW {attachments_view} AS
+WITH parsed_content AS (
+    SELECT
+        id as record_id,
+        {content_field} as content,
+        -- Find positions for markdown image: ![alt](url)
+        INSTR({content_field}, '![') as md_img_start,
+        -- Find positions for markdown link: [text](url)
+        INSTR({content_field}, '[') as md_link_start,
+        -- Find positions for HTML img tag: <img src="url"
+        INSTR({content_field}, '<img') as html_img_start,
+        INSTR(SUBSTR({content_field}, INSTR({content_field}, '<img')), 'src="') as html_img_src_offset,
+        -- Find positions for HTML a tag: <a href="url"
+        INSTR({content_field}, '<a') as html_a_start,
+        INSTR(SUBSTR({content_field}, INSTR({content_field}, '<a')), 'href="') as html_a_href_offset
+    FROM {source_view}
+    WHERE {content_field} IS NOT NULL
+      AND (
+        {content_field} LIKE '%![%](%' OR
+        {content_field} LIKE '%[%](http%' OR
+        {content_field} LIKE '%<img%src=%' OR
+        {content_field} LIKE '%<a%href=%'
+      )
+),
+extracted_urls AS (
+    SELECT
+        record_id,
+        content,
+        -- Extract markdown image URL
+        CASE
+            WHEN md_img_start > 0
+            THEN (
+                SELECT TRIM(SUBSTR(
+                    SUBSTR(content, md_img_start + 2),
+                    INSTR(SUBSTR(content, md_img_start + 2), '](') + 2,
+                    INSTR(SUBSTR(SUBSTR(content, md_img_start + 2), INSTR(SUBSTR(content, md_img_start + 2), '](')), ')') - 2
+                ))
+                WHERE INSTR(SUBSTR(content, md_img_start), '](') > 0
+            )
+        END as md_image_url,
+        -- Extract markdown link URL
+        CASE
+            WHEN md_link_start > 0
+            THEN (
+                SELECT TRIM(SUBSTR(
+                    SUBSTR(content, md_link_start + 1),
+                    INSTR(SUBSTR(content, md_link_start + 1), '](') + 2,
+                    INSTR(SUBSTR(SUBSTR(content, md_link_start + 1), INSTR(SUBSTR(content, md_link_start + 1), '](')), ')') - 2
+                ))
+                WHERE INSTR(SUBSTR(content, md_link_start), '](http') > 0
+            )
+        END as md_link_url,
+        -- Extract HTML img src URL
+        CASE
+            WHEN html_img_start > 0 AND html_img_src_offset > 0
+            THEN (
+                SELECT TRIM(SUBSTR(
+                    SUBSTR(content, html_img_start + html_img_src_offset + 4),
+                    1,
+                    INSTR(SUBSTR(content, html_img_start + html_img_src_offset + 4), '"') - 1
+                ))
+                WHERE INSTR(SUBSTR(content, html_img_start + html_img_src_offset + 4), '"') > 0
+            )
+        END as html_image_url,
+        -- Extract HTML a href URL
+        CASE
+            WHEN html_a_start > 0 AND html_a_href_offset > 0
+            THEN (
+                SELECT TRIM(SUBSTR(
+                    SUBSTR(content, html_a_start + html_a_href_offset + 5),
+                    1,
+                    INSTR(SUBSTR(content, html_a_start + html_a_href_offset + 5), '"') - 1
+                ))
+                WHERE INSTR(SUBSTR(content, html_a_start + html_a_href_offset + 5), '"') > 0
+            )
+        END as html_link_url
+    FROM parsed_content
+)
+SELECT
+    record_id,
+    content,
+    -- First image URL (prefer markdown, fallback to HTML)
+    COALESCE(md_image_url, html_image_url) as first_image_url,
+    -- First link URL (prefer markdown, fallback to HTML)
+    COALESCE(md_link_url, html_link_url) as first_link_url,
+    -- All extracted URLs
+    md_image_url,
+    md_link_url,
+    html_image_url,
+    html_link_url,
+    -- Count markdown patterns
+    (LENGTH(content) - LENGTH(REPLACE(content, '![', ''))) / 2 as markdown_image_count,
+    (LENGTH(content) - LENGTH(REPLACE(content, '](', ''))) / 2 as markdown_link_count,
+    -- Count HTML patterns
+    (LENGTH(content) - LENGTH(REPLACE(content, '<img', ''))) / 4 as html_image_count,
+    (LENGTH(content) - LENGTH(REPLACE(content, '<a', ''))) / 2 as html_link_count,
+    -- Has attachments flag
+    1 as has_attachments,
+    -- Detect attachment type based on URL patterns
+    CASE
+        WHEN content LIKE '%user-attachments/assets/%' THEN 'github-asset'
+        WHEN content LIKE '%user-images.githubusercontent.com/%' THEN 'github-image'
+        WHEN content LIKE '%github.com/%/files/%' THEN 'github-file'
+        WHEN content LIKE '%private-user-images.githubusercontent.com/%' THEN 'github-private-image'
+        WHEN content LIKE '%gitlab.com/%/uploads/%' THEN 'gitlab-upload'
+        WHEN content LIKE '%secure.gravatar.com/avatar/%' THEN 'gravatar'
+        WHEN content LIKE '%.atlassian.net/%' THEN 'jira-attachment'
+        WHEN content LIKE '%<img%' OR content LIKE '%<a%' THEN 'html-link'
+        WHEN content LIKE '%![%](%' OR content LIKE '%[%](%' THEN 'markdown-link'
+    END as attachment_type
+FROM extracted_urls"#,
+            attachments_view = attachments_view_name,
+            source_view = source_view_name,
+            content_field = content_field_name
+        );
+
+        Ok(view_sql)
     }
 }
