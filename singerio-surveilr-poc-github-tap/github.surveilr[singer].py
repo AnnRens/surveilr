@@ -363,17 +363,32 @@ def main():
     
     try:
         logger.info("Starting GitHub tap extraction")
-        
-        # Setup files
-        config_file = create_config_file(script_dir)
-        state_file = create_state_file(script_dir)
-        properties_file = discover_and_select_streams(script_dir, config_file)
-        
-        # Run tap
-        run_tap(config_file, properties_file, state_file, script_dir)
-        
-        logger.info("Ingestion complete")
-        
+
+        # Support multiple repositories (comma-separated)
+        repos = [r.strip() for r in CONFIG["repository"].split(",") if r.strip()]
+        if not repos:
+            logger.error("No repositories specified in configuration.")
+            sys.exit(1)
+
+        for repo in repos:
+            logger.info(f"Processing repository: {repo}")
+            # Update config for this repo
+            repo_config = CONFIG.copy()
+            repo_config["repository"] = repo
+
+            # Write config file for this repo
+            config_file = script_dir / f"tap-github-config-{repo.replace('/', '_')}.json"
+            with open(config_file, 'w') as f:
+                json.dump(repo_config, f, indent=2)
+
+            state_file = create_state_file(script_dir)
+            properties_file = discover_and_select_streams(script_dir, config_file)
+
+            # Run tap for this repo
+            run_tap(config_file, properties_file, state_file, script_dir)
+
+        logger.info("Ingestion complete for all repositories")
+
     except Exception as e:
         logger.error(f"Tap execution failed: {e}")
         sys.exit(1)
