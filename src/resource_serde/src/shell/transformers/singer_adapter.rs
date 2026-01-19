@@ -554,7 +554,8 @@ impl SingerAdapter {
         // Handles both markdown format and HTML format (img/a tags)
         let view_sql = format!(
             r#"CREATE VIEW {attachments_view} AS
-WITH base_content AS (
+WITH RECURSIVE
+base_content AS (
     SELECT
         id as record_id,
         {content_field} as content
@@ -567,131 +568,158 @@ WITH base_content AS (
         {content_field} LIKE '%<a%href=%'
       )
 ),
--- Step 1: Find starting positions
-positions AS (
+-- Recursive CTE to extract ALL markdown images ![alt](url)
+markdown_images(record_id, content, url, remaining, iteration) AS (
+    -- Base case: find first markdown image
     SELECT
         record_id,
         content,
-        INSTR(content, '![') as md_img_pos,
-        INSTR(content, '[') as md_link_pos,
-        INSTR(content, '<img') as html_img_pos,
-        INSTR(content, '<a') as html_a_pos
+        CASE
+            WHEN INSTR(content, '![') > 0 AND INSTR(SUBSTR(content, INSTR(content, '![')), '](') > 0
+            THEN (
+                SELECT TRIM(SUBSTR(
+                    content,
+                    INSTR(content, '![') + INSTR(SUBSTR(content, INSTR(content, '![')), '](') + 1,
+                    INSTR(SUBSTR(content, INSTR(content, '![') + INSTR(SUBSTR(content, INSTR(content, '![')), '](')), ')') - 2
+                ))
+                WHERE INSTR(SUBSTR(content, INSTR(content, '![') + INSTR(SUBSTR(content, INSTR(content, '![')), '](')), ')') > 0
+            )
+        END,
+        CASE
+            WHEN INSTR(content, '![') > 0
+            THEN SUBSTR(content, INSTR(content, '![') + 2)
+        END,
+        1
     FROM base_content
-),
--- Step 2: Find delimiter positions for markdown (]( and ))
-markdown_delims AS (
+
+    UNION ALL
+
+    -- Recursive case: find next markdown image in remaining content
     SELECT
         record_id,
         content,
-        md_img_pos,
-        md_link_pos,
-        html_img_pos,
-        html_a_pos,
-        -- For markdown image: find ]( after ![
-        CASE WHEN md_img_pos > 0
-            THEN md_img_pos + INSTR(SUBSTR(content, md_img_pos), '](')
-        END as md_img_bracket_pos,
-        -- For markdown link: find ]( after [
-        CASE WHEN md_link_pos > 0
-            THEN md_link_pos + INSTR(SUBSTR(content, md_link_pos), '](')
-        END as md_link_bracket_pos
-    FROM positions
+        CASE
+            WHEN INSTR(remaining, '![') > 0 AND INSTR(SUBSTR(remaining, INSTR(remaining, '![')), '](') > 0
+            THEN (
+                SELECT TRIM(SUBSTR(
+                    remaining,
+                    INSTR(remaining, '![') + INSTR(SUBSTR(remaining, INSTR(remaining, '![')), '](') + 1,
+                    INSTR(SUBSTR(remaining, INSTR(remaining, '![') + INSTR(SUBSTR(remaining, INSTR(remaining, '![')), '](')), ')') - 2
+                ))
+                WHERE INSTR(SUBSTR(remaining, INSTR(remaining, '![') + INSTR(SUBSTR(remaining, INSTR(remaining, '![')), '](')), ')') > 0
+            )
+        END,
+        CASE
+            WHEN INSTR(remaining, '![') > 0
+            THEN SUBSTR(remaining, INSTR(remaining, '![') + 2)
+        END,
+        iteration + 1
+    FROM markdown_images
+    WHERE remaining IS NOT NULL
+      AND INSTR(remaining, '![') > 0
+      AND iteration < 50
 ),
--- Step 3: Find closing delimiter positions
-closing_delims AS (
+-- Recursive CTE to extract ALL HTML images <img src="url"
+html_images(record_id, content, url, remaining, iteration) AS (
+    -- Base case: find first HTML image
     SELECT
         record_id,
         content,
-        md_img_pos,
-        md_link_pos,
-        html_img_pos,
-        html_a_pos,
-        md_img_bracket_pos,
-        md_link_bracket_pos,
-        -- Find ) after ]( for markdown image
-        CASE WHEN md_img_bracket_pos > 0
-            THEN md_img_bracket_pos + 2 + INSTR(SUBSTR(content, md_img_bracket_pos + 2), ')')
-        END as md_img_close_pos,
-        -- Find ) after ]( for markdown link
-        CASE WHEN md_link_bracket_pos > 0
-            THEN md_link_bracket_pos + 2 + INSTR(SUBSTR(content, md_link_bracket_pos + 2), ')')
-        END as md_link_close_pos,
-        -- For HTML img: find src=" position
-        CASE WHEN html_img_pos > 0
-            THEN html_img_pos + INSTR(SUBSTR(content, html_img_pos), 'src="')
-        END as html_img_src_pos,
-        -- For HTML a: find href=" position
-        CASE WHEN html_a_pos > 0
-            THEN html_a_pos + INSTR(SUBSTR(content, html_a_pos), 'href="')
-        END as html_a_href_pos
-    FROM markdown_delims
+        CASE
+            WHEN INSTR(content, '<img') > 0 AND INSTR(SUBSTR(content, INSTR(content, '<img')), 'src="') > 0
+            THEN (
+                SELECT TRIM(SUBSTR(
+                    content,
+                    INSTR(content, '<img') + INSTR(SUBSTR(content, INSTR(content, '<img')), 'src="') + 4,
+                    INSTR(SUBSTR(content, INSTR(content, '<img') + INSTR(SUBSTR(content, INSTR(content, '<img')), 'src="') + 4), '"') - 1
+                ))
+                WHERE INSTR(SUBSTR(content, INSTR(content, '<img') + INSTR(SUBSTR(content, INSTR(content, '<img')), 'src="') + 4), '"') > 0
+            )
+        END,
+        CASE
+            WHEN INSTR(content, '<img') > 0
+            THEN SUBSTR(content, INSTR(content, '<img') + 4)
+        END,
+        1
+    FROM base_content
+
+    UNION ALL
+
+    -- Recursive case: find next HTML image
+    SELECT
+        record_id,
+        content,
+        CASE
+            WHEN INSTR(remaining, '<img') > 0 AND INSTR(SUBSTR(remaining, INSTR(remaining, '<img')), 'src="') > 0
+            THEN (
+                SELECT TRIM(SUBSTR(
+                    remaining,
+                    INSTR(remaining, '<img') + INSTR(SUBSTR(remaining, INSTR(remaining, '<img')), 'src="') + 4,
+                    INSTR(SUBSTR(remaining, INSTR(remaining, '<img') + INSTR(SUBSTR(remaining, INSTR(remaining, '<img')), 'src="') + 4), '"') - 1
+                ))
+                WHERE INSTR(SUBSTR(remaining, INSTR(remaining, '<img') + INSTR(SUBSTR(remaining, INSTR(remaining, '<img')), 'src="') + 4), '"') > 0
+            )
+        END,
+        CASE
+            WHEN INSTR(remaining, '<img') > 0
+            THEN SUBSTR(remaining, INSTR(remaining, '<img') + 4)
+        END,
+        iteration + 1
+    FROM html_images
+    WHERE remaining IS NOT NULL
+      AND INSTR(remaining, '<img') > 0
+      AND iteration < 50
 ),
--- Step 4: Extract URLs based on calculated positions
+-- Aggregate all URLs per record
+aggregated_images AS (
+    SELECT
+        record_id,
+        content,
+        GROUP_CONCAT(url, CHAR(10)) as all_image_urls,
+        COUNT(*) as image_count
+    FROM (
+        SELECT record_id, content, url FROM markdown_images WHERE url IS NOT NULL
+        UNION ALL
+        SELECT record_id, content, url FROM html_images WHERE url IS NOT NULL
+    )
+    GROUP BY record_id, content
+),
 extracted_urls AS (
     SELECT
         record_id,
         content,
-        -- Extract markdown image URL: between ]( and )
+        all_image_urls,
+        image_count,
+        -- First image URL
         CASE
-            WHEN md_img_bracket_pos > 0 AND md_img_close_pos > md_img_bracket_pos + 2
-            THEN TRIM(SUBSTR(content, md_img_bracket_pos + 2, md_img_close_pos - md_img_bracket_pos - 3))
-        END as md_image_url,
-        -- Extract markdown link URL: between ]( and )
-        CASE
-            WHEN md_link_bracket_pos > 0 AND md_link_close_pos > md_link_bracket_pos + 2
-            THEN TRIM(SUBSTR(content, md_link_bracket_pos + 2, md_link_close_pos - md_link_bracket_pos - 3))
-        END as md_link_url,
-        -- Extract HTML img src: after src=" until "
-        CASE
-            WHEN html_img_src_pos > 0
-            THEN TRIM(SUBSTR(
-                content,
-                html_img_src_pos + 5,
-                INSTR(SUBSTR(content, html_img_src_pos + 5), '"') - 1
-            ))
-        END as html_image_url,
-        -- Extract HTML a href: after href=" until "
-        CASE
-            WHEN html_a_href_pos > 0
-            THEN TRIM(SUBSTR(
-                content,
-                html_a_href_pos + 6,
-                INSTR(SUBSTR(content, html_a_href_pos + 6), '"') - 1
-            ))
-        END as html_link_url
-    FROM closing_delims
+            WHEN all_image_urls IS NOT NULL AND INSTR(all_image_urls, CHAR(10)) > 0
+            THEN SUBSTR(all_image_urls, 1, INSTR(all_image_urls, CHAR(10)) - 1)
+            ELSE all_image_urls
+        END as first_image_url
+    FROM aggregated_images
 )
 SELECT
     record_id,
     content,
-    -- First image URL (prefer markdown, fallback to HTML)
-    COALESCE(md_image_url, html_image_url) as first_image_url,
-    -- First link URL (prefer markdown, fallback to HTML)
-    COALESCE(md_link_url, html_link_url) as first_link_url,
-    -- All extracted URLs
-    md_image_url,
-    md_link_url,
-    html_image_url,
-    html_link_url,
-    -- Count markdown patterns
-    (LENGTH(content) - LENGTH(REPLACE(content, '![', ''))) / 2 as markdown_image_count,
-    (LENGTH(content) - LENGTH(REPLACE(content, '](', ''))) / 2 as markdown_link_count,
-    -- Count HTML patterns
-    (LENGTH(content) - LENGTH(REPLACE(content, '<img', ''))) / 4 as html_image_count,
-    (LENGTH(content) - LENGTH(REPLACE(content, '<a', ''))) / 2 as html_link_count,
+    -- First image URL
+    first_image_url,
+    -- All image URLs (newline-separated)
+    all_image_urls,
+    -- Total image count
+    image_count,
     -- Has attachments flag
     1 as has_attachments,
     -- Detect attachment type based on URL patterns
     CASE
-        WHEN content LIKE '%user-attachments/assets/%' THEN 'github-asset'
-        WHEN content LIKE '%user-images.githubusercontent.com/%' THEN 'github-image'
-        WHEN content LIKE '%github.com/%/files/%' THEN 'github-file'
-        WHEN content LIKE '%private-user-images.githubusercontent.com/%' THEN 'github-private-image'
-        WHEN content LIKE '%gitlab.com/%/uploads/%' THEN 'gitlab-upload'
-        WHEN content LIKE '%secure.gravatar.com/avatar/%' THEN 'gravatar'
-        WHEN content LIKE '%.atlassian.net/%' THEN 'jira-attachment'
-        WHEN content LIKE '%<img%' OR content LIKE '%<a%' THEN 'html-link'
-        WHEN content LIKE '%![%](%' OR content LIKE '%[%](%' THEN 'markdown-link'
+        WHEN all_image_urls LIKE '%user-attachments/assets/%' THEN 'github-asset'
+        WHEN all_image_urls LIKE '%user-images.githubusercontent.com/%' THEN 'github-image'
+        WHEN all_image_urls LIKE '%github.com/%/files/%' THEN 'github-file'
+        WHEN all_image_urls LIKE '%private-user-images.githubusercontent.com/%' THEN 'github-private-image'
+        WHEN all_image_urls LIKE '%gitlab.com/%/uploads/%' THEN 'gitlab-upload'
+        WHEN all_image_urls LIKE '%secure.gravatar.com/avatar/%' THEN 'gravatar'
+        WHEN all_image_urls LIKE '%.atlassian.net/%' THEN 'jira-attachment'
+        WHEN content LIKE '%<img%' THEN 'html-image'
+        WHEN content LIKE '%![%](%' THEN 'markdown-image'
     END as attachment_type
 FROM extracted_urls"#,
             attachments_view = attachments_view_name,
