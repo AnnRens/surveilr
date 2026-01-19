@@ -554,20 +554,10 @@ impl SingerAdapter {
         // Handles both markdown format and HTML format (img/a tags)
         let view_sql = format!(
             r#"CREATE VIEW {attachments_view} AS
-WITH parsed_content AS (
+WITH base_content AS (
     SELECT
         id as record_id,
-        {content_field} as content,
-        -- Find positions for markdown image: ![alt](url)
-        INSTR({content_field}, '![') as md_img_start,
-        -- Find positions for markdown link: [text](url)
-        INSTR({content_field}, '[') as md_link_start,
-        -- Find positions for HTML img tag: <img src="url"
-        INSTR({content_field}, '<img') as html_img_start,
-        INSTR(SUBSTR({content_field}, INSTR({content_field}, '<img')), 'src="') as html_img_src_offset,
-        -- Find positions for HTML a tag: <a href="url"
-        INSTR({content_field}, '<a') as html_a_start,
-        INSTR(SUBSTR({content_field}, INSTR({content_field}, '<a')), 'href="') as html_a_href_offset
+        {content_field} as content
     FROM {source_view}
     WHERE {content_field} IS NOT NULL
       AND (
@@ -577,59 +567,99 @@ WITH parsed_content AS (
         {content_field} LIKE '%<a%href=%'
       )
 ),
+-- Step 1: Find starting positions
+positions AS (
+    SELECT
+        record_id,
+        content,
+        INSTR(content, '![') as md_img_pos,
+        INSTR(content, '[') as md_link_pos,
+        INSTR(content, '<img') as html_img_pos,
+        INSTR(content, '<a') as html_a_pos
+    FROM base_content
+),
+-- Step 2: Find delimiter positions for markdown (]( and ))
+markdown_delims AS (
+    SELECT
+        record_id,
+        content,
+        md_img_pos,
+        md_link_pos,
+        html_img_pos,
+        html_a_pos,
+        -- For markdown image: find ]( after ![
+        CASE WHEN md_img_pos > 0
+            THEN md_img_pos + INSTR(SUBSTR(content, md_img_pos), '](')
+        END as md_img_bracket_pos,
+        -- For markdown link: find ]( after [
+        CASE WHEN md_link_pos > 0
+            THEN md_link_pos + INSTR(SUBSTR(content, md_link_pos), '](')
+        END as md_link_bracket_pos
+    FROM positions
+),
+-- Step 3: Find closing delimiter positions
+closing_delims AS (
+    SELECT
+        record_id,
+        content,
+        md_img_pos,
+        md_link_pos,
+        html_img_pos,
+        html_a_pos,
+        md_img_bracket_pos,
+        md_link_bracket_pos,
+        -- Find ) after ]( for markdown image
+        CASE WHEN md_img_bracket_pos > 0
+            THEN md_img_bracket_pos + 2 + INSTR(SUBSTR(content, md_img_bracket_pos + 2), ')')
+        END as md_img_close_pos,
+        -- Find ) after ]( for markdown link
+        CASE WHEN md_link_bracket_pos > 0
+            THEN md_link_bracket_pos + 2 + INSTR(SUBSTR(content, md_link_bracket_pos + 2), ')')
+        END as md_link_close_pos,
+        -- For HTML img: find src=" position
+        CASE WHEN html_img_pos > 0
+            THEN html_img_pos + INSTR(SUBSTR(content, html_img_pos), 'src="')
+        END as html_img_src_pos,
+        -- For HTML a: find href=" position
+        CASE WHEN html_a_pos > 0
+            THEN html_a_pos + INSTR(SUBSTR(content, html_a_pos), 'href="')
+        END as html_a_href_pos
+    FROM markdown_delims
+),
+-- Step 4: Extract URLs based on calculated positions
 extracted_urls AS (
     SELECT
         record_id,
         content,
-        -- Extract markdown image URL
+        -- Extract markdown image URL: between ]( and )
         CASE
-            WHEN md_img_start > 0
-            THEN (
-                SELECT TRIM(SUBSTR(
-                    SUBSTR(content, md_img_start + 2),
-                    INSTR(SUBSTR(content, md_img_start + 2), '](') + 2,
-                    INSTR(SUBSTR(SUBSTR(content, md_img_start + 2), INSTR(SUBSTR(content, md_img_start + 2), '](')), ')') - 2
-                ))
-                WHERE INSTR(SUBSTR(content, md_img_start), '](') > 0
-            )
+            WHEN md_img_bracket_pos > 0 AND md_img_close_pos > md_img_bracket_pos + 2
+            THEN TRIM(SUBSTR(content, md_img_bracket_pos + 2, md_img_close_pos - md_img_bracket_pos - 3))
         END as md_image_url,
-        -- Extract markdown link URL
+        -- Extract markdown link URL: between ]( and )
         CASE
-            WHEN md_link_start > 0
-            THEN (
-                SELECT TRIM(SUBSTR(
-                    SUBSTR(content, md_link_start + 1),
-                    INSTR(SUBSTR(content, md_link_start + 1), '](') + 2,
-                    INSTR(SUBSTR(SUBSTR(content, md_link_start + 1), INSTR(SUBSTR(content, md_link_start + 1), '](')), ')') - 2
-                ))
-                WHERE INSTR(SUBSTR(content, md_link_start), '](http') > 0
-            )
+            WHEN md_link_bracket_pos > 0 AND md_link_close_pos > md_link_bracket_pos + 2
+            THEN TRIM(SUBSTR(content, md_link_bracket_pos + 2, md_link_close_pos - md_link_bracket_pos - 3))
         END as md_link_url,
-        -- Extract HTML img src URL
+        -- Extract HTML img src: after src=" until "
         CASE
-            WHEN html_img_start > 0 AND html_img_src_offset > 0
-            THEN (
-                SELECT TRIM(SUBSTR(
-                    SUBSTR(content, html_img_start + html_img_src_offset + 4),
-                    1,
-                    INSTR(SUBSTR(content, html_img_start + html_img_src_offset + 4), '"') - 1
-                ))
-                WHERE INSTR(SUBSTR(content, html_img_start + html_img_src_offset + 4), '"') > 0
-            )
+            WHEN html_img_src_pos > 0
+            THEN TRIM(SUBSTR(
+                content,
+                html_img_src_pos + 5,
+                INSTR(SUBSTR(content, html_img_src_pos + 5), '"') - 1
+            ))
         END as html_image_url,
-        -- Extract HTML a href URL
+        -- Extract HTML a href: after href=" until "
         CASE
-            WHEN html_a_start > 0 AND html_a_href_offset > 0
-            THEN (
-                SELECT TRIM(SUBSTR(
-                    SUBSTR(content, html_a_start + html_a_href_offset + 5),
-                    1,
-                    INSTR(SUBSTR(content, html_a_start + html_a_href_offset + 5), '"') - 1
-                ))
-                WHERE INSTR(SUBSTR(content, html_a_start + html_a_href_offset + 5), '"') > 0
-            )
+            WHEN html_a_href_pos > 0
+            THEN TRIM(SUBSTR(
+                content,
+                html_a_href_pos + 6,
+                INSTR(SUBSTR(content, html_a_href_pos + 6), '"') - 1
+            ))
         END as html_link_url
-    FROM parsed_content
+    FROM closing_delims
 )
 SELECT
     record_id,
