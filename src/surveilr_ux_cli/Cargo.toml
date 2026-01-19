@@ -56,10 +56,10 @@ base64.workspace = true
 
 # Platform-specific SQLPage dependencies
 [target.'cfg(unix)'.dependencies]
-sqlpage = { version = "0.41.0", features = ["odbc-static"] }
+sqlpage = { version = "0.42.0", features = ["odbc-static"] }
 
 [target.'cfg(windows)'.dependencies]
-sqlpage = { version = "0.41.0", default-features = false }
+sqlpage = { version = "0.42.0", default-features = false }
 
 [build-dependencies]
 cargo_metadata = "0.19.1"
