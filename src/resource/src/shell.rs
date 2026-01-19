@@ -210,16 +210,7 @@ where
         for line_result in reader.lines() {
             let line = line_result?;
             total_bytes += line.len();
-            
-            // Safety limits to prevent resource exhaustion
-            if processed_lines > 50_000 {
-                return Err(anyhow::anyhow!("Too many lines (>50,000), aborting"));
-            }
-            if total_bytes > 100_000_000 { // 100MB total limit across all lines
-                return Err(anyhow::anyhow!("Cumulative output too large (>100MB), aborting"));
-            }
-            
-            // Process this line immediately - this is where DB insertion happens
+
             line_processor(&line)?;
             processed_lines += 1;
         }
