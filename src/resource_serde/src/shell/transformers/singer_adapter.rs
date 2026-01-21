@@ -775,10 +775,27 @@ plain_urls(record_id, content, url, remaining, iteration) AS (
                         ELSE INSTR(content, 'http://')
                     END,
                     CASE
-                        WHEN INSTR(SUBSTR(content, CASE WHEN INSTR(content, 'https://') > 0 AND (INSTR(content, 'http://') = 0 OR INSTR(content, 'https://') < INSTR(content, 'http://')) THEN INSTR(content, 'https://') ELSE INSTR(content, 'http://') END), ' ') > 0
-                        THEN INSTR(SUBSTR(content, CASE WHEN INSTR(content, 'https://') > 0 AND (INSTR(content, 'http://') = 0 OR INSTR(content, 'https://') < INSTR(content, 'http://')) THEN INSTR(content, 'https://') ELSE INSTR(content, 'http://') END), ' ') - 1
-                        WHEN INSTR(SUBSTR(content, CASE WHEN INSTR(content, 'https://') > 0 AND (INSTR(content, 'http://') = 0 OR INSTR(content, 'https://') < INSTR(content, 'http://')) THEN INSTR(content, 'https://') ELSE INSTR(content, 'http://') END), CHAR(10)) > 0
-                        THEN INSTR(SUBSTR(content, CASE WHEN INSTR(content, 'https://') > 0 AND (INSTR(content, 'http://') = 0 OR INSTR(content, 'https://') < INSTR(content, 'http://')) THEN INSTR(content, 'https://') ELSE INSTR(content, 'http://') END), CHAR(10)) - 1
+                        -- Find minimum position of any delimiter: space, newline, ), >, <, ", '
+                        WHEN (
+                            SELECT MIN(pos) FROM (
+                                SELECT NULLIF(INSTR(SUBSTR(content, CASE WHEN INSTR(content, 'https://') > 0 AND (INSTR(content, 'http://') = 0 OR INSTR(content, 'https://') < INSTR(content, 'http://')) THEN INSTR(content, 'https://') ELSE INSTR(content, 'http://') END), ' '), 0) as pos
+                                UNION ALL SELECT NULLIF(INSTR(SUBSTR(content, CASE WHEN INSTR(content, 'https://') > 0 AND (INSTR(content, 'http://') = 0 OR INSTR(content, 'https://') < INSTR(content, 'http://')) THEN INSTR(content, 'https://') ELSE INSTR(content, 'http://') END), CHAR(10)), 0)
+                                UNION ALL SELECT NULLIF(INSTR(SUBSTR(content, CASE WHEN INSTR(content, 'https://') > 0 AND (INSTR(content, 'http://') = 0 OR INSTR(content, 'https://') < INSTR(content, 'http://')) THEN INSTR(content, 'https://') ELSE INSTR(content, 'http://') END), ')'), 0)
+                                UNION ALL SELECT NULLIF(INSTR(SUBSTR(content, CASE WHEN INSTR(content, 'https://') > 0 AND (INSTR(content, 'http://') = 0 OR INSTR(content, 'https://') < INSTR(content, 'http://')) THEN INSTR(content, 'https://') ELSE INSTR(content, 'http://') END), '>'), 0)
+                                UNION ALL SELECT NULLIF(INSTR(SUBSTR(content, CASE WHEN INSTR(content, 'https://') > 0 AND (INSTR(content, 'http://') = 0 OR INSTR(content, 'https://') < INSTR(content, 'http://')) THEN INSTR(content, 'https://') ELSE INSTR(content, 'http://') END), '<'), 0)
+                                UNION ALL SELECT NULLIF(INSTR(SUBSTR(content, CASE WHEN INSTR(content, 'https://') > 0 AND (INSTR(content, 'http://') = 0 OR INSTR(content, 'https://') < INSTR(content, 'http://')) THEN INSTR(content, 'https://') ELSE INSTR(content, 'http://') END), '"'), 0)
+                            ) WHERE pos IS NOT NULL
+                        ) > 0
+                        THEN (
+                            SELECT MIN(pos) - 1 FROM (
+                                SELECT NULLIF(INSTR(SUBSTR(content, CASE WHEN INSTR(content, 'https://') > 0 AND (INSTR(content, 'http://') = 0 OR INSTR(content, 'https://') < INSTR(content, 'http://')) THEN INSTR(content, 'https://') ELSE INSTR(content, 'http://') END), ' '), 0) as pos
+                                UNION ALL SELECT NULLIF(INSTR(SUBSTR(content, CASE WHEN INSTR(content, 'https://') > 0 AND (INSTR(content, 'http://') = 0 OR INSTR(content, 'https://') < INSTR(content, 'http://')) THEN INSTR(content, 'https://') ELSE INSTR(content, 'http://') END), CHAR(10)), 0)
+                                UNION ALL SELECT NULLIF(INSTR(SUBSTR(content, CASE WHEN INSTR(content, 'https://') > 0 AND (INSTR(content, 'http://') = 0 OR INSTR(content, 'https://') < INSTR(content, 'http://')) THEN INSTR(content, 'https://') ELSE INSTR(content, 'http://') END), ')'), 0)
+                                UNION ALL SELECT NULLIF(INSTR(SUBSTR(content, CASE WHEN INSTR(content, 'https://') > 0 AND (INSTR(content, 'http://') = 0 OR INSTR(content, 'https://') < INSTR(content, 'http://')) THEN INSTR(content, 'https://') ELSE INSTR(content, 'http://') END), '>'), 0)
+                                UNION ALL SELECT NULLIF(INSTR(SUBSTR(content, CASE WHEN INSTR(content, 'https://') > 0 AND (INSTR(content, 'http://') = 0 OR INSTR(content, 'https://') < INSTR(content, 'http://')) THEN INSTR(content, 'https://') ELSE INSTR(content, 'http://') END), '<'), 0)
+                                UNION ALL SELECT NULLIF(INSTR(SUBSTR(content, CASE WHEN INSTR(content, 'https://') > 0 AND (INSTR(content, 'http://') = 0 OR INSTR(content, 'https://') < INSTR(content, 'http://')) THEN INSTR(content, 'https://') ELSE INSTR(content, 'http://') END), '"'), 0)
+                            ) WHERE pos IS NOT NULL
+                        )
                         ELSE LENGTH(content)
                     END
                 ))
@@ -814,10 +831,27 @@ plain_urls(record_id, content, url, remaining, iteration) AS (
                         ELSE INSTR(remaining, 'http://')
                     END,
                     CASE
-                        WHEN INSTR(SUBSTR(remaining, CASE WHEN INSTR(remaining, 'https://') > 0 AND (INSTR(remaining, 'http://') = 0 OR INSTR(remaining, 'https://') < INSTR(remaining, 'http://')) THEN INSTR(remaining, 'https://') ELSE INSTR(remaining, 'http://') END), ' ') > 0
-                        THEN INSTR(SUBSTR(remaining, CASE WHEN INSTR(remaining, 'https://') > 0 AND (INSTR(remaining, 'http://') = 0 OR INSTR(remaining, 'https://') < INSTR(remaining, 'http://')) THEN INSTR(remaining, 'https://') ELSE INSTR(remaining, 'http://') END), ' ') - 1
-                        WHEN INSTR(SUBSTR(remaining, CASE WHEN INSTR(remaining, 'https://') > 0 AND (INSTR(remaining, 'http://') = 0 OR INSTR(remaining, 'https://') < INSTR(remaining, 'http://')) THEN INSTR(remaining, 'https://') ELSE INSTR(remaining, 'http://') END), CHAR(10)) > 0
-                        THEN INSTR(SUBSTR(remaining, CASE WHEN INSTR(remaining, 'https://') > 0 AND (INSTR(remaining, 'http://') = 0 OR INSTR(remaining, 'https://') < INSTR(remaining, 'http://')) THEN INSTR(remaining, 'https://') ELSE INSTR(remaining, 'http://') END), CHAR(10)) - 1
+                        -- Find minimum position of any delimiter: space, newline, ), >, <, ", '
+                        WHEN (
+                            SELECT MIN(pos) FROM (
+                                SELECT NULLIF(INSTR(SUBSTR(remaining, CASE WHEN INSTR(remaining, 'https://') > 0 AND (INSTR(remaining, 'http://') = 0 OR INSTR(remaining, 'https://') < INSTR(remaining, 'http://')) THEN INSTR(remaining, 'https://') ELSE INSTR(remaining, 'http://') END), ' '), 0) as pos
+                                UNION ALL SELECT NULLIF(INSTR(SUBSTR(remaining, CASE WHEN INSTR(remaining, 'https://') > 0 AND (INSTR(remaining, 'http://') = 0 OR INSTR(remaining, 'https://') < INSTR(remaining, 'http://')) THEN INSTR(remaining, 'https://') ELSE INSTR(remaining, 'http://') END), CHAR(10)), 0)
+                                UNION ALL SELECT NULLIF(INSTR(SUBSTR(remaining, CASE WHEN INSTR(remaining, 'https://') > 0 AND (INSTR(remaining, 'http://') = 0 OR INSTR(remaining, 'https://') < INSTR(remaining, 'http://')) THEN INSTR(remaining, 'https://') ELSE INSTR(remaining, 'http://') END), ')'), 0)
+                                UNION ALL SELECT NULLIF(INSTR(SUBSTR(remaining, CASE WHEN INSTR(remaining, 'https://') > 0 AND (INSTR(remaining, 'http://') = 0 OR INSTR(remaining, 'https://') < INSTR(remaining, 'http://')) THEN INSTR(remaining, 'https://') ELSE INSTR(remaining, 'http://') END), '>'), 0)
+                                UNION ALL SELECT NULLIF(INSTR(SUBSTR(remaining, CASE WHEN INSTR(remaining, 'https://') > 0 AND (INSTR(remaining, 'http://') = 0 OR INSTR(remaining, 'https://') < INSTR(remaining, 'http://')) THEN INSTR(remaining, 'https://') ELSE INSTR(remaining, 'http://') END), '<'), 0)
+                                UNION ALL SELECT NULLIF(INSTR(SUBSTR(remaining, CASE WHEN INSTR(remaining, 'https://') > 0 AND (INSTR(remaining, 'http://') = 0 OR INSTR(remaining, 'https://') < INSTR(remaining, 'http://')) THEN INSTR(remaining, 'https://') ELSE INSTR(remaining, 'http://') END), '"'), 0)
+                            ) WHERE pos IS NOT NULL
+                        ) > 0
+                        THEN (
+                            SELECT MIN(pos) - 1 FROM (
+                                SELECT NULLIF(INSTR(SUBSTR(remaining, CASE WHEN INSTR(remaining, 'https://') > 0 AND (INSTR(remaining, 'http://') = 0 OR INSTR(remaining, 'https://') < INSTR(remaining, 'http://')) THEN INSTR(remaining, 'https://') ELSE INSTR(remaining, 'http://') END), ' '), 0) as pos
+                                UNION ALL SELECT NULLIF(INSTR(SUBSTR(remaining, CASE WHEN INSTR(remaining, 'https://') > 0 AND (INSTR(remaining, 'http://') = 0 OR INSTR(remaining, 'https://') < INSTR(remaining, 'http://')) THEN INSTR(remaining, 'https://') ELSE INSTR(remaining, 'http://') END), CHAR(10)), 0)
+                                UNION ALL SELECT NULLIF(INSTR(SUBSTR(remaining, CASE WHEN INSTR(remaining, 'https://') > 0 AND (INSTR(remaining, 'http://') = 0 OR INSTR(remaining, 'https://') < INSTR(remaining, 'http://')) THEN INSTR(remaining, 'https://') ELSE INSTR(remaining, 'http://') END), ')'), 0)
+                                UNION ALL SELECT NULLIF(INSTR(SUBSTR(remaining, CASE WHEN INSTR(remaining, 'https://') > 0 AND (INSTR(remaining, 'http://') = 0 OR INSTR(remaining, 'https://') < INSTR(remaining, 'http://')) THEN INSTR(remaining, 'https://') ELSE INSTR(remaining, 'http://') END), '>'), 0)
+                                UNION ALL SELECT NULLIF(INSTR(SUBSTR(remaining, CASE WHEN INSTR(remaining, 'https://') > 0 AND (INSTR(remaining, 'http://') = 0 OR INSTR(remaining, 'https://') < INSTR(remaining, 'http://')) THEN INSTR(remaining, 'https://') ELSE INSTR(remaining, 'http://') END), '<'), 0)
+                                UNION ALL SELECT NULLIF(INSTR(SUBSTR(remaining, CASE WHEN INSTR(remaining, 'https://') > 0 AND (INSTR(remaining, 'http://') = 0 OR INSTR(remaining, 'https://') < INSTR(remaining, 'http://')) THEN INSTR(remaining, 'https://') ELSE INSTR(remaining, 'http://') END), '"'), 0)
+                            ) WHERE pos IS NOT NULL
+                        )
                         ELSE LENGTH(remaining)
                     END
                 ))
@@ -890,7 +924,7 @@ html_links(record_id, content, url, remaining, iteration) AS (
       AND INSTR(remaining, '<a') > 0
       AND iteration < 50
 ),
--- Aggregate all URLs per record
+-- Aggregate all URLs per record (UNION removes duplicates automatically)
 aggregated_images AS (
     SELECT
         record_id,
@@ -899,13 +933,13 @@ aggregated_images AS (
         COUNT(*) as image_count
     FROM (
         SELECT record_id, content, url FROM markdown_images WHERE url IS NOT NULL
-        UNION ALL
+        UNION
         SELECT record_id, content, url FROM html_images WHERE url IS NOT NULL
-        UNION ALL
+        UNION
         SELECT record_id, content, url FROM markdown_links WHERE url IS NOT NULL
-        UNION ALL
+        UNION
         SELECT record_id, content, url FROM plain_urls WHERE url IS NOT NULL
-        UNION ALL
+        UNION
         SELECT record_id, content, url FROM html_links WHERE url IS NOT NULL
     )
     GROUP BY record_id, content
