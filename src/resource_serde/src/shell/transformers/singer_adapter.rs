@@ -375,17 +375,17 @@ impl SingerAdapter {
             views_created.push(view_name.clone());
 
             // Create attachments view for any stream with attachment-containing fields
-            // Check for common fields: body, description, content, notes, comment, text
-            let attachment_field = ["body", "description", "content", "notes", "comment", "text"]
+            // Check for common text fields: body, description, content, notes, comment, text
+            let text_attachment_field = ["body", "description", "content", "notes", "comment", "text"]
                 .iter()
                 .find(|&&field| _schema.properties.contains_key(field))
                 .map(|s| s.to_string());
 
-            if let Some(field_name) = attachment_field {
-                // Check if any records actually have markdown links/images OR HTML img/a tags before creating view
+            if let Some(field_name) = text_attachment_field {
+                // Check if any records actually have markdown links/images OR HTML img/a tags OR plain URLs before creating view
                 let check_sql = format!(
-                    "SELECT COUNT(*) FROM {} WHERE {} IS NOT NULL AND ({} LIKE '%![%](%' OR {} LIKE '%[%](http%' OR {} LIKE '%<img%src=%' OR {} LIKE '%<a%href=%')",
-                    view_name, field_name, field_name, field_name, field_name, field_name
+                    "SELECT COUNT(*) FROM {} WHERE {} IS NOT NULL AND ({} LIKE '%![%](%' OR {} LIKE '%[%](http%' OR {} LIKE '%<img%src=%' OR {} LIKE '%<a%href=%' OR {} LIKE '%http://%' OR {} LIKE '%https://%')",
+                    view_name, field_name, field_name, field_name, field_name, field_name, field_name, field_name
                 );
 
                 let has_attachments: i64 = tx
@@ -396,6 +396,43 @@ impl SingerAdapter {
                 if has_attachments > 0 {
                     let attachments_view_name = format!("{}_attachments", view_name);
                     let attachments_view_sql = self.generate_attachments_view_sql(
+                        &attachments_view_name,
+                        &view_name,
+                        &field_name
+                    )?;
+
+                    let drop_attachments_sql = format!("DROP VIEW IF EXISTS {}", attachments_view_name);
+                    tx.execute(&drop_attachments_sql, [])
+                        .with_context(|| format!("Failed to drop existing attachments view: {}", attachments_view_name))?;
+
+                    tx.execute(&attachments_view_sql, [])
+                        .with_context(|| format!("Failed to create attachments view: {}", attachments_view_name))?;
+
+                    views_created.push(attachments_view_name);
+                }
+            }
+
+            // Check for JSON array attachment fields (Jira, etc.)
+            let json_attachment_field = ["attachment", "attachments"]
+                .iter()
+                .find(|&&field| _schema.properties.contains_key(field))
+                .map(|s| s.to_string());
+
+            if let Some(field_name) = json_attachment_field {
+                // Check if any records have non-empty JSON arrays
+                let check_sql = format!(
+                    "SELECT COUNT(*) FROM {} WHERE {} IS NOT NULL AND {} != '[]' AND {} != ''",
+                    view_name, field_name, field_name, field_name
+                );
+
+                let has_attachments: i64 = tx
+                    .query_row(&check_sql, [], |row| row.get(0))
+                    .unwrap_or(0);
+
+                // Only create attachments view if there's actual data
+                if has_attachments > 0 {
+                    let attachments_view_name = format!("{}_attachments", view_name);
+                    let attachments_view_sql = self.generate_json_attachments_view_sql(
                         &attachments_view_name,
                         &view_name,
                         &field_name
@@ -670,6 +707,189 @@ html_images(record_id, content, url, remaining, iteration) AS (
       AND INSTR(remaining, '<img') > 0
       AND iteration < 50
 ),
+-- Recursive CTE to extract ALL markdown links [text](url) - non-images
+markdown_links(record_id, content, url, remaining, iteration) AS (
+    -- Base case: find first markdown link [text](url)
+    SELECT
+        record_id,
+        content,
+        CASE
+            WHEN INSTR(content, '[') > 0 AND INSTR(SUBSTR(content, INSTR(content, '[')), '](http') > 0
+            THEN (
+                SELECT TRIM(SUBSTR(
+                    content,
+                    INSTR(content, '[') + INSTR(SUBSTR(content, INSTR(content, '[')), '](') + 1,
+                    INSTR(SUBSTR(content, INSTR(content, '[') + INSTR(SUBSTR(content, INSTR(content, '[')), '](')), ')') - 2
+                ))
+                WHERE INSTR(SUBSTR(content, INSTR(content, '[') + INSTR(SUBSTR(content, INSTR(content, '[')), '](')), ')') > 0
+            )
+        END,
+        CASE
+            WHEN INSTR(content, '[') > 0
+            THEN SUBSTR(content, INSTR(content, '[') + 1)
+        END,
+        1
+    FROM base_content
+
+    UNION ALL
+
+    -- Recursive case: find next markdown link
+    SELECT
+        record_id,
+        content,
+        CASE
+            WHEN INSTR(remaining, '[') > 0 AND INSTR(SUBSTR(remaining, INSTR(remaining, '[')), '](http') > 0
+            THEN (
+                SELECT TRIM(SUBSTR(
+                    remaining,
+                    INSTR(remaining, '[') + INSTR(SUBSTR(remaining, INSTR(remaining, '[')), '](') + 1,
+                    INSTR(SUBSTR(remaining, INSTR(remaining, '[') + INSTR(SUBSTR(remaining, INSTR(remaining, '[')), '](')), ')') - 2
+                ))
+                WHERE INSTR(SUBSTR(remaining, INSTR(remaining, '[') + INSTR(SUBSTR(remaining, INSTR(remaining, '[')), '](')), ')') > 0
+            )
+        END,
+        CASE
+            WHEN INSTR(remaining, '[') > 0
+            THEN SUBSTR(remaining, INSTR(remaining, '[') + 1)
+        END,
+        iteration + 1
+    FROM markdown_links
+    WHERE remaining IS NOT NULL
+      AND INSTR(remaining, '[') > 0
+      AND iteration < 50
+),
+-- Recursive CTE to extract ALL plain URLs (https:// or http://)
+plain_urls(record_id, content, url, remaining, iteration) AS (
+    -- Base case: find first plain URL
+    SELECT
+        record_id,
+        content,
+        CASE
+            WHEN INSTR(content, 'https://') > 0 OR INSTR(content, 'http://') > 0
+            THEN (
+                SELECT TRIM(SUBSTR(
+                    content,
+                    CASE
+                        WHEN INSTR(content, 'https://') > 0 AND (INSTR(content, 'http://') = 0 OR INSTR(content, 'https://') < INSTR(content, 'http://'))
+                        THEN INSTR(content, 'https://')
+                        ELSE INSTR(content, 'http://')
+                    END,
+                    CASE
+                        WHEN INSTR(SUBSTR(content, CASE WHEN INSTR(content, 'https://') > 0 AND (INSTR(content, 'http://') = 0 OR INSTR(content, 'https://') < INSTR(content, 'http://')) THEN INSTR(content, 'https://') ELSE INSTR(content, 'http://') END), ' ') > 0
+                        THEN INSTR(SUBSTR(content, CASE WHEN INSTR(content, 'https://') > 0 AND (INSTR(content, 'http://') = 0 OR INSTR(content, 'https://') < INSTR(content, 'http://')) THEN INSTR(content, 'https://') ELSE INSTR(content, 'http://') END), ' ') - 1
+                        WHEN INSTR(SUBSTR(content, CASE WHEN INSTR(content, 'https://') > 0 AND (INSTR(content, 'http://') = 0 OR INSTR(content, 'https://') < INSTR(content, 'http://')) THEN INSTR(content, 'https://') ELSE INSTR(content, 'http://') END), CHAR(10)) > 0
+                        THEN INSTR(SUBSTR(content, CASE WHEN INSTR(content, 'https://') > 0 AND (INSTR(content, 'http://') = 0 OR INSTR(content, 'https://') < INSTR(content, 'http://')) THEN INSTR(content, 'https://') ELSE INSTR(content, 'http://') END), CHAR(10)) - 1
+                        ELSE LENGTH(content)
+                    END
+                ))
+            )
+        END,
+        CASE
+            WHEN INSTR(content, 'https://') > 0 OR INSTR(content, 'http://') > 0
+            THEN SUBSTR(content,
+                CASE
+                    WHEN INSTR(content, 'https://') > 0 AND (INSTR(content, 'http://') = 0 OR INSTR(content, 'https://') < INSTR(content, 'http://'))
+                    THEN INSTR(content, 'https://') + 8
+                    ELSE INSTR(content, 'http://') + 7
+                END
+            )
+        END,
+        1
+    FROM base_content
+
+    UNION ALL
+
+    -- Recursive case: find next plain URL
+    SELECT
+        record_id,
+        content,
+        CASE
+            WHEN INSTR(remaining, 'https://') > 0 OR INSTR(remaining, 'http://') > 0
+            THEN (
+                SELECT TRIM(SUBSTR(
+                    remaining,
+                    CASE
+                        WHEN INSTR(remaining, 'https://') > 0 AND (INSTR(remaining, 'http://') = 0 OR INSTR(remaining, 'https://') < INSTR(remaining, 'http://'))
+                        THEN INSTR(remaining, 'https://')
+                        ELSE INSTR(remaining, 'http://')
+                    END,
+                    CASE
+                        WHEN INSTR(SUBSTR(remaining, CASE WHEN INSTR(remaining, 'https://') > 0 AND (INSTR(remaining, 'http://') = 0 OR INSTR(remaining, 'https://') < INSTR(remaining, 'http://')) THEN INSTR(remaining, 'https://') ELSE INSTR(remaining, 'http://') END), ' ') > 0
+                        THEN INSTR(SUBSTR(remaining, CASE WHEN INSTR(remaining, 'https://') > 0 AND (INSTR(remaining, 'http://') = 0 OR INSTR(remaining, 'https://') < INSTR(remaining, 'http://')) THEN INSTR(remaining, 'https://') ELSE INSTR(remaining, 'http://') END), ' ') - 1
+                        WHEN INSTR(SUBSTR(remaining, CASE WHEN INSTR(remaining, 'https://') > 0 AND (INSTR(remaining, 'http://') = 0 OR INSTR(remaining, 'https://') < INSTR(remaining, 'http://')) THEN INSTR(remaining, 'https://') ELSE INSTR(remaining, 'http://') END), CHAR(10)) > 0
+                        THEN INSTR(SUBSTR(remaining, CASE WHEN INSTR(remaining, 'https://') > 0 AND (INSTR(remaining, 'http://') = 0 OR INSTR(remaining, 'https://') < INSTR(remaining, 'http://')) THEN INSTR(remaining, 'https://') ELSE INSTR(remaining, 'http://') END), CHAR(10)) - 1
+                        ELSE LENGTH(remaining)
+                    END
+                ))
+            )
+        END,
+        CASE
+            WHEN INSTR(remaining, 'https://') > 0 OR INSTR(remaining, 'http://') > 0
+            THEN SUBSTR(remaining,
+                CASE
+                    WHEN INSTR(remaining, 'https://') > 0 AND (INSTR(remaining, 'http://') = 0 OR INSTR(remaining, 'https://') < INSTR(remaining, 'http://'))
+                    THEN INSTR(remaining, 'https://') + 8
+                    ELSE INSTR(remaining, 'http://') + 7
+                END
+            )
+        END,
+        iteration + 1
+    FROM plain_urls
+    WHERE remaining IS NOT NULL
+      AND (INSTR(remaining, 'https://') > 0 OR INSTR(remaining, 'http://') > 0)
+      AND iteration < 50
+),
+-- Recursive CTE to extract ALL HTML anchor links <a href="url">
+html_links(record_id, content, url, remaining, iteration) AS (
+    -- Base case: find first HTML anchor
+    SELECT
+        record_id,
+        content,
+        CASE
+            WHEN INSTR(content, '<a') > 0 AND INSTR(SUBSTR(content, INSTR(content, '<a')), 'href="') > 0
+            THEN (
+                SELECT TRIM(SUBSTR(
+                    content,
+                    INSTR(content, '<a') + INSTR(SUBSTR(content, INSTR(content, '<a')), 'href="') + 5,
+                    INSTR(SUBSTR(content, INSTR(content, '<a') + INSTR(SUBSTR(content, INSTR(content, '<a')), 'href="') + 5), '"') - 1
+                ))
+                WHERE INSTR(SUBSTR(content, INSTR(content, '<a') + INSTR(SUBSTR(content, INSTR(content, '<a')), 'href="') + 5), '"') > 0
+            )
+        END,
+        CASE
+            WHEN INSTR(content, '<a') > 0
+            THEN SUBSTR(content, INSTR(content, '<a') + 2)
+        END,
+        1
+    FROM base_content
+
+    UNION ALL
+
+    -- Recursive case: find next HTML anchor
+    SELECT
+        record_id,
+        content,
+        CASE
+            WHEN INSTR(remaining, '<a') > 0 AND INSTR(SUBSTR(remaining, INSTR(remaining, '<a')), 'href="') > 0
+            THEN (
+                SELECT TRIM(SUBSTR(
+                    remaining,
+                    INSTR(remaining, '<a') + INSTR(SUBSTR(remaining, INSTR(remaining, '<a')), 'href="') + 5,
+                    INSTR(SUBSTR(remaining, INSTR(remaining, '<a') + INSTR(SUBSTR(remaining, INSTR(remaining, '<a')), 'href="') + 5), '"') - 1
+                ))
+                WHERE INSTR(SUBSTR(remaining, INSTR(remaining, '<a') + INSTR(SUBSTR(remaining, INSTR(remaining, '<a')), 'href="') + 5), '"') > 0
+            )
+        END,
+        CASE
+            WHEN INSTR(remaining, '<a') > 0
+            THEN SUBSTR(remaining, INSTR(remaining, '<a') + 2)
+        END,
+        iteration + 1
+    FROM html_links
+    WHERE remaining IS NOT NULL
+      AND INSTR(remaining, '<a') > 0
+      AND iteration < 50
+),
 -- Aggregate all URLs per record
 aggregated_images AS (
     SELECT
@@ -681,6 +901,12 @@ aggregated_images AS (
         SELECT record_id, content, url FROM markdown_images WHERE url IS NOT NULL
         UNION ALL
         SELECT record_id, content, url FROM html_images WHERE url IS NOT NULL
+        UNION ALL
+        SELECT record_id, content, url FROM markdown_links WHERE url IS NOT NULL
+        UNION ALL
+        SELECT record_id, content, url FROM plain_urls WHERE url IS NOT NULL
+        UNION ALL
+        SELECT record_id, content, url FROM html_links WHERE url IS NOT NULL
     )
     GROUP BY record_id, content
 ),
@@ -725,6 +951,46 @@ FROM extracted_urls"#,
             attachments_view = attachments_view_name,
             source_view = source_view_name,
             content_field = content_field_name
+        );
+
+        Ok(view_sql)
+    }
+
+    fn generate_json_attachments_view_sql(
+        &self,
+        attachments_view_name: &str,
+        source_view_name: &str,
+        attachment_field_name: &str,
+    ) -> anyhow::Result<String> {
+        // Generate SQL view that extracts attachments from JSON array fields (Jira, etc.)
+        // Uses json_each to parse array and extract URL fields
+        let view_sql = format!(
+            r#"CREATE VIEW {attachments_view} AS
+SELECT
+    s.id as record_id,
+    s.{attachment_field} as attachment_json,
+    json_extract(att.value, '$.content') as content_url,
+    json_extract(att.value, '$.thumbnail') as thumbnail_url,
+    json_extract(att.value, '$.filename') as filename,
+    json_extract(att.value, '$.mimeType') as mime_type,
+    json_extract(att.value, '$.size') as file_size,
+    json_extract(att.value, '$.id') as attachment_id,
+    CASE
+        WHEN json_extract(att.value, '$.content') LIKE '%atlassian.net%' THEN 'jira-attachment'
+        WHEN json_extract(att.value, '$.mimeType') LIKE 'image/%' THEN 'image'
+        WHEN json_extract(att.value, '$.mimeType') LIKE 'video/%' THEN 'video'
+        WHEN json_extract(att.value, '$.mimeType') LIKE 'application/pdf' THEN 'pdf'
+        WHEN json_extract(att.value, '$.mimeType') LIKE 'application/%' THEN 'document'
+        ELSE 'file'
+    END as attachment_type
+FROM {source_view} s,
+     json_each(s.{attachment_field}) att
+WHERE s.{attachment_field} IS NOT NULL
+  AND s.{attachment_field} != '[]'
+  AND s.{attachment_field} != ''"#,
+            attachments_view = attachments_view_name,
+            source_view = source_view_name,
+            attachment_field = attachment_field_name
         );
 
         Ok(view_sql)
