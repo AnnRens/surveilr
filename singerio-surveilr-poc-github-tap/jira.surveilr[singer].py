@@ -84,11 +84,21 @@ def load_config_hybrid() -> Dict[str, Any]:
 CONFIG = load_config_hybrid()
 
 SELECTED_STREAMS = [
+    # Core entities
+    "projects",
+    "versions",
+    "components",
+    "project_types",
+    "project_categories",
+    "resolutions",
+    "roles",
+    "users",  # Requires JIRA_GROUPS config for group access
+    # Issue-related streams
     "issues",
-    "issue_comments", 
+    "issue_comments",
+    "changelogs",
     "issue_transitions",
-    "projects"
-    # "users"  # Commented out - requires group access permissions
+    "worklogs",
 ]
 
 TAP_NAME = "tap-jira"

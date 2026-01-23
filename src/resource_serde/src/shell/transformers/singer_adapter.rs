@@ -610,7 +610,9 @@ base_content AS (
         {content_field} LIKE '%![%](%' OR
         {content_field} LIKE '%[%](http%' OR
         {content_field} LIKE '%<img%src=%' OR
-        {content_field} LIKE '%<a%href=%'
+        {content_field} LIKE '%<a%href=%' OR
+        {content_field} LIKE '%http://%' OR
+        {content_field} LIKE '%https://%'
       )
 ),
 -- Recursive CTE to extract ALL markdown images ![alt](url)
