@@ -574,7 +574,7 @@ impl SingerAdapter {
         };
         
         let create_view_sql = format!(
-            "CREATE VIEW {} AS\nSELECT\n{}\nFROM uniform_resource\nWHERE {}\n  AND JSON_EXTRACT(content, '$.type') = 'RECORD'\n  AND JSON_EXTRACT(content, '$.stream') = '{}{}'",
+            "CREATE VIEW {} AS\nSELECT\n{}\nFROM uniform_resource\nWHERE {}\n  AND JSON_EXTRACT(content, '$.type') = 'RECORD'\n  AND JSON_EXTRACT(content, '$.stream') = '{}'{}",
             view_name,
             column_selections.join(",\n"),
             uri_filter,
