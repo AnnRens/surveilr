@@ -27,7 +27,6 @@ from datetime import datetime, timezone
 
 # Script directory
 script_dir = Path(__file__).parent
-tap_dir = script_dir / "tap_openproject"
 
 # Configure logging to stderr (surveilr reads stdout for data)
 logging.basicConfig(
@@ -36,6 +35,24 @@ logging.basicConfig(
     stream=sys.stderr
 )
 logger = logging.getLogger(__name__)
+
+
+def load_env_file():
+    """Load .env file from script directory."""
+    env_file = script_dir / ".env"
+    if not env_file.exists():
+        logger.warning(f".env file not found at {env_file}")
+        return
+    
+    logger.info(f"Loading environment from {env_file}")
+    with open(env_file) as f:
+        for line in f:
+            line = line.strip()
+            if line and not line.startswith('#') and '=' in line:
+                key, value = line.split('=', 1)
+                key = key.strip()
+                value = value.strip().strip('"').strip("'")
+                os.environ[key] = value
 
 
 # =============================================================================
@@ -123,6 +140,9 @@ def install_dependencies(venv_path: Path):
 
 def ensure_dependencies():
     """Ensure all dependencies are available"""
+    # Load environment variables from .env file
+    load_env_file()
+    
     # First, always try to import the tap
     try:
         from tap_openproject.tap import TapOpenProject
@@ -163,6 +183,9 @@ def ensure_dependencies():
     python_cmd = get_venv_python(venv_path)
     logger.info(f"Re-executing in virtual environment: {venv_path}")
     
+    # Load environment variables from .env file for the venv execution
+    load_env_file()
+    
     try:
         result = subprocess.run(
             [python_cmd] + sys.argv,
@@ -189,24 +212,6 @@ def normalize_base_url(base_url: str) -> str:
     if not base_url.endswith('/api/v3'):
         base_url = f"{base_url}/api/v3"
     return base_url
-
-
-def load_env_file():
-    """Load .env file from script directory."""
-    env_file = script_dir / ".env"
-    if not env_file.exists():
-        logger.warning(f".env file not found at {env_file}")
-        return
-    
-    logger.info(f"Loading environment from {env_file}")
-    with open(env_file) as f:
-        for line in f:
-            line = line.strip()
-            if line and not line.startswith('#') and '=' in line:
-                key, value = line.split('=', 1)
-                key = key.strip()
-                value = value.strip().strip('"').strip("'")
-                os.environ[key] = value
 
 
 def get_stdin_date(args):
@@ -281,7 +286,8 @@ def get_config(args=None, config_file=None):
             'api_key': api_key,
             'base_url': base_url,
             'timeout': int(os.getenv('OPENPROJECT_TIMEOUT', '30')),
-            'max_retries': int(os.getenv('OPENPROJECT_MAX_RETRIES', '3'))
+            'max_retries': int(os.getenv('OPENPROJECT_MAX_RETRIES', '3')),
+            'project_identifiers': [p.strip() for p in os.getenv('OPENPROJECT_PROJECT_IDENTIFIERS', '').split(',') if p.strip()]
         }
     
     # Get date with priority: stdin > env > config
@@ -302,6 +308,95 @@ def get_config(args=None, config_file=None):
     config.setdefault('max_retries', 3)
     
     return config
+
+
+def create_config_file(script_dir: Path, config: dict) -> Path:
+    """Create the tap configuration file"""
+    config_file = script_dir / "tap-openproject-config.json"
+    
+    # Use environment variable override if available
+    if "TAP_OPENPROJECT_CONFIG" in os.environ:
+        config_file = Path(os.environ["TAP_OPENPROJECT_CONFIG"])
+        if config_file.exists():
+            return config_file
+    
+    with open(config_file, 'w') as f:
+        json.dump(config, f, indent=2)
+    
+    return config_file
+
+
+def create_state_file(script_dir: Path) -> Path:
+    """Initialize state file if it doesn't exist"""
+    state_file = script_dir / "tap-openproject-state.json"
+    
+    # Use environment variable override if available
+    if "TAP_OPENPROJECT_STATE" in os.environ:
+        state_file = Path(os.environ["TAP_OPENPROJECT_STATE"])
+    
+    if not state_file.exists():
+        with open(state_file, 'w') as f:
+            json.dump({}, f)
+    
+    return state_file
+
+
+def discover_and_select_streams(script_dir: Path, config_file: Path) -> Path:
+    """Discover available streams and select configured ones"""
+    properties_file = script_dir / "tap-openproject-properties.json"
+    
+    # Use environment variable override if available
+    if "TAP_OPENPROJECT_PROPERTIES" in os.environ:
+        properties_path = os.environ["TAP_OPENPROJECT_PROPERTIES"]
+        # Handle relative paths by resolving from script directory
+        if not properties_path.startswith('/'):
+            properties_file = script_dir / properties_path
+        else:
+            properties_file = Path(properties_path)
+        if properties_file.exists():
+            return properties_file
+    
+    # Always regenerate properties file to ensure correct stream selection
+    # if properties_file.exists():
+    #     logger.info("Properties file already exists, skipping discovery")
+    #     return properties_file
+
+    logger.info("Discovering available streams...")
+    
+    # For OpenProject, use SDK discovery
+    # Create a minimal config (just for discovery, doesn't need credentials)
+    config = {
+        "api_key": "dummy",  # Not used for discovery
+        "base_url": "https://community.openproject.org/api/v3"
+    }
+    
+    # Create tap instance (SDK instantiation without parse_args)
+    tap = TapOpenProject(config=config)
+    
+    # Run discovery
+    catalog = tap.catalog_dict
+    
+    # Select streams - for OpenProject, select "projects", "work_packages", and "users" by default
+    for stream in catalog.get("streams", []):
+        stream_id = stream.get("tap_stream_id")
+        is_selected = stream_id in ["projects", "work_packages", "users", "attachments"]  # Select projects, work_packages, users, and attachments streams
+        
+        # Find and update the root metadata (breadcrumb: [])
+        for meta in stream.get("metadata", []):
+            if meta.get("breadcrumb") == []:
+                meta["metadata"]["selected"] = is_selected
+                break
+        
+        if is_selected:
+            logger.info(f"Selected stream: {stream_id}")
+        else:
+            logger.info(f"Deselected stream: {stream_id}")
+    
+    # Write properties file
+    with open(properties_file, 'w') as f:
+        json.dump(catalog, f, indent=2)
+        
+    return properties_file
 
 
 def get_catalog():
@@ -364,7 +459,6 @@ def do_sync(args=None, config_file=None, state_file=None, catalog_file=None):
         state_file: Path to state file (optional)
         catalog_file: Path to catalog file (optional)
     """
-    import tempfile
     import subprocess
     
     temp_config_file = None
@@ -374,15 +468,12 @@ def do_sync(args=None, config_file=None, state_file=None, catalog_file=None):
         
         logger.info(f"Connecting to OpenProject at {config['base_url']} using SDK tap")
         
-        # Create temporary config file if not provided
+        # Create config file if not provided
         if config_file:
             config_arg = config_file
         else:
-            # Write config to temp file
-            temp_config_file = tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False)
-            json.dump(config, temp_config_file)
-            temp_config_file.close()
-            config_arg = temp_config_file.name
+            config_file = create_config_file(script_dir, config)
+            config_arg = str(config_file)
         
         # Get path to tap executable in virtual environment
         venv_path = script_dir / ".tap-venv"
@@ -396,11 +487,15 @@ def do_sync(args=None, config_file=None, state_file=None, catalog_file=None):
         # Build command with arguments
         tap_cmd = [str(tap_executable), '--config', config_arg]
         
-        if state_file:
-            tap_cmd.extend(['--state', state_file])
+        # Create state file if not provided
+        if not state_file:
+            state_file = create_state_file(script_dir)
+        tap_cmd.extend(['--state', str(state_file)])
         
-        if catalog_file:
-            tap_cmd.extend(['--catalog', catalog_file])
+        # Discover and create catalog file if not provided
+        if not catalog_file:
+            catalog_file = discover_and_select_streams(script_dir, Path(config_arg))
+        tap_cmd.extend(['--catalog', str(catalog_file)])
         
         logger.info("Running SDK tap...")
         
@@ -415,13 +510,6 @@ def do_sync(args=None, config_file=None, state_file=None, catalog_file=None):
     except Exception as e:
         logger.error(f"Error running SDK tap: {e}", exc_info=True)
         sys.exit(1)
-    finally:
-        # Clean up temporary config file
-        if temp_config_file and os.path.exists(temp_config_file.name):
-            try:
-                os.unlink(temp_config_file.name)
-            except Exception as e:
-                logger.warning(f"Failed to delete temporary config file: {e}")
 
 
 def parse_args():
