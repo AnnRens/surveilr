@@ -37,12 +37,12 @@ fn row_desc_from_stmt(stmt: &UdiPgpStatment, format: &Format) -> PgWireResult<Ve
 }
 
 impl UdiPgpProcessor {
-    async fn handle_supplier<'a, C: ClientInfo + Unpin + Send + Sync>(
+    async fn handle_supplier<C: ClientInfo + Unpin + Send + Sync>(
         &self,
         client: &mut C,
         statement: &mut UdiPgpStatment,
         session_id: &Uuid,
-    ) -> PgWireResult<Response<'a>> {
+    ) -> PgWireResult<Response> {
         let metadata = client.metadata();
         let (supplier_id, _) =
             Self::extract_supplier_and_database(metadata.get("database").map(|x| x.as_str()))?;
@@ -70,11 +70,11 @@ impl UdiPgpProcessor {
         Ok(response)
     }
 
-    async fn handle_introspection<'a>(
+    async fn handle_introspection(
         &self,
         stmt: &UdiPgpStatment,
         _session_id: &Uuid,
-    ) -> PgWireResult<Response<'a>> {
+    ) -> PgWireResult<Response> {
         let config = self.read_config().await?;
         let introspection =
             IntrospectionBackend::new(&config.admin_state_fs_path).map_err(|err| {

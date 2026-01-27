@@ -566,12 +566,20 @@ impl SingerAdapter {
         
         // Note: Indexes are created at the execution level, not here
         
+        // Special filtering for GitHub issues to exclude pull requests
+        let additional_where = if view_name == "github_issues" {
+            "\n  AND JSON_EXTRACT(content, '$.record.pull_request') IS NULL"
+        } else {
+            ""
+        };
+        
         let create_view_sql = format!(
-            "CREATE VIEW {} AS\nSELECT\n{}\nFROM uniform_resource\nWHERE {}\n  AND JSON_EXTRACT(content, '$.type') = 'RECORD'\n  AND JSON_EXTRACT(content, '$.stream') = '{}'",
+            "CREATE VIEW {} AS\nSELECT\n{}\nFROM uniform_resource\nWHERE {}\n  AND JSON_EXTRACT(content, '$.type') = 'RECORD'\n  AND JSON_EXTRACT(content, '$.stream') = '{}'{}",
             view_name,
             column_selections.join(",\n"),
             uri_filter,
-            stream_name
+            stream_name,
+            additional_where
         );
         
         // Return the view creation SQL - indexes will be created separately
@@ -602,7 +610,9 @@ base_content AS (
         {content_field} LIKE '%![%](%' OR
         {content_field} LIKE '%[%](http%' OR
         {content_field} LIKE '%<img%src=%' OR
-        {content_field} LIKE '%<a%href=%'
+        {content_field} LIKE '%<a%href=%' OR
+        {content_field} LIKE '%http://%' OR
+        {content_field} LIKE '%https://%'
       )
 ),
 -- Recursive CTE to extract ALL markdown images ![alt](url)

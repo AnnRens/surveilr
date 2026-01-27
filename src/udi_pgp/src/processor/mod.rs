@@ -3,8 +3,10 @@ use std::{net::SocketAddr, path::PathBuf, pin::Pin, str::FromStr, sync::Arc};
 use futures::{stream, Stream};
 use pgwire::{
     api::{
+        auth::StartupHandler,
+        query::{ExtendedQueryHandler, SimpleQueryHandler},
         results::{DataRowEncoder, FieldInfo, QueryResponse, Response, Tag},
-        MakeHandler,
+        PgWireServerHandlers,
     },
     error::{ErrorInfo, PgWireError, PgWireResult},
     messages::data::DataRow,
@@ -183,18 +185,18 @@ impl UdiPgpProcessor {
                 encoder.encode_field(&data).unwrap();
             }
 
-            results.push(encoder.finish());
+            results.push(Ok(encoder.take_row()));
         });
 
         debug!("encoded rows successfully");
         Box::pin(stream::iter(results))
     }
 
-    pub async fn handle_config<'a>(
+    pub async fn handle_config(
         &self,
         statement: &UdiPgpStatment,
         query_id: &Uuid,
-    ) -> PgWireResult<Response<'a>> {
+    ) -> PgWireResult<Response> {
         if let Err(err) = self.update(statement, query_id).await {
             error!("{}", err);
             return Err(err);
@@ -202,7 +204,7 @@ impl UdiPgpProcessor {
         Ok(Response::Execution(Tag::new("UDI-PGP CONFIG SET")))
     }
 
-    pub fn handle_driver<'a>(&self, query: String) -> PgWireResult<Response<'a>> {
+    pub fn handle_driver(&self, query: String) -> PgWireResult<Response> {
         let query = query.as_str();
         match query {
             SET_SEARCH_PATH | SET_TIME_ZONE | SET_DATE_STYLE | SET_EXTRA_FLOAT_DIGITS => {
@@ -407,16 +409,33 @@ impl UdiPgpProcessor {
     }
 }
 
-impl MakeHandler for UdiPgpProcessor {
-    type Handler = Arc<UdiPgpProcessor>;
+pub struct UdiPgpServerHandlers {
+    processor: Arc<UdiPgpProcessor>,
+    startup_handler: Arc<crate::startup::UdiPgpStartupHandler<crate::startup::UdiPgpAuthSource, crate::startup::UdiPgpParameters>>,
+}
 
-    fn make(&self) -> Self::Handler {
-        Arc::new(UdiPgpProcessor {
-            config_tx: self.config_tx.clone(),
-            query_parser: self.query_parser.clone(),
-            exec_supplier: self.exec_supplier.clone(),
-            health_shutdown: self.health_shutdown.clone(),
-            metrics_shutdown: self.metrics_shutdown.clone(),
-        })
+impl UdiPgpServerHandlers {
+    pub fn new(
+        processor: UdiPgpProcessor,
+        startup_handler: Arc<crate::startup::UdiPgpStartupHandler<crate::startup::UdiPgpAuthSource, crate::startup::UdiPgpParameters>>,
+    ) -> Self {
+        Self {
+            processor: Arc::new(processor),
+            startup_handler,
+        }
+    }
+}
+
+impl PgWireServerHandlers for UdiPgpServerHandlers {
+    fn simple_query_handler(&self) -> Arc<impl SimpleQueryHandler> {
+        self.processor.clone()
+    }
+
+    fn extended_query_handler(&self) -> Arc<impl ExtendedQueryHandler> {
+        self.processor.clone()
+    }
+
+    fn startup_handler(&self) -> Arc<impl StartupHandler> {
+        self.startup_handler.clone()
     }
 }

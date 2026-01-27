@@ -190,6 +190,10 @@ impl DoctorArgs {
     }
 
     fn query_rssd_views(&self) -> Result<Vec<ViewData>> {
+        if !std::path::Path::new(&self.state_db_fs_path).exists() {
+            return Ok(Vec::new());
+        }
+
         let conn = Connection::open(&self.state_db_fs_path)
             .map_err(|e| anyhow!("Failed to open RSSD database: {}", e))?;
         let mut stmt = conn.prepare(

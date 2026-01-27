@@ -4,7 +4,7 @@ use std::{fmt::Display, str::FromStr, sync::Arc};
 use config::UdiPgpConfig;
 use derive_new::new;
 use error::UdiPgpError;
-use pgwire::{api::MakeHandler, tokio::process_socket};
+use pgwire::tokio::process_socket;
 use serde::Deserialize;
 use sql_supplier::SqlSupplierMap;
 use startup::{UdiPgpParameters, UdiPgpStartupHandler};
@@ -13,7 +13,7 @@ use tokio::{net::TcpListener, signal, sync::oneshot};
 use tracing::debug;
 use tracing::{error, info};
 
-use crate::processor::UdiPgpProcessor;
+use crate::processor::{UdiPgpProcessor, UdiPgpServerHandlers};
 use crate::startup::UdiPgpAuthSource;
 use crate::state::StateManager;
 
@@ -125,6 +125,8 @@ pub async fn run(config: &UdiPgpConfig, suppliers: SqlSupplierMap) -> anyhow::Re
     let factory = FACTORY().lock().await;
     let processor = UdiPgpProcessor::init(tx.clone(), factory.clone(), suppliers).await?;
 
+    let handlers = Arc::new(UdiPgpServerHandlers::new(processor, authenticator));
+
     let mut rx = spawn_shutdown_handler();
     let listener = TcpListener::bind(config.addr()).await?;
 
@@ -138,17 +140,9 @@ pub async fn run(config: &UdiPgpConfig, suppliers: SqlSupplierMap) -> anyhow::Re
 
             incoming_socket = listener.accept() => {
                 let (connection, _) = incoming_socket?;
-                let authenticator_ref = authenticator.clone();
-                let processor_ref = processor.make();
+                let handlers_ref = handlers.clone();
                 tokio::spawn(async move {
-                    process_socket(
-                        connection,
-                        None,
-                        authenticator_ref,
-                        processor_ref.clone(),
-                        processor_ref,
-                    )
-                    .await
+                    process_socket(connection, None, handlers_ref).await
                 });
             }
         }

@@ -161,13 +161,13 @@ impl IntrospectionBackend {
                 }
             }
 
-            results.push(encoder.finish());
+            results.push(Ok(encoder.take_row()));
         }
 
         stream::iter(results)
     }
 
-    pub fn do_query<'a>(&self, stmt: &UdiPgpStatment) -> PgWireResult<Response<'a>> {
+    pub fn do_query(&self, stmt: &UdiPgpStatment) -> PgWireResult<Response> {
         let conn = self.conn.lock().unwrap();
         let mut stmt = conn
             .prepare(&stmt.query)

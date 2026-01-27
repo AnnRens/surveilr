@@ -4,7 +4,7 @@ use anyhow::anyhow;
 use async_trait::async_trait;
 use derive_new::new;
 use pgwire::{
-    api::{stmt::QueryParser, Type},
+    api::{portal::Format, results::FieldInfo, stmt::QueryParser, ClientInfo, Type},
     error::{ErrorInfo, PgWireError, PgWireResult},
 };
 use regex::Regex;
@@ -305,7 +305,42 @@ impl UdiPgpQueryParser {
 impl QueryParser for UdiPgpQueryParser {
     type Statement = UdiPgpStatment;
 
-    async fn parse_sql(&self, sql: &str, _types: &[Type]) -> PgWireResult<Self::Statement> {
+    async fn parse_sql<C>(
+        &self,
+        _client: &C,
+        sql: &str,
+        _types: &[Option<Type>],
+    ) -> PgWireResult<Self::Statement>
+    where
+        C: ClientInfo + Unpin + Send + Sync,
+    {
         Self::parse(sql, false)
+    }
+
+    fn get_parameter_types(&self, _stmt: &Self::Statement) -> PgWireResult<Vec<Type>> {
+        // Return empty vec as we don't use parameterized queries
+        Ok(vec![])
+    }
+
+    fn get_result_schema(
+        &self,
+        stmt: &Self::Statement,
+        column_format: Option<&Format>,
+    ) -> PgWireResult<Vec<FieldInfo>> {
+        let format = column_format.unwrap_or(&Format::UnifiedText);
+        stmt.columns
+            .iter()
+            .enumerate()
+            .map(|(idx, col)| {
+                let field_type = &col.r#type;
+                Ok(FieldInfo::new(
+                    col.name.to_owned(),
+                    None,
+                    None,
+                    field_type.clone(),
+                    format.format_for(idx),
+                ))
+            })
+            .collect()
     }
 }

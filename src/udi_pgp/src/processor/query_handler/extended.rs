@@ -34,12 +34,12 @@ impl ExtendedQueryHandler for UdiPgpProcessor {
         self.query_parser.clone().into()
     }
 
-    async fn do_query<'a, C>(
+    async fn do_query<C>(
         &self,
         client: &mut C,
-        portal: &'a Portal<Self::Statement>,
+        portal: &Portal<Self::Statement>,
         _max_rows: usize,
-    ) -> PgWireResult<Response<'a>>
+    ) -> PgWireResult<Response>
     where
         C: ClientInfo + Unpin + Send + Sync,
     {
@@ -67,7 +67,7 @@ impl ExtendedQueryHandler for UdiPgpProcessor {
     where
         C: ClientInfo + Unpin + Send + Sync,
     {
-        let param_types = stmt.parameter_types.clone();
+        let param_types: Vec<_> = stmt.parameter_types.iter().filter_map(|t| t.clone()).collect();
         let stmt = &stmt.statement;
 
         match stmt.stmt_type {

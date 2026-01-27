@@ -27,6 +27,7 @@ use crate::{
     state::messages::Message,
 };
 
+#[derive(Debug)]
 pub struct UdiPgpAuthSource {
     config_tx: mpsc::Sender<Message>,
 }
@@ -175,7 +176,7 @@ impl<V: AuthSource, P: ServerParameterProvider> StartupHandler for UdiPgpStartup
 
                 let config = self.read_config().await?;
                 if config.suppliers.is_empty() {
-                    finish_authentication(client, &self.parameter_provider).await;
+                    finish_authentication(client, &self.parameter_provider).await?;
                     return Ok(());
                 }
 
@@ -191,7 +192,7 @@ impl<V: AuthSource, P: ServerParameterProvider> StartupHandler for UdiPgpStartup
                 let login_info = LoginInfo::from_client_info(client);
                 let pass = self.auth_source.get_password(&login_info).await?;
                 if pass.password() == pwd.password.as_bytes() {
-                    finish_authentication(client, &self.parameter_provider).await
+                    finish_authentication(client, &self.parameter_provider).await?;
                 } else {
                     let error_info = ErrorInfo::new(
                         "FATAL".to_owned(),

@@ -13,11 +13,11 @@ use crate::{
 
 #[async_trait]
 impl SimpleQueryHandler for UdiPgpProcessor {
-    async fn do_query<'a, C>(
+    async fn do_query<C>(
         &self,
         client: &mut C,
-        query: &'a str,
-    ) -> PgWireResult<Vec<Response<'a>>>
+        query: &str,
+    ) -> PgWireResult<Vec<Response>>
     where
         C: ClientInfo + Unpin + Send + Sync,
     {
