@@ -48,8 +48,25 @@ struct DynamicExtension {
 #[derive(Serialize, Debug)]
 struct Versions {
     sqlpage: String,
+    udi_pgp: Option<String>,
     pgwire: String,
     rusqlite: String,
+    sqlite: String,
+    duckdb: String,
+    rustls: String,
+    reqwest: String,
+    serde: String,
+    tokio: String,
+    clap: String,
+    anyhow: String,
+    tracing: String,
+    regex: String,
+    uuid: String,
+    chrono: String,
+    walkdir: String,
+    openidconnect: Option<String>,
+    actix_web: Option<String>,
+    sqlparser: Option<String>,
 }
 
 #[derive(Serialize, Debug)]
@@ -78,8 +95,25 @@ impl DoctorArgs {
 
         let versions = Versions {
             sqlpage: deps.sqlpage,
+            udi_pgp: deps.udi_pgp,
             pgwire: deps.pgwire,
             rusqlite: deps.rusqlite,
+            sqlite: deps.sqlite,
+            duckdb: deps.duckdb,
+            rustls: deps.rustls,
+            reqwest: deps.reqwest,
+            serde: deps.serde,
+            tokio: deps.tokio,
+            clap: deps.clap,
+            anyhow: deps.anyhow,
+            tracing: deps.tracing,
+            regex: deps.regex,
+            uuid: deps.uuid,
+            chrono: deps.chrono,
+            walkdir: deps.walkdir,
+            openidconnect: deps.openidconnect,
+            actix_web: deps.actix_web,
+            sqlparser: deps.sqlparser,
         };
 
         let env_vars: Vec<EnvVar> = env::vars()
@@ -123,11 +157,37 @@ impl DoctorArgs {
         if self.json {
             println!("{}", serde_json::to_string_pretty(&output)?);
         } else {
-            println!("SQLPage version: {}", output.versions.sqlpage);
-            println!("Pgwire version: {}", output.versions.pgwire);
-            println!("Rusqlite version: {}", output.versions.rusqlite);
+            println!("Dependency Versions:");
+            println!("  SQLPage: {}", output.versions.sqlpage);
+            if let Some(ref version) = output.versions.udi_pgp {
+                println!("  UDI PGP: {}", version);
+            }
+            println!("  Pgwire: {}", output.versions.pgwire);
+            println!("  Rusqlite: {}", output.versions.rusqlite);
+            println!("  SQLite: {}", output.versions.sqlite);
+            println!("  DuckDB: {}", output.versions.duckdb);
+            println!("  Rustls: {}", output.versions.rustls);
+            println!("  Reqwest: {}", output.versions.reqwest);
+            println!("  Serde: {}", output.versions.serde);
+            println!("  Tokio: {}", output.versions.tokio);
+            println!("  Clap: {}", output.versions.clap);
+            println!("  Anyhow: {}", output.versions.anyhow);
+            println!("  Tracing: {}", output.versions.tracing);
+            println!("  Regex: {}", output.versions.regex);
+            println!("  UUID: {}", output.versions.uuid);
+            println!("  Chrono: {}", output.versions.chrono);
+            println!("  Walkdir: {}", output.versions.walkdir);
+            if let Some(ref version) = output.versions.openidconnect {
+                println!("  OpenID Connect: {}", version);
+            }
+            if let Some(ref version) = output.versions.actix_web {
+                println!("  Actix Web: {}", version);
+            }
+            if let Some(ref version) = output.versions.sqlparser {
+                println!("  SQL Parser: {}", version);
+            }
 
-            println!("Static Extensions:");
+            println!("\nStatic Extensions:");
             for ext in &output.static_extensions {
                 println!("- {}: {}", ext.name, ext.url);
             }
