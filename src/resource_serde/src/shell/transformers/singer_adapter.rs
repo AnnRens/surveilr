@@ -939,8 +939,8 @@ aggregated_images AS (
     SELECT
         record_id,
         content,
-        GROUP_CONCAT(url, CHAR(10)) as all_image_urls,
-        COUNT(*) as image_count
+        GROUP_CONCAT(url, CHAR(10)) as all_attachment_urls,
+        COUNT(*) as attachment_count
     FROM (
         SELECT record_id, content, url FROM markdown_images WHERE url IS NOT NULL
         UNION
@@ -958,36 +958,36 @@ extracted_urls AS (
     SELECT
         record_id,
         content,
-        all_image_urls,
-        image_count,
-        -- First image URL
+        all_attachment_urls,
+        attachment_count,
+        -- First attachment URL
         CASE
-            WHEN all_image_urls IS NOT NULL AND INSTR(all_image_urls, CHAR(10)) > 0
-            THEN SUBSTR(all_image_urls, 1, INSTR(all_image_urls, CHAR(10)) - 1)
-            ELSE all_image_urls
-        END as first_image_url
+            WHEN all_attachment_urls IS NOT NULL AND INSTR(all_attachment_urls, CHAR(10)) > 0
+            THEN SUBSTR(all_attachment_urls, 1, INSTR(all_attachment_urls, CHAR(10)) - 1)
+            ELSE all_attachment_urls
+        END as first_attachment_url
     FROM aggregated_images
 )
 SELECT
     record_id,
     content,
-    -- First image URL
-    first_image_url,
-    -- All image URLs (newline-separated)
-    all_image_urls,
-    -- Total image count
-    image_count,
+    -- First attachment URL
+    first_attachment_url,
+    -- All attachment URLs (newline-separated)
+    all_attachment_urls,
+    -- Total attachment count
+    attachment_count,
     -- Has attachments flag
     1 as has_attachments,
     -- Detect attachment type based on URL patterns
     CASE
-        WHEN all_image_urls LIKE '%user-attachments/assets/%' THEN 'github-asset'
-        WHEN all_image_urls LIKE '%user-images.githubusercontent.com/%' THEN 'github-image'
-        WHEN all_image_urls LIKE '%github.com/%/files/%' THEN 'github-file'
-        WHEN all_image_urls LIKE '%private-user-images.githubusercontent.com/%' THEN 'github-private-image'
-        WHEN all_image_urls LIKE '%gitlab.com/%/uploads/%' THEN 'gitlab-upload'
-        WHEN all_image_urls LIKE '%secure.gravatar.com/avatar/%' THEN 'gravatar'
-        WHEN all_image_urls LIKE '%.atlassian.net/%' THEN 'jira-attachment'
+        WHEN all_attachment_urls LIKE '%user-attachments/assets/%' THEN 'github-asset'
+        WHEN all_attachment_urls LIKE '%user-images.githubusercontent.com/%' THEN 'github-image'
+        WHEN all_attachment_urls LIKE '%github.com/%/files/%' THEN 'github-file'
+        WHEN all_attachment_urls LIKE '%private-user-images.githubusercontent.com/%' THEN 'github-private-image'
+        WHEN all_attachment_urls LIKE '%gitlab.com/%/uploads/%' THEN 'gitlab-upload'
+        WHEN all_attachment_urls LIKE '%secure.gravatar.com/avatar/%' THEN 'gravatar'
+        WHEN all_attachment_urls LIKE '%.atlassian.net/%' THEN 'jira-attachment'
         WHEN content LIKE '%<img%' THEN 'html-image'
         WHEN content LIKE '%![%](%' THEN 'markdown-image'
     END as attachment_type

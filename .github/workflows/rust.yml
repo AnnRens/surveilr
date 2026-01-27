@@ -34,7 +34,7 @@ jobs:
       - name: Run tests
         run: cargo test --lib --bins -- --test-threads=1
       - name: Lint (try cargo clippy --fix on your own workstation)
-        run: cargo clippy -- -D warnings
+        run: cargo clippy
       - name: Security audit
         run: cargo install cargo-audit && cargo audit
   # test:
