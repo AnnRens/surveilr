@@ -10,6 +10,7 @@ import subprocess
 import tempfile
 import logging
 from pathlib import Path
+import re
 from typing import Dict, Any, Optional
 
 # =============================================================================
@@ -100,6 +101,46 @@ SELECTED_STREAMS = [
     "issue_transitions",
     "worklogs",
 ]
+
+ATTACHMENT_SCHEMA = {
+    "type": "SCHEMA",
+    "stream": "issue_attachments",
+    "key_properties": ["id"],
+    "schema": {
+        "type": "object",
+        "properties": {
+            "id": {"type": ["null", "string"]},
+            "issue_id": {"type": ["null", "string"]},
+            "issue_key": {"type": ["null", "string"]},
+            "filename": {"type": ["null", "string"]},
+            "size": {"type": ["null", "integer"]},
+            "content_url": {"type": ["null", "string"]},
+            "mime_type": {"type": ["null", "string"]},
+            "created": {"type": ["null", "string"], "format": "date-time"},
+            "author_id": {"type": ["null", "string"]},
+            "author_name": {"type": ["null", "string"]}
+        }
+    }
+}
+
+COMMENT_ATTACHMENT_SCHEMA = {
+    "type": "SCHEMA",
+    "stream": "comment_attachments",
+    "key_properties": ["id"],
+    "schema": {
+        "type": "object",
+        "properties": {
+            "id": {"type": ["null", "string"]},
+            "comment_id": {"type": ["null", "string"]},
+            "issue_id": {"type": ["null", "string"]},
+            "attachment_id": {"type": ["null", "string"]},
+            "filename": {"type": ["null", "string"]},
+            "content_url": {"type": ["null", "string"]}
+        }
+    }
+}
+
+ISSUE_ATTACHMENTS_CACHE = {}
 
 TAP_NAME = "tap-jira"
 INSTALL_CMD = ["pip", "install", "tap-jira"]
@@ -327,6 +368,11 @@ def run_tap(config_file: Path, properties_file: Path, state_file: Path, script_d
     ]
     
     try:
+        # Emit virtual schemas first
+        print(json.dumps(ATTACHMENT_SCHEMA))
+        print(json.dumps(COMMENT_ATTACHMENT_SCHEMA))
+        sys.stdout.flush()
+
         with tempfile.NamedTemporaryFile(mode='w+', delete=False) as state_temp:
             process = subprocess.Popen(
                 cmd,
@@ -343,10 +389,73 @@ def run_tap(config_file: Path, properties_file: Path, state_file: Path, script_d
                     print(line)
                     sys.stdout.flush()
                     
-                    # Extract state messages
+                    # Extract attachment references from issues and comments
                     try:
                         message = json.loads(line)
-                        if message.get("type") == "STATE":
+                        if message.get("type") == "RECORD":
+                            stream = message.get("stream")
+                            record = message.get("record", {})
+                            
+                            if stream == "issues":
+                                issue_id = record.get("id")
+                                fields = record.get("fields", {})
+                                attachments = fields.get("attachment", [])
+                                
+                                if issue_id not in ISSUE_ATTACHMENTS_CACHE:
+                                    ISSUE_ATTACHMENTS_CACHE[issue_id] = {}
+
+                                if isinstance(attachments, list):
+                                    for att in attachments:
+                                        filename = att.get("filename")
+                                        ISSUE_ATTACHMENTS_CACHE[issue_id][filename] = att
+
+                                        att_record = {
+                                            "type": "RECORD",
+                                            "stream": "issue_attachments",
+                                            "record": {
+                                                "id": att.get("id"),
+                                                "issue_id": record.get("id"),
+                                                "issue_key": record.get("key"),
+                                                "filename": att.get("filename"),
+                                                "size": att.get("size"),
+                                                "content_url": att.get("content"),
+                                                "mime_type": att.get("mimeType"),
+                                                "created": att.get("created"),
+                                                "author_id": att.get("author", {}).get("accountId") or att.get("author", {}).get("key"),
+                                                "author_name": att.get("author", {}).get("displayName")
+                                            }
+                                        }
+                                        print(json.dumps(att_record))
+                                        sys.stdout.flush()
+                            
+                            elif stream == "issue_comments":
+                                comment_id = record.get("id")
+                                issue_id = record.get("issueId")
+                                body = record.get("body", "") or ""
+                                
+                                if issue_id in ISSUE_ATTACHMENTS_CACHE:
+                                    # Find matching attachments mentioned in body
+                                    # Standard Jira markup: !filename.ext! or [^filename.ext]
+                                    for filename, att in ISSUE_ATTACHMENTS_CACHE[issue_id].items():
+                                        if filename in body:
+                                            # Generate a unique ID for the comment-attachment link
+                                            link_id = f"{comment_id}-{att.get('id')}"
+                                            comment_att_record = {
+                                                "type": "RECORD",
+                                                "stream": "comment_attachments",
+                                                "record": {
+                                                    "id": link_id,
+                                                    "comment_id": comment_id,
+                                                    "issue_id": issue_id,
+                                                    "attachment_id": att.get("id"),
+                                                    "filename": filename,
+                                                    "content_url": att.get("content")
+                                                }
+                                            }
+                                            print(json.dumps(comment_att_record))
+                                            sys.stdout.flush()
+                                        
+                        elif message.get("type") == "STATE":
                             state_temp.write(json.dumps(message.get("value", {})) + '\n')
                             state_temp.flush()
                     except json.JSONDecodeError:
