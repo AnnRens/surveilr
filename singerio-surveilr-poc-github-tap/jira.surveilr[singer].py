@@ -30,7 +30,8 @@ def load_config_hybrid() -> Dict[str, Any]:
         "base_url": "",
         "user_agent": "surveilr-jira-tap",
         "request_timeout": 300,
-        "groups": ""
+        "groups": "",
+        "projects": ""
     }
     
     # Load static credentials from .env file
@@ -55,6 +56,8 @@ def load_config_hybrid() -> Dict[str, Any]:
                         config["request_timeout"] = int(value)
                     elif key == "JIRA_GROUPS":
                         config["groups"] = value
+                    elif key == "JIRA_PROJECTS":
+                        config["projects"] = value
                     elif key == "JIRA_START_DATE":
                         config["start_date"] = value  # Allow override from .env
     
