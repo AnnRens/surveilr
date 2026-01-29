@@ -30,7 +30,8 @@ def load_config_hybrid() -> Dict[str, Any]:
         "base_url": "",
         "user_agent": "surveilr-jira-tap",
         "request_timeout": 300,
-        "groups": ""
+        "groups": "",
+        "projects": []
     }
     
     # Load static credentials from .env file
@@ -55,6 +56,11 @@ def load_config_hybrid() -> Dict[str, Any]:
                         config["request_timeout"] = int(value)
                     elif key == "JIRA_GROUPS":
                         config["groups"] = value
+                    elif key == "JIRA_PROJECTS":
+                        config["projects"] = [p.strip() for p in value.split(",") if p.strip()]
+                        # Also set singular 'project' for taps that expect it
+                        if config["projects"]:
+                            config["project"] = config["projects"][0]
                     elif key == "JIRA_START_DATE":
                         config["start_date"] = value  # Allow override from .env
     
@@ -359,6 +365,7 @@ def run_tap(config_file: Path, properties_file: Path, state_file: Path, script_d
     logger.info(f"Properties: {properties_file}")
     
     tap_binary = find_tap_binary(script_dir)
+    logger.info(f"Using tap binary: {tap_binary}")
     
     cmd = [
         tap_binary,
@@ -382,20 +389,54 @@ def run_tap(config_file: Path, properties_file: Path, state_file: Path, script_d
             )
             
             # Process stdout line by line
+            allowed_projects = CONFIG.get("projects", [])
+            issue_project_map = {} # issue_id -> is_allowed
+            project_id_map = {}   # project_id -> is_allowed
+            
             for line in process.stdout:
                 line = line.strip()
                 if line:
-                    # Write to stdout for surveilr ingestion
-                    print(line)
-                    sys.stdout.flush()
-                    
                     # Extract attachment references from issues and comments
                     try:
                         message = json.loads(line)
                         if message.get("type") == "RECORD":
                             stream = message.get("stream")
                             record = message.get("record", {})
+                            is_allowed = True
                             
+                            # Filtering logic
+                            if allowed_projects:
+                                if stream == "projects":
+                                    p_key = record.get("key")
+                                    p_name = record.get("name")
+                                    p_id = record.get("id")
+                                    is_allowed = p_key in allowed_projects or p_name in allowed_projects
+                                    if p_id:
+                                        project_id_map[p_id] = is_allowed
+                                
+                                elif stream == "issues":
+                                    issue_id = record.get("id")
+                                    p_info = record.get("fields", {}).get("project", {})
+                                    p_key = p_info.get("key")
+                                    p_name = p_info.get("name")
+                                    is_allowed = p_key in allowed_projects or p_name in allowed_projects
+                                    issue_project_map[issue_id] = is_allowed
+                                
+                                elif stream in ["issue_comments", "changelogs", "worklogs"]:
+                                    issue_id = str(record.get("issueId"))
+                                    is_allowed = issue_project_map.get(issue_id, False)
+                                
+                                elif stream in ["versions", "components"]:
+                                    p_id = str(record.get("projectId") or "")
+                                    is_allowed = project_id_map.get(p_id, False)
+
+                            if not is_allowed:
+                                continue
+
+                            # Write to stdout for surveilr ingestion only if allowed
+                            print(line)
+                            sys.stdout.flush()
+
                             if stream == "issues":
                                 issue_id = record.get("id")
                                 fields = record.get("fields", {})
@@ -454,10 +495,13 @@ def run_tap(config_file: Path, properties_file: Path, state_file: Path, script_d
                                             }
                                             print(json.dumps(comment_att_record))
                                             sys.stdout.flush()
-                                        
                         elif message.get("type") == "STATE":
                             state_temp.write(json.dumps(message.get("value", {})) + '\n')
                             state_temp.flush()
+                        else:
+                            # Pass through SCHEMA, STATE, ACTIVATE_VERSION, etc.
+                            print(line)
+                            sys.stdout.flush()
                     except json.JSONDecodeError:
                         pass
             
