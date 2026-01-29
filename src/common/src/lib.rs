@@ -27,8 +27,8 @@ pub struct SurveilrInternalDeps {
     pub sqlpage: String,
     #[serde(rename = "SURVEILR_RUSQLITE_VERSION")]
     pub rusqlite: String,
-    #[serde(rename = "SURVEILR_SQLITE_VERSION")]
-    pub sqlite: String,
+    #[serde(rename = "SURVEILR_SQLITE_VERSION", default)]
+    pub sqlite: Option<String>,
     #[serde(rename = "SURVEILR_DUCKDB_VERSION")]
     pub duckdb: String,
     #[serde(rename = "SURVEILR_UDI_PGP_VERSION", default)]
@@ -88,8 +88,10 @@ pub fn internal_dependencies_versions() -> (String, Value) {
     result_string.push_str(&format!("rusqlite: {}\n", deps.rusqlite));
     result_json["rusqlite"] = json!(deps.rusqlite);
 
-    result_string.push_str(&format!("sqlite: {}\n", deps.sqlite));
-    result_json["sqlite"] = json!(deps.sqlite);
+    if let Some(version) = deps.sqlite {
+        result_string.push_str(&format!("sqlite: {version}\n"));
+        result_json["sqlite"] = json!(version);
+    }
 
     result_string.push_str(&format!("duckdb: {}\n", deps.duckdb));
     result_json["duckdb"] = json!(deps.duckdb);

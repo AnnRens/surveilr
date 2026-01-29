@@ -51,7 +51,7 @@ struct Versions {
     udi_pgp: Option<String>,
     pgwire: String,
     rusqlite: String,
-    sqlite: String,
+    sqlite: Option<String>,
     duckdb: String,
     rustls: String,
     reqwest: String,
@@ -164,7 +164,9 @@ impl DoctorArgs {
             }
             println!("  Pgwire: {}", output.versions.pgwire);
             println!("  Rusqlite: {}", output.versions.rusqlite);
-            println!("  SQLite: {}", output.versions.sqlite);
+            if let Some(ref version) = output.versions.sqlite {
+                println!("  SQLite: {}", version);
+            }
             println!("  DuckDB: {}", output.versions.duckdb);
             println!("  Rustls: {}", output.versions.rustls);
             println!("  Reqwest: {}", output.versions.reqwest);

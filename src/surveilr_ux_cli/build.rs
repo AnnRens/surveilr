@@ -39,8 +39,8 @@ fn main() {
 
     // Add more dependencies from workspace
     for dep_name in &[
-        "rustls", "reqwest", "serde", "tokio", "clap", "anyhow", 
-        "tracing", "regex", "uuid", "chrono", "walkdir"
+        "rustls", "reqwest", "serde", "tokio", "clap", "anyhow",
+        "tracing", "regex", "uuid", "chrono", "walkdir", "duckdb"
     ] {
         if let Some(version) = get_workspace_dependency_version(&metadata, dep_name) {
             let key = format!("SURVEILR_{}_VERSION", dep_name.to_uppercase());
