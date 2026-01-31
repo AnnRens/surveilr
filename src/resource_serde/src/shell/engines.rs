@@ -1,10 +1,12 @@
 use std::{fs::canonicalize, path::Path, rc::Rc};
 
-use duckdb::{Connection, Result};
+use duckdb::{Connection, Result, arrow::record_batch::RecordBatch};
 use regex::Regex;
+use serde_json::Value as JsonValue;
+use arrow_json::ArrayWriter;
 
 use crate::script::Script;
-use super::dot_processor::{create_duckdb_dot_processor, DotProcessor};
+use super::{dot_processor::{create_duckdb_dot_processor, DotProcessor}, OutputFormat};
 
 #[derive(Debug)]
 pub struct DuckdbEngine {
@@ -64,7 +66,7 @@ impl DuckdbEngine {
                     eprintln!("Dot command processing error: {e}");
                     duckdb::Error::InvalidQuery
                 })?;
-            
+
             // Step 2: Preprocess the result (handle ATTACH, COPY, etc.)
             let processed_content = match self.preprocess_script_content(&dot_processed_content, &script.url) {
                 Ok(content) => content,
@@ -73,15 +75,223 @@ impl DuckdbEngine {
                     return Err(duckdb::Error::InvalidQuery);
                 }
             };
-            
-            // Step 3: Build final SQL with attachments
-            let sql = self.build_sql_with_attachments(&processed_content);
-            
-            // println!("{sql}"); // Commented out verbose SQL output
-            self.execute_with_cleanup_error_handling(&sql)
+
+            // Step 3: Execute ATTACH and USE separately to ensure USE persists
+            let attach_regex = Regex::new(r"(?i)\bATTACH\b").unwrap();
+            let result = if !attach_regex.is_match(&processed_content) && !self.no_attach {
+                // Execute setup block first (ATTACH + USE)
+                let setup_sql = format!(
+                    "INSTALL sqlite; LOAD sqlite; \
+                    ATTACH IF NOT EXISTS '{}' AS {} (TYPE SQLITE); \
+                    USE {};",
+                    self.rssd.replace("'", "''"),
+                    self.rssd_identifier,
+                    self.rssd_identifier
+                );
+                self.conn.execute_batch(&setup_sql)?;
+
+                // Then execute user SQL
+                self.execute_with_cleanup_error_handling(&processed_content)?;
+                Ok(())
+            } else {
+                // User has their own ATTACH, execute everything together
+                let sql = format!("INSTALL sqlite; LOAD sqlite;\n{}", processed_content);
+                self.execute_with_cleanup_error_handling(&sql)?;
+                Ok(())
+            };
+
+            result
         }
     }
-    
+
+    /// Process script with output formatting for Shell mode
+    /// Detects SELECT queries and outputs results
+    pub fn process_script_with_output(&self, script: &Script, output_format: &OutputFormat) -> Result<()> {
+        // Check if script contains .read commands that need special handling
+        if script.content.contains(".read ") {
+            return self.process_script_with_deferred_reads(script);
+        }
+
+        // Process dot commands first
+        let dot_processed_content = self.dot_processor.process(&script.content)
+            .map_err(|e| {
+                eprintln!("Dot command processing error: {e}");
+                duckdb::Error::InvalidQuery
+            })?;
+
+        let processed_content = match self.preprocess_script_content(&dot_processed_content, &script.url) {
+            Ok(content) => content,
+            Err(e) => {
+                eprintln!("Script preprocessing error: {e}");
+                return Err(duckdb::Error::InvalidQuery);
+            }
+        };
+
+        // Execute ATTACH and USE separately
+        let attach_regex = Regex::new(r"(?i)\bATTACH\b").unwrap();
+        if !attach_regex.is_match(&processed_content) && !self.no_attach {
+            let setup_sql = format!(
+                "INSTALL sqlite; LOAD sqlite; \
+                ATTACH IF NOT EXISTS '{}' AS {} (TYPE SQLITE); \
+                USE {};",
+                self.rssd.replace("'", "''"),
+                self.rssd_identifier,
+                self.rssd_identifier
+            );
+            self.conn.execute_batch(&setup_sql)?;
+
+            // Execute user SQL with SELECT detection
+            self.execute_with_select_output(&processed_content, output_format)?;
+        } else {
+            let sql = format!("INSTALL sqlite; LOAD sqlite;\n{}", processed_content);
+            self.execute_with_select_output(&sql, output_format)?;
+        }
+
+        Ok(())
+    }
+
+    /// Execute SQL with SELECT detection and output formatting
+    /// Handles multiple statements by splitting on semicolons
+    fn execute_with_select_output(&self, sql: &str, output_format: &OutputFormat) -> Result<()> {
+        // Split on semicolons to handle multiple statements
+        let statements: Vec<&str> = sql.split(';')
+            .map(|s| s.trim())
+            .filter(|s| !s.is_empty())
+            .collect();
+
+        for stmt in statements {
+            // Strip comments and detect if this is a SELECT query
+            let stmt_without_comments = self.strip_comments(stmt);
+            let trimmed = stmt_without_comments.trim().to_uppercase();
+            let is_select = trimmed.starts_with("SELECT") || trimmed.starts_with("WITH");
+
+            if is_select {
+                // Execute as query and output results
+                match output_format {
+                    OutputFormat::Json => {
+                        let result_json = self.query_to_json(stmt)?;
+                        println!("{}", serde_json::to_string_pretty(&result_json)
+                            .map_err(|_| duckdb::Error::InvalidQuery)?);
+                    }
+                    OutputFormat::Line => {
+                        self.query_to_line_format(stmt)?;
+                    }
+                    OutputFormat::Table => {
+                        // Table format: just use DuckDB's native output (goes to console)
+                        // For now, fall back to JSON format
+                        let result_json = self.query_to_json(stmt)?;
+                        println!("{}", serde_json::to_string_pretty(&result_json)
+                            .map_err(|_| duckdb::Error::InvalidQuery)?);
+                    }
+                }
+            } else {
+                // Execute as non-SELECT (DDL/DML)
+                self.conn.execute_batch(stmt)?;
+            }
+        }
+
+        Ok(())
+    }
+
+    /// Strip SQL comments (both -- and /* */ style)
+    fn strip_comments(&self, sql: &str) -> String {
+        let mut result = String::new();
+        let mut chars = sql.chars().peekable();
+        let mut in_string = false;
+        let mut in_block_comment = false;
+
+        while let Some(ch) = chars.next() {
+            // Handle string literals
+            if ch == '\'' {
+                in_string = !in_string;
+                result.push(ch);
+                continue;
+            }
+
+            if in_string {
+                result.push(ch);
+                continue;
+            }
+
+            // Handle block comments
+            if !in_block_comment && ch == '/' && chars.peek() == Some(&'*') {
+                chars.next(); // consume '*'
+                in_block_comment = true;
+                continue;
+            }
+
+            if in_block_comment {
+                if ch == '*' && chars.peek() == Some(&'/') {
+                    chars.next(); // consume '/'
+                    in_block_comment = false;
+                }
+                continue;
+            }
+
+            // Handle line comments
+            if ch == '-' && chars.peek() == Some(&'-') {
+                // Skip until end of line
+                chars.next(); // consume second '-'
+                while let Some(c) = chars.next() {
+                    if c == '\n' {
+                        result.push('\n');
+                        break;
+                    }
+                }
+                continue;
+            }
+
+            result.push(ch);
+        }
+
+        result
+    }
+
+    /// Execute a SELECT query and return results as JSON using Arrow
+    fn query_to_json(&self, query: &str) -> Result<JsonValue> {
+        let mut stmt = self.conn.prepare(query)?;
+
+        // Use query_arrow to get Arrow RecordBatches
+        let batches: Vec<RecordBatch> = stmt.query_arrow([])?.collect();
+
+        // Convert Arrow RecordBatches to JSON using Arrow's JSON writer
+        let mut buf = Vec::new();
+        {
+            let mut writer = ArrayWriter::new(&mut buf);
+            let batch_refs: Vec<&RecordBatch> = batches.iter().collect();
+            writer.write_batches(&batch_refs[..]).map_err(|_| duckdb::Error::InvalidQuery)?;
+            writer.finish().map_err(|_| duckdb::Error::InvalidQuery)?;
+        }
+
+        // Parse the JSON string back to JsonValue
+        let json_str = String::from_utf8(buf).map_err(|_| duckdb::Error::InvalidQuery)?;
+        serde_json::from_str(&json_str).map_err(|_| duckdb::Error::InvalidQuery)
+    }
+
+    /// Execute a SELECT query and print results in line format
+    fn query_to_line_format(&self, query: &str) -> Result<()> {
+        // Use JSON internally and format as lines
+        let json_result = self.query_to_json(query)?;
+
+        if let JsonValue::Array(rows) = json_result {
+            for row in rows {
+                if let JsonValue::Object(map) = row {
+                    for (key, value) in map {
+                        let value_str = match value {
+                            JsonValue::Null => "NULL".to_string(),
+                            JsonValue::String(s) => s,
+                            other => other.to_string(),
+                        };
+                        println!("{}: {}", key, value_str);
+                    }
+                    println!("-----------------------------");
+                }
+            }
+        }
+
+        Ok(())
+    }
+
     fn process_script_with_deferred_reads(&self, script: &Script) -> Result<()> {
         use regex::Regex;
         
@@ -233,36 +443,36 @@ impl DuckdbEngine {
         Ok(output)
     }
 
-    fn build_sql_with_attachments(&self, processed_content: &str) -> String {
+        fn build_sql_with_attachments(&self, processed_content: &str) -> String {
         if self.no_attach {
-            // Skip attachment entirely, just run the script
-            processed_content.to_string()
+            return processed_content.to_string();
+        }
+
+        // Use 'ATTACH IF NOT EXISTS' to prevent errors if the user 
+        // also tries to attach or if running in a loop (.read)
+        let setup_block = if let Some(ref custom_stmt) = self.attach_sql_stmt {
+            custom_stmt
+                .replace("{}", &self.rssd)
+                .replace("\\n", "\n")
+                .replace("\\t", "\t")
         } else {
-            // Check if the user's script already contains ATTACH statements
-            let attach_regex = Regex::new(r"(?i)\bATTACH\s+'[^']+'\s+AS\s+\w+").unwrap();
-            
-            if attach_regex.is_match(processed_content) {
-                // User script has its own ATTACH statements - don't prepend our own to avoid conflicts
-                processed_content.to_string()
-            } else {
-                // No user ATTACH statements, use surveilr's default attachment
-                let attach_stmt = if let Some(ref custom_stmt) = self.attach_sql_stmt {
-                    custom_stmt.clone()
-                } else {
-                    // Restore original working behavior
-                    format!(
-                        "ATTACH '{{}}' AS {} (TYPE SQLITE);\nUSE {};",
-                        self.rssd_identifier, self.rssd_identifier
-                    )
-                };
-                
-                // Replace '{}' placeholder with actual database path and process escape sequences
-                let attach_with_path = attach_stmt
-                    .replace("{}", &self.rssd)
-                    .replace("\\n", "\n")
-                    .replace("\\t", "\t");
-                format!("{attach_with_path}\n{processed_content}")
-            }
+            format!(
+                "INSTALL sqlite; LOAD sqlite; \
+                ATTACH IF NOT EXISTS '{}' AS {} (TYPE SQLITE); \
+                USE {};",
+                self.rssd.replace("'", "''"), // Escape single quotes in path
+                self.rssd_identifier,
+                self.rssd_identifier
+            )
+        };
+
+        // We check for ATTACH in the user script, but even if they have one,
+        // we should still ensure the SQLITE extension is loaded for them.
+        let attach_regex = Regex::new(r"(?i)\bATTACH\b").unwrap();
+        if attach_regex.is_match(processed_content) {
+            format!("INSTALL sqlite; LOAD sqlite;\n{}", processed_content)
+        } else {
+            format!("{}\n{}", setup_block, processed_content)
         }
     }
 

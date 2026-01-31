@@ -128,16 +128,34 @@ impl DbConn {
         db_init_sql: Option<&[String]>,
         lifecycle_script: Option<Script>,
     ) -> Result<rusqlite::Transaction<'_>> {
+        self.init_with_behavior(db_init_sql, lifecycle_script, rusqlite::TransactionBehavior::Immediate)
+    }
+
+    /// Initialize database with specific transaction behavior
+    pub fn init_with_behavior(
+        &mut self,
+        db_init_sql: Option<&[String]>,
+        lifecycle_script: Option<Script>,
+        behavior: rusqlite::TransactionBehavior,
+    ) -> Result<rusqlite::Transaction<'_>> {
         // Set busy timeout before starting transaction
         // This will make SQLite wait up to the specified duration when the database is locked
         // instead of immediately returning SQLITE_BUSY
         self.conn
             .busy_timeout(Duration::from_secs(30)) // Wait up to 30 seconds
             .with_context(|| format!("[DbConn::init] Setting busy timeout in {}", self.db_fs_path))?;
-        // putting everything inside a transaction improves performance significantly
+
+        // Enable WAL mode for better concurrent access with DuckDB ATTACH
+        // PRAGMA journal_mode returns a result, so we use query_row and ignore it
+        self.conn
+            .query_row("PRAGMA journal_mode=WAL;", [], |_row| Ok(()))
+            .with_context(|| format!("[DbConn::init] Enabling WAL mode in {}", self.db_fs_path))?;
+
+        // For shell mode, use DEFERRED transactions to allow explicit BEGIN/COMMIT in scripts
+        // For orchestrate mode, use IMMEDIATE for better performance
         let tx = self
             .conn
-            .transaction()
+            .transaction_with_behavior(behavior)
             .with_context(|| format!("[DbConn::new] SQLite transaction in {}", self.db_fs_path))?;
 
         if let Some(script) = lifecycle_script {

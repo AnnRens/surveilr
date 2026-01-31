@@ -156,7 +156,7 @@ impl SurveilrExecution {
             emit_session_id: false,
             sqlite_dyn_extn: None,
             rssd_identifier: "rssd".to_string(), // Default value
-            rssd_attach_sql_stmt: None,          // Default value  
+            rssd_attach_sql_stmt: None,          // Default value
             rssd_no_attach: false,              // Default value
         }
     }
@@ -198,7 +198,7 @@ impl SurveilrExecution {
             }),
             sqlite_dyn_extn: None,
             rssd_identifier: "rssd".to_string(), // Default value
-            rssd_attach_sql_stmt: None,          // Default value  
+            rssd_attach_sql_stmt: None,          // Default value
             rssd_no_attach: false,              // Default value
         }
     }
@@ -335,23 +335,71 @@ impl SurveilrExecution {
     }
 
     fn shell_mode_exec(&self, tx: &Transaction, script: &Script) -> anyhow::Result<()> {
-        let cleaned_query = self.strip_comments_and_whitespace(&script.content);
-        if cleaned_query.starts_with("SELECT") {
-            match self.output_format {
-                OutputFormat::Json => {
-                    let result_json = self.query_to_json(tx, &script.content)?;
-                    println!("{}", serde_json::to_string_pretty(&result_json)?);
-                    Ok(())
+        // Check if script contains explicit transaction control
+        let script_upper = script.content.to_uppercase();
+        let has_explicit_tx = script_upper.contains("BEGIN") ||
+                               script_upper.contains("ROLLBACK") ||
+                               script_upper.contains("END TRANSACTION");
+
+        // If script has explicit transactions, we can't process it statement-by-statement
+        // within our transaction wrapper. Execute as a batch instead.
+        if has_explicit_tx {
+            // Check if entire script is just a SELECT
+            let cleaned_full = self.strip_comments_and_whitespace(&script.content);
+            if cleaned_full.starts_with("SELECT") || cleaned_full.starts_with("WITH") {
+                match self.output_format {
+                    OutputFormat::Json => {
+                        let result_json = self.query_to_json(tx, &script.content)?;
+                        println!("{}", serde_json::to_string_pretty(&result_json)?);
+                    }
+                    OutputFormat::Table => {
+                        self.query_to_line_format(tx, &script.content)?;
+                    }
+                    OutputFormat::Line => {
+                        self.query_to_line_format(tx, &script.content)?;
+                    }
                 }
-                OutputFormat::Table => {
-                    Ok(())
-                    // query_to_table(&tx, &script.content)?;
-                }
-                OutputFormat::Line => self.query_to_line_format(tx, &script.content),
+            } else {
+                // Execute the full script as a batch
+                tx.execute_batch(&script.content)?;
             }
-        } else {
-            Ok(tx.execute_batch(&script.content)?)
+            return Ok(());
         }
+
+        // Split script into individual statements for proper DX equivalence
+        let statements = self.split_sql_statements(&script.content);
+
+        for stmt in statements {
+            let trimmed = stmt.trim();
+            if trimmed.is_empty() {
+                continue;
+            }
+
+            // Check if this statement is a SELECT query
+            let cleaned_query = self.strip_comments_and_whitespace(trimmed);
+
+            if cleaned_query.starts_with("SELECT") || cleaned_query.starts_with("WITH") {
+                // Execute as query and output results
+                match self.output_format {
+                    OutputFormat::Json => {
+                        let result_json = self.query_to_json(tx, trimmed)?;
+                        println!("{}", serde_json::to_string_pretty(&result_json)?);
+                    }
+                    OutputFormat::Table => {
+                        // Table format not yet implemented, fall back to line format
+                        self.query_to_line_format(tx, trimmed)?;
+                    }
+                    OutputFormat::Line => {
+                        self.query_to_line_format(tx, trimmed)?;
+                    }
+                }
+            } else {
+                // Execute as DDL/DML statement
+                tx.execute_batch(trimmed)?;
+            }
+        }
+
+        Ok(())
     }
 
     fn create_orchestration_nature_id(&self, tx: &Transaction) -> anyhow::Result<String> {
@@ -434,7 +482,17 @@ impl SurveilrExecution {
         let stmts = ExecutionStatements::new();
 
         let mut dbc = DbConn::new(&self.state_db_fs_path, 0, self.sqlite_dyn_extn.clone())?;
-        let tx = dbc.init(None, lifecycle_sql)?;
+
+        // Use DEFERRED transactions for DuckDB to avoid write lock conflicts
+        // DuckDB cannot ATTACH if Rusqlite has an IMMEDIATE lock
+        let tx = match self.engine_type {
+            ExecutionEngineType::Duckdb => {
+                dbc.init_with_behavior(None, lifecycle_sql, rusqlite::TransactionBehavior::Deferred)?
+            }
+            ExecutionEngineType::Rusqlite => {
+                dbc.init(None, lifecycle_sql)?
+            }
+        };
 
         self.import_env_vars(&tx)
             .context("[shell]: importing env variables")?;
@@ -475,36 +533,118 @@ impl SurveilrExecution {
         }
 
         let mut script_errors: Vec<ExecutableScriptError> = Vec::new();
-        for script in &self.scripts {
-            self.handle_script_execution(
-                script,
-                &tx,
-                &mut script_errors,
-                &orchestration_session_id,
-                &orchestration_nature_id,
-            )?;
-        }
 
-        if !self.silent && !script_errors.is_empty() {
-            let errors = serde_json::to_string_pretty(&script_errors)?;
-            eprintln!("{errors}");
-        }
+        // For DuckDB, commit the transaction before running scripts
+        // DuckDB cannot write to the attached SQLite database when Rusqlite has a transaction open
+        if matches!(self.engine_type, ExecutionEngineType::Duckdb) {
+            tx.commit().context("[shell]: Failed to commit transaction before DuckDB")?;
 
-        stmts
-            .execute_orchestration_finish_sql(&tx, params![orchestration_session_id])
-            .context("[shell]: record end of orchestration execution")?;
+            // Create ONE DuckDB engine instance for all scripts to maintain state
+            let duckdb_engine = super::engines::DuckdbEngine::start_with_config(
+                &self.state_db_fs_path,
+                self.rssd_identifier.clone(),
+                self.rssd_attach_sql_stmt.clone(),
+                self.rssd_no_attach,
+            ).map_err(|err| anyhow!("DuckDB Init Failed: {}", err))?;
 
-        // Only commit SQLite transaction for Rusqlite engine
-        // DuckDB engine handles its own transaction management
-        match self.engine_type {
-            ExecutionEngineType::Rusqlite => {
+            // Run all DuckDB scripts in the same engine instance
+            for script in &self.scripts {
+                let result = match &self.mode {
+                    ExecutionMode::Shell => duckdb_engine.process_script_with_output(script, &self.output_format),
+                    ExecutionMode::Orchestrate => duckdb_engine.process_script(script),
+                };
+
+                if let Err(e) = result {
+                    eprintln!("DuckDB execution error: {}", e);
+                    // Also add to script_errors so the test fails properly
+                    return Err(anyhow!("DuckDB execution failed: {}", e));
+                }
+            }
+
+            // Drop the engine after all scripts are done
+            drop(duckdb_engine);
+        } else {
+            // Rusqlite: check for explicit transactions
+            let has_explicit_tx = self.scripts.iter().any(|s| {
+                let upper = s.content.to_uppercase();
+                upper.contains("BEGIN") || upper.contains("ROLLBACK") || upper.contains("END TRANSACTION")
+            });
+
+            if has_explicit_tx {
+                // Scripts with explicit transactions must run directly on connection
+                // First commit our wrapper transaction
+                tx.commit().context("[shell]: Failed to commit transaction before explicit tx scripts")?;
+
+                // Execute scripts directly on the connection
+                for script in &self.scripts {
+                    match &self.mode {
+                        ExecutionMode::Shell => {
+                            // Split into statements and handle SELECT separately
+                            let statements = self.split_sql_statements(&script.content);
+                            let mut non_select_stmts = Vec::new();
+                            let mut select_stmts = Vec::new();
+
+                            for stmt in statements {
+                                let cleaned = self.strip_comments_and_whitespace(&stmt);
+                                if cleaned.starts_with("SELECT") || cleaned.starts_with("WITH") {
+                                    select_stmts.push(stmt);
+                                } else if !cleaned.is_empty() {
+                                    non_select_stmts.push(stmt);
+                                }
+                            }
+
+                            // Execute non-SELECT statements as a batch
+                            if !non_select_stmts.is_empty() {
+                                let batch_sql = non_select_stmts.join(";");
+                                dbc.conn.execute_batch(&batch_sql)?;
+                            }
+
+                            // Execute SELECT statements and output results
+                            for select_stmt in select_stmts {
+                                let temp_tx = dbc.conn.transaction()?;
+                                match self.output_format {
+                                    OutputFormat::Json => {
+                                        let result_json = self.query_to_json(&temp_tx, &select_stmt)?;
+                                        println!("{}", serde_json::to_string_pretty(&result_json)?);
+                                    }
+                                    OutputFormat::Table => {
+                                        self.query_to_line_format(&temp_tx, &select_stmt)?;
+                                    }
+                                    OutputFormat::Line => {
+                                        self.query_to_line_format(&temp_tx, &select_stmt)?;
+                                    }
+                                }
+                                temp_tx.commit()?;
+                            }
+                        }
+                        ExecutionMode::Orchestrate => {
+                            dbc.conn.execute_batch(&script.content)?;
+                        }
+                    }
+                }
+            } else {
+                // Normal transaction flow
+                for script in &self.scripts {
+                    self.handle_script_execution(
+                        script,
+                        &tx,
+                        &mut script_errors,
+                        &orchestration_session_id,
+                        &orchestration_nature_id,
+                    )?;
+                }
+
+                if !self.silent && !script_errors.is_empty() {
+                    let errors = serde_json::to_string_pretty(&script_errors)?;
+                    eprintln!("{errors}");
+                }
+
+                stmts
+                    .execute_orchestration_finish_sql(&tx, params![orchestration_session_id])
+                    .context("[shell]: record end of orchestration execution")?;
+
                 tx.commit()
                     .context("[shell]: Failed to commit transaction")?;
-            }
-            ExecutionEngineType::Duckdb => {
-                // DuckDB engine manages its own transactions, skip SQLite commit
-                // Explicitly drop the transaction to release the mutable borrow
-                drop(tx);
             }
         }
 
@@ -528,8 +668,9 @@ impl SurveilrExecution {
             "arguments": serde_json::to_string_pretty(&self.args_json)?
         });
 
+        // Use explicit 'main.' schema reference to avoid issues when DuckDB has changed file state
         dbc.conn.execute(
-            "UPDATE orchestration_session SET diagnostics_json = ?1 WHERE orchestration_session_id = ?2;",
+            "UPDATE main.orchestration_session SET diagnostics_json = ?1 WHERE orchestration_session_id = ?2;",
             params![serde_json::to_string_pretty(&orchestration_elaboration)?, orchestration_session_id],
         )?;
 
@@ -549,6 +690,82 @@ impl SurveilrExecution {
             }
         }
         cleaned_script.trim().to_uppercase()
+    }
+
+    /// Split SQL script into individual statements
+    /// Handles semicolons, comments, and string literals
+    fn split_sql_statements(&self, script: &str) -> Vec<String> {
+        let mut statements = Vec::new();
+        let mut current_statement = String::new();
+        let mut in_string = false;
+        let mut in_line_comment = false;
+        let mut in_block_comment = false;
+        let mut chars = script.chars().peekable();
+
+        while let Some(ch) = chars.next() {
+            // Handle line comments
+            if !in_string && !in_block_comment && ch == '-' {
+                if let Some(&'-') = chars.peek() {
+                    in_line_comment = true;
+                    current_statement.push(ch);
+                    continue;
+                }
+            }
+
+            // Handle block comments
+            if !in_string && !in_line_comment && ch == '/' {
+                if let Some(&'*') = chars.peek() {
+                    in_block_comment = true;
+                    current_statement.push(ch);
+                    continue;
+                }
+            }
+
+            // End of line comment
+            if in_line_comment && ch == '\n' {
+                in_line_comment = false;
+                current_statement.push(ch);
+                continue;
+            }
+
+            // End of block comment
+            if in_block_comment && ch == '*' {
+                if let Some(&'/') = chars.peek() {
+                    chars.next(); // consume '/'
+                    in_block_comment = false;
+                    current_statement.push_str("*/");
+                    continue;
+                }
+            }
+
+            // Handle string literals
+            if !in_line_comment && !in_block_comment && ch == '\'' {
+                in_string = !in_string;
+                current_statement.push(ch);
+                continue;
+            }
+
+            // Statement separator
+            if !in_string && !in_line_comment && !in_block_comment && ch == ';' {
+                current_statement.push(ch);
+                let trimmed = current_statement.trim();
+                if !trimmed.is_empty() {
+                    statements.push(current_statement.clone());
+                }
+                current_statement.clear();
+                continue;
+            }
+
+            current_statement.push(ch);
+        }
+
+        // Add final statement if it exists (no trailing semicolon)
+        let trimmed = current_statement.trim();
+        if !trimmed.is_empty() {
+            statements.push(current_statement);
+        }
+
+        statements
     }
 
     fn handle_script_execution(
@@ -625,18 +842,23 @@ impl SurveilrExecution {
                 }
             }
             ExecutionEngineType::Duckdb => {
-                // Use DuckDB engine for orchestration with user configuration
+                // For DuckDB, we execute WITHOUT the Rusqlite transaction
+                // The transaction will be committed before this function is called
                 let duckdb_engine = super::engines::DuckdbEngine::start_with_config(
                     &self.state_db_fs_path,
                     self.rssd_identifier.clone(),
                     self.rssd_attach_sql_stmt.clone(),
                     self.rssd_no_attach,
-                )
-                .map_err(|err| anyhow!("Failed to initialize DuckDB engine: {}", err))?;
+                ).map_err(|err| anyhow!("DuckDB Init Failed: {}", err))?;
 
-                duckdb_engine.process_script(script)
-                    .map_err(|err| anyhow!("DuckDB execution failed: {}", err))?;
+                let result = match &self.mode {
+                    ExecutionMode::Shell => duckdb_engine.process_script_with_output(script, &self.output_format),
+                    ExecutionMode::Orchestrate => duckdb_engine.process_script(script),
+                };
 
+                drop(duckdb_engine); // Explicitly release file handles
+
+                result.map_err(|err| anyhow!("DuckDB execution failed: {}", err))?;
                 Ok(None::<String>)
             }
         };
@@ -746,7 +968,7 @@ impl From<OrchestrationArgs> for SurveilrExecution {
             emit_session_id: value.emit_session_id,
             sqlite_dyn_extn: extensions,
             rssd_identifier: "rssd".to_string(), // Default value for orchestration
-            rssd_attach_sql_stmt: None,          // Default value for orchestration  
+            rssd_attach_sql_stmt: None,          // Default value for orchestration
             rssd_no_attach: false,              // Default value for orchestration
             orchestration: value.nature.map(|n| Orchestration {
                 nature: n.into(),

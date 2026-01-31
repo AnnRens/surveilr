@@ -538,6 +538,151 @@ test_edge_cases() {
     # Test: merge with no candidates
     run_test "edge case - merge with no matching databases" \
         "cd '$TEST_DIR' && ($SURVEILR_CMD admin merge -c 'nonexistent*.db' --sql-only | grep -q 'No databases found' || true)"
+
+    # ============================================================================
+    # DX EQUIVALENCE TESTS (sqlite3 <-> surveilr shell <-> surveilr shell --engine duckdb)
+    # ============================================================================
+
+    print_section "DX EQUIVALENCE: Mixed DDL/DML + DQL Statements"
+
+    # Test: Mixed statements with Rusqlite (should work with statement-by-statement parsing)
+    DX_TEST_DB="$TEST_DIR/dx-test-mixed.db"
+    rm -f "$DX_TEST_DB"
+
+    cat > "$TEST_DIR/dx-mixed.sql" <<'EOF'
+CREATE TABLE dx_test (id INTEGER, value TEXT);
+INSERT INTO dx_test VALUES (1, 'first');
+INSERT INTO dx_test VALUES (2, 'second');
+SELECT * FROM dx_test ORDER BY id;
+EOF
+
+    run_test "DX equivalence - mixed DDL/DML/DQL with Rusqlite" \
+        "$SURVEILR_CMD shell -d '$DX_TEST_DB' '$TEST_DIR/dx-mixed.sql' --output json | grep -q '\"value\": \"first\"'"
+
+    # Test: Mixed statements with DuckDB (should work with statement-by-statement parsing)
+    rm -f "$DX_TEST_DB"
+    run_test "DX equivalence - mixed DDL/DML/DQL with DuckDB" \
+        "$SURVEILR_CMD shell -d '$DX_TEST_DB' '$TEST_DIR/dx-mixed.sql' --engine duckdb --output json | grep -q '\"value\": \"first\"'"
+
+    # Test: Via stdin with Rusqlite
+    rm -f "$DX_TEST_DB"
+    run_test "DX equivalence - mixed statements via stdin (Rusqlite)" \
+        "cat '$TEST_DIR/dx-mixed.sql' | $SURVEILR_CMD shell -d '$DX_TEST_DB' --output json | grep -q '\"value\": \"second\"'"
+
+    # Test: Via stdin with DuckDB
+    rm -f "$DX_TEST_DB"
+    run_test "DX equivalence - mixed statements via stdin (DuckDB)" \
+        "cat '$TEST_DIR/dx-mixed.sql' | $SURVEILR_CMD shell -d '$DX_TEST_DB' --engine duckdb --output json | grep -q '\"value\": \"second\"'"
+
+    print_section "DX EQUIVALENCE: Explicit Transaction Control"
+
+    # Test: Explicit BEGIN/COMMIT with Rusqlite (DEFERRED transactions allow this)
+    DX_TEST_DB_TX="$TEST_DIR/dx-test-tx.db"
+    rm -f "$DX_TEST_DB_TX"
+
+    cat > "$TEST_DIR/dx-transaction.sql" <<'EOF'
+CREATE TABLE dx_tx_test (id INTEGER, value TEXT);
+BEGIN;
+INSERT INTO dx_tx_test VALUES (1, 'in_transaction');
+INSERT INTO dx_tx_test VALUES (2, 'also_in_tx');
+COMMIT;
+SELECT * FROM dx_tx_test ORDER BY id;
+EOF
+
+    run_test "DX equivalence - explicit BEGIN/COMMIT with Rusqlite" \
+        "$SURVEILR_CMD shell -d '$DX_TEST_DB_TX' '$TEST_DIR/dx-transaction.sql' --output json | grep -q '\"value\": \"in_transaction\"'"
+
+    # Test: Explicit BEGIN/COMMIT with DuckDB
+    rm -f "$DX_TEST_DB_TX"
+    run_test "DX equivalence - explicit BEGIN/COMMIT with DuckDB" \
+        "$SURVEILR_CMD shell -d '$DX_TEST_DB_TX' '$TEST_DIR/dx-transaction.sql' --engine duckdb --output json | grep -q '\"value\": \"in_transaction\"'"
+
+    # Test: ROLLBACK transaction with Rusqlite
+    rm -f "$DX_TEST_DB_TX"
+    cat > "$TEST_DIR/dx-rollback.sql" <<'EOF'
+CREATE TABLE dx_rollback_test (id INTEGER);
+BEGIN;
+INSERT INTO dx_rollback_test VALUES (1);
+ROLLBACK;
+SELECT COUNT(*) as count FROM dx_rollback_test;
+EOF
+
+    run_test "DX equivalence - ROLLBACK transaction with Rusqlite" \
+        "$SURVEILR_CMD shell -d '$DX_TEST_DB_TX' '$TEST_DIR/dx-rollback.sql' --output json | grep -q '\"count\": 0'"
+
+    print_section "DX EQUIVALENCE: DuckDB SELECT Output"
+
+    # Test: DuckDB JSON output format
+    DX_TEST_DB_OUTPUT="$TEST_DIR/dx-test-output.db"
+    rm -f "$DX_TEST_DB_OUTPUT"
+
+    cat > "$TEST_DIR/dx-select.sql" <<'EOF'
+CREATE TABLE dx_output (id INTEGER, name TEXT, score REAL);
+INSERT INTO dx_output VALUES (1, 'Alice', 95.5);
+INSERT INTO dx_output VALUES (2, 'Bob', 87.3);
+SELECT * FROM dx_output ORDER BY id;
+EOF
+
+    run_test "DX equivalence - DuckDB JSON output" \
+        "$SURVEILR_CMD shell -d '$DX_TEST_DB_OUTPUT' '$TEST_DIR/dx-select.sql' --engine duckdb --output json | grep -q '\"name\": \"Alice\"'"
+
+    # Test: DuckDB line output format
+    rm -f "$DX_TEST_DB_OUTPUT"
+    run_test "DX equivalence - DuckDB line output" \
+        "$SURVEILR_CMD shell -d '$DX_TEST_DB_OUTPUT' '$TEST_DIR/dx-select.sql' --engine duckdb --output line | grep -q 'name: Alice'"
+
+    # Test: Compare Rusqlite vs DuckDB output for same query
+    rm -f "$DX_TEST_DB_OUTPUT"
+    RUSQLITE_OUTPUT="$TEST_DIR/rusqlite-output.json"
+    DUCKDB_OUTPUT="$TEST_DIR/duckdb-output.json"
+
+    cat > "$TEST_DIR/dx-compare.sql" <<'EOF'
+CREATE TABLE dx_compare (id INTEGER, data TEXT);
+INSERT INTO dx_compare VALUES (100, 'test_data');
+SELECT id, data FROM dx_compare;
+EOF
+
+    run_test "DX equivalence - prepare test data for comparison" \
+        "$SURVEILR_CMD shell -d '$DX_TEST_DB_OUTPUT' --cmd 'CREATE TABLE dx_compare (id INTEGER, data TEXT); INSERT INTO dx_compare VALUES (100, \"test_data\");'"
+
+    run_test "DX equivalence - Rusqlite output consistency" \
+        "echo 'SELECT id, data FROM dx_compare;' | $SURVEILR_CMD shell -d '$DX_TEST_DB_OUTPUT' --output json > '$RUSQLITE_OUTPUT' && grep -q '\"id\": 100' '$RUSQLITE_OUTPUT'"
+
+    run_test "DX equivalence - DuckDB output consistency" \
+        "echo 'SELECT id, data FROM dx_compare;' | $SURVEILR_CMD shell -d '$DX_TEST_DB_OUTPUT' --engine duckdb --output json > '$DUCKDB_OUTPUT' && grep -q '\"id\": 100' '$DUCKDB_OUTPUT'"
+
+    print_section "DX EQUIVALENCE: Complex Multi-Statement Scripts"
+
+    # Test: Complex script with multiple statement types
+    DX_TEST_DB_COMPLEX="$TEST_DIR/dx-test-complex.db"
+    rm -f "$DX_TEST_DB_COMPLEX"
+
+    cat > "$TEST_DIR/dx-complex.sql" <<'EOF'
+-- Create tables
+CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT);
+CREATE TABLE orders (id INTEGER, customer_id INTEGER, amount REAL);
+
+-- Insert data
+INSERT INTO customers VALUES (1, 'Customer A');
+INSERT INTO customers VALUES (2, 'Customer B');
+INSERT INTO orders VALUES (1, 1, 100.50);
+INSERT INTO orders VALUES (2, 1, 200.75);
+INSERT INTO orders VALUES (3, 2, 50.25);
+
+-- Query data
+SELECT c.name, COUNT(o.id) as order_count, SUM(o.amount) as total
+FROM customers c
+LEFT JOIN orders o ON c.id = o.customer_id
+GROUP BY c.name
+ORDER BY c.name;
+EOF
+
+    run_test "DX equivalence - complex multi-statement with Rusqlite" \
+        "$SURVEILR_CMD shell -d '$DX_TEST_DB_COMPLEX' '$TEST_DIR/dx-complex.sql' --output json | grep -q '\"order_count\"'"
+
+    rm -f "$DX_TEST_DB_COMPLEX"
+    run_test "DX equivalence - complex multi-statement with DuckDB" \
+        "$SURVEILR_CMD shell -d '$DX_TEST_DB_COMPLEX' '$TEST_DIR/dx-complex.sql' --engine duckdb --output json | grep -q '\"order_count\"'"
 }
 
 ################################################################################
