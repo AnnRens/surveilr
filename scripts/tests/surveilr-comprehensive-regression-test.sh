@@ -540,6 +540,73 @@ test_edge_cases() {
         "cd '$TEST_DIR' && ($SURVEILR_CMD admin merge -c 'nonexistent*.db' --sql-only | grep -q 'No databases found' || true)"
 
     # ============================================================================
+    # LIFECYCLE SQL TESTS (Issue #409 fix)
+    # ============================================================================
+
+    print_section "LIFECYCLE SQL: Custom Schema Extension Tests"
+
+    # Create a custom lifecycle SQL that extends bootstrap
+    LIFECYCLE_CUSTOM="$TEST_DIR/lifecycle-custom.sql"
+    cat > "$LIFECYCLE_CUSTOM" <<'EOF'
+-- Custom tables for testing lifecycle SQL
+CREATE TABLE IF NOT EXISTS test_lifecycle_table (
+    id TEXT PRIMARY KEY,
+    test_name TEXT NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+);
+
+INSERT OR IGNORE INTO test_lifecycle_table (id, test_name) VALUES
+    ('test-1', 'Lifecycle SQL Test 1'),
+    ('test-2', 'Lifecycle SQL Test 2');
+
+-- Custom Web UI page
+INSERT OR REPLACE INTO sqlpage_files (path, contents) VALUES
+    ('test/lifecycle.sql', 'SELECT ''title'' AS component, ''Lifecycle Test Page'' AS contents;');
+EOF
+
+    # Combine bootstrap with custom SQL
+    LIFECYCLE_COMPLETE="$TEST_DIR/lifecycle-complete.sql"
+    cat "${PROJECT_ROOT}/src/resource_serde/src/bootstrap.sql" "$LIFECYCLE_CUSTOM" > "$LIFECYCLE_COMPLETE"
+
+    # Test: admin init with lifecycle SQL
+    LIFECYCLE_TEST_DB="$TEST_DIR/lifecycle-test.db"
+    run_test "lifecycle-sql - admin init with custom lifecycle" \
+        "$SURVEILR_CMD --lifecycle-sql '$LIFECYCLE_COMPLETE' admin init -d '$LIFECYCLE_TEST_DB' --remove-existing-first"
+
+    # Test: verify custom table created
+    run_test "lifecycle-sql - verify custom table exists" \
+        "sqlite3 '$LIFECYCLE_TEST_DB' 'SELECT COUNT(*) FROM test_lifecycle_table' | grep -q '2'"
+
+    # Test: verify custom Web UI page created
+    run_test "lifecycle-sql - verify custom sqlpage_files entry" \
+        "sqlite3 '$LIFECYCLE_TEST_DB' \"SELECT COUNT(*) FROM sqlpage_files WHERE path='test/lifecycle.sql'\" | grep -q '1'"
+
+    # Test: ingest with lifecycle SQL
+    LIFECYCLE_INGEST_DB="$TEST_DIR/lifecycle-ingest.db"
+    run_test "lifecycle-sql - ingest files with custom lifecycle" \
+        "$SURVEILR_CMD --lifecycle-sql '$LIFECYCLE_COMPLETE' ingest files -d '$LIFECYCLE_INGEST_DB' -r '$TEST_FIXTURES'"
+
+    # Test: verify custom table in ingestion database
+    run_test "lifecycle-sql - verify custom table in ingest database" \
+        "sqlite3 '$LIFECYCLE_INGEST_DB' 'SELECT COUNT(*) FROM test_lifecycle_table' | grep -q '2'"
+
+    # Test: verify both bootstrap and custom tables exist
+    run_test "lifecycle-sql - verify bootstrap tables still exist" \
+        "sqlite3 '$LIFECYCLE_TEST_DB' 'SELECT COUNT(*) FROM device' > /dev/null"
+
+    # Test: verify data in custom table
+    run_test "lifecycle-sql - verify custom data inserted" \
+        "sqlite3 '$LIFECYCLE_TEST_DB' \"SELECT test_name FROM test_lifecycle_table WHERE id='test-1'\" | grep -q 'Lifecycle SQL Test 1'"
+
+    # Test: environment variable method still works
+    LIFECYCLE_ENV_DB="$TEST_DIR/lifecycle-env.db"
+    run_test "lifecycle-sql - environment variable method" \
+        "SURVEILR_LIFECYCLE_SQL='$LIFECYCLE_COMPLETE' $SURVEILR_CMD admin init -d '$LIFECYCLE_ENV_DB' --remove-existing-first"
+
+    run_test "lifecycle-sql - verify env variable created custom table" \
+        "sqlite3 '$LIFECYCLE_ENV_DB' 'SELECT COUNT(*) FROM test_lifecycle_table' | grep -q '2'"
+
+    # ============================================================================
     # DX EQUIVALENCE TESTS (sqlite3 <-> surveilr shell <-> surveilr shell --engine duckdb)
     # ============================================================================
 

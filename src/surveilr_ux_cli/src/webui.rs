@@ -5,6 +5,8 @@ use openidconnect::IssuerUrl;
 use opentelemetry::{trace::get_active_span, KeyValue};
 use resource_serde::cmd::WebUiArgs;
 use resource_serde::functions::sqlean_extensions;
+use resource_serde::persist::DbConn;
+use resource_serde::script::Script;
 use sqlpage::{
     app_config::AppConfig,
     cli::arguments::Cli,
@@ -16,10 +18,10 @@ use tracing::debug;
 pub struct WebUi {}
 
 impl WebUi {
-    pub async fn execute(&self, args: &WebUiArgs) -> Result<()> {
+    pub async fn execute(&self, args: &WebUiArgs, lifecycle_sql: Option<Script>) -> Result<()> {
         // Run everything within a LocalSet context
         let local = tokio::task::LocalSet::new();
-        local.run_until(self.start(args)).await
+        local.run_until(self.start(args, lifecycle_sql)).await
     }
 
     fn database_url(&self, db_fs_path: &str) -> Result<String> {
@@ -56,7 +58,7 @@ impl WebUi {
         Ok(())
     }
 
-    async fn start(&self, args: &WebUiArgs) -> Result<()> {
+    async fn start(&self, args: &WebUiArgs, lifecycle_sql: Option<Script>) -> Result<()> {
         // Initialize rustls crypto provider
         let _ = rustls::crypto::ring::default_provider().install_default();
 
@@ -66,6 +68,15 @@ impl WebUi {
 
         let db_url = self.database_url(&args.state_db_fs_path)?;
         env::set_var("DATABASE_URL", &db_url);
+
+        // Initialize the database with lifecycle SQL if provided
+        if lifecycle_sql.is_some() {
+            debug!("Initializing database with custom lifecycle SQL");
+            let mut dbc = DbConn::new(&args.state_db_fs_path, 0, None)?;
+            let tx = dbc.init(None, lifecycle_sql)?;
+            tx.commit()?;
+            debug!("Database initialization completed");
+        }
 
         let sqlpage_cli = Cli {
             web_root: None,

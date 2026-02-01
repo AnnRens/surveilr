@@ -41,7 +41,6 @@ pub enum LogMode {
 
 #[derive(Debug, Serialize, Parser, Clone)]
 #[command(author, version, about, long_about = None)]
-#[command(args_conflicts_with_subcommands = true)]
 pub struct Cli {
     /// How to identify this device
     #[arg(long, num_args = 0..=1, default_value = DEVICE.name(), default_missing_value = "always", env="SURVEILR_DEVICE_NAME")]
@@ -121,7 +120,7 @@ pub async fn execute(cli: &Cli) -> anyhow::Result<()> {
                 .await
         }
         Some(CliCommands::Notebooks(args)) => notebooks::Notebooks::default().execute(cli, args),
-        Some(CliCommands::WebUi(args)) => webui::WebUi::default().execute(args).await,
+        Some(CliCommands::WebUi(args)) => webui::WebUi::default().execute(args, script.clone()).await,
         Some(CliCommands::Udi(args)) => args.execute().await,
         Some(CliCommands::Upgrade(args)) => args.upgrade().await,
         Some(CliCommands::Orchestrate(args)) => args.orchestrate(script.clone()).await,
@@ -146,7 +145,7 @@ pub async fn execute(cli: &Cli) -> anyhow::Result<()> {
                 allow_sql_eval: None,
                 sql_eval_token: None,
             };
-            webui::WebUi::default().execute(&default_args).await
+            webui::WebUi::default().execute(&default_args, script.clone()).await
         }
     }
 }
