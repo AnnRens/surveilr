@@ -147,16 +147,23 @@ fn ingest_files_core(
         let canonical_db_fs_path = std::fs::canonicalize(std::path::Path::new(&db_fs_path))
             .with_context(|| format!("[ingest_files] unable to canonicalize in {db_fs_path}"))?;
         let canonical_db_fs_path = canonical_db_fs_path.to_string_lossy().to_string();
-        let mut wal_path = std::path::PathBuf::from(&canonical_db_fs_path);
+        // SQLite WAL mode creates auxiliary files by appending to the db filename
+        let wal_path = format!("{}-wal", canonical_db_fs_path);
+        let shm_path = format!("{}-shm", canonical_db_fs_path);
+
+        // db-journal is for rollback mode (old behavior)
         let mut db_journal_path = std::path::PathBuf::from(&canonical_db_fs_path);
-        wal_path.set_extension("wal");
         db_journal_path.set_extension("db-journal");
+
         file_ingestion_behaviour
             .classifier
             .add_ignore_exact(canonical_db_fs_path.as_str());
         file_ingestion_behaviour
             .classifier
-            .add_ignore_exact(wal_path.to_string_lossy().to_string().as_str());
+            .add_ignore_exact(&wal_path);
+        file_ingestion_behaviour
+            .classifier
+            .add_ignore_exact(&shm_path);
         file_ingestion_behaviour
             .classifier
             .add_ignore_exact(db_journal_path.to_string_lossy().to_string().as_str());
@@ -516,33 +523,43 @@ async fn start_watch_mode(
         watch_paths: ingest_args.root_fs_path.iter()
             .map(PathBuf::from)
             .collect(),
-        ignore_patterns: if ingest_args.watch_ignore.is_empty() {
-            // Default ignore patterns
-            vec![
-                "*.tmp".to_string(),
-                "*.swp".to_string(),
-                "*.log".to_string(),
-                ".DS_Store".to_string(),
-                "Thumbs.db".to_string(),
-                "*.lock".to_string(),
-                "node_modules/**".to_string(),
-                ".git/**".to_string(),
-            ]
-        } else {
-            // Handle comma-separated patterns in a single argument
-            let mut patterns = Vec::new();
-            for pattern_group in &ingest_args.watch_ignore {
-                if pattern_group.contains(',') {
-                    // Split comma-separated patterns
-                    patterns.extend(
-                        pattern_group.split(',')
-                            .map(|p| p.trim().to_string())
-                            .filter(|p| !p.is_empty())
-                    );
-                } else {
-                    patterns.push(pattern_group.trim().to_string());
+        ignore_patterns: {
+            let mut patterns = if ingest_args.watch_ignore.is_empty() {
+                // Default ignore patterns
+                vec![
+                    "*.tmp".to_string(),
+                    "*.swp".to_string(),
+                    "*.log".to_string(),
+                    ".DS_Store".to_string(),
+                    "Thumbs.db".to_string(),
+                    "*.lock".to_string(),
+                    "node_modules/**".to_string(),
+                    ".git/**".to_string(),
+                ]
+            } else {
+                // Handle comma-separated patterns in a single argument
+                let mut user_patterns = Vec::new();
+                for pattern_group in &ingest_args.watch_ignore {
+                    if pattern_group.contains(',') {
+                        // Split comma-separated patterns
+                        user_patterns.extend(
+                            pattern_group.split(',')
+                                .map(|p| p.trim().to_string())
+                                .filter(|p| !p.is_empty())
+                        );
+                    } else {
+                        user_patterns.push(pattern_group.trim().to_string());
+                    }
                 }
-            }
+                user_patterns
+            };
+
+            // ALWAYS add SQLite auxiliary file exclusions (WAL mode and journal mode)
+            // These should never be ingested regardless of custom patterns
+            patterns.push("*.db-wal".to_string());
+            patterns.push("*.db-shm".to_string());
+            patterns.push("*.db-journal".to_string());
+
             patterns
         },
         include_patterns: {
