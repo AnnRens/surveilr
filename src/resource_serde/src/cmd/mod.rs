@@ -97,7 +97,7 @@ pub enum AdminCommands {
     /// generate CLI help markdown
     CliHelpMd,
 
-    /// generate CLI help markdown
+    /// testing and diagnostic utilities
     Test(AdminTestArgs),
 
     /// emit credentials
