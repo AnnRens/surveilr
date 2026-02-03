@@ -706,7 +706,10 @@ async fn start_watch_mode(
                 match event {
                     Some(event) => {
                         use notify::EventKind;
-                        
+
+                        // Add detailed logging to help diagnose platform-specific behavior
+                        debug!("📡 Received file system event: {:?} for paths: {:?}", event.kind, event.paths);
+
                         for path in event.paths.iter() {
                             // Handle different event types
                             match event.kind {
@@ -743,42 +746,35 @@ async fn start_watch_mode(
                                             }
                                         }
                                     } else if path.is_dir() {
-                                        // Directory created - handle cross-platform folder move/creation
                                         let now = SystemTime::now();
-                                        
-                                        // Simple debouncing for directories
+
                                         if let Some(last_time) = last_events.get(path) {
-                                            if now.duration_since(*last_time).unwrap_or(Duration::from_secs(0)) 
+                                            if now.duration_since(*last_time).unwrap_or(Duration::from_secs(0))
                                                 < watch_config.debounce_duration {
-                                                continue; // Skip if within debounce period
+                                                continue;
                                             }
                                         }
-                                        
+
                                         last_events.insert(path.clone(), now);
                                         info!("📁 New directory detected: {}", path.display());
-                                        
-                                        // Give the filesystem a moment to settle (especially for move operations)
+
                                         tokio::time::sleep(Duration::from_millis(200)).await;
-                                        
-                                        // Recursively scan the directory for files to ingest
+
                                         info!("🔄 Scanning directory for files to ingest...");
                                         let walker = walkdir::WalkDir::new(path).into_iter();
                                         let mut files_found = 0;
                                         let mut files_ingested = 0;
-                                        
+
                                         for entry in walker.filter_map(Result::ok) {
                                             let entry_path = entry.path();
                                             if entry_path.is_file() && should_process_file(entry_path, &watch_config) {
                                                 files_found += 1;
-                                                
-                                                // For moved/new directories, directly ingest all files
-                                                // This addresses the Linux vs macOS difference where Linux doesn't
-                                                // generate individual file events when folders are moved
-                                                info!("   📄 Processing file from moved/new directory: {}", entry_path.display());
+
+                                                info!("   📄 Processing file: {}", entry_path.display());
                                                 let mut single_file_args = ingest_args.clone();
                                                 single_file_args.root_fs_path = vec![entry_path.to_string_lossy().to_string()];
-                                                single_file_args.watch = false; // Prevent infinite recursion
-                                                
+                                                single_file_args.watch = false;
+
                                                 match ingest_files_core(0, &single_file_args, None, vec![]) {
                                                     Ok(_) => {
                                                         files_ingested += 1;
@@ -790,7 +786,7 @@ async fn start_watch_mode(
                                                 }
                                             }
                                         }
-                                        
+
                                         if files_found > 0 {
                                             info!("   📊 Directory scan completed: {} files found, {} processed", files_found, files_ingested);
                                         } else {
@@ -858,7 +854,55 @@ async fn start_watch_mode(
                                     }
                                 }
                                 _ => {
-                                    // Other events (access, etc.) - ignore for now
+                                    debug!("📋 Unhandled event type: {:?} for path: {}", event.kind, path.display());
+
+                                    if path.is_dir() && path.exists() {
+                                        let now = SystemTime::now();
+
+                                        if let Some(last_time) = last_events.get(path) {
+                                            if now.duration_since(*last_time).unwrap_or(Duration::from_secs(0))
+                                                < watch_config.debounce_duration {
+                                                continue;
+                                            }
+                                        }
+
+                                        last_events.insert(path.clone(), now);
+                                        info!("📁 Directory detected via non-CREATE event: {}", path.display());
+                                        info!("   (This may be a moved directory - attempting to process)");
+
+                                        tokio::time::sleep(Duration::from_millis(200)).await;
+
+                                        info!("🔄 Scanning directory for files to ingest...");
+                                        let walker = walkdir::WalkDir::new(path).into_iter();
+                                        let mut files_found = 0;
+                                        let mut files_ingested = 0;
+
+                                        for entry in walker.filter_map(Result::ok) {
+                                            let entry_path = entry.path();
+                                            if entry_path.is_file() && should_process_file(entry_path, &watch_config) {
+                                                files_found += 1;
+
+                                                info!("   📄 Processing file: {}", entry_path.display());
+                                                let mut single_file_args = ingest_args.clone();
+                                                single_file_args.root_fs_path = vec![entry_path.to_string_lossy().to_string()];
+                                                single_file_args.watch = false;
+
+                                                match ingest_files_core(0, &single_file_args, None, vec![]) {
+                                                    Ok(_) => {
+                                                        files_ingested += 1;
+                                                        info!("      ✅ File ingested successfully");
+                                                    }
+                                                    Err(e) => {
+                                                        error!("      ❌ Failed to ingest file: {}", e);
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        if files_found > 0 {
+                                            info!("   📊 Directory scan completed: {} files found, {} processed", files_found, files_ingested);
+                                        }
+                                    }
                                 }
                             }
                         }
