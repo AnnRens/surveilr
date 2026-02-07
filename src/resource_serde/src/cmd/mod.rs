@@ -1,4 +1,4 @@
-use self::{imap::IngestImapArgs, plm::IngestPlmArgs};
+use self::imap::IngestImapArgs;
 use anyhow::anyhow;
 use clap::{Args, Subcommand, ValueEnum};
 use rusqlite::Transaction;
@@ -10,7 +10,6 @@ const DEFAULT_MERGED_STATEDB_FS_PATH: &str = "resource-surveillance-aggregated.s
 pub mod deidentify;
 pub mod imap;
 // pub mod orchestration;
-pub mod plm;
 pub mod transform;
 
 #[derive(Debug, Clone)]
@@ -350,7 +349,6 @@ pub enum IngestCommands {
     Files(IngestFilesArgs),
     Tasks(IngestTasksArgs),
     Imap(IngestImapArgs),
-    Plm(IngestPlmArgs),
 }
 
 /// Notebooks maintenance utilities

@@ -16,7 +16,6 @@ use resource::*;
 
 mod files;
 mod imap;
-mod plm;
 mod statements;
 mod tasks;
 mod watcher;
@@ -24,7 +23,6 @@ mod watcher;
 pub mod shared;
 pub use files::ingest_files;
 pub use imap::ingest_imap;
-pub use plm::ingest_plm;
 pub use statements::*;
 pub use tasks::ingest_tasks;
 pub use watcher::{start_file_watching, WatchConfig};
@@ -40,17 +38,6 @@ pub struct IngestContext<'conn> {
     ur_ingest_session_imap_account_stmt: rusqlite::Statement<'conn>,
     ur_ingest_session_imap_acct_folder_stmt: rusqlite::Statement<'conn>,
     ur_ingest_session_imap_acct_folder_message_stmt: rusqlite::Statement<'conn>,
-    ur_ingest_session_plm_account_stmt: rusqlite::Statement<'conn>,
-    ur_ingest_session_plm_acct_project_stmt: rusqlite::Statement<'conn>,
-    ur_ingest_session_plm_acct_project_issue_stmt: rusqlite::Statement<'conn>,
-    ur_ingest_session_plm_acct_label_stmt: rusqlite::Statement<'conn>,
-    ur_ingest_session_plm_milestone_stmt: rusqlite::Statement<'conn>,
-    ur_ingest_session_plm_acct_relationship_stmt: rusqlite::Statement<'conn>,
-    ur_ingest_session_plm_user_stmt: rusqlite::Statement<'conn>,
-    ur_ingest_session_plm_comment_stmt: rusqlite::Statement<'conn>,
-    ur_ingest_session_plm_issue_reaction_stmt: rusqlite::Statement<'conn>,
-    ur_ingest_session_plm_reaction_stmt: rusqlite::Statement<'conn>,
-    ur_ingest_session_plm_issue_type_stmt: rusqlite::Statement<'conn>,
     ur_ingest_session_attachment_stmt: rusqlite::Statement<'conn>,
     device_party_ins_stmt: rusqlite::Statement<'conn>,
     organization_ins_stmt: rusqlite::Statement<'conn>,
@@ -109,72 +96,6 @@ impl<'conn> IngestContext<'conn> {
             )
         })?;
 
-        let ur_ingest_session_plm_account_stmt = conn.prepare(INS_UR_INGEST_SESSION_PLM_ACCOUNT_SQL).with_context(|| {
-            format!(
-                "[IngestContext::from_conn] unable to create `ur_ingest_session_plm_account_stmt` SQL {INS_UR_ISFSP_ENTRY_SQL} in {db_fs_path}"
-            )
-        })?;
-
-        let ur_ingest_session_plm_acct_project_stmt = conn.prepare(INS_UR_INGEST_SESSION_ISSUE_PLM_PROJECT_SQL).with_context(|| {
-            format!(
-                "[IngestContext::from_conn] unable to create `ur_ingest_session_plm_account_project_stmt` SQL {INS_UR_ISFSP_ENTRY_SQL} in {db_fs_path}"
-            )
-        })?;
-
-        let ur_ingest_session_plm_acct_project_issue_stmt = conn.prepare(INS_UR_INGEST_SESSION_ISSUE_ACCT_PROJECT_ISSUE_SQL).with_context(|| {
-            format!(
-                "[IngestContext::from_conn] unable to create `ur_ingest_session_plm_account_project_stmt` SQL {INS_UR_ISFSP_ENTRY_SQL} in {db_fs_path}"
-            )
-        })?;
-
-        let ur_ingest_session_plm_acct_label_stmt = conn.prepare(INS_UR_INGEST_SESSION_PLM_ACCT_LABEL_SQL).with_context(|| {
-            format!(
-                "[IngestContext::from_conn] unable to create `ur_ingest_session_plm_acct_label_stmt` SQL {INS_UR_ISFSP_ENTRY_SQL} in {db_fs_path}"
-            )
-        })?;
-
-        let ur_ingest_session_plm_milestone_stmt = conn.prepare(INS_UR_INGEST_SESSION_PLM_MILESTONE_SQL).with_context(|| {
-            format!(
-                "[IngestContext::from_conn] unable to create `ur_ingest_session_plm_milestone_stmt` SQL {INS_UR_ISFSP_ENTRY_SQL} in {db_fs_path}"
-            )
-        })?;
-
-        let ur_ingest_session_plm_acct_relationship_stmt = conn.prepare(INS_UR_INGEST_SESSION_PLM_ACCT_RELATIONSHIP_SQL).with_context(|| {
-            format!(
-                "[IngestContext::from_conn] unable to create `ur_ingest_session_plm_acct_relationship_stmt` SQL {INS_UR_ISFSP_ENTRY_SQL} in {db_fs_path}"
-            )
-        })?;
-
-        let ur_ingest_session_plm_user_stmt = conn.prepare(INS_UR_INGEST_SESSION_PLM_USER).with_context(|| {
-            format!(
-                "[IngestContext::from_conn] unable to create `ur_ingest_session_plm_user_stmt` SQL {INS_UR_ISFSP_ENTRY_SQL} in {db_fs_path}"
-            )
-        })?;
-
-        let ur_ingest_session_plm_comment_stmt = conn.prepare(INS_UR_INGEST_SESSION_PLM_COMMENT).with_context(|| {
-            format!(
-                "[IngestContext::from_conn] unable to create `ur_ingest_session_plm_comment_stmt` SQL {INS_UR_ISFSP_ENTRY_SQL} in {db_fs_path}"
-            )
-        })?;
-
-        let ur_ingest_session_plm_reaction_stmt = conn.prepare(INS_UR_INGEST_SESSION_PLM_REACTION_SQL).with_context(|| {
-            format!(
-                "[IngestContext::from_conn] unable to create `ur_ingest_session_plm_reaction_stmt` SQL {INS_UR_ISFSP_ENTRY_SQL} in {db_fs_path}"
-            )
-        })?;
-
-        let ur_ingest_session_plm_issue_reaction_stmt = conn.prepare(INS_UR_INGEST_SESSION_PLM_ISSUE_REACTION_SQL).with_context(|| {
-            format!(
-                "[IngestContext::from_conn] unable to create `ur_ingest_session_plm_issue_reaction_stmt` SQL {INS_UR_ISFSP_ENTRY_SQL} in {db_fs_path}"
-            )
-        })?;
-
-        let ur_ingest_session_plm_issue_type_stmt = conn.prepare(INS_UR_INGEST_SESSION_PLM_ISSUE_TYPE_SQL).with_context(|| {
-            format!(
-                "[IngestContext::from_conn] unable to create `ur_ingest_session_plm_issue_type_stmt` SQL {INS_UR_ISFSP_ENTRY_SQL} in {db_fs_path}"
-            )
-        })?;
-
         let ur_ingest_session_attachment_stmt = conn.prepare(UR_INGEST_ATTACHMENT_SQL).with_context(|| {
             format!(
                 "[IngestContext::from_conn] unable to create `ur_ingest_session_attachment_stmt` SQL {INS_UR_ISFSP_ENTRY_SQL} in {db_fs_path}"
@@ -220,17 +141,6 @@ impl<'conn> IngestContext<'conn> {
             ur_ingest_session_imap_account_stmt,
             ur_ingest_session_imap_acct_folder_stmt,
             ur_ingest_session_imap_acct_folder_message_stmt,
-            ur_ingest_session_plm_account_stmt,
-            ur_ingest_session_plm_acct_project_stmt,
-            ur_ingest_session_plm_acct_project_issue_stmt,
-            ur_ingest_session_plm_acct_label_stmt,
-            ur_ingest_session_plm_milestone_stmt,
-            ur_ingest_session_plm_acct_relationship_stmt,
-            ur_ingest_session_plm_user_stmt,
-            ur_ingest_session_plm_comment_stmt,
-            ur_ingest_session_plm_reaction_stmt,
-            ur_ingest_session_plm_issue_reaction_stmt,
-            ur_ingest_session_plm_issue_type_stmt,
             ur_ingest_session_attachment_stmt,
             device_party_ins_stmt,
             party_ins_stmt,
@@ -512,7 +422,6 @@ pub trait UniformResourceWriter<Resource> {
                                             &None::<String>, // content_fm_body_attrs
                                             &None::<String>, // frontmatter
                                             &None::<String>, // ur_ingest_session_imap_acct_folder_id
-                                            &None::<String>, // ur_ingest_session_plm_acct_project_id
                                         ],
                                         |row| row.get(0),
                                     ) {
@@ -576,7 +485,6 @@ pub trait UniformResourceWriter<Resource> {
                             &None::<String>, // content_fm_body_attrs
                             &None::<String>, // frontmatter
                             &None::<String>, // ur_ingest_session_imap_acct_folder_id
-                            &None::<String>, // ur_ingest_session_plm_acct_project_id
                         ],
                         |row| row.get(0),
                     ) {
@@ -676,7 +584,6 @@ pub trait UniformResourceWriter<Resource> {
                 metadata_json.as_deref(), // content_fm_body_attrs
                 frontmatter_json.as_deref(), // frontmatter
                 &None::<String>, // ur_ingest_session_imap_acct_folder_id
-                &None::<String>, // ur_ingest_session_plm_acct_project_id
             ],
             |row| row.get(0),
         );
@@ -746,7 +653,6 @@ impl UniformResourceWriter<ContentResource> for ContentResource {
                 &None::<String>, // content_fm_body_attrs
                 &None::<String>, // frontmatter
                 &None::<String>, // ur_ingest_session_imap_acct_folder_id
-                &None::<String>, // ur_ingest_session_plm_acct_project_id
             ],
             |row| row.get(0),
         ) {
@@ -1192,7 +1098,6 @@ impl UniformResourceWriter<ContentResource> for MarkdownResource<ContentResource
                             fm_attrs,
                             fm_json,
                             &None::<String>, // ur_ingest_session_imap_acct_folder_id
-                            &None::<String>, // ur_ingest_session_plm_acct_project_id
                         ],
                         |row| row.get(0),
                     ) {

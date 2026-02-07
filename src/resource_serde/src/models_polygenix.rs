@@ -24,17 +24,6 @@ const UR_INGEST_SESSION_TASK: &str = "ur_ingest_session_task";
 const UR_INGEST_SESSION_IMAP_ACCOUNT: &str = "ur_ingest_session_imap_account";
 const UR_INGEST_SESSION_IMAP_ACCT_FOLDER: &str = "ur_ingest_session_imap_acct_folder";
 const UR_INGEST_SESSION_IMAP_ACCT_FOLDER_MESSAGE: &str = "ur_ingest_session_imap_acct_folder_message";
-const UR_INGEST_SESSION_PLM_ACCOUNT: &str = "ur_ingest_session_plm_account";
-const UR_INGEST_SESSION_PLM_ACCT_PROJECT: &str = "ur_ingest_session_plm_acct_project";
-const UR_INGEST_SESSION_PLM_ACCT_PROJECT_ISSUE: &str = "ur_ingest_session_plm_acct_project_issue";
-const UR_INGEST_SESSION_PLM_ACCT_LABEL: &str = "ur_ingest_session_plm_acct_label";
-const UR_INGEST_SESSION_PLM_MILESTONE: &str = "ur_ingest_session_plm_milestone";
-const UR_INGEST_SESSION_PLM_ACCT_RELATIONSHIP: &str = "ur_ingest_session_plm_acct_relationship";
-const UR_INGEST_SESSION_PLM_USER: &str = "ur_ingest_session_plm_user";
-const UR_INGEST_SESSION_PLM_COMMENT: &str = "ur_ingest_session_plm_comment";
-const UR_INGEST_SESSION_PLM_REACTION: &str = "ur_ingest_session_plm_reaction";
-const UR_INGEST_SESSION_PLM_ISSUE_REACTION: &str = "ur_ingest_session_plm_issue_reaction";
-const UR_INGEST_SESSION_PLM_ISSUE_TYPE: &str = "ur_ingest_session_plm_issue_type";
 const UR_INGEST_SESSION_ATTACHMENT: &str = "ur_ingest_session_attachment";
 const UR_INGEST_SESSION_UDI_PGP_SQL: &str = "ur_ingest_session_udi_pgp_sql";
 const ORCHESTRATION_NATURE: &str = "orchestration_nature";
@@ -238,9 +227,6 @@ pub struct UrIngestSession {
     ur_ingest_session_imap_accounts: Vec<UrIngestSessionImapAccount>, // `ur_ingest_session_imap_account` belongsTo collection
     ur_ingest_session_imap_acct_folders: Vec<UrIngestSessionImapAcctFolder>, // `ur_ingest_session_imap_acct_folder` belongsTo collection
     ur_ingest_session_imap_acct_folder_messages: Vec<UrIngestSessionImapAcctFolderMessage>, // `ur_ingest_session_imap_acct_folder_message` belongsTo collection
-    ur_ingest_session_plm_accounts: Vec<UrIngestSessionPlmAccount>, // `ur_ingest_session_plm_account` belongsTo collection
-    ur_ingest_session_plm_acct_projects: Vec<UrIngestSessionPlmAcctProject>, // `ur_ingest_session_plm_acct_project` belongsTo collection
-    ur_ingest_session_plm_acct_project_issues: Vec<UrIngestSessionPlmAcctProjectIssue>, // `ur_ingest_session_plm_acct_project_issue` belongsTo collection
     ur_ingest_session_udi_pgp_sqls: Vec<UrIngestSessionUdiPgpSql>, // `ur_ingest_session_udi_pgp_sql` belongsTo collection
 }
 
@@ -262,7 +248,6 @@ pub struct UniformResource {
     ingest_session_id: String,   // 'string' maps directly to Rust type
     ingest_fs_path_id: Option<String>, // 'string' maps directly to Rust type
     ingest_session_imap_acct_folder_message: Option<String>, // 'string' maps directly to Rust type
-    ingest_issue_acct_project_id: Option<String>, // 'string' maps directly to Rust type
     uri: String,                 // 'string' maps directly to Rust type
     content_digest: String,      // 'string' maps directly to Rust type
     content: Option<Vec<u8>>,    // 'blob' maps directly to Rust type
@@ -359,174 +344,6 @@ pub struct UrIngestSessionImapAcctFolderMessage {
     status: String, // uknown type 'array::string', mapping to String by default
     date: Option<chrono::NaiveDate>, // Using chrono crate for 'date'
     email_references: String, // uknown type 'string::json', mapping to String by default
-}
-
-// `ur_ingest_session_plm_account` table
-#[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct UrIngestSessionPlmAccount {
-    ur_ingest_session_plm_account_id: String, // PRIMARY KEY ('string' maps directly to Rust type)
-    ingest_session_id: String,                // 'string' maps directly to Rust type
-    provider: String,                         // 'string' maps directly to Rust type
-    org_name: String,                         // 'string' maps directly to Rust type
-    elaboration: Option<String>, // uknown type 'string::json', mapping to String by default
-    ur_ingest_session_plm_acct_projects: Vec<UrIngestSessionPlmAcctProject>, // `ur_ingest_session_plm_acct_project` belongsTo collection
-}
-
-// `ur_ingest_session_plm_acct_project` table
-#[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct UrIngestSessionPlmAcctProject {
-    ur_ingest_session_plm_acct_project_id: String, // PRIMARY KEY ('string' maps directly to Rust type)
-    ingest_session_id: String,                     // 'string' maps directly to Rust type
-    ingest_account_id: String,                     // 'string' maps directly to Rust type
-    parent_project_id: Option<String>,             // 'string' maps directly to Rust type
-    name: String,                                  // 'string' maps directly to Rust type
-    description: Option<String>,                   // 'string' maps directly to Rust type
-    id: Option<String>,                            // 'string' maps directly to Rust type
-    key: Option<String>,                           // 'string' maps directly to Rust type
-    elaboration: Option<String>, // uknown type 'string::json', mapping to String by default
-    ur_ingest_session_plm_acct_project_issues: Vec<UrIngestSessionPlmAcctProjectIssue>, // `ur_ingest_session_plm_acct_project_issue` belongsTo collection
-    ur_ingest_session_plm_acct_labels: Vec<UrIngestSessionPlmAcctLabel>, // `ur_ingest_session_plm_acct_label` belongsTo collection
-    ur_ingest_session_plm_milestones: Vec<UrIngestSessionPlmMilestone>, // `ur_ingest_session_plm_milestone` belongsTo collection
-    ur_ingest_session_plm_acct_relationships: Vec<UrIngestSessionPlmAcctRelationship>, // `ur_ingest_session_plm_acct_relationship` belongsTo collection
-}
-
-// `ur_ingest_session_plm_acct_project_issue` table
-#[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct UrIngestSessionPlmAcctProjectIssue {
-    ur_ingest_session_plm_acct_project_issue_id: String, // PRIMARY KEY ('string' maps directly to Rust type)
-    ingest_session_id: String,                           // 'string' maps directly to Rust type
-    ur_ingest_session_plm_acct_project_id: String,       // 'string' maps directly to Rust type
-    uniform_resource_id: Option<String>,                 // 'string' maps directly to Rust type
-    issue_id: String,                                    // 'string' maps directly to Rust type
-    issue_number: Option<i64>,                           // 'integer' maps directly to Rust type
-    parent_issue_id: Option<String>,                     // 'string' maps directly to Rust type
-    title: String,                                       // 'string' maps directly to Rust type
-    body: Option<String>,                                // 'string' maps directly to Rust type
-    body_text: Option<String>,                           // 'string' maps directly to Rust type
-    body_html: Option<String>,                           // 'string' maps directly to Rust type
-    state: String,                                       // 'string' maps directly to Rust type
-    assigned_to: Option<String>,                         // 'string' maps directly to Rust type
-    user: String,                                        // 'string' maps directly to Rust type
-    url: String,                                         // 'string' maps directly to Rust type
-    closed_at: Option<String>,                           // 'string' maps directly to Rust type
-    issue_type_id: Option<String>,                       // 'string' maps directly to Rust type
-    time_estimate: Option<i64>,                          // 'integer' maps directly to Rust type
-    aggregate_time_estimate: Option<i64>,                // 'integer' maps directly to Rust type
-    time_original_estimate: Option<i64>,                 // 'integer' maps directly to Rust type
-    time_spent: Option<i64>,                             // 'integer' maps directly to Rust type
-    aggregate_time_spent: Option<i64>,                   // 'integer' maps directly to Rust type
-    aggregate_time_original_estimate: Option<i64>,       // 'integer' maps directly to Rust type
-    workratio: Option<i64>,                              // 'integer' maps directly to Rust type
-    current_progress: Option<i64>,                       // 'integer' maps directly to Rust type
-    total_progress: Option<i64>,                         // 'integer' maps directly to Rust type
-    resolution_name: Option<String>,                     // 'string' maps directly to Rust type
-    resolution_date: Option<String>,                     // 'string' maps directly to Rust type
-    ur_ingest_session_plm_acct_labels: Vec<UrIngestSessionPlmAcctLabel>, // `ur_ingest_session_plm_acct_label` belongsTo collection
-    ur_ingest_session_plm_acct_relationships: Vec<UrIngestSessionPlmAcctRelationship>, // `ur_ingest_session_plm_acct_relationship` belongsTo collection
-    ur_ingest_session_plm_comments: Vec<UrIngestSessionPlmComment>, // `ur_ingest_session_plm_comment` belongsTo collection
-    ur_ingest_session_plm_issue_reactions: Vec<UrIngestSessionPlmIssueReaction>, // `ur_ingest_session_plm_issue_reaction` belongsTo collection
-}
-
-// `ur_ingest_session_plm_acct_label` table
-#[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct UrIngestSessionPlmAcctLabel {
-    ur_ingest_session_plm_acct_label_id: String, // PRIMARY KEY ('string' maps directly to Rust type)
-    ur_ingest_session_plm_acct_project_id: String, // 'string' maps directly to Rust type
-    ur_ingest_session_plm_acct_project_issue_id: String, // 'string' maps directly to Rust type
-    lebel: String,                               // 'string' maps directly to Rust type
-    elaboration: Option<String>, // uknown type 'string::json', mapping to String by default
-}
-
-// `ur_ingest_session_plm_milestone` table
-#[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct UrIngestSessionPlmMilestone {
-    ur_ingest_session_plm_milestone_id: String, // PRIMARY KEY ('string' maps directly to Rust type)
-    ur_ingest_session_plm_acct_project_id: String, // 'string' maps directly to Rust type
-    title: String,                              // 'string' maps directly to Rust type
-    milestone_id: String,                       // 'string' maps directly to Rust type
-    url: String,                                // 'string' maps directly to Rust type
-    html_url: String,                           // 'string' maps directly to Rust type
-    open_issues: Option<i64>,                   // 'integer' maps directly to Rust type
-    closed_issues: Option<i64>,                 // 'integer' maps directly to Rust type
-    due_on: Option<String>, // uknown type 'TIMESTAMPTZ', mapping to String by default
-    closed_at: Option<String>, // uknown type 'TIMESTAMPTZ', mapping to String by default
-    elaboration: Option<String>, // uknown type 'string::json', mapping to String by default
-}
-
-// `ur_ingest_session_plm_acct_relationship` table
-#[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct UrIngestSessionPlmAcctRelationship {
-    ur_ingest_session_plm_acct_relationship_id: String, // PRIMARY KEY ('string' maps directly to Rust type)
-    ur_ingest_session_plm_acct_project_id_prime: String, // 'string' maps directly to Rust type
-    ur_ingest_session_plm_acct_project_id_related: String, // 'string' maps directly to Rust type
-    ur_ingest_session_plm_acct_project_issue_id_prime: String, // 'string' maps directly to Rust type
-    ur_ingest_session_plm_acct_project_issue_id_related: String, // 'string' maps directly to Rust type
-    relationship: Option<String>, // 'string' maps directly to Rust type
-    elaboration: Option<String>,  // uknown type 'string::json', mapping to String by default
-}
-
-// `ur_ingest_session_plm_user` table
-#[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct UrIngestSessionPlmUser {
-    ur_ingest_session_plm_user_id: String, // PRIMARY KEY ('string' maps directly to Rust type)
-    user_id: String,                       // 'string' maps directly to Rust type
-    login: String,                         // 'string' maps directly to Rust type
-    email: Option<String>,                 // 'string' maps directly to Rust type
-    name: Option<String>,                  // 'string' maps directly to Rust type
-    url: String,                           // 'string' maps directly to Rust type
-    elaboration: Option<String>, // uknown type 'string::json', mapping to String by default
-    ur_ingest_session_plm_acct_project_issues: Vec<UrIngestSessionPlmAcctProjectIssue>, // `ur_ingest_session_plm_acct_project_issue` belongsTo collection
-    ur_ingest_session_plm_comments: Vec<UrIngestSessionPlmComment>, // `ur_ingest_session_plm_comment` belongsTo collection
-}
-
-// `ur_ingest_session_plm_comment` table
-#[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct UrIngestSessionPlmComment {
-    ur_ingest_session_plm_comment_id: String, // PRIMARY KEY ('string' maps directly to Rust type)
-    ur_ingest_session_plm_acct_project_issue_id: String, // 'string' maps directly to Rust type
-    comment_id: String,                       // 'string' maps directly to Rust type
-    node_id: String,                          // 'string' maps directly to Rust type
-    url: String,                              // 'string' maps directly to Rust type
-    body: Option<String>,                     // 'string' maps directly to Rust type
-    body_text: Option<String>,                // 'string' maps directly to Rust type
-    body_html: Option<String>,                // 'string' maps directly to Rust type
-    user: String,                             // 'string' maps directly to Rust type
-    elaboration: Option<String>, // uknown type 'string::json', mapping to String by default
-}
-
-// `ur_ingest_session_plm_reaction` table
-#[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct UrIngestSessionPlmReaction {
-    ur_ingest_session_plm_reaction_id: String, // PRIMARY KEY ('string' maps directly to Rust type)
-    reaction_id: String,                       // 'string' maps directly to Rust type
-    reaction_type: String,                     // 'string' maps directly to Rust type
-    elaboration: Option<String>, // uknown type 'string::json', mapping to String by default
-    ur_ingest_session_plm_issue_reactions: Vec<UrIngestSessionPlmIssueReaction>, // `ur_ingest_session_plm_issue_reaction` belongsTo collection
-}
-
-// `ur_ingest_session_plm_issue_reaction` table
-#[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct UrIngestSessionPlmIssueReaction {
-    ur_ingest_session_plm_issue_reaction_id: String, // PRIMARY KEY ('string' maps directly to Rust type)
-    ur_ingest_plm_reaction_id: String,               // 'string' maps directly to Rust type
-    ur_ingest_plm_issue_id: String,                  // 'string' maps directly to Rust type
-    count: i64,                                      // 'integer' maps directly to Rust type
-    elaboration: Option<String>, // uknown type 'string::json', mapping to String by default
-}
-
-// `ur_ingest_session_plm_issue_type` table
-#[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct UrIngestSessionPlmIssueType {
-    ur_ingest_session_plm_issue_type_id: String, // PRIMARY KEY ('string' maps directly to Rust type)
-    avatar_id: Option<String>,                   // 'string' maps directly to Rust type
-    description: String,                         // 'string' maps directly to Rust type
-    icon_url: String,                            // 'string' maps directly to Rust type
-    id: String,                                  // 'string' maps directly to Rust type
-    name: String,                                // 'string' maps directly to Rust type
-    subtask: bool,                               // 'boolean' maps directly to Rust type
-    url: String,                                 // 'string' maps directly to Rust type
-    elaboration: Option<String>, // uknown type 'string::json', mapping to String by default
-    ur_ingest_session_plm_acct_project_issues: Vec<UrIngestSessionPlmAcctProjectIssue>, // `ur_ingest_session_plm_acct_project_issue` belongsTo collection
 }
 
 // `ur_ingest_session_attachment` table

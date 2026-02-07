@@ -1,7 +1,6 @@
 use anyhow::{anyhow, Context};
 use resource::{Attachment, AttachmentExtraction};
 use resource_imap::elaboration::ImapElaboration;
-use resource_plm::elaboration::PlmElaboration;
 use rusqlite::params;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -76,7 +75,6 @@ pub trait InsertableResource<Elaboration> {
 #[derive(Debug, Serialize, Deserialize)]
 pub enum ResourceElaborationType {
     Imap,
-    Plm,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -88,110 +86,6 @@ pub struct ResourceElaboration<Elaboration> {
     pub progress: bool,
     pub extract_attachment_method: AttachmentExtraction,
     pub elaboration: Elaboration,
-}
-
-impl InsertableResource<PlmElaboration> for Attachment {
-    fn insert(
-        &self,
-        ingest_stmt: &mut IngestContext,
-        args: Option<(String, String, String)>,
-        elaboration: &mut ResourceElaboration<PlmElaboration>,
-    ) -> anyhow::Result<String> {
-        let (project_id, _, _) = args.expect("project_id must be passed to insert an attachment");
-
-        let url = if self.uri.is_empty() {
-            format!("{}/{}", &self.uri, self.name.clone().unwrap())
-        } else {
-            format!("{}/{}", &self.uri, &self.uri)
-        };
-
-        let mut attachment_id = String::new();
-
-        match elaboration.extract_attachment_method {
-            AttachmentExtraction::AttachmentTable => {
-                attachment_id = ingest_stmt
-                    .ur_ingest_session_attachment_stmt
-                    .query_row(
-                        params![
-                            &None::<String>,
-                            &self.name,
-                            url,
-                            &self.content,
-                            &self.nature,
-                            &self.size,
-                            &self.checksum,
-                            &None::<String>
-                        ],
-                        |row| row.get(0),
-                    )
-                    .map_err(|err| anyhow!("[insert attachment: {}]", err.to_string()))?;
-            }
-            AttachmentExtraction::UniformResource => {
-                let uniform_resource_id: String = {
-                    ingest_stmt.ins_ur_stmt.query_row(
-                        params![
-                            elaboration.device_id,
-                            elaboration.ingest_session_id,
-                            &None::<String>,
-                            url,
-                            &self.nature,
-                            &self.content,
-                            &self.checksum,
-                            &self.size,
-                            &None::<String>,
-                            &None::<String>, // content_fm_body_attrs
-                            &None::<String>, // frontmatter
-                            project_id,
-                            &None::<String>
-                        ],
-                        |row| row.get(0),
-                    )?
-                };
-
-                attachment_id = ingest_stmt
-                    .ur_ingest_session_attachment_stmt
-                    .query_row(
-                        params![
-                            uniform_resource_id,
-                            &self.name,
-                            url,
-                            &self.content,
-                            &self.nature,
-                            &self.size,
-                            &self.checksum,
-                            &None::<String>
-                        ],
-                        |row| row.get(0),
-                    )
-                    .map_err(|err| anyhow!("[insert attachment: {}]", err.to_string()))?;
-            }
-            AttachmentExtraction::Skip => {}
-        };
-
-        // handle compressed files
-        if let Some(sub_attachments) = self.decompress().with_context(|| {
-            format!(
-                "[ingest_plm]: [decompress attachment]: {:#?} of type {:#?}",
-                &self.name, &self.nature
-            )
-        })? {
-            for att in sub_attachments {
-                att.insert(
-                    ingest_stmt,
-                    Some((project_id.clone(), "".to_string(), "".to_string())),
-                    elaboration,
-                )
-                .with_context(|| {
-                    format!(
-                        "[ingest_plm]: Failed to insert sub attachment: {:#?}",
-                        att.name
-                    )
-                })?;
-            }
-        }
-
-        Ok(attachment_id)
-    }
 }
 
 impl InsertableResource<ImapElaboration> for Attachment {

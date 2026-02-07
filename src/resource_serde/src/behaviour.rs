@@ -15,16 +15,12 @@ pub struct SurveilrCliWrapper {
 pub struct IngestImapBehaviour;
 
 #[derive(Serialize, Deserialize, Default, Clone)]
-pub struct IngestPlmBehaviour;
-
-#[derive(Serialize, Deserialize, Default, Clone)]
 pub struct ShellBehaviour;
 
 #[derive(Serialize, Deserialize, Default, Clone)]
 pub struct IngestionBehaviour {
     files: IngestFilesBehavior,
     imap: IngestImapBehaviour,
-    plm: IngestPlmBehaviour,
 }
 
 #[derive(Serialize, Deserialize, Clone, Default)]

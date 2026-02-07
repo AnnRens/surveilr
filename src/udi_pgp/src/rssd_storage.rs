@@ -113,9 +113,9 @@ impl RSSDStorage {
                         },
                     )?;
 
-                let ur_sql = "INSERT INTO uniform_resource (uniform_resource_id, device_id, ingest_session_id, ingest_fs_path_id, uri, nature, content, content_digest, size_bytes, last_modified_at, content_fm_body_attrs, frontmatter, ingest_imap_acct_folder_id, ingest_issue_acct_project_id)
-                              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) 
-                         ON CONFLICT (device_id, content_digest, uri, size_bytes, last_modified_at) 
+                let ur_sql = "INSERT INTO uniform_resource (uniform_resource_id, device_id, ingest_session_id, ingest_fs_path_id, uri, nature, content, content_digest, size_bytes, last_modified_at, content_fm_body_attrs, frontmatter, ingest_imap_acct_folder_id)
+                              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                         ON CONFLICT (device_id, content_digest, uri, size_bytes, last_modified_at)
                            DO UPDATE SET size_bytes = EXCLUDED.size_bytes
                            RETURNING uniform_resource_id";
 
@@ -139,8 +139,7 @@ impl RSSDStorage {
                             &None::<String>,
                             &None::<String>, // content_fm_body_attrs
                             &None::<String>, // frontmatter
-                            &None::<String>, // frontmatter
-                            &None::<String>, // ur_ingest_session_issue_acct_project_id
+                            &None::<String>, // ingest_imap_acct_folder_id
                         ],
                         |row| row.get(0),
                     )

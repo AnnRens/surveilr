@@ -46,7 +46,6 @@ html_parser = "0.7.0"
 ammonia = "4.0.0"
 scraper = "0.22.0"
 indicatif.workspace = true
-resource_plm.workspace = true
 tempfile = "3.15.0"
 rand = "0.8.5"
 hex = "0.4.3"
