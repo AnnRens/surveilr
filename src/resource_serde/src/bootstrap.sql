@@ -1,13 +1,5 @@
-CREATE TABLE IF NOT EXISTS "session_state_ephemeral" (
-    "key" TEXT PRIMARY KEY NOT NULL,
-    "value" TEXT NOT NULL
-);
--- code provenance: `RssdInitSqlNotebook.bootstrapDDL` (file:///Users/mac/Downloads/www.surveilr.com/lib/std/lifecycle.sql.ts)
-INSERT INTO "session_state_ephemeral" ("key", "value") VALUES ('current_user', 'SYSTEM') ON CONFLICT DO UPDATE SET value = excluded.value;
-INSERT INTO "session_state_ephemeral" ("key", "value") VALUES ('current_user_name', 'UNKNOWN') ON CONFLICT DO UPDATE SET value = excluded.value;
-
 -- Bootstrap SQL generated from Drizzle schema and notebook system
--- Generated at: 2025-09-24T15:50:34.938Z
+-- Generated at: 2026-02-06T19:57:12.715Z
 
 -- Drizzle schema DDL (tables, indexes, constraints)
 CREATE TABLE IF NOT EXISTS `assurance_schema` (
@@ -702,48 +694,12 @@ CREATE TABLE IF NOT EXISTS `ur_ingest_session_imap_acct_folder_message` (
 	CONSTRAINT "bcc_check_valid_json" CHECK(json_valid("ur_ingest_session_imap_acct_folder_message"."bcc") OR "ur_ingest_session_imap_acct_folder_message"."bcc" IS NULL),
 	CONSTRAINT "email_references_check_valid_json" CHECK(json_valid("ur_ingest_session_imap_acct_folder_message"."email_references") OR "ur_ingest_session_imap_acct_folder_message"."email_references" IS NULL)
 );
-CREATE TABLE IF NOT EXISTS `ur_ingest_session_plm_account` (
-	`ur_ingest_session_plm_account_id` text PRIMARY KEY NOT NULL,
-	`ingest_session_id` text NOT NULL,
-	`provider` text NOT NULL,
-	`org_name` text NOT NULL,
-	`elaboration` text,
-	`created_at` TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
-	`created_by` text DEFAULT 'UNKNOWN',
-	`updated_at` TIMESTAMPTZ,
-	`updated_by` text,
-	`deleted_at` TIMESTAMPTZ,
-	`deleted_by` text,
-	`activity_log` text,
-	FOREIGN KEY (`ingest_session_id`) REFERENCES `ur_ingest_session`(`ur_ingest_session_id`) ON UPDATE no action ON DELETE no action
-);
-CREATE TABLE IF NOT EXISTS `ur_ingest_session_plm_acct_project` (
-	`ur_ingest_session_plm_acct_project_id` text PRIMARY KEY NOT NULL,
-	`ingest_session_id` text NOT NULL,
-	`ingest_account_id` text NOT NULL,
-	`parent_project_id` text,
-	`name` text NOT NULL,
-	`description` text,
-	`id` text,
-	`key` text,
-	`elaboration` text,
-	`created_at` TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
-	`created_by` text DEFAULT 'UNKNOWN',
-	`updated_at` TIMESTAMPTZ,
-	`updated_by` text,
-	`deleted_at` TIMESTAMPTZ,
-	`deleted_by` text,
-	`activity_log` text,
-	FOREIGN KEY (`ingest_session_id`) REFERENCES `ur_ingest_session`(`ur_ingest_session_id`) ON UPDATE no action ON DELETE no action,
-	FOREIGN KEY (`ingest_account_id`) REFERENCES `ur_ingest_session_plm_account`(`ur_ingest_session_plm_account_id`) ON UPDATE no action ON DELETE no action
-);
 CREATE TABLE IF NOT EXISTS `uniform_resource` (
 	`uniform_resource_id` text PRIMARY KEY NOT NULL,
 	`device_id` text NOT NULL,
 	`ingest_session_id` text NOT NULL,
 	`ingest_fs_path_id` text,
 	`ingest_session_imap_acct_folder_message` text,
-	`ingest_issue_acct_project_id` text,
 	`uri` text NOT NULL,
 	`content_digest` text NOT NULL,
 	`content` blob,
@@ -764,7 +720,6 @@ CREATE TABLE IF NOT EXISTS `uniform_resource` (
 	FOREIGN KEY (`ingest_session_id`) REFERENCES `ur_ingest_session`(`ur_ingest_session_id`) ON UPDATE no action ON DELETE no action,
 	FOREIGN KEY (`ingest_fs_path_id`) REFERENCES `ur_ingest_session_fs_path`(`ur_ingest_session_fs_path_id`) ON UPDATE no action ON DELETE no action,
 	FOREIGN KEY (`ingest_session_imap_acct_folder_message`) REFERENCES `ur_ingest_session_imap_acct_folder_message`(`ur_ingest_session_imap_acct_folder_message_id`) ON UPDATE no action ON DELETE no action,
-	FOREIGN KEY (`ingest_issue_acct_project_id`) REFERENCES `ur_ingest_session_plm_acct_project`(`ur_ingest_session_plm_acct_project_id`) ON UPDATE no action ON DELETE no action,
 	CONSTRAINT "content_fm_body_attrs_check_valid_json" CHECK(json_valid("uniform_resource"."content_fm_body_attrs") OR "uniform_resource"."content_fm_body_attrs" IS NULL),
 	CONSTRAINT "frontmatter_check_valid_json" CHECK(json_valid("uniform_resource"."frontmatter") OR "uniform_resource"."frontmatter" IS NULL),
 	CONSTRAINT "elaboration_check_valid_json" CHECK(json_valid("uniform_resource"."elaboration") OR "uniform_resource"."elaboration" IS NULL)
@@ -902,188 +857,6 @@ CREATE TABLE IF NOT EXISTS `ur_ingest_session_osquery_ms_log` (
 	`activity_log` text,
 	FOREIGN KEY (`node_key`) REFERENCES `surveilr_osquery_ms_node`(`node_key`) ON UPDATE no action ON DELETE no action
 );
-CREATE TABLE IF NOT EXISTS `ur_ingest_session_plm_user` (
-	`ur_ingest_session_plm_user_id` text PRIMARY KEY NOT NULL,
-	`user_id` text NOT NULL,
-	`login` text NOT NULL,
-	`email` text,
-	`name` text,
-	`url` text NOT NULL,
-	`elaboration` text,
-	`created_at` TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
-	`created_by` text DEFAULT 'UNKNOWN',
-	`updated_at` TIMESTAMPTZ,
-	`updated_by` text,
-	`deleted_at` TIMESTAMPTZ,
-	`deleted_by` text,
-	`activity_log` text
-);
-CREATE TABLE IF NOT EXISTS `ur_ingest_session_plm_issue_type` (
-	`ur_ingest_session_plm_issue_type_id` text PRIMARY KEY NOT NULL,
-	`avatar_id` text,
-	`description` text NOT NULL,
-	`icon_url` text NOT NULL,
-	`id` text NOT NULL,
-	`name` text NOT NULL,
-	`subtask` integer NOT NULL,
-	`url` text NOT NULL,
-	`elaboration` text,
-	`created_at` TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
-	`created_by` text DEFAULT 'UNKNOWN',
-	`updated_at` TIMESTAMPTZ,
-	`updated_by` text,
-	`deleted_at` TIMESTAMPTZ,
-	`deleted_by` text,
-	`activity_log` text
-);
-CREATE TABLE IF NOT EXISTS `ur_ingest_session_plm_acct_project_issue` (
-	`ur_ingest_session_plm_acct_project_issue_id` text PRIMARY KEY NOT NULL,
-	`ingest_session_id` text NOT NULL,
-	`ur_ingest_session_plm_acct_project_id` text NOT NULL,
-	`uniform_resource_id` text,
-	`issue_id` text NOT NULL,
-	`issue_number` integer,
-	`parent_issue_id` text,
-	`title` text NOT NULL,
-	`body` text,
-	`body_text` text,
-	`body_html` text,
-	`state` text NOT NULL,
-	`assigned_to` text,
-	`user` text NOT NULL,
-	`url` text NOT NULL,
-	`closed_at` text,
-	`issue_type_id` text,
-	`time_estimate` integer,
-	`aggregate_time_estimate` integer,
-	`time_original_estimate` integer,
-	`time_spent` integer,
-	`aggregate_time_spent` integer,
-	`aggregate_time_original_estimate` integer,
-	`workratio` integer,
-	`current_progress` integer,
-	`total_progress` integer,
-	`resolution_name` text,
-	`resolution_date` text,
-	`elaboration` text,
-	`created_at` TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
-	`created_by` text DEFAULT 'UNKNOWN',
-	`updated_at` TIMESTAMPTZ,
-	`updated_by` text,
-	`deleted_at` TIMESTAMPTZ,
-	`deleted_by` text,
-	`activity_log` text,
-	FOREIGN KEY (`ingest_session_id`) REFERENCES `ur_ingest_session`(`ur_ingest_session_id`) ON UPDATE no action ON DELETE no action,
-	FOREIGN KEY (`ur_ingest_session_plm_acct_project_id`) REFERENCES `ur_ingest_session_plm_acct_project`(`ur_ingest_session_plm_acct_project_id`) ON UPDATE no action ON DELETE no action,
-	FOREIGN KEY (`uniform_resource_id`) REFERENCES `uniform_resource`(`uniform_resource_id`) ON UPDATE no action ON DELETE no action,
-	FOREIGN KEY (`user`) REFERENCES `ur_ingest_session_plm_user`(`ur_ingest_session_plm_user_id`) ON UPDATE no action ON DELETE no action,
-	FOREIGN KEY (`issue_type_id`) REFERENCES `ur_ingest_session_plm_issue_type`(`ur_ingest_session_plm_issue_type_id`) ON UPDATE no action ON DELETE no action
-);
-CREATE TABLE IF NOT EXISTS `ur_ingest_session_plm_acct_label` (
-	`ur_ingest_session_plm_acct_label_id` text PRIMARY KEY NOT NULL,
-	`ur_ingest_session_plm_acct_project_id` text NOT NULL,
-	`ur_ingest_session_plm_acct_project_issue_id` text NOT NULL,
-	`label` text NOT NULL,
-	`elaboration` text,
-	`created_at` TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
-	`created_by` text DEFAULT 'UNKNOWN',
-	`updated_at` TIMESTAMPTZ,
-	`updated_by` text,
-	`deleted_at` TIMESTAMPTZ,
-	`deleted_by` text,
-	`activity_log` text,
-	FOREIGN KEY (`ur_ingest_session_plm_acct_project_id`) REFERENCES `ur_ingest_session_plm_acct_project`(`ur_ingest_session_plm_acct_project_id`) ON UPDATE no action ON DELETE no action,
-	FOREIGN KEY (`ur_ingest_session_plm_acct_project_issue_id`) REFERENCES `ur_ingest_session_plm_acct_project_issue`(`ur_ingest_session_plm_acct_project_issue_id`) ON UPDATE no action ON DELETE no action
-);
-CREATE TABLE IF NOT EXISTS `ur_ingest_session_plm_acct_relationship` (
-	`ur_ingest_session_plm_acct_relationship_id` text PRIMARY KEY NOT NULL,
-	`ur_ingest_session_plm_acct_project_id_prime` text NOT NULL,
-	`ur_ingest_session_plm_acct_project_id_related` text NOT NULL,
-	`ur_ingest_session_plm_acct_project_issue_id_prime` text NOT NULL,
-	`ur_ingest_session_plm_acct_project_issue_id_related` text NOT NULL,
-	`relationship` text,
-	`elaboration` text,
-	`created_at` TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
-	`created_by` text DEFAULT 'UNKNOWN',
-	`updated_at` TIMESTAMPTZ,
-	`updated_by` text,
-	`deleted_at` TIMESTAMPTZ,
-	`deleted_by` text,
-	`activity_log` text,
-	FOREIGN KEY (`ur_ingest_session_plm_acct_project_id_prime`) REFERENCES `ur_ingest_session_plm_acct_project`(`ur_ingest_session_plm_acct_project_id`) ON UPDATE no action ON DELETE no action,
-	FOREIGN KEY (`ur_ingest_session_plm_acct_project_issue_id_prime`) REFERENCES `ur_ingest_session_plm_acct_project_issue`(`ur_ingest_session_plm_acct_project_issue_id`) ON UPDATE no action ON DELETE no action
-);
-CREATE TABLE IF NOT EXISTS `ur_ingest_session_plm_comment` (
-	`ur_ingest_session_plm_comment_id` text PRIMARY KEY NOT NULL,
-	`ur_ingest_session_plm_acct_project_issue_id` text NOT NULL,
-	`comment_id` text NOT NULL,
-	`node_id` text NOT NULL,
-	`url` text NOT NULL,
-	`body` text,
-	`body_text` text,
-	`body_html` text,
-	`user` text NOT NULL,
-	`elaboration` text,
-	`created_at` TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
-	`created_by` text DEFAULT 'UNKNOWN',
-	`updated_at` TIMESTAMPTZ,
-	`updated_by` text,
-	`deleted_at` TIMESTAMPTZ,
-	`deleted_by` text,
-	`activity_log` text,
-	FOREIGN KEY (`ur_ingest_session_plm_acct_project_issue_id`) REFERENCES `ur_ingest_session_plm_acct_project_issue`(`ur_ingest_session_plm_acct_project_issue_id`) ON UPDATE no action ON DELETE no action,
-	FOREIGN KEY (`user`) REFERENCES `ur_ingest_session_plm_user`(`ur_ingest_session_plm_user_id`) ON UPDATE no action ON DELETE no action
-);
-CREATE TABLE IF NOT EXISTS `ur_ingest_session_plm_reaction` (
-	`ur_ingest_session_plm_reaction_id` text PRIMARY KEY NOT NULL,
-	`reaction_id` text NOT NULL,
-	`reaction_type` text NOT NULL,
-	`elaboration` text,
-	`created_at` TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
-	`created_by` text DEFAULT 'UNKNOWN',
-	`updated_at` TIMESTAMPTZ,
-	`updated_by` text,
-	`deleted_at` TIMESTAMPTZ,
-	`deleted_by` text,
-	`activity_log` text
-);
-CREATE TABLE IF NOT EXISTS `ur_ingest_session_plm_issue_reaction` (
-	`ur_ingest_session_plm_issue_reaction_id` text PRIMARY KEY NOT NULL,
-	`ur_ingest_plm_reaction_id` text NOT NULL,
-	`ur_ingest_plm_issue_id` text NOT NULL,
-	`count` integer DEFAULT 1 NOT NULL,
-	`elaboration` text,
-	`created_at` TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
-	`created_by` text DEFAULT 'UNKNOWN',
-	`updated_at` TIMESTAMPTZ,
-	`updated_by` text,
-	`deleted_at` TIMESTAMPTZ,
-	`deleted_by` text,
-	`activity_log` text,
-	FOREIGN KEY (`ur_ingest_plm_reaction_id`) REFERENCES `ur_ingest_session_plm_reaction`(`ur_ingest_session_plm_reaction_id`) ON UPDATE no action ON DELETE no action,
-	FOREIGN KEY (`ur_ingest_plm_issue_id`) REFERENCES `ur_ingest_session_plm_acct_project_issue`(`ur_ingest_session_plm_acct_project_issue_id`) ON UPDATE no action ON DELETE no action
-);
-CREATE TABLE IF NOT EXISTS `ur_ingest_session_plm_milestone` (
-	`ur_ingest_session_plm_milestone_id` text PRIMARY KEY NOT NULL,
-	`ur_ingest_session_plm_acct_project_id` text NOT NULL,
-	`title` text NOT NULL,
-	`milestone_id` text NOT NULL,
-	`url` text NOT NULL,
-	`html_url` text NOT NULL,
-	`open_issues` integer,
-	`closed_issues` integer,
-	`due_on` numeric,
-	`closed_at` text,
-	`elaboration` text,
-	`created_at` TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
-	`created_by` text DEFAULT 'UNKNOWN',
-	`updated_at` TIMESTAMPTZ,
-	`updated_by` text,
-	`deleted_at` TIMESTAMPTZ,
-	`deleted_by` text,
-	`activity_log` text,
-	FOREIGN KEY (`ur_ingest_session_plm_acct_project_id`) REFERENCES `ur_ingest_session_plm_acct_project`(`ur_ingest_session_plm_acct_project_id`) ON UPDATE no action ON DELETE no action
-);
 CREATE TABLE IF NOT EXISTS `ur_ingest_session_task` (
 	`ur_ingest_session_task_id` text PRIMARY KEY NOT NULL,
 	`ingest_session_id` text NOT NULL,
@@ -1157,11 +930,11 @@ CREATE INDEX IF NOT EXISTS `idx_surveilr_osquery_ms_carved_extracted_file__path_
 CREATE INDEX IF NOT EXISTS `idx_surveilr_osquery_ms_node__node_key` ON `surveilr_osquery_ms_node` (`node_key`);
 CREATE UNIQUE INDEX IF NOT EXISTS `surveilr_osquery_ms_node_host_identifier_os_version_unique` ON `surveilr_osquery_ms_node` (`host_identifier`,`os_version`);
 CREATE UNIQUE INDEX IF NOT EXISTS `surveilr_osquery_ms_node_node_key_unique` ON `surveilr_osquery_ms_node` (`node_key`);
+CREATE INDEX IF NOT EXISTS `idx_surveilr_snmp_collection__device_key__oid` ON `surveilr_snmp_collection` (`device_key`,`oid`);
+CREATE INDEX IF NOT EXISTS `idx_surveilr_snmp_collection__collected_at` ON `surveilr_snmp_collection` (`collected_at`);
 CREATE INDEX IF NOT EXISTS `idx_surveilr_snmp_device__device_key` ON `surveilr_snmp_device` (`device_key`);
 CREATE UNIQUE INDEX IF NOT EXISTS `surveilr_snmp_device_snmp_host_snmp_port_unique` ON `surveilr_snmp_device` (`snmp_host`,`snmp_port`);
 CREATE UNIQUE INDEX IF NOT EXISTS `surveilr_snmp_device_device_key_unique` ON `surveilr_snmp_device` (`device_key`);
-CREATE INDEX IF NOT EXISTS `idx_surveilr_snmp_collection__device_key__oid` ON `surveilr_snmp_collection` (`device_key`,`oid`);
-CREATE INDEX IF NOT EXISTS `idx_surveilr_snmp_collection__collected_at` ON `surveilr_snmp_collection` (`collected_at`);
 CREATE INDEX IF NOT EXISTS `idx_uniform_resource__device_id__uri` ON `uniform_resource` (`device_id`,`uri`);
 CREATE UNIQUE INDEX IF NOT EXISTS `uniform_resource_device_id_content_digest_uri_size_bytes_unique` ON `uniform_resource` (`device_id`,`content_digest`,`uri`,`size_bytes`);
 CREATE INDEX IF NOT EXISTS `idx_uniform_resource_edge__uniform_resource_id` ON `uniform_resource_edge` (`uniform_resource_id`);
@@ -1184,25 +957,6 @@ CREATE UNIQUE INDEX IF NOT EXISTS `ur_ingest_session_imap_acct_folder_ingest_acc
 CREATE INDEX IF NOT EXISTS `idx_ur_ingest_session_imap_acct_folder_message__ingest_session_id` ON `ur_ingest_session_imap_acct_folder_message` (`ingest_session_id`);
 CREATE UNIQUE INDEX IF NOT EXISTS `ur_ingest_session_imap_acct_folder_message_message_message_id_unique` ON `ur_ingest_session_imap_acct_folder_message` (`message`,`message_id`);
 CREATE UNIQUE INDEX IF NOT EXISTS `ur_ingest_session_osquery_ms_log_node_key_log_type_log_data_unique` ON `ur_ingest_session_osquery_ms_log` (`node_key`,`log_type`,`log_data`);
-CREATE INDEX IF NOT EXISTS `idx_ur_ingest_session_plm_account__provider__org_name` ON `ur_ingest_session_plm_account` (`provider`,`org_name`);
-CREATE UNIQUE INDEX IF NOT EXISTS `ur_ingest_session_plm_account_provider_org_name_unique` ON `ur_ingest_session_plm_account` (`provider`,`org_name`);
-CREATE INDEX IF NOT EXISTS `idx_ur_ingest_session_plm_acct_label__ur_ingest_session_plm_acct_project_issue_id` ON `ur_ingest_session_plm_acct_label` (`ur_ingest_session_plm_acct_project_issue_id`);
-CREATE INDEX IF NOT EXISTS `idx_ur_ingest_session_plm_acct_project__name__description` ON `ur_ingest_session_plm_acct_project` (`name`,`description`);
-CREATE UNIQUE INDEX IF NOT EXISTS `ur_ingest_session_plm_acct_project_name_description_unique` ON `ur_ingest_session_plm_acct_project` (`name`,`description`);
-CREATE INDEX IF NOT EXISTS `idx_ur_ingest_session_plm_acct_project_issue__title__issue_id__state__assigned_to` ON `ur_ingest_session_plm_acct_project_issue` (`title`,`issue_id`,`state`,`assigned_to`);
-CREATE UNIQUE INDEX IF NOT EXISTS `ur_ingest_session_plm_acct_project_issue_title_issue_id_state_assigned_to_unique` ON `ur_ingest_session_plm_acct_project_issue` (`title`,`issue_id`,`state`,`assigned_to`);
-CREATE INDEX IF NOT EXISTS `idx_ur_ingest_session_plm_acct_relationship__ur_ingest_session_plm_acct_project_id_prime` ON `ur_ingest_session_plm_acct_relationship` (`ur_ingest_session_plm_acct_project_id_prime`);
-CREATE INDEX IF NOT EXISTS `idx_ur_ingest_session_plm_comment__ur_ingest_session_plm_acct_project_issue_id` ON `ur_ingest_session_plm_comment` (`ur_ingest_session_plm_acct_project_issue_id`);
-CREATE UNIQUE INDEX IF NOT EXISTS `ur_ingest_session_plm_comment_comment_id_url_body_unique` ON `ur_ingest_session_plm_comment` (`comment_id`,`url`,`body`);
-CREATE INDEX IF NOT EXISTS `idx_ur_ingest_session_plm_issue_reaction__ur_ingest_session_plm_issue_reaction_id` ON `ur_ingest_session_plm_issue_reaction` (`ur_ingest_session_plm_issue_reaction_id`);
-CREATE UNIQUE INDEX IF NOT EXISTS `ur_ingest_session_plm_issue_reaction_ur_ingest_plm_issue_id_ur_ingest_plm_reaction_id_unique` ON `ur_ingest_session_plm_issue_reaction` (`ur_ingest_plm_issue_id`,`ur_ingest_plm_reaction_id`);
-CREATE INDEX IF NOT EXISTS `idx_ur_ingest_session_plm_issue_type__id` ON `ur_ingest_session_plm_issue_type` (`id`);
-CREATE UNIQUE INDEX IF NOT EXISTS `ur_ingest_session_plm_issue_type_id_name_unique` ON `ur_ingest_session_plm_issue_type` (`id`,`name`);
-CREATE INDEX IF NOT EXISTS `idx_ur_ingest_session_plm_milestone__ur_ingest_session_plm_acct_project_id` ON `ur_ingest_session_plm_milestone` (`ur_ingest_session_plm_acct_project_id`);
-CREATE INDEX IF NOT EXISTS `idx_ur_ingest_session_plm_reaction__ur_ingest_session_plm_reaction_id` ON `ur_ingest_session_plm_reaction` (`ur_ingest_session_plm_reaction_id`);
-CREATE UNIQUE INDEX IF NOT EXISTS `ur_ingest_session_plm_reaction_reaction_type_unique` ON `ur_ingest_session_plm_reaction` (`reaction_type`);
-CREATE INDEX IF NOT EXISTS `idx_ur_ingest_session_plm_user__user_id__login` ON `ur_ingest_session_plm_user` (`user_id`,`login`);
-CREATE UNIQUE INDEX IF NOT EXISTS `ur_ingest_session_plm_user_user_id_login_unique` ON `ur_ingest_session_plm_user` (`user_id`,`login`);
 CREATE INDEX IF NOT EXISTS `idx_ur_ingest_session_task__ingest_session_id` ON `ur_ingest_session_task` (`ingest_session_id`);
 CREATE INDEX IF NOT EXISTS `idx_ur_ingest_session_udi_pgp_sql__ingest_session_id` ON `ur_ingest_session_udi_pgp_sql` (`ingest_session_id`);
 CREATE UNIQUE INDEX IF NOT EXISTS `ur_ingest_session_udi_pgp_sql_sql_ingest_session_id_unique` ON `ur_ingest_session_udi_pgp_sql` (`sql`,`ingest_session_id`);
@@ -1335,47 +1089,206 @@ CREATE VIEW IF NOT EXISTS `console_information_schema_view` AS
   JOIN pragma_table_info(vw.name) col
   WHERE vw.type = 'view' AND vw.name NOT LIKE 'sqlite_%'
 ;
-CREATE VIEW IF NOT EXISTS `filesystem_graph` AS select "uniform_resource_edge"."graph_name", "uniform_resource"."uniform_resource_id", "uniform_resource"."nature", "uniform_resource"."uri", "ur_ingest_session_fs_path"."ur_ingest_session_fs_path_id", "ur_ingest_session_fs_path"."root_path" from "uniform_resource_edge" inner join "uniform_resource" on "uniform_resource_edge"."uniform_resource_id" = "uniform_resource"."uniform_resource_id" inner join "ur_ingest_session_fs_path" on "uniform_resource_edge"."node_id" = "ur_ingest_session_fs_path"."ur_ingest_session_fs_path_id" where "uniform_resource_edge"."graph_name" = 'filesystem';
-CREATE VIEW IF NOT EXISTS `imap_graph` AS select "uniform_resource_edge"."graph_name", "uniform_resource"."uniform_resource_id", "uniform_resource"."nature", "uniform_resource"."uri", "uniform_resource"."content", "ur_ingest_session_imap_acct_folder_message"."ur_ingest_session_imap_acct_folder_message_id", "ur_ingest_session_imap_acct_folder_message"."ingest_imap_acct_folder_id", "ur_ingest_session_imap_acct_folder_message"."message_id" from "uniform_resource_edge" inner join "uniform_resource" on "uniform_resource_edge"."uniform_resource_id" = "uniform_resource"."uniform_resource_id" inner join "ur_ingest_session_imap_acct_folder_message" on "uniform_resource_edge"."node_id" = "ur_ingest_session_imap_acct_folder_message"."ur_ingest_session_imap_acct_folder_message_id" where "uniform_resource_edge"."graph_name" = 'imap';
+CREATE VIEW IF NOT EXISTS `device_graph_analytics` AS 
+SELECT
+    'summary' as metric_type,
+    'total_snmp_devices' as metric_name,
+    COUNT(*) as metric_value,
+    NULL as additional_info
+FROM surveilr_snmp_device
+WHERE status = 'active'
 
--- Email messages with timezone conversion support
--- Smart timezone conversion that handles multiple input timezones correctly
--- Usage: SELECT subject, ist_time, detected_timezone FROM email_messages_with_timezone;
-CREATE VIEW IF NOT EXISTS `email_messages_with_timezone` AS
-SELECT 
+UNION ALL
+
+SELECT
+    'summary' as metric_type,
+    'total_osquery_nodes' as metric_name,
+    COUNT(*) as metric_value,
+    NULL as additional_info
+FROM surveilr_osquery_ms_node
+WHERE status = 'active'
+
+UNION ALL
+
+SELECT
+    'summary' as metric_type,
+    'total_correlations' as metric_name,
+    COUNT(*) as metric_value,
+    NULL as additional_info
+FROM device_graph_correlations
+
+UNION ALL
+
+SELECT
+    'summary' as metric_type,
+    'correlation_types' as metric_name,
+    COUNT(DISTINCT correlation_type) as metric_value,
+    GROUP_CONCAT(DISTINCT correlation_type) as additional_info
+FROM device_graph_correlations
+
+UNION ALL
+
+SELECT
+    'correlation_by_type' as metric_type,
+    correlation_type as metric_name,
+    COUNT(*) as metric_value,
+    printf('avg_confidence: %.2f', AVG(confidence_score)) as additional_info
+FROM device_graph_correlations
+GROUP BY correlation_type
+
+UNION ALL
+
+SELECT
+    'collection_stats' as metric_type,
+    'total_snmp_collections' as metric_name,
+    COUNT(*) as metric_value,
+    printf('unique_devices: %d', COUNT(DISTINCT device_key)) as additional_info
+FROM surveilr_snmp_collection
+
+UNION ALL
+
+SELECT
+    'collection_stats' as metric_type,
+    'collection_activity_last_24h' as metric_name,
+    COUNT(*) as metric_value,
+    printf('devices_active: %d', COUNT(DISTINCT device_key)) as additional_info
+FROM surveilr_snmp_collection
+WHERE collected_at > datetime('now', '-24 hours');
+CREATE VIEW IF NOT EXISTS `device_graph_correlations` AS 
+SELECT DISTINCT
+    ure1.node_id as snmp_device_key,
+    ure1.uniform_resource_id as osquery_node_key,
+    CASE
+        WHEN ure1.nature LIKE '%ip_address_match%' THEN 'IP Address Match'
+        WHEN ure1.nature LIKE '%hostname_match%' THEN 'Hostname Match'
+        WHEN ure1.nature LIKE '%mac_address_match%' THEN 'MAC Address Match'
+        WHEN ure1.nature LIKE '%network_topology%' THEN 'Network Topology'
+        WHEN ure1.nature LIKE '%manual%' THEN 'Manual'
+        ELSE 'Unknown'
+    END as correlation_type,
+    CASE
+        WHEN ure1.nature LIKE '%ip_address_match%' THEN 0.95
+        WHEN ure1.nature LIKE '%hostname_match%' THEN 0.85
+        WHEN ure1.nature LIKE '%mac_address_match%' THEN 0.90
+        WHEN ure1.nature LIKE '%network_topology%' THEN 0.70
+        WHEN ure1.nature LIKE '%manual%' THEN 1.0
+        ELSE 0.5
+    END as confidence_score,
+    json_extract(ure1.elaboration, '$.snmp_host') as snmp_host,
+    json_extract(ure1.elaboration, '$.correlation_method') as correlation_method,
+    ure1.elaboration as evidence
+FROM uniform_resource_edge ure1
+WHERE ure1.graph_name = 'device_graph'
+AND ure1.nature LIKE 'snmp_to_osquery_%'
+ORDER BY ure1.node_id, ure1.uniform_resource_id;
+CREATE VIEW IF NOT EXISTS `device_graph_overview` AS 
+SELECT
+    'snmp_device' as device_type,
+    sd.device_key as device_id,
+    sd.snmp_host as primary_identifier,
+    sd.device_type as device_category,
+    sd.device_description as description,
+    sd.status,
+    sd.created_at,
+    sd.updated_at,
+    json_object(
+        'snmp_port', sd.snmp_port,
+        'snmp_community', sd.snmp_community,
+        'snmp_version', sd.snmp_version,
+        'snmp_timeout', sd.snmp_timeout,
+        'snmp_retries', sd.snmp_retries
+    ) as device_metadata
+FROM surveilr_snmp_device sd
+WHERE sd.status = 'active'
+
+UNION ALL
+
+SELECT
+    'osquery_node' as device_type,
+    osq.node_key as device_id,
+    osq.host_identifier as primary_identifier,
+    'endpoint' as device_category,
+    osq.os_version as description,
+    osq.status,
+    osq.created_at,
+    osq.updated_at,
+    json_object(
+        'last_seen', osq.last_seen,
+        'platform', osq.platform,
+        'osquery_version', osq.osquery_version,
+        'device_id', osq.device_id
+    ) as device_metadata
+FROM surveilr_osquery_ms_node osq
+WHERE osq.status = 'active';
+CREATE VIEW IF NOT EXISTS `email_messages_with_timezone` AS 
+SELECT
     m.*,
     -- Smart timezone conversion based on original timezone
-    CASE 
+    CASE
         -- If already IST (+0530), just extract the time
         WHEN date LIKE '%+0530%' THEN substr(date, 18, 8)
         -- If UTC (+0000), convert to IST
         WHEN date LIKE '%+0000%' THEN time(substr(date, 18, 8), '+5 hours', '+30 minutes')
-        -- If EST (-0500), convert to IST  
+        -- If EST (-0500), convert to IST
         WHEN date LIKE '%-0500%' THEN time(substr(date, 18, 8), '+10 hours', '+30 minutes')
         -- If PST (-0800), convert to IST
         WHEN date LIKE '%-0800%' THEN time(substr(date, 18, 8), '+13 hours', '+30 minutes')
         -- Default: assume UTC and convert
         ELSE time(substr(date, 18, 8), '+5 hours', '+30 minutes')
     END as ist_time,
-    
+
     -- Always show UTC time (convert from any timezone to UTC first)
-    CASE 
+    CASE
         WHEN date LIKE '%+0530%' THEN time(substr(date, 18, 8), '-5 hours', '-30 minutes')
         WHEN date LIKE '%+0000%' THEN substr(date, 18, 8)
         WHEN date LIKE '%-0500%' THEN time(substr(date, 18, 8), '+5 hours')
         WHEN date LIKE '%-0800%' THEN time(substr(date, 18, 8), '+8 hours')
         ELSE substr(date, 18, 8)
     END as utc_time,
-    
+
     -- Detect original timezone more accurately
-    CASE 
+    CASE
         WHEN date LIKE '%+0530%' THEN 'IST'
         WHEN date LIKE '%+0000%' THEN 'UTC'
-        WHEN date LIKE '%-0500%' THEN 'EST' 
+        WHEN date LIKE '%-0500%' THEN 'EST'
         WHEN date LIKE '%-0800%' THEN 'PST'
         ELSE 'Unknown'
     END as detected_timezone
 FROM ur_ingest_session_imap_acct_folder_message m;
+CREATE VIEW IF NOT EXISTS `filesystem_graph` AS select "uniform_resource_edge"."graph_name", "uniform_resource"."uniform_resource_id", "uniform_resource"."nature", "uniform_resource"."uri", "ur_ingest_session_fs_path"."ur_ingest_session_fs_path_id", "ur_ingest_session_fs_path"."root_path" from "uniform_resource_edge" inner join "uniform_resource" on "uniform_resource_edge"."uniform_resource_id" = "uniform_resource"."uniform_resource_id" inner join "ur_ingest_session_fs_path" on "uniform_resource_edge"."node_id" = "ur_ingest_session_fs_path"."ur_ingest_session_fs_path_id" where "uniform_resource_edge"."graph_name" = 'filesystem';
+CREATE VIEW IF NOT EXISTS `imap_graph` AS select "uniform_resource_edge"."graph_name", "uniform_resource"."uniform_resource_id", "uniform_resource"."nature", "uniform_resource"."uri", "uniform_resource"."content", "ur_ingest_session_imap_acct_folder_message"."ur_ingest_session_imap_acct_folder_message_id", "ur_ingest_session_imap_acct_folder_message"."ingest_imap_acct_folder_id", "ur_ingest_session_imap_acct_folder_message"."message_id" from "uniform_resource_edge" inner join "uniform_resource" on "uniform_resource_edge"."uniform_resource_id" = "uniform_resource"."uniform_resource_id" inner join "ur_ingest_session_imap_acct_folder_message" on "uniform_resource_edge"."node_id" = "ur_ingest_session_imap_acct_folder_message"."ur_ingest_session_imap_acct_folder_message_id" where "uniform_resource_edge"."graph_name" = 'imap';
+CREATE VIEW IF NOT EXISTS `network_device_topology` AS 
+SELECT
+    sd.device_key,
+    sd.snmp_host,
+    sd.device_type,
+    -- Extract network information from SNMP collections
+    COALESCE(
+        (SELECT sc.oid_value
+         FROM surveilr_snmp_collection sc
+         WHERE sc.device_key = sd.device_key
+         AND sc.oid LIKE '%.1.3.6.1.2.1.1.1.%'
+         LIMIT 1),
+        'Unknown'
+    ) as system_description,
+    COALESCE(
+        (SELECT sc.oid_value
+         FROM surveilr_snmp_collection sc
+         WHERE sc.device_key = sd.device_key
+         AND sc.oid LIKE '%.1.3.6.1.2.1.1.5.%'
+         LIMIT 1),
+        'Unknown'
+    ) as system_name,
+    -- Count correlated devices
+    (SELECT COUNT(*)
+     FROM device_graph_correlations dgc
+     WHERE dgc.snmp_device_key = sd.device_key
+    ) as correlated_devices_count,
+    sd.status,
+    sd.created_at
+FROM surveilr_snmp_device sd
+WHERE sd.status = 'active'
+ORDER BY sd.snmp_host;
 CREATE VIEW IF NOT EXISTS `orchestration_execution_success_rate_by_type` AS select "exec_nature", count(*) as "total_executions", sum(CASE WHEN "orchestration_session_exec"."exec_status" = 0 THEN 1 ELSE 0 END) as "successful_executions", (CAST(SUM(CASE WHEN "exec_status" = 0 THEN 1 ELSE 0 END) AS FLOAT) / COUNT(*)) * 100 as "success_rate" from "orchestration_session_exec" group by "orchestration_session_exec"."exec_nature";
 CREATE VIEW IF NOT EXISTS `orchestration_executions_by_type` AS select "exec_nature", count("orchestration_session_exec_id") as "execution_count" from "orchestration_session_exec" group by "orchestration_session_exec"."exec_nature";
 CREATE VIEW IF NOT EXISTS `orchestration_issue_remediation` AS select "orchestration_session_issue_id", "issue_type", "issue_message", "remediation" from "orchestration_session_issue" where "orchestration_session_issue"."remediation" IS NOT NULL;
@@ -1385,7 +1298,6 @@ CREATE VIEW IF NOT EXISTS `orchestration_session_duration` AS select "orchestrat
 CREATE VIEW IF NOT EXISTS `orchestration_session_script` AS select "orchestration_session"."orchestration_session_id", "orchestration_nature"."nature", count("orchestration_session_entry"."orchestration_session_entry_id") as "script_count" from "orchestration_session" inner join "orchestration_nature" on "orchestration_session"."orchestration_nature_id" = "orchestration_nature"."orchestration_nature_id" inner join "orchestration_session_entry" on "orchestration_session"."orchestration_session_id" = "orchestration_session_entry"."session_id" group by "orchestration_session"."orchestration_session_id", "orchestration_nature"."nature";
 CREATE VIEW IF NOT EXISTS `orchestration_session_summary` AS select "issue_type", count("orchestration_session_issue_id") as "issue_count" from "orchestration_session_issue" group by "orchestration_session_issue"."issue_type";
 CREATE VIEW IF NOT EXISTS `orchestration_success_rate` AS select "orchestration_nature"."nature", count(*) as "total_sessions", sum(CASE WHEN "orchestration_session_state"."to_state" = 'surveilr_orch_completed' THEN 1 ELSE 0 END) as "successful_sessions", (CAST(SUM(CASE WHEN "orchestration_session_state"."to_state" = 'surveilr_orch_completed' THEN 1 ELSE 0 END) AS FLOAT) / COUNT(*)) * 100 as "success_rate" from "orchestration_session" inner join "orchestration_nature" on "orchestration_session"."orchestration_nature_id" = "orchestration_nature"."orchestration_nature_id" inner join "orchestration_session_state" on "orchestration_session"."orchestration_session_id" = "orchestration_session_state"."session_id" where "orchestration_session_state"."to_state" IN ('surveilr_orch_completed', 'surveilr_orch_failed') group by "orchestration_nature"."nature";
-CREATE VIEW IF NOT EXISTS `plm_graph` AS select "uniform_resource_edge"."graph_name", "uniform_resource_edge"."nature", "uniform_resource"."uniform_resource_id", "uniform_resource"."uri", "ur_ingest_session_plm_acct_project_issue"."ur_ingest_session_plm_acct_project_issue_id", "ur_ingest_session_plm_acct_project_issue"."issue_id", "ur_ingest_session_plm_acct_project_issue"."ur_ingest_session_plm_acct_project_id", "ur_ingest_session_plm_acct_project_issue"."title", "ur_ingest_session_plm_acct_project_issue"."body" from "uniform_resource_edge" inner join "uniform_resource" on "uniform_resource_edge"."uniform_resource_id" = "uniform_resource"."uniform_resource_id" inner join "ur_ingest_session_plm_acct_project_issue" on "uniform_resource_edge"."node_id" = "ur_ingest_session_plm_acct_project_issue"."ur_ingest_session_plm_acct_project_issue_id" where "uniform_resource_edge"."graph_name" = 'plm';
 CREATE VIEW IF NOT EXISTS `rssd_statistics_overview` AS select (SELECT ROUND(page_count * page_size / (1024.0 * 1024), 2) FROM pragma_page_count(), pragma_page_size()) as "db_size_mb", (SELECT ROUND(page_count * page_size / (1024.0 * 1024 * 1024), 4) FROM pragma_page_count(), pragma_page_size()) as "db_size_gb", (SELECT COUNT(*) FROM sqlite_master WHERE type = 'table') as "total_tables", (SELECT COUNT(*) FROM sqlite_master WHERE type = 'index') as "total_indexes", (SELECT SUM(tbl_rows) FROM (SELECT name, (SELECT COUNT(*) FROM sqlite_master sm WHERE sm.type='table' AND sm.name=t.name) AS tbl_rows FROM sqlite_master t WHERE type='table')) as "total_rows", (SELECT page_size FROM pragma_page_size()) as "page_size", (SELECT page_count FROM pragma_page_count()) as "total_pages" from (SELECT 1) AS dummy;
 CREATE VIEW IF NOT EXISTS `rssd_table_statistic` AS 
   SELECT 
@@ -1398,6 +1310,64 @@ CREATE VIEW IF NOT EXISTS `rssd_table_statistic` AS
   FROM sqlite_master m
   WHERE m.type = 'table'
 ;
+CREATE VIEW IF NOT EXISTS `snmp_collection_summary` AS 
+SELECT
+    sc.device_key,
+    sd.snmp_host,
+    sc.oid_type,
+    COUNT(*) as collection_count,
+    COUNT(DISTINCT sc.oid) as unique_oids,
+    MIN(sc.collected_at) as first_collection,
+    MAX(sc.collected_at) as latest_collection,
+    COUNT(DISTINCT DATE(sc.collected_at)) as collection_days
+FROM surveilr_snmp_collection sc
+JOIN surveilr_snmp_device sd ON sc.device_key = sd.device_key
+GROUP BY sc.device_key, sd.snmp_host, sc.oid_type
+ORDER BY sd.snmp_host, sc.oid_type;
+CREATE VIEW IF NOT EXISTS `snmp_device_inventory` AS 
+SELECT
+    sd.device_key,
+    sd.snmp_host,
+    sd.snmp_port,
+    sd.device_type,
+    sd.device_description,
+    sd.status,
+    sd.created_at,
+    COUNT(sc.surveilr_snmp_collection_id) as total_collections,
+    MAX(sc.collected_at) as last_collection_time,
+    COUNT(DISTINCT sc.oid) as unique_oids_collected,
+    AVG(
+        CASE
+            WHEN sc.collected_at > datetime('now', '-1 hour') THEN 1
+            ELSE 0
+        END
+    ) as recent_activity_score
+FROM surveilr_snmp_device sd
+LEFT JOIN surveilr_snmp_collection sc ON sd.device_key = sc.device_key
+GROUP BY sd.device_key, sd.snmp_host, sd.snmp_port, sd.device_type,
+         sd.device_description, sd.status, sd.created_at
+ORDER BY sd.status, sd.snmp_host;
+CREATE VIEW IF NOT EXISTS `snmp_oid_performance` AS 
+SELECT
+    sc.oid,
+    sc.oid_type,
+    COUNT(*) as total_collections,
+    COUNT(DISTINCT sc.device_key) as devices_collecting,
+    COUNT(DISTINCT DATE(sc.collected_at)) as collection_days,
+    MIN(sc.collected_at) as first_seen,
+    MAX(sc.collected_at) as last_seen,
+    -- Calculate collection frequency (avoid nested aggregates)
+    CAST(
+        COUNT(*) * 1.0 /
+        NULLIF(MAX(julianday(sc.collected_at)) - MIN(julianday(sc.collected_at)), 0)
+    AS REAL) as avg_collections_per_day,
+    -- Sample values for diversity analysis
+    COUNT(DISTINCT sc.oid_value) as unique_values_count,
+    GROUP_CONCAT(DISTINCT sc.oid_value) as sample_values
+FROM surveilr_snmp_collection sc
+GROUP BY sc.oid, sc.oid_type
+HAVING COUNT(*) > 0
+ORDER BY total_collections DESC, devices_collecting DESC;
 CREATE VIEW IF NOT EXISTS `uniform_resource_file` AS select "uniform_resource"."uniform_resource_id", "uniform_resource"."nature", "ur_ingest_session_fs_path"."root_path", "ur_ingest_session_fs_path_entry"."file_path_rel", "uniform_resource"."size_bytes" from "uniform_resource" left join "uniform_resource_edge" on ("uniform_resource"."uniform_resource_id" = "uniform_resource_edge"."uniform_resource_id" and "uniform_resource_edge"."nature" = 'ingest_fs_path') left join "ur_ingest_session_fs_path" on "uniform_resource_edge"."node_id" = "ur_ingest_session_fs_path"."ur_ingest_session_fs_path_id" left join "ur_ingest_session_fs_path_entry" on "uniform_resource"."uniform_resource_id" = "ur_ingest_session_fs_path_entry"."uniform_resource_id";
 CREATE VIEW IF NOT EXISTS `uniform_resource_imap` AS select "uniform_resource"."uniform_resource_id", "uniform_resource_graph"."name", "ur_ingest_session_imap_account"."ur_ingest_session_imap_account_id", "ur_ingest_session_imap_account"."email", "ur_ingest_session_imap_account"."host", "ur_ingest_session_imap_acct_folder_message"."subject", "ur_ingest_session_imap_acct_folder_message"."from", "ur_ingest_session_imap_acct_folder_message"."message", "ur_ingest_session_imap_acct_folder_message"."date", "ur_ingest_session_imap_acct_folder"."ur_ingest_session_imap_acct_folder_id", "ur_ingest_session_imap_acct_folder"."ingest_account_id", "ur_ingest_session_imap_acct_folder"."folder_name", "uniform_resource"."size_bytes", "uniform_resource"."nature", "uniform_resource"."content" from "uniform_resource" inner join "uniform_resource_edge" on "uniform_resource_edge"."uniform_resource_id" = "uniform_resource"."uniform_resource_id" inner join "uniform_resource_graph" on "uniform_resource_graph"."name" = "uniform_resource_edge"."graph_name" inner join "ur_ingest_session_imap_acct_folder_message" on "ur_ingest_session_imap_acct_folder_message"."ur_ingest_session_imap_acct_folder_message_id" = "uniform_resource_edge"."node_id" inner join "ur_ingest_session_imap_acct_folder" on "ur_ingest_session_imap_acct_folder_message"."ingest_imap_acct_folder_id" = "ur_ingest_session_imap_acct_folder"."ur_ingest_session_imap_acct_folder_id" left join "ur_ingest_session_imap_account" on "ur_ingest_session_imap_account"."ur_ingest_session_imap_account_id" = "ur_ingest_session_imap_acct_folder"."ingest_account_id" where ("uniform_resource"."nature" = 'text' and "uniform_resource_graph"."name" = 'imap' and "uniform_resource"."ingest_session_imap_acct_folder_message" IS NOT NULL);
 CREATE VIEW IF NOT EXISTS `uniform_resource_imap_content` AS select "uniform_resource_imap"."uniform_resource_id", base_ur.uniform_resource_id as "base_id", ext_ur.uniform_resource_id as "ext_id", base_ur.uri as "base_uri", ext_ur.uri as "ext_uri", base_ur.nature as "base_nature", ext_ur.nature as "ext_nature", json_extract(part.value, '$.body.Html') as "html_content" from "uniform_resource_imap" inner join uniform_resource base_ur on base_ur.uniform_resource_id = "uniform_resource_imap"."uniform_resource_id" inner join uniform_resource ext_ur on ext_ur.uri = base_ur.uri || '/json' AND ext_ur.nature = 'json' cross join json_each(ext_ur.content, '$.parts') AS part where (ext_ur.nature = 'json' and json_extract(part.value, '$.body.Html') IS NOT NULL);
@@ -1425,6 +1395,18 @@ CREATE VIEW IF NOT EXISTS `ur_ingest_session_tasks_stats_latest` AS select "devi
 
 -- ALL migration content (sessions, seeds, web UI, etc.) from bootstrapDDL()
 -- Drizzle ORM-based bootstrap DDL
+
+-- Session state and schema creation
+
+CREATE TABLE IF NOT EXISTS "session_state_ephemeral" (
+    "key" TEXT PRIMARY KEY NOT NULL,
+    "value" TEXT NOT NULL
+);
+-- code provenance: `RssdInitSqlNotebook.bootstrapDDL` (file:///Users/mac/Downloads/www.surveilr.com/lib/std/lifecycle.sql.ts)
+INSERT INTO "session_state_ephemeral" ("key", "value") VALUES ('current_user', 'SYSTEM') ON CONFLICT DO UPDATE SET value = excluded.value;
+INSERT INTO "session_state_ephemeral" ("key", "value") VALUES ('current_user_name', 'UNKNOWN') ON CONFLICT DO UPDATE SET value = excluded.value;
+
+
 
 -- Code notebook kernels MUST be inserted BEFORE any cells reference them
 
@@ -1527,6 +1509,26 @@ SELECT name,
 FROM dbstat
 GROUP BY name;
 
+INSERT INTO "ur_ingest_resource_path_match_rule" ("ur_ingest_resource_path_match_rule_id", "namespace", "regex", "flags", "nature", "priority", "description", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('ignore .git and node_modules paths', 'default', '/(.git|node_modules)/', 'IGNORE_RESOURCE', NULL, NULL, 'Ignore any entry with `/.git/` or `/node_modules/` in the path.', NULL, CURRENT_TIMESTAMP, 'SYSTEM', NULL, NULL, NULL, NULL, NULL) ON CONFLICT(ur_ingest_resource_path_match_rule_id) DO NOTHING;
+
+INSERT INTO "ur_ingest_resource_path_match_rule" ("ur_ingest_resource_path_match_rule_id", "namespace", "regex", "flags", "nature", "priority", "description", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('typical ingestion extensions', 'default', '(?i)\.(?P<nature>md|mdx|html|json|jsonc|puml|txt|toml|yml|yaml|xml|tap|csv|tsv|ssv|psv|tm7|rb|ps1|php|java|ods|doc|pptx|ppt|xlsx|xls)$', 'CONTENT_ACQUIRABLE', '?P<nature>', NULL, 'Ingest the content for text and structured data extensions (md, mdx, html, json, jsonc, puml, txt, toml, yml, xml, tap, csv, tsv, ssv, psv, tm7). Assume the nature is the same as the extension.', NULL, (CURRENT_TIMESTAMP), NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  ur_ingest_resource_path_match_rule_id = COALESCE(EXCLUDED.ur_ingest_resource_path_match_rule_id, ur_ingest_resource_path_match_rule_id), namespace = COALESCE(EXCLUDED.namespace, namespace), regex = COALESCE(EXCLUDED.regex, regex), flags = COALESCE(EXCLUDED.flags, flags), description = COALESCE(EXCLUDED.description, description), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
+
+INSERT INTO "ur_ingest_resource_path_match_rule" ("ur_ingest_resource_path_match_rule_id", "namespace", "regex", "flags", "nature", "priority", "description", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('surveilr-[NATURE] style capturable executable', 'default', 'surveilr\[(?P<nature>[^\]]*)\]', 'CAPTURABLE_EXECUTABLE', '?P<nature>', NULL, 'Any entry with `surveilr-[XYZ]` in the path will be treated as a capturable executable extracting `XYZ` as the nature', NULL, (CURRENT_TIMESTAMP), NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  ur_ingest_resource_path_match_rule_id = COALESCE(EXCLUDED.ur_ingest_resource_path_match_rule_id, ur_ingest_resource_path_match_rule_id), namespace = COALESCE(EXCLUDED.namespace, namespace), regex = COALESCE(EXCLUDED.regex, regex), flags = COALESCE(EXCLUDED.flags, flags), description = COALESCE(EXCLUDED.description, description), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
+
+INSERT INTO "ur_ingest_resource_path_match_rule" ("ur_ingest_resource_path_match_rule_id", "namespace", "regex", "flags", "nature", "priority", "description", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('surveilr-SQL capturable executable', 'default', 'surveilr-SQL', 'CAPTURABLE_EXECUTABLE | CAPTURABLE_SQL', NULL, NULL, 'Any entry with surveilr-SQL in the path will be treated as a capturable SQL executable and allow execution of the SQL', NULL, (CURRENT_TIMESTAMP), NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  ur_ingest_resource_path_match_rule_id = COALESCE(EXCLUDED.ur_ingest_resource_path_match_rule_id, ur_ingest_resource_path_match_rule_id), namespace = COALESCE(EXCLUDED.namespace, namespace), regex = COALESCE(EXCLUDED.regex, regex), flags = COALESCE(EXCLUDED.flags, flags), description = COALESCE(EXCLUDED.description, description), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
+
+INSERT INTO "ur_ingest_resource_path_match_rule" ("ur_ingest_resource_path_match_rule_id", "namespace", "regex", "flags", "nature", "priority", "description", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('pdf-docx-transform-metadata', 'default', '(?i)\.(?P<nature>pdf|docx)$', 'CONTENT_ACQUIRABLE | CONTENT_ACQUIRABLE_TRANSFORM_MARKITDOWN | CONTENT_ACQUIRABLE_METADATA', '?P<nature>', '1', 'PDF and DOCX documents with full transformation and metadata extraction', NULL, (CURRENT_TIMESTAMP), NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  ur_ingest_resource_path_match_rule_id = COALESCE(EXCLUDED.ur_ingest_resource_path_match_rule_id, ur_ingest_resource_path_match_rule_id), namespace = COALESCE(EXCLUDED.namespace, namespace), regex = COALESCE(EXCLUDED.regex, regex), flags = COALESCE(EXCLUDED.flags, flags), description = COALESCE(EXCLUDED.description, description), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
+
+INSERT INTO "ur_ingest_resource_path_match_rule" ("ur_ingest_resource_path_match_rule_id", "namespace", "regex", "flags", "nature", "priority", "description", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('images-metadata', 'default', '(?i)\.(?P<nature>jpg|jpeg|png|gif|bmp|tiff|svg|webp)$', 'CONTENT_ACQUIRABLE | CONTENT_ACQUIRABLE_METADATA', '?P<nature>', '2', 'Images with metadata extraction', NULL, (CURRENT_TIMESTAMP), NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  ur_ingest_resource_path_match_rule_id = COALESCE(EXCLUDED.ur_ingest_resource_path_match_rule_id, ur_ingest_resource_path_match_rule_id), namespace = COALESCE(EXCLUDED.namespace, namespace), regex = COALESCE(EXCLUDED.regex, regex), flags = COALESCE(EXCLUDED.flags, flags), description = COALESCE(EXCLUDED.description, description), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
+
+INSERT INTO "ur_ingest_resource_path_match_rule" ("ur_ingest_resource_path_match_rule_id", "namespace", "regex", "flags", "nature", "priority", "description", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('media-metadata', 'default', '(?i)\.(?P<nature>mp4|mp3)$', 'CONTENT_ACQUIRABLE | CONTENT_ACQUIRABLE_METADATA', '?P<nature>', '3', 'Media files with metadata extraction', NULL, (CURRENT_TIMESTAMP), NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  ur_ingest_resource_path_match_rule_id = COALESCE(EXCLUDED.ur_ingest_resource_path_match_rule_id, ur_ingest_resource_path_match_rule_id), namespace = COALESCE(EXCLUDED.namespace, namespace), regex = COALESCE(EXCLUDED.regex, regex), flags = COALESCE(EXCLUDED.flags, flags), description = COALESCE(EXCLUDED.description, description), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
+
+INSERT INTO "ur_ingest_resource_path_match_rule" ("ur_ingest_resource_path_match_rule_id", "namespace", "regex", "flags", "nature", "priority", "description", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('jsonl-content-replace', 'default', '(?i)(\.jsonl$|\.surveilr\[(?P<service>singer|meltano|airbyte|jsonl)\]\.)', 'CONTENT_ACQUIRABLE | CONTENT_REPLACE_JSON_LINES', NULL, '4', 'JSONL files and service-specific emitters for line-by-line JSON ingestion', NULL, (CURRENT_TIMESTAMP), NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  ur_ingest_resource_path_match_rule_id = COALESCE(EXCLUDED.ur_ingest_resource_path_match_rule_id, ur_ingest_resource_path_match_rule_id), namespace = COALESCE(EXCLUDED.namespace, namespace), regex = COALESCE(EXCLUDED.regex, regex), flags = COALESCE(EXCLUDED.flags, flags), description = COALESCE(EXCLUDED.description, description), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
+
+INSERT INTO "ur_ingest_resource_path_match_rule" ("ur_ingest_resource_path_match_rule_id", "namespace", "regex", "flags", "nature", "priority", "description", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES ('archive-files-basic', 'default', '(?i)\.(?P<nature>zip)$', 'CONTENT_ACQUIRABLE | CONTENT_ACQUIRABLE_METADATA', '?P<nature>', NULL, 'Archive files with metadata extraction', NULL, (CURRENT_TIMESTAMP), NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  ur_ingest_resource_path_match_rule_id = COALESCE(EXCLUDED.ur_ingest_resource_path_match_rule_id, ur_ingest_resource_path_match_rule_id), namespace = COALESCE(EXCLUDED.namespace, namespace), regex = COALESCE(EXCLUDED.regex, regex), flags = COALESCE(EXCLUDED.flags, flags), description = COALESCE(EXCLUDED.description, description), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
+
+;
+
 INSERT INTO "ur_ingest_resource_path_rewrite_rule" (
           "ur_ingest_resource_path_rewrite_rule_id", "namespace", "regex", "replace", "priority", 
           "description", "elaboration", "created_at", "created_by", "updated_at", "updated_by", 
@@ -1613,9 +1615,8 @@ INSERT INTO "uniform_resource_graph" ("name", "elaboration") VALUES ('filesystem
 
 INSERT INTO "uniform_resource_graph" ("name", "elaboration") VALUES ('imap', '{}') ON CONFLICT(name) DO NOTHING;
 
-INSERT INTO "uniform_resource_graph" ("name", "elaboration") VALUES ('plm', '{}') ON CONFLICT(name) DO NOTHING;
-
 INSERT INTO "uniform_resource_graph" ("name", "elaboration") VALUES ('osquery-ms', '{}') ON CONFLICT(name) DO NOTHING;
+
 INSERT INTO "uniform_resource_graph" ("name", "elaboration") VALUES ('snmp', '{}') ON CONFLICT(name) DO NOTHING;
 
 INSERT INTO "osquery_policy" (
@@ -2166,8 +2167,7 @@ INSERT INTO "sqlpage_aide_navigation" (
 -- This ensures consistency between TypeScript definitions and SQL implementation
 
 -- All graph views have been moved to ../universal/views.ts:
--- - plm_graph
--- - imap_graph 
+-- - imap_graph
 -- - filesystem_graph;
 
 -- code provenance: `ConsoleSqlPages.infoSchemaDDL` (file:///Users/macbook/Downloads/www.surveilr.com/lib/std/web-ui-content/console.ts)
@@ -2410,7 +2410,7 @@ INSERT INTO "code_notebook_cell" (
       "arguments", "created_at", "created_by", "updated_at", "updated_by", 
       "deleted_at", "deleted_by", "activity_log"
     ) VALUES (
-      '01MFY5UWFAL26PQN4ERU', 'Documentation', 'rssd-init', 'Bootstrap SQL',
+      '01MLBB42GP7M143XJWOD', 'Documentation', 'rssd-init', 'Bootstrap SQL',
       NULL, '-- Complete bootstrap SQL generated using Drizzle ORM
 -- Session state and views are generated at the top level of bootstrap
 -- All business logic views are defined in ../universal/views.ts using Drizzle query builder', 'f3f0b4e4dec23397251e9a10f22bcff6c9dd37ec', 'Bootstrap SQL for history/documentation purposes',
@@ -2430,7 +2430,7 @@ INSERT INTO "code_notebook_cell" (
       "arguments", "created_at", "created_by", "updated_at", "updated_by", 
       "deleted_at", "deleted_by", "activity_log"
     ) VALUES (
-      '01MFY5UWFB7L3GFBZSIP', 'SQL', 'ConstructionSqlNotebook', 'v001_once_initialDDL',
+      '01MLBB42GQG4EN6KELXW', 'SQL', 'ConstructionSqlNotebook', 'v001_once_initialDDL',
       NULL, '-- Service tables DDL would go here
 -- This is equivalent to the original v001_once_initialDDL method', '87cdcbd0753d06c53a5064d164b7af3786423c30', 'Creates all service tables to initialize an RSSD (once_ pragma means it will only be run once in the database by surveilr)',
       NULL, CURRENT_TIMESTAMP, (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'),
@@ -2449,7 +2449,7 @@ INSERT INTO "code_notebook_cell" (
       "arguments", "created_at", "created_by", "updated_at", "updated_by", 
       "deleted_at", "deleted_by", "activity_log"
     ) VALUES (
-      '01MFY5UWFB0EK6T798GL', 'SQL', 'ConstructionSqlNotebook', 'session_ephemeral_table',
+      '01MLBB42GQQHTVFN8F3X', 'SQL', 'ConstructionSqlNotebook', 'session_ephemeral_table',
       NULL, '-- Session state ephemeral table is created at the top level of bootstrap
 -- This ensures it''s available for all subsequent operations', '57f63cd30d47d0ddd7b3342d4f66e5681a07acdb', 'Creates a session_state_ephemeral table for session arguments',
       NULL, CURRENT_TIMESTAMP, (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'),
@@ -2468,7 +2468,7 @@ INSERT INTO "code_notebook_cell" (
       "arguments", "created_at", "created_by", "updated_at", "updated_by", 
       "deleted_at", "deleted_by", "activity_log"
     ) VALUES (
-      '01MFY5UWFBUQV84I8EBE', 'SQL', 'ConstructionSqlNotebook', 'surveilr_table_size',
+      '01MLBB42GRXMD794YNYZ', 'SQL', 'ConstructionSqlNotebook', 'surveilr_table_size',
       NULL, 'CREATE TABLE IF NOT EXISTS surveilr_table_size (
     table_name TEXT PRIMARY KEY,
     table_size_mb REAL
@@ -2496,16 +2496,23 @@ INSERT INTO "code_notebook_cell" (
       "arguments", "created_at", "created_by", "updated_at", "updated_by", 
       "deleted_at", "deleted_by", "activity_log"
     ) VALUES (
-      '01MFY5UWFBORBSRDPP95', 'SQL', 'ConstructionSqlNotebook', 'v001_seedDML',
+      '01MLBB42GRLHN17KPEHZ', 'SQL', 'ConstructionSqlNotebook', 'v001_seedDML',
       NULL, 'INSERT INTO "ur_ingest_resource_path_match_rule" ("ur_ingest_resource_path_match_rule_id", "namespace", "regex", "flags", "nature", "priority", "description", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES (''ignore .git and node_modules paths'', ''default'', ''/(.git|node_modules)/'', ''IGNORE_RESOURCE'', NULL, NULL, ''Ignore any entry with `/.git/` or `/node_modules/` in the path.'', NULL, CURRENT_TIMESTAMP, ''SYSTEM'', NULL, NULL, NULL, NULL, NULL) ON CONFLICT(ur_ingest_resource_path_match_rule_id) DO NOTHING;
 
 INSERT INTO "ur_ingest_resource_path_match_rule" ("ur_ingest_resource_path_match_rule_id", "namespace", "regex", "flags", "nature", "priority", "description", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES (''typical ingestion extensions'', ''default'', ''(?i)\.(?P<nature>md|mdx|html|json|jsonc|puml|txt|toml|yml|yaml|xml|tap|csv|tsv|ssv|psv|tm7|rb|ps1|php|java|ods|doc|pptx|ppt|xlsx|xls)$'', ''CONTENT_ACQUIRABLE'', ''?P<nature>'', NULL, ''Ingest the content for text and structured data extensions (md, mdx, html, json, jsonc, puml, txt, toml, yml, xml, tap, csv, tsv, ssv, psv, tm7). Assume the nature is the same as the extension.'', NULL, (CURRENT_TIMESTAMP), NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  ur_ingest_resource_path_match_rule_id = COALESCE(EXCLUDED.ur_ingest_resource_path_match_rule_id, ur_ingest_resource_path_match_rule_id), namespace = COALESCE(EXCLUDED.namespace, namespace), regex = COALESCE(EXCLUDED.regex, regex), flags = COALESCE(EXCLUDED.flags, flags), description = COALESCE(EXCLUDED.description, description), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = ''current_user'');
+
 INSERT INTO "ur_ingest_resource_path_match_rule" ("ur_ingest_resource_path_match_rule_id", "namespace", "regex", "flags", "nature", "priority", "description", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES (''surveilr-[NATURE] style capturable executable'', ''default'', ''surveilr\[(?P<nature>[^\]]*)\]'', ''CAPTURABLE_EXECUTABLE'', ''?P<nature>'', NULL, ''Any entry with `surveilr-[XYZ]` in the path will be treated as a capturable executable extracting `XYZ` as the nature'', NULL, (CURRENT_TIMESTAMP), NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  ur_ingest_resource_path_match_rule_id = COALESCE(EXCLUDED.ur_ingest_resource_path_match_rule_id, ur_ingest_resource_path_match_rule_id), namespace = COALESCE(EXCLUDED.namespace, namespace), regex = COALESCE(EXCLUDED.regex, regex), flags = COALESCE(EXCLUDED.flags, flags), description = COALESCE(EXCLUDED.description, description), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = ''current_user'');
+
 INSERT INTO "ur_ingest_resource_path_match_rule" ("ur_ingest_resource_path_match_rule_id", "namespace", "regex", "flags", "nature", "priority", "description", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES (''surveilr-SQL capturable executable'', ''default'', ''surveilr-SQL'', ''CAPTURABLE_EXECUTABLE | CAPTURABLE_SQL'', NULL, NULL, ''Any entry with surveilr-SQL in the path will be treated as a capturable SQL executable and allow execution of the SQL'', NULL, (CURRENT_TIMESTAMP), NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  ur_ingest_resource_path_match_rule_id = COALESCE(EXCLUDED.ur_ingest_resource_path_match_rule_id, ur_ingest_resource_path_match_rule_id), namespace = COALESCE(EXCLUDED.namespace, namespace), regex = COALESCE(EXCLUDED.regex, regex), flags = COALESCE(EXCLUDED.flags, flags), description = COALESCE(EXCLUDED.description, description), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = ''current_user'');
+
 INSERT INTO "ur_ingest_resource_path_match_rule" ("ur_ingest_resource_path_match_rule_id", "namespace", "regex", "flags", "nature", "priority", "description", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES (''pdf-docx-transform-metadata'', ''default'', ''(?i)\.(?P<nature>pdf|docx)$'', ''CONTENT_ACQUIRABLE | CONTENT_ACQUIRABLE_TRANSFORM_MARKITDOWN | CONTENT_ACQUIRABLE_METADATA'', ''?P<nature>'', ''1'', ''PDF and DOCX documents with full transformation and metadata extraction'', NULL, (CURRENT_TIMESTAMP), NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  ur_ingest_resource_path_match_rule_id = COALESCE(EXCLUDED.ur_ingest_resource_path_match_rule_id, ur_ingest_resource_path_match_rule_id), namespace = COALESCE(EXCLUDED.namespace, namespace), regex = COALESCE(EXCLUDED.regex, regex), flags = COALESCE(EXCLUDED.flags, flags), description = COALESCE(EXCLUDED.description, description), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = ''current_user'');
+
 INSERT INTO "ur_ingest_resource_path_match_rule" ("ur_ingest_resource_path_match_rule_id", "namespace", "regex", "flags", "nature", "priority", "description", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES (''images-metadata'', ''default'', ''(?i)\.(?P<nature>jpg|jpeg|png|gif|bmp|tiff|svg|webp)$'', ''CONTENT_ACQUIRABLE | CONTENT_ACQUIRABLE_METADATA'', ''?P<nature>'', ''2'', ''Images with metadata extraction'', NULL, (CURRENT_TIMESTAMP), NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  ur_ingest_resource_path_match_rule_id = COALESCE(EXCLUDED.ur_ingest_resource_path_match_rule_id, ur_ingest_resource_path_match_rule_id), namespace = COALESCE(EXCLUDED.namespace, namespace), regex = COALESCE(EXCLUDED.regex, regex), flags = COALESCE(EXCLUDED.flags, flags), description = COALESCE(EXCLUDED.description, description), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = ''current_user'');
+
 INSERT INTO "ur_ingest_resource_path_match_rule" ("ur_ingest_resource_path_match_rule_id", "namespace", "regex", "flags", "nature", "priority", "description", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES (''media-metadata'', ''default'', ''(?i)\.(?P<nature>mp4|mp3)$'', ''CONTENT_ACQUIRABLE | CONTENT_ACQUIRABLE_METADATA'', ''?P<nature>'', ''3'', ''Media files with metadata extraction'', NULL, (CURRENT_TIMESTAMP), NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  ur_ingest_resource_path_match_rule_id = COALESCE(EXCLUDED.ur_ingest_resource_path_match_rule_id, ur_ingest_resource_path_match_rule_id), namespace = COALESCE(EXCLUDED.namespace, namespace), regex = COALESCE(EXCLUDED.regex, regex), flags = COALESCE(EXCLUDED.flags, flags), description = COALESCE(EXCLUDED.description, description), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = ''current_user'');
+
 INSERT INTO "ur_ingest_resource_path_match_rule" ("ur_ingest_resource_path_match_rule_id", "namespace", "regex", "flags", "nature", "priority", "description", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES (''jsonl-content-replace'', ''default'', ''(?i)(\.jsonl$|\.surveilr\[(?P<service>singer|meltano|airbyte|jsonl)\]\.)'', ''CONTENT_ACQUIRABLE | CONTENT_REPLACE_JSON_LINES'', NULL, ''4'', ''JSONL files and service-specific emitters for line-by-line JSON ingestion'', NULL, (CURRENT_TIMESTAMP), NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  ur_ingest_resource_path_match_rule_id = COALESCE(EXCLUDED.ur_ingest_resource_path_match_rule_id, ur_ingest_resource_path_match_rule_id), namespace = COALESCE(EXCLUDED.namespace, namespace), regex = COALESCE(EXCLUDED.regex, regex), flags = COALESCE(EXCLUDED.flags, flags), description = COALESCE(EXCLUDED.description, description), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = ''current_user'');
+
 INSERT INTO "ur_ingest_resource_path_match_rule" ("ur_ingest_resource_path_match_rule_id", "namespace", "regex", "flags", "nature", "priority", "description", "elaboration", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "deleted_by", "activity_log") VALUES (''archive-files-basic'', ''default'', ''(?i)\.(?P<nature>zip)$'', ''CONTENT_ACQUIRABLE | CONTENT_ACQUIRABLE_METADATA'', ''?P<nature>'', NULL, ''Archive files with metadata extraction'', NULL, (CURRENT_TIMESTAMP), NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO UPDATE SET  ur_ingest_resource_path_match_rule_id = COALESCE(EXCLUDED.ur_ingest_resource_path_match_rule_id, ur_ingest_resource_path_match_rule_id), namespace = COALESCE(EXCLUDED.namespace, namespace), regex = COALESCE(EXCLUDED.regex, regex), flags = COALESCE(EXCLUDED.flags, flags), description = COALESCE(EXCLUDED.description, description), "updated_at" = CURRENT_TIMESTAMP, "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = ''current_user'');
 
 ;
@@ -2596,9 +2603,9 @@ INSERT INTO "uniform_resource_graph" ("name", "elaboration") VALUES (''filesyste
 
 INSERT INTO "uniform_resource_graph" ("name", "elaboration") VALUES (''imap'', ''{}'') ON CONFLICT(name) DO NOTHING;
 
-INSERT INTO "uniform_resource_graph" ("name", "elaboration") VALUES (''plm'', ''{}'') ON CONFLICT(name) DO NOTHING;
+INSERT INTO "uniform_resource_graph" ("name", "elaboration") VALUES (''osquery-ms'', ''{}'') ON CONFLICT(name) DO NOTHING;
 
-INSERT INTO "uniform_resource_graph" ("name", "elaboration") VALUES (''osquery-ms'', ''{}'') ON CONFLICT(name) DO NOTHING;', '738b42724df1b185521020729f85307c5d2c0d05', 'Seed data which provides default configuration for surveilr app',
+INSERT INTO "uniform_resource_graph" ("name", "elaboration") VALUES (''snmp'', ''{}'') ON CONFLICT(name) DO NOTHING;', '4c99494ebf9c1cc386ea6d8c7e128a2af4fe51dd', 'Seed data which provides default configuration for surveilr app',
       NULL, CURRENT_TIMESTAMP, (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'),
       NULL, NULL, NULL, NULL, NULL
     ) ON CONFLICT DO UPDATE SET
@@ -2615,7 +2622,7 @@ INSERT INTO "code_notebook_cell" (
       "arguments", "created_at", "created_by", "updated_at", "updated_by", 
       "deleted_at", "deleted_by", "activity_log"
     ) VALUES (
-      '01MFY5UWFB83528ELV5E', 'AI LLM Prompt', 'rssd-init', 'understand notebooks schema',
+      '01MLBB42GRB9RHJP8CAS', 'AI LLM Prompt', 'rssd-init', 'understand notebooks schema',
       NULL, 'Understand the following structure of an SQLite database designed to store code notebooks and execution kernels.
 The database comprises three main tables: ''code_notebook_kernel'', ''code_notebook_cell'', and ''code_notebook_state''.
 
@@ -2646,7 +2653,7 @@ INSERT INTO "code_notebook_cell" (
       "arguments", "created_at", "created_by", "updated_at", "updated_by", 
       "deleted_at", "deleted_by", "activity_log"
     ) VALUES (
-      '01MFY5UWFBA2I7G1WARN', 'AI LLM Prompt', 'rssd-init', 'understand service schema',
+      '01MLBB42GRR1X77SKSIF', 'AI LLM Prompt', 'rssd-init', 'understand service schema',
       NULL, 'TODO: add table and column descriptions into migratableSQL to help LLMs understand the service schema and generate appropriate SQL queries.', '5eaed05dc6f3e964ddba13eb08dcc05f8be66754', 'Prepares a prompt that will allow the user to teach an LLM about this project''s service schema',
       NULL, CURRENT_TIMESTAMP, (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'),
       NULL, NULL, NULL, NULL, NULL
@@ -2664,7 +2671,7 @@ INSERT INTO "code_notebook_cell" (
       "arguments", "created_at", "created_by", "updated_at", "updated_by", 
       "deleted_at", "deleted_by", "activity_log"
     ) VALUES (
-      '01MFY5UWFB15F4MY7HCL', 'SQL', 'osQuery Management Server (Prime)', 'System Information',
+      '01MLBB42GRO3NSJ3W939', 'SQL', 'osQuery Management Server (Prime)', 'System Information',
       '{"osquery-ms-interval":60,"results-uniform-resource-store-jq-filters":["del(.calendarTime, .unixTime, .action, .counter)"],"results-uniform-resource-captured-jq-filters":["{calendarTime, unixTime}"],"targets":["darwin","windows","linux"],"singleton":false}', 'SELECT * FROM system_info', '16cc9b141b5e3a1b60906bd4cb62ac9398960134', 'System information for identification.',
       NULL, CURRENT_TIMESTAMP, (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'),
       NULL, NULL, NULL, NULL, NULL
@@ -2682,7 +2689,7 @@ INSERT INTO "code_notebook_cell" (
       "arguments", "created_at", "created_by", "updated_at", "updated_by", 
       "deleted_at", "deleted_by", "activity_log"
     ) VALUES (
-      '01MFY5UWFBFRHBCP8WWV', 'SQL', 'osQuery Management Server (Prime)', 'osquery-ms Boundary (Linux and Macos)',
+      '01MLBB42GRHXWUKBTRB5', 'SQL', 'osQuery Management Server (Prime)', 'osquery-ms Boundary (Linux and Macos)',
       '{"osquery-ms-interval":60,"results-uniform-resource-store-jq-filters":["del(.calendarTime, .unixTime, .action, .counter)"],"results-uniform-resource-captured-jq-filters":["{calendarTime, unixTime}"],"targets":["linux","darwin"],"singleton":true}', 'SELECT DISTINCT value, key FROM process_envs WHERE key=''SURVEILR_OSQUERY_BOUNDARY'';', '60b8b75382b3f448b8d7b12e74ed4dd598dde45e', 'Get the boundary for a node.',
       NULL, CURRENT_TIMESTAMP, (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'),
       NULL, NULL, NULL, NULL, NULL
@@ -2700,7 +2707,7 @@ INSERT INTO "code_notebook_cell" (
       "arguments", "created_at", "created_by", "updated_at", "updated_by", 
       "deleted_at", "deleted_by", "activity_log"
     ) VALUES (
-      '01MFY5UWFBKR4QACAJJY', 'SQL', 'osQuery Management Server (Prime)', 'osquery-ms Boundary (Windows)',
+      '01MLBB42GREUL6DCKL8M', 'SQL', 'osQuery Management Server (Prime)', 'osquery-ms Boundary (Windows)',
       '{"osquery-ms-interval":60,"results-uniform-resource-store-jq-filters":["del(.calendarTime, .unixTime, .action, .counter)"],"results-uniform-resource-captured-jq-filters":["{calendarTime, unixTime}"],"targets":["windows"],"singleton":true}', 'SELECT DISTINCT value, variable FROM default_environment WHERE variable=''SURVEILR_OSQUERY_BOUNDARY'';', 'c00e47a212d24e153372d5e232d0044502deeee3', 'Get the boundary for a node.',
       NULL, CURRENT_TIMESTAMP, (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'),
       NULL, NULL, NULL, NULL, NULL
@@ -2718,7 +2725,7 @@ INSERT INTO "code_notebook_cell" (
       "arguments", "created_at", "created_by", "updated_at", "updated_by", 
       "deleted_at", "deleted_by", "activity_log"
     ) VALUES (
-      '01MFY5UWFBI7EOAZNJVL', 'SQL', 'osQuery Management Server (Prime)', 'Installed Macos software',
+      '01MLBB42GROY107C19FK', 'SQL', 'osQuery Management Server (Prime)', 'Installed Macos software',
       '{"osquery-ms-interval":60,"results-uniform-resource-store-jq-filters":["del(.calendarTime, .unixTime, .action, .counter)"],"results-uniform-resource-captured-jq-filters":["{calendarTime, unixTime}"],"targets":["darwin"],"singleton":false}', 'SELECT name AS name, bundle_short_version AS version, '' AS source FROM homebrew_packages;', '7d6e973d51c710421c03d5e90d02cbfecb4a5047', 'Get all software installed on a Macos computer, including browser plugins and installed packages. Note that this does not include other running processes in the processes table.',
       NULL, CURRENT_TIMESTAMP, (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'),
       NULL, NULL, NULL, NULL, NULL
@@ -2736,7 +2743,7 @@ INSERT INTO "code_notebook_cell" (
       "arguments", "created_at", "created_by", "updated_at", "updated_by", 
       "deleted_at", "deleted_by", "activity_log"
     ) VALUES (
-      '01MFY5UWFBR4J9E5EL91', 'SQL', 'osQuery Management Server (Prime)', 'Installed Windows software',
+      '01MLBB42GRBZZJRBPP03', 'SQL', 'osQuery Management Server (Prime)', 'Installed Windows software',
       '{"osquery-ms-interval":60,"results-uniform-resource-store-jq-filters":["del(.calendarTime, .unixTime, .action, .counter)"],"results-uniform-resource-captured-jq-filters":["{calendarTime, unixTime}"],"targets":["windows"],"singleton":false}', 'SELECT name AS name, version AS version, '' AS source FROM chocolatey_packages;', 'f248d4270e5cdda0a641d8111dd38e4e09f26d8e', 'Get all software installed on a Windows computer, including browser plugins and installed packages. Note that this does not include other running processes in the processes table.',
       NULL, CURRENT_TIMESTAMP, (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'),
       NULL, NULL, NULL, NULL, NULL
@@ -2754,7 +2761,7 @@ INSERT INTO "code_notebook_cell" (
       "arguments", "created_at", "created_by", "updated_at", "updated_by", 
       "deleted_at", "deleted_by", "activity_log"
     ) VALUES (
-      '01MFY5UWFB0T3G6LQZ31', 'SQL', 'osQuery Management Server (Prime)', 'Installed Linux software',
+      '01MLBB42GRNJ37O0I9LA', 'SQL', 'osQuery Management Server (Prime)', 'Installed Linux software',
       '{"osquery-ms-interval":60,"results-uniform-resource-store-jq-filters":["del(.calendarTime, .unixTime, .action, .counter)"],"results-uniform-resource-captured-jq-filters":["{calendarTime, unixTime}"],"targets":["linux"],"singleton":false}', 'SELECT name AS name, version AS version, '' AS source FROM python_packages;', 'b650542e7386bc1c4f5665b3c3ecf89d698e0403', 'Get all software installed on a Linux computer, including browser plugins and installed packages. Note that this does not include other running processes in the processes table.',
       NULL, CURRENT_TIMESTAMP, (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'),
       NULL, NULL, NULL, NULL, NULL
@@ -2772,7 +2779,7 @@ INSERT INTO "code_notebook_cell" (
       "arguments", "created_at", "created_by", "updated_at", "updated_by", 
       "deleted_at", "deleted_by", "activity_log"
     ) VALUES (
-      '01MFY5UWFBGQJJ3CBYKX', 'SQL', 'osQuery Management Server (Prime)', 'Network Interfaces (Linux and Macos)',
+      '01MLBB42GRX9IOVDOJ55', 'SQL', 'osQuery Management Server (Prime)', 'Network Interfaces (Linux and Macos)',
       '{"osquery-ms-interval":60,"results-uniform-resource-store-jq-filters":["del(.calendarTime, .unixTime, .action, .counter)"],"results-uniform-resource-captured-jq-filters":["{calendarTime, unixTime}"],"targets":["linux","darwin"],"singleton":false}', 'SELECT * FROM interface_details;', '8c4ddeef6d5bfa771e7f09c0ef6efe607a1aa5c5', 'Get network interfaces for identification.',
       NULL, CURRENT_TIMESTAMP, (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'),
       NULL, NULL, NULL, NULL, NULL
@@ -2790,7 +2797,7 @@ INSERT INTO "code_notebook_cell" (
       "arguments", "created_at", "created_by", "updated_at", "updated_by", 
       "deleted_at", "deleted_by", "activity_log"
     ) VALUES (
-      '01MFY5UWFBOHJVRG027L', 'SQL', 'osQuery Management Server (Prime)', 'Network Interfaces (Windows)',
+      '01MLBB42GROW868IH11H', 'SQL', 'osQuery Management Server (Prime)', 'Network Interfaces (Windows)',
       '{"osquery-ms-interval":60,"results-uniform-resource-store-jq-filters":["del(.calendarTime, .unixTime, .action, .counter)"],"results-uniform-resource-captured-jq-filters":["{calendarTime, unixTime}"],"targets":["windows"],"singleton":false}', 'SELECT * FROM interface_details;', '8c4ddeef6d5bfa771e7f09c0ef6efe607a1aa5c5', 'Get network interfaces for identification.',
       NULL, CURRENT_TIMESTAMP, (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'),
       NULL, NULL, NULL, NULL, NULL
@@ -2808,7 +2815,7 @@ INSERT INTO "code_notebook_cell" (
       "arguments", "created_at", "created_by", "updated_at", "updated_by", 
       "deleted_at", "deleted_by", "activity_log"
     ) VALUES (
-      '01MFY5UWFBCM46P0V2TO', 'SQL', 'osQuery Management Server (Prime)', 'OS Version (Linux and Macos)',
+      '01MLBB42GR084G59RFR0', 'SQL', 'osQuery Management Server (Prime)', 'OS Version (Linux and Macos)',
       '{"osquery-ms-interval":60,"results-uniform-resource-store-jq-filters":["del(.calendarTime, .unixTime, .action, .counter)"],"results-uniform-resource-captured-jq-filters":["{calendarTime, unixTime}"],"targets":["linux","darwin"],"singleton":false}', 'SELECT * FROM os_version;', 'a1e080c2148910f2759c2f26cffe3b6702cbb36f', 'Get OS version for identification.',
       NULL, CURRENT_TIMESTAMP, (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'),
       NULL, NULL, NULL, NULL, NULL
@@ -2826,7 +2833,7 @@ INSERT INTO "code_notebook_cell" (
       "arguments", "created_at", "created_by", "updated_at", "updated_by", 
       "deleted_at", "deleted_by", "activity_log"
     ) VALUES (
-      '01MFY5UWFCZOAUPHD7A8', 'SQL', 'osQuery Management Server (Prime)', 'OS Version (Windows)',
+      '01MLBB42GSJDP4AF089B', 'SQL', 'osQuery Management Server (Prime)', 'OS Version (Windows)',
       '{"osquery-ms-interval":60,"results-uniform-resource-store-jq-filters":["del(.calendarTime, .unixTime, .action, .counter)"],"results-uniform-resource-captured-jq-filters":["{calendarTime, unixTime}"],"targets":["windows"],"singleton":false}', 'SELECT * FROM os_version;', 'a1e080c2148910f2759c2f26cffe3b6702cbb36f', 'Get OS version for identification.',
       NULL, CURRENT_TIMESTAMP, (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'),
       NULL, NULL, NULL, NULL, NULL
@@ -2844,7 +2851,7 @@ INSERT INTO "code_notebook_cell" (
       "arguments", "created_at", "created_by", "updated_at", "updated_by", 
       "deleted_at", "deleted_by", "activity_log"
     ) VALUES (
-      '01MFY5UWFCN190Y1AD6E', 'SQL', 'osQuery Management Server (Prime)', 'Available Disk Space (Linux and Macos)',
+      '01MLBB42GSZMXOZU297', 'SQL', 'osQuery Management Server (Prime)', 'Available Disk Space (Linux and Macos)',
       '{"osquery-ms-interval":60,"results-uniform-resource-store-jq-filters":["del(.calendarTime, .unixTime, .action, .counter)"],"results-uniform-resource-captured-jq-filters":["{calendarTime, unixTime}"],"targets":["linux","darwin"],"singleton":false}', 'SELECT * FROM mounts;', 'f6381159e2290e1234386ced28080022ced1d77a', 'Get available disk space for monitoring.',
       NULL, CURRENT_TIMESTAMP, (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'),
       NULL, NULL, NULL, NULL, NULL
@@ -2862,7 +2869,7 @@ INSERT INTO "code_notebook_cell" (
       "arguments", "created_at", "created_by", "updated_at", "updated_by", 
       "deleted_at", "deleted_by", "activity_log"
     ) VALUES (
-      '01MFY5UWFCRQCM1DPHKF', 'SQL', 'osQuery Management Server (Prime)', 'Available Disk Space (Windows)',
+      '01MLBB42GSYVWKP9ES2R', 'SQL', 'osQuery Management Server (Prime)', 'Available Disk Space (Windows)',
       '{"osquery-ms-interval":60,"results-uniform-resource-store-jq-filters":["del(.calendarTime, .unixTime, .action, .counter)"],"results-uniform-resource-captured-jq-filters":["{calendarTime, unixTime}"],"targets":["windows"],"singleton":false}', 'SELECT * FROM logical_drives;', 'd0fb57dab51d2f1d9efd002bf8b9cdf386ea650b', 'Get available disk space for monitoring.',
       NULL, CURRENT_TIMESTAMP, (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'),
       NULL, NULL, NULL, NULL, NULL
@@ -2880,7 +2887,7 @@ INSERT INTO "code_notebook_cell" (
       "arguments", "created_at", "created_by", "updated_at", "updated_by", 
       "deleted_at", "deleted_by", "activity_log"
     ) VALUES (
-      '01MFY5UWFCZAWMN5Q9LB', 'SQL', 'osQuery Management Server (Prime)', 'Users',
+      '01MLBB42GSM4HRZ5JDRF', 'SQL', 'osQuery Management Server (Prime)', 'Users',
       '{"osquery-ms-interval":60,"results-uniform-resource-store-jq-filters":["del(.calendarTime, .unixTime, .action, .counter)"],"results-uniform-resource-captured-jq-filters":["{calendarTime, unixTime}"],"targets":["darwin","windows","linux"],"singleton":false}', 'SELECT * FROM users', 'e9e19fac540eec4a59c5f12011f012b46295cbd7', 'Get users for security monitoring.',
       NULL, CURRENT_TIMESTAMP, (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'),
       NULL, NULL, NULL, NULL, NULL
@@ -2898,7 +2905,7 @@ INSERT INTO "code_notebook_cell" (
       "arguments", "created_at", "created_by", "updated_at", "updated_by", 
       "deleted_at", "deleted_by", "activity_log"
     ) VALUES (
-      '01MFY5UWFCI1S8YGW31C', 'SQL', 'osQuery Management Server (Prime)', 'Listening Ports',
+      '01MLBB42GSFLD0YU3699', 'SQL', 'osQuery Management Server (Prime)', 'Listening Ports',
       '{"osquery-ms-interval":60,"results-uniform-resource-store-jq-filters":["del(.calendarTime, .unixTime, .action, .counter)"],"results-uniform-resource-captured-jq-filters":["{calendarTime, unixTime}"],"targets":["darwin","windows","linux"],"singleton":false}', 'SELECT p.name, p.path FROM listening_ports l JOIN processes p USING (pid);', 'e8bf48851505286fbe16ae3e60e090fa76d44e9a', 'Get listening ports for security monitoring.',
       NULL, CURRENT_TIMESTAMP, (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'),
       NULL, NULL, NULL, NULL, NULL
@@ -2916,7 +2923,7 @@ INSERT INTO "code_notebook_cell" (
       "arguments", "created_at", "created_by", "updated_at", "updated_by", 
       "deleted_at", "deleted_by", "activity_log"
     ) VALUES (
-      '01MFY5UWFC2LYP15QLIQ', 'SQL', 'osQuery Management Server (Prime)', 'Server Uptime',
+      '01MLBB42GSBA5HT95A5A', 'SQL', 'osQuery Management Server (Prime)', 'Server Uptime',
       '{"osquery-ms-interval":60,"results-uniform-resource-store-jq-filters":["del(.calendarTime, .unixTime, .action, .counter)"],"results-uniform-resource-captured-jq-filters":["{calendarTime, unixTime}"],"targets":["linux","darwin","windows"],"singleton":true}', 'SELECT * FROM uptime LIMIT 1;', '5deb02948d93120fa7fc1493ebfcc1d8cb058cac', 'Get server uptime for monitoring.',
       NULL, CURRENT_TIMESTAMP, (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'),
       NULL, NULL, NULL, NULL, NULL
@@ -2934,7 +2941,7 @@ INSERT INTO "code_notebook_cell" (
       "arguments", "created_at", "created_by", "updated_at", "updated_by", 
       "deleted_at", "deleted_by", "activity_log"
     ) VALUES (
-      '01MFY5UWFCQGXNYVVWIH', 'SQL', 'osQuery Management Server (Policy)', 'Full disk encryption enabled (Linux)',
+      '01MLBB42GS76UZE7RAZG', 'SQL', 'osQuery Management Server (Policy)', 'Full disk encryption enabled (Linux)',
       '{"osquery-ms-interval":60,"results-uniform-resource-store-jq-filters":["del(.calendarTime, .unixTime, .action, .counter)"],"results-uniform-resource-captured-jq-filters":["{calendarTime, unixTime}"],"targets":["linux"],"singleton":false}', 'SELECT DISTINCT value, key FROM process_envs WHERE key='''';', 'a8e30bc01781c86908dedf05dc180eb2260c426b', 'Check if full disk encryption is enabled on Linux systems.',
       NULL, CURRENT_TIMESTAMP, (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'),
       NULL, NULL, NULL, NULL, NULL
@@ -2952,7 +2959,7 @@ INSERT INTO "code_notebook_cell" (
       "arguments", "created_at", "created_by", "updated_at", "updated_by", 
       "deleted_at", "deleted_by", "activity_log"
     ) VALUES (
-      '01MFY5UWFC3DRS51CAVK', 'SQL', 'osQuery Management Server (Policy)', 'Full disk encryption enabled (Macos)',
+      '01MLBB42GSWF6W7YVZGH', 'SQL', 'osQuery Management Server (Policy)', 'Full disk encryption enabled (Macos)',
       '{"osquery-ms-interval":60,"results-uniform-resource-store-jq-filters":["del(.calendarTime, .unixTime, .action, .counter)"],"results-uniform-resource-captured-jq-filters":["{calendarTime, unixTime}"],"targets":["darwin"],"singleton":false}', 'SELECT DISTINCT value, key FROM process_envs WHERE key='''';', 'a8e30bc01781c86908dedf05dc180eb2260c426b', 'Check if full disk encryption is enabled on Macos systems.',
       NULL, CURRENT_TIMESTAMP, (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'),
       NULL, NULL, NULL, NULL, NULL
@@ -2970,7 +2977,7 @@ INSERT INTO "code_notebook_cell" (
       "arguments", "created_at", "created_by", "updated_at", "updated_by", 
       "deleted_at", "deleted_by", "activity_log"
     ) VALUES (
-      '01MFY5UWFCBXHZ76PWGC', 'SQL', 'osQuery Management Server (Policy)', 'Full disk encryption enabled (Windows)',
+      '01MLBB42GSWIRIKUQ81Z', 'SQL', 'osQuery Management Server (Policy)', 'Full disk encryption enabled (Windows)',
       '{"osquery-ms-interval":60,"results-uniform-resource-store-jq-filters":["del(.calendarTime, .unixTime, .action, .counter)"],"results-uniform-resource-captured-jq-filters":["{calendarTime, unixTime}"],"targets":["windows"],"singleton":false}', 'SELECT DISTINCT value, variable FROM default_environment WHERE variable='''';', 'b65d0a70555f150ca8a84d58fe7d213ead2ad437', 'Check if full disk encryption is enabled on Windows systems.',
       NULL, CURRENT_TIMESTAMP, (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'),
       NULL, NULL, NULL, NULL, NULL
@@ -2988,7 +2995,7 @@ INSERT INTO "code_notebook_cell" (
       "arguments", "created_at", "created_by", "updated_at", "updated_by", 
       "deleted_at", "deleted_by", "activity_log"
     ) VALUES (
-      '01MFY5UWFCIDK5S5XW6J', 'SQL', 'osQuery Management Server (Policy)', 'SSH keys encrypted',
+      '01MLBB42GSAHKVZ89V8S', 'SQL', 'osQuery Management Server (Policy)', 'SSH keys encrypted',
       '{"osquery-ms-interval":60,"results-uniform-resource-store-jq-filters":["del(.calendarTime, .unixTime, .action, .counter)"],"results-uniform-resource-captured-jq-filters":["{calendarTime, unixTime}"],"targets":["darwin","windows","linux"],"singleton":false}', 'SELECT * FROM users', 'e9e19fac540eec4a59c5f12011f012b46295cbd7', 'Check if SSH keys are properly encrypted.',
       NULL, CURRENT_TIMESTAMP, (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'),
       NULL, NULL, NULL, NULL, NULL
@@ -3006,7 +3013,7 @@ INSERT INTO "code_notebook_cell" (
       "arguments", "created_at", "created_by", "updated_at", "updated_by", 
       "deleted_at", "deleted_by", "activity_log"
     ) VALUES (
-      '01MFY5UWFCK1TE637BEA', 'Text Asset (.puml)', 'rssd-init', 'surveilr-code-notebooks-erd.auto.puml',
+      '01MLBB42GSNAF0Y0PN17', 'Text Asset (.puml)', 'rssd-init', 'surveilr-code-notebooks-erd.auto.puml',
       NULL, '@startuml surveilr-code-notebooks-erd
 !define TABLE(name,desc) class name as "desc" << (T,#FFAAAA) >>
 !define ENUM(name,desc) enum name as "desc" << (E,#FFFFAA) >>
@@ -3035,7 +3042,7 @@ INSERT INTO "code_notebook_cell" (
       "arguments", "created_at", "created_by", "updated_at", "updated_by", 
       "deleted_at", "deleted_by", "activity_log"
     ) VALUES (
-      '01MFY5UWFCFVHO285UE7', 'Text Asset (.puml)', 'rssd-init', 'surveilr-service-erd.auto.puml',
+      '01MLBB42GSODQJNYKCBG', 'Text Asset (.puml)', 'rssd-init', 'surveilr-service-erd.auto.puml',
       NULL, '@startuml surveilr-service-erd
 !define TABLE(name,desc) class name as "desc" << (T,#FFAAAA) >>
 
@@ -3060,7 +3067,7 @@ INSERT INTO "code_notebook_cell" (
       "arguments", "created_at", "created_by", "updated_at", "updated_by", 
       "deleted_at", "deleted_by", "activity_log"
     ) VALUES (
-      '01MFY5UWFCSOXJWLK1EY', 'Text Asset (.rs)', 'rssd-init', 'models_polygenix.rs',
+      '01MLBB42GSZHN9RH2VAN', 'Text Asset (.rs)', 'rssd-init', 'models_polygenix.rs',
       NULL, '// Rust models for surveilr polygenix integration
 // TODO: Generate actual Rust models from Drizzle schema
 
@@ -3089,7 +3096,7 @@ INSERT INTO "code_notebook_cell" (
       "arguments", "created_at", "created_by", "updated_at", "updated_by", 
       "deleted_at", "deleted_by", "activity_log"
     ) VALUES (
-      '01MFY5UWFCJDRXSTPY7F', 'SQL', 'ConstructionSqlNotebook', 'auto_generate_console_content_tabular_sqlpage_files',
+      '01MLBB42GS2PKQ2X2IV7', 'SQL', 'ConstructionSqlNotebook', 'auto_generate_console_content_tabular_sqlpage_files',
       NULL, '-- Auto-generate console content for all tables and views
 -- This recreates the original auto-generation system using Drizzle
 
@@ -5041,10 +5048,9 @@ This release introduces a comprehensive update to the RSSD Web UI, allowing user
 
 ### 2. **`uniform_resource` Graph Infrastructure**
 
-The foundational framework for tracking `uniform_resource` content using graph representations has been laid out in this release. This infrastructure allows users to visualize `uniform_resource` data as connected graphs in addition to the traditional relational database structure. To facilitate this, three dedicated views—`imap_graph`, `plm_graph`, and `filesystem_graph`—have been created. These views provide a structured way to observe and interact with data from different ingestion sources:
+The foundational framework for tracking `uniform_resource` content using graph representations has been laid out in this release. This infrastructure allows users to visualize `uniform_resource` data as connected graphs in addition to the traditional relational database structure. To facilitate this, dedicated views—`imap_graph` and `filesystem_graph`—have been created. These views provide a structured way to observe and interact with data from different ingestion sources:
 
 - **`imap_graph`**: Represents the graphical relationships for content ingested through IMAP processes, allowing for a visual mapping of email and folder structures.
-- **`plm_graph`**: Visualizes content from PLM (Product Lifecycle Management) ingestion, showcasing project and issue-based connections.
 - **`filesystem_graph`**: Illustrates file ingestion paths and hierarchies, enabling users to track and manage file-based data more intuitively.
 
 This release marks an important step towards enhancing data tracking capabilities, providing a dual approach of relational and graphical views for better data insights and management.
@@ -5319,242 +5325,3 @@ INSERT INTO "sqlpage_files" (
             'SELECT ''redirect'' AS component, sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/console/content/' || tabular_nature || '/' || tabular_name || '.auto.sql'' AS link WHERE $stats IS NULL;' || char(10) ||
             'SELECT ''redirect'' AS component, sqlpage.environment_variable(''SQLPAGE_SITE_PREFIX'') || ''/console/content/' || tabular_nature || '/' || tabular_name || '.auto.sql?stats='' || $stats AS link WHERE $stats IS NOT NULL;'
         FROM console_content_tabular;
-
--- ============================================================================
--- SNMP Device Graph Views for Network Device Discovery and Correlation
--- ============================================================================
-
--- Device Graph Overview - unified view of all network devices
-CREATE VIEW IF NOT EXISTS device_graph_overview AS
-SELECT 
-    'snmp_device' as device_type,
-    sd.device_key as device_id,
-    sd.snmp_host as primary_identifier,
-    sd.device_type as device_category,
-    sd.device_description as description,
-    sd.status,
-    sd.created_at,
-    sd.updated_at,
-    json_object(
-        'snmp_port', sd.snmp_port,
-        'snmp_community', sd.snmp_community,
-        'snmp_version', sd.snmp_version,
-        'snmp_timeout', sd.snmp_timeout,
-        'snmp_retries', sd.snmp_retries
-    ) as device_metadata
-FROM surveilr_snmp_device sd
-WHERE sd.status = 'active'
-
-UNION ALL
-
-SELECT 
-    'osquery_node' as device_type,
-    osq.node_key as device_id,
-    osq.host_identifier as primary_identifier,
-    'endpoint' as device_category,
-    osq.os_version as description,
-    osq.status,
-    osq.created_at,
-    osq.updated_at,
-    json_object(
-        'last_seen', osq.last_seen,
-        'platform', osq.platform,
-        'osquery_version', osq.osquery_version,
-        'device_id', osq.device_id
-    ) as device_metadata
-FROM surveilr_osquery_ms_node osq
-WHERE osq.status = 'active';
-
--- Device Correlations View - shows relationships between SNMP and osQuery devices
-CREATE VIEW IF NOT EXISTS device_graph_correlations AS
-SELECT DISTINCT
-    ure1.node_id as snmp_device_key,
-    ure1.uniform_resource_id as osquery_node_key,
-    CASE 
-        WHEN ure1.nature LIKE '%ip_address_match%' THEN 'IP Address Match'
-        WHEN ure1.nature LIKE '%hostname_match%' THEN 'Hostname Match'
-        WHEN ure1.nature LIKE '%mac_address_match%' THEN 'MAC Address Match'
-        WHEN ure1.nature LIKE '%network_topology%' THEN 'Network Topology'
-        WHEN ure1.nature LIKE '%manual%' THEN 'Manual'
-        ELSE 'Unknown'
-    END as correlation_type,
-    CASE 
-        WHEN ure1.nature LIKE '%ip_address_match%' THEN 0.95
-        WHEN ure1.nature LIKE '%hostname_match%' THEN 0.85
-        WHEN ure1.nature LIKE '%mac_address_match%' THEN 0.90
-        WHEN ure1.nature LIKE '%network_topology%' THEN 0.70
-        WHEN ure1.nature LIKE '%manual%' THEN 1.0
-        ELSE 0.5
-    END as confidence_score,
-    json_extract(ure1.elaboration, '$.snmp_host') as snmp_host,
-    json_extract(ure1.elaboration, '$.correlation_method') as correlation_method,
-    ure1.elaboration as evidence
-FROM uniform_resource_edge ure1
-WHERE ure1.graph_name = 'device_graph'
-AND ure1.nature LIKE 'snmp_to_osquery_%'
-ORDER BY ure1.node_id, ure1.uniform_resource_id;
-
--- SNMP Device Inventory with Latest Collection Stats
-CREATE VIEW IF NOT EXISTS snmp_device_inventory AS
-SELECT 
-    sd.device_key,
-    sd.snmp_host,
-    sd.snmp_port,
-    sd.device_type,
-    sd.device_description,
-    sd.status,
-    sd.created_at,
-    COUNT(sc.surveilr_snmp_collection_id) as total_collections,
-    MAX(sc.collected_at) as last_collection_time,
-    COUNT(DISTINCT sc.oid) as unique_oids_collected,
-    AVG(
-        CASE 
-            WHEN sc.collected_at > datetime('now', '-1 hour') THEN 1 
-            ELSE 0 
-        END
-    ) as recent_activity_score
-FROM surveilr_snmp_device sd
-LEFT JOIN surveilr_snmp_collection sc ON sd.device_key = sc.device_key
-GROUP BY sd.device_key, sd.snmp_host, sd.snmp_port, sd.device_type, 
-         sd.device_description, sd.status, sd.created_at
-ORDER BY sd.status, sd.snmp_host;
-
--- SNMP Collection Summary by Device and OID Type
-CREATE VIEW IF NOT EXISTS snmp_collection_summary AS
-SELECT 
-    sc.device_key,
-    sd.snmp_host,
-    sc.oid_type,
-    COUNT(*) as collection_count,
-    COUNT(DISTINCT sc.oid) as unique_oids,
-    MIN(sc.collected_at) as first_collection,
-    MAX(sc.collected_at) as latest_collection,
-    COUNT(DISTINCT DATE(sc.collected_at)) as collection_days
-FROM surveilr_snmp_collection sc
-JOIN surveilr_snmp_device sd ON sc.device_key = sd.device_key
-GROUP BY sc.device_key, sd.snmp_host, sc.oid_type
-ORDER BY sd.snmp_host, sc.oid_type;
-
--- Network Device Topology View
-CREATE VIEW IF NOT EXISTS network_device_topology AS
-SELECT 
-    sd.device_key,
-    sd.snmp_host,
-    sd.device_type,
-    -- Extract network information from SNMP collections
-    COALESCE(
-        (SELECT sc.oid_value 
-         FROM surveilr_snmp_collection sc 
-         WHERE sc.device_key = sd.device_key 
-         AND sc.oid LIKE '%.1.3.6.1.2.1.1.1.%' 
-         LIMIT 1), 
-        'Unknown'
-    ) as system_description,
-    COALESCE(
-        (SELECT sc.oid_value 
-         FROM surveilr_snmp_collection sc 
-         WHERE sc.device_key = sd.device_key 
-         AND sc.oid LIKE '%.1.3.6.1.2.1.1.5.%' 
-         LIMIT 1), 
-        'Unknown'
-    ) as system_name,
-    -- Count correlated devices
-    (SELECT COUNT(*) 
-     FROM device_graph_correlations dgc 
-     WHERE dgc.snmp_device_key = sd.device_key
-    ) as correlated_devices_count,
-    sd.status,
-    sd.created_at
-FROM surveilr_snmp_device sd
-WHERE sd.status = 'active'
-ORDER BY sd.snmp_host;
-
--- Device Graph Analytics - comprehensive device relationship analysis
-CREATE VIEW IF NOT EXISTS device_graph_analytics AS
-SELECT 
-    'summary' as metric_type,
-    'total_snmp_devices' as metric_name,
-    COUNT(*) as metric_value,
-    NULL as additional_info
-FROM surveilr_snmp_device 
-WHERE status = 'active'
-
-UNION ALL
-
-SELECT 
-    'summary' as metric_type,
-    'total_osquery_nodes' as metric_name,
-    COUNT(*) as metric_value,
-    NULL as additional_info
-FROM surveilr_osquery_ms_node 
-WHERE status = 'active'
-
-UNION ALL
-
-SELECT 
-    'summary' as metric_type,
-    'total_correlations' as metric_name,
-    COUNT(*) as metric_value,
-    NULL as additional_info
-FROM device_graph_correlations
-
-UNION ALL
-
-SELECT 
-    'summary' as metric_type,
-    'correlation_types' as metric_name,
-    COUNT(DISTINCT correlation_type) as metric_value,
-    GROUP_CONCAT(DISTINCT correlation_type) as additional_info
-FROM device_graph_correlations
-
-UNION ALL
-
-SELECT 
-    'correlation_by_type' as metric_type,
-    correlation_type as metric_name,
-    COUNT(*) as metric_value,
-    printf('avg_confidence: %.2f', AVG(confidence_score)) as additional_info
-FROM device_graph_correlations
-GROUP BY correlation_type
-
-UNION ALL
-
-SELECT 
-    'collection_stats' as metric_type,
-    'total_snmp_collections' as metric_name,
-    COUNT(*) as metric_value,
-    printf('unique_devices: %d', COUNT(DISTINCT device_key)) as additional_info
-FROM surveilr_snmp_collection
-
-UNION ALL
-
-SELECT 
-    'collection_stats' as metric_type,
-    'collection_activity_last_24h' as metric_name,
-    COUNT(*) as metric_value,
-    printf('devices_active: %d', COUNT(DISTINCT device_key)) as additional_info
-FROM surveilr_snmp_collection
-WHERE collected_at > datetime('now', '-24 hours');
-
--- SNMP OID Performance Analysis
-CREATE VIEW IF NOT EXISTS snmp_oid_performance AS
-SELECT 
-    sc.oid,
-    sc.oid_type,
-    COUNT(*) as total_collections,
-    COUNT(DISTINCT sc.device_key) as devices_collecting,
-    COUNT(DISTINCT DATE(sc.collected_at)) as collection_days,
-    MIN(sc.collected_at) as first_seen,
-    MAX(sc.collected_at) as last_seen,
-    -- Calculate collection frequency (avoid nested aggregates)
-    CAST(
-        COUNT(*) * 1.0 / 
-        NULLIF(MAX(julianday(sc.collected_at)) - MIN(julianday(sc.collected_at)), 0)
-    AS REAL) as avg_collections_per_day,
-    -- Sample values for diversity analysis
-    COUNT(DISTINCT sc.oid_value) as unique_values_count,
-    GROUP_CONCAT(DISTINCT sc.oid_value) as sample_values
-FROM surveilr_snmp_collection sc
-GROUP BY sc.oid, sc.oid_type
-HAVING COUNT(*) > 0
-ORDER BY total_collections DESC, devices_collecting DESC;
