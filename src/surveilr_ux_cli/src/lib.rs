@@ -6,7 +6,7 @@ use common::DEVICE;
 use doctor::DoctorArgs;
 use osquery::OsqueryCtlArgs;
 use resource_serde::{
-    cmd::{AdminArgs, AskAiArgs, CapturableExecArgs, IngestArgs, NotebooksArgs, WebUiArgs},
+    cmd::{AdminArgs, AskAiArgs, CapturableExecArgs, IngestArgs, McpArgs, NotebooksArgs, WebUiArgs},
     script::process_script,
     shell::{orchestration::orchestration_args::OrchestrationArgs, ShellArgs},
 };
@@ -24,6 +24,7 @@ pub mod askai;
 pub mod capexec;
 pub mod doctor;
 pub mod ingest;
+pub mod mcp;
 pub mod notebooks;
 pub mod osquery;
 pub mod service_management;
@@ -76,6 +77,7 @@ pub enum CliCommands {
     AskAi(AskAiArgs),
     CapturableExec(CapturableExecArgs),
     Ingest(IngestArgs),
+    Mcp(McpArgs),
     Notebooks(NotebooksArgs),
     #[clap(name = "web-ui")]
     WebUi(WebUiArgs),
@@ -119,6 +121,7 @@ pub async fn execute(cli: &Cli) -> anyhow::Result<()> {
                 .execute(cli, args, script.clone())
                 .await
         }
+        Some(CliCommands::Mcp(args)) => mcp::Mcp::default().execute(cli, args).await,
         Some(CliCommands::Notebooks(args)) => notebooks::Notebooks::default().execute(cli, args),
         Some(CliCommands::WebUi(args)) => webui::WebUi::default().execute(args, script.clone()).await,
         Some(CliCommands::Udi(args)) => args.execute().await,

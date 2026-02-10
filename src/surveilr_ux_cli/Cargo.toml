@@ -53,6 +53,7 @@ openidconnect = "4.0.1"
 rustls = { version = "0.23", features = ["ring"] }
 ureq = { version = "2.9", features = ["json"] }
 base64.workspace = true
+rmcp = { version = "0.1.5", features = ["transport-io"] }
 
 # Platform-specific SQLPage dependencies
 [target.'cfg(unix)'.dependencies]

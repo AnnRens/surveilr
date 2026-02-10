@@ -75,3 +75,7 @@ futures = "0.3.30"        # Additional future utilities
 
 # Cron scheduling for IMAP watch mode
 cron = "0.12.0"           # Cron expression parsing and scheduling
+
+# MCP (Model Context Protocol) integration
+rmcp = { version = "0.1.5", features = ["transport-io"] }
+schemars = "0.8"

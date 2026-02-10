@@ -503,3 +503,27 @@ pub enum OutputFormat {
     Csv,
     Markdown,
 }
+
+/// MCP (Model Context Protocol) server utilities
+#[derive(Debug, Serialize, Args, Clone)]
+pub struct McpArgs {
+    #[command(subcommand)]
+    pub command: McpCommands,
+}
+
+#[derive(Debug, Serialize, Subcommand, Clone)]
+pub enum McpCommands {
+    /// Start MCP server for AI chat engines to query RSSD
+    Server {
+        /// target SQLite database (RSSD)
+        #[arg(short='d', long, default_value = DEFAULT_STATEDB_FS_PATH, env="SURVEILR_STATEDB_FS_PATH")]
+        state_db_fs_path: String,
+    },
+
+    /// List available MCP capabilities
+    List {
+        /// target SQLite database (RSSD)
+        #[arg(short='d', long, default_value = DEFAULT_STATEDB_FS_PATH, env="SURVEILR_STATEDB_FS_PATH")]
+        state_db_fs_path: String,
+    },
+}
