@@ -7,6 +7,63 @@ use regex::Regex;
 use image;
 use crate::{DEFAULT_MARKITDOWN_TRANSFORM_REGEX_PATTERNS, DEFAULT_METADATA_EXTRACT_REGEX_PATTERNS};
 
+fn decode_pdf_string(bytes: &[u8]) -> String {
+    // Check for UTF-16BE BOM (byte order mark: FE FF)
+    if bytes.len() >= 2 && bytes[0] == 0xFE && bytes[1] == 0xFF {
+        // UTF-16BE encoding - decode pairs of bytes as big-endian u16
+        let utf16_bytes: Vec<u16> = bytes[2..]
+            .chunks_exact(2)
+            .map(|chunk| u16::from_be_bytes([chunk[0], chunk[1]]))
+            .collect();
+
+        return String::from_utf16_lossy(&utf16_bytes);
+    }
+
+    // PDFDocEncoding (ISO Latin 1 + custom mappings for 0x80-0x9F)
+    const PDF_DOC_ENCODING: [char; 32] = [
+        '\u{2022}', // 0x80 BULLET
+        '\u{2020}', // 0x81 DAGGER
+        '\u{2021}', // 0x82 DOUBLE DAGGER
+        '\u{2026}', // 0x83 HORIZONTAL ELLIPSIS
+        '\u{2014}', // 0x84 EM DASH
+        '\u{2013}', // 0x85 EN DASH
+        '\u{0192}', // 0x86 LATIN SMALL LETTER F WITH HOOK
+        '\u{2044}', // 0x87 FRACTION SLASH
+        '\u{2039}', // 0x88 SINGLE LEFT-POINTING ANGLE QUOTATION MARK
+        '\u{203A}', // 0x89 SINGLE RIGHT-POINTING ANGLE QUOTATION MARK
+        '\u{2212}', // 0x8A MINUS SIGN
+        '\u{2030}', // 0x8B PER MILLE SIGN
+        '\u{201E}', // 0x8C DOUBLE LOW-9 QUOTATION MARK
+        '\u{201C}', // 0x8D LEFT DOUBLE QUOTATION MARK
+        '\u{201D}', // 0x8E RIGHT DOUBLE QUOTATION MARK
+        '\u{2018}', // 0x8F LEFT SINGLE QUOTATION MARK
+        '\u{2019}', // 0x90 RIGHT SINGLE QUOTATION MARK
+        '\u{201A}', // 0x91 SINGLE LOW-9 QUOTATION MARK
+        '\u{2122}', // 0x92 TRADE MARK SIGN
+        '\u{FB01}', // 0x93 LATIN SMALL LIGATURE FI
+        '\u{FB02}', // 0x94 LATIN SMALL LIGATURE FL
+        '\u{0141}', // 0x95 LATIN CAPITAL LETTER L WITH STROKE
+        '\u{0152}', // 0x96 LATIN CAPITAL LIGATURE OE
+        '\u{0160}', // 0x97 LATIN CAPITAL LETTER S WITH CARON
+        '\u{0178}', // 0x98 LATIN CAPITAL LETTER Y WITH DIAERESIS
+        '\u{017D}', // 0x99 LATIN CAPITAL LETTER Z WITH CARON
+        '\u{0131}', // 0x9A LATIN SMALL LETTER DOTLESS I
+        '\u{0142}', // 0x9B LATIN SMALL LETTER L WITH STROKE
+        '\u{0153}', // 0x9C LATIN SMALL LIGATURE OE
+        '\u{0161}', // 0x9D LATIN SMALL LETTER S WITH CARON
+        '\u{017E}', // 0x9E LATIN SMALL LETTER Z WITH CARON
+        '\u{FFFD}', // 0x9F REPLACEMENT CHARACTER (undefined in PDFDocEncoding)
+    ];
+
+    bytes.iter().map(|&byte| {
+        match byte {
+            0x00..=0x7F => byte as char, // Standard ASCII
+            0x80..=0x9F => PDF_DOC_ENCODING[(byte - 0x80) as usize], // PDF-specific mappings
+            0xA0..=0xFF => byte as char, // ISO Latin 1 (maps directly to Unicode)
+        }
+    }).collect()
+}
+
 fn matches_transform_patterns(file_path: &Path) -> bool {
     let file_path_str = file_path.to_string_lossy();
     DEFAULT_MARKITDOWN_TRANSFORM_REGEX_PATTERNS.iter().any(|pattern| {
@@ -46,17 +103,18 @@ impl MetadataExtractor for PdfMetadataExtractor {
         if let Ok(trailer) = document.trailer.get(b"Info") {
             if let Ok(info_dict) = document.get_dictionary(trailer.as_reference()?) {
                 for (key, value) in info_dict.iter() {
-                    let key_str = String::from_utf8_lossy(key);
+                    let key_str = decode_pdf_string(key);
                     match value {
                         lopdf::Object::String(s, _) => {
-                            let value_str = String::from_utf8_lossy(s);
-                            metadata.insert(key_str.to_string(), JsonValue::String(value_str.to_string()));
+                            let value_str = decode_pdf_string(s);
+                            metadata.insert(key_str, JsonValue::String(value_str));
                         }
                         lopdf::Object::Name(n) => {
-                            metadata.insert(key_str.to_string(), JsonValue::String(String::from_utf8_lossy(n).to_string()));
+                            let value_str = decode_pdf_string(n);
+                            metadata.insert(key_str, JsonValue::String(value_str));
                         }
                         _ => {
-                            metadata.insert(key_str.to_string(), JsonValue::String(format!("{value:?}")));
+                            metadata.insert(key_str, JsonValue::String(format!("{value:?}")));
                         }
                     }
                 }
