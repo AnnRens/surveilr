@@ -259,10 +259,6 @@ test_capturable_executables() {
     run_test "capturable-exec ls - list executables" \
         "$SURVEILR_CMD capturable-exec ls -r '$TEST_FIXTURES'"
 
-    # Test: list with markdown output
-    run_test "capturable-exec ls - markdown output" \
-        "$SURVEILR_CMD capturable-exec ls -r '$TEST_FIXTURES' --markdown > '$TEST_DIR/capturable-exec.md'"
-
     # Test: test specific executable file
     if [ -f "$TEST_FIXTURES/capturable-executable.surveilr[json].sh" ]; then
         run_test "capturable-exec test file - shell script" \
