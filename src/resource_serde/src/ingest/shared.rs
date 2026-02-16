@@ -141,7 +141,6 @@ impl InsertableResource<ImapElaboration> for Attachment {
                             &None::<String>, // content_fm_body_attrs
                             &None::<String>, // frontmatter
                             acct_folder_id,
-                            &None::<String>
                         ],
                         |row| row.get(0),
                     )?

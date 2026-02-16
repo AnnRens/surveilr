@@ -141,7 +141,6 @@ impl InsertableResource<ImapElaboration> for EmailResource {
                     &None::<String>, // content_fm_body_attrs
                     &None::<String>, // frontmatter
                     &ur_sess_message_id,
-                    &None::<String>, // ur_ingest_session_issue_acct_project_id
                 ],
                 |row| row.get(0),
             )?;
@@ -185,7 +184,6 @@ impl InsertableResource<ImapElaboration> for EmailResource {
                 &None::<String>, // content_fm_body_attrs
                 &None::<String>, // frontmatter
                 &ur_sess_message_id,
-                &None::<String>, // ur_ingest_session_issue_acct_project_id
             ],
             |row| row.get(0),
         )?;
@@ -215,7 +213,6 @@ impl InsertableResource<ImapElaboration> for EmailResource {
                     &None::<String>, // content_fm_body_attrs
                     &None::<String>, // frontmatter
                     &ur_sess_message_id,
-                    &None::<String>, // ur_ingest_session_issue_acct_project_id
                 ],
                 |row| row.get(0),
             )?;
@@ -248,7 +245,6 @@ impl InsertableResource<ImapElaboration> for EmailResource {
                     &None::<String>, // content_fm_body_attrs
                     &None::<String>, // frontmatter
                     &ur_sess_message_id,
-                    &None::<String>, // ur_ingest_session_issue_acct_project_id
                 ],
                 |row| row.get(0),
             )?;
