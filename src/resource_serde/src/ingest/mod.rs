@@ -860,7 +860,6 @@ impl UniformResourceWriter<ContentResource> for CapturableExecResource<ContentRe
                                                 &None::<String>,
                                                 &None::<String>,
                                                 &None::<String>,
-                                                &None::<String>,
                                             ],
                                             |row| row.get::<_, String>(0),
                                         );
