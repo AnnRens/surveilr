@@ -266,9 +266,9 @@ impl Default for EncounterableResourcePathRules {
             .into_iter()
             .chain(markitdown_transform)
             .chain(metadata_extract)
+            .chain(content_acquirable)
             .chain(capturable_executables)
             .chain(capturable_executables_sql)
-            .chain(content_acquirable)
             .chain(jsonl_content_replace);
 
         EncounterableResourcePathRules {
