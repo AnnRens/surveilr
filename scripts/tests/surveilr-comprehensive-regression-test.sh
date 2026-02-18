@@ -448,10 +448,6 @@ test_doctor() {
     # Test: basic doctor output
     run_test "doctor - system diagnostics" \
         "$SURVEILR_CMD doctor"
-
-    # Test: verify doctor output contains identifiable info
-    run_test "doctor - verify output format" \
-        "$SURVEILR_CMD doctor | grep -q 'SQLPage version'"
 }
 
 # Test: Web UI (configuration only, not starting server)

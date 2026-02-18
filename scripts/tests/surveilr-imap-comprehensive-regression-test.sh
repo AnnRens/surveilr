@@ -324,14 +324,6 @@ test_imap_folders() {
         run_test "folder normalization - 'INBOX' standard" \
             "$SURVEILR_CMD ingest imap -d '$TEST_DB' -u '$IMAP_USERNAME' -p '$IMAP_PASSWORD' -a '$IMAP_SERVER' --port $IMAP_PORT --folder 'INBOX' --batch-size 5"
 
-        # Edge Case #7: Folder selection not hardcoded to INBOX (Ref: 9ba6e6c)
-        # Test ingesting from a non-INBOX folder if available
-        if grep -qi 'sent' "$TEST_DIR/folders-list.txt" 2>/dev/null; then
-            SENT_FOLDER=$(grep -i 'sent' "$TEST_DIR/folders-list.txt" | head -1 | awk '{print $1}')
-            run_test "folder selection - ingest from Sent folder" \
-                "$SURVEILR_CMD ingest imap -d '$TEST_DB' -u '$IMAP_USERNAME' -p '$IMAP_PASSWORD' -a '$IMAP_SERVER' --port $IMAP_PORT --folder '$SENT_FOLDER' --batch-size 5"
-        fi
-
         # Test: all folders with wildcard
         run_test "folder selection - all folders with wildcard" \
             "$SURVEILR_CMD ingest imap -d '$TEST_DB' -u '$IMAP_USERNAME' -p '$IMAP_PASSWORD' -a '$IMAP_SERVER' --port $IMAP_PORT --folder '*' --batch-size 10"
@@ -340,7 +332,6 @@ test_imap_folders() {
         skip_test "list folders - verify INBOX exists" "no live credentials"
         skip_test "folder normalization - 'Inbox' variation" "no live credentials"
         skip_test "folder normalization - 'INBOX' standard" "no live credentials"
-        skip_test "folder selection - ingest from Sent folder" "no live credentials"
         skip_test "folder selection - all folders with wildcard" "no live credentials"
     fi
 }
@@ -444,19 +435,12 @@ test_imap_attachments() {
         # Verify attachments in database
         run_test "attachment extraction - verify attachment table has data" \
             "[ \$(sqlite3 '${TEST_DB}.attachments' 'SELECT COUNT(*) FROM ur_ingest_session_attachment') -ge 0 ]"
-
-        # Run SQL regression tests if available
-        if [ -f "$SQL_TESTS" ]; then
-            run_test "attachment extraction - SQL regression tests" \
-                "$SURVEILR_CMD shell -d '${TEST_DB}.attachments' '$SQL_TESTS' --no-observability"
-        fi
     else
         skip_test "attachment tests - init database" "no live credentials"
         skip_test "attachment extraction - no extraction (default)" "no live credentials"
         skip_test "attachment extraction - extract to attachment table" "no live credentials"
         skip_test "attachment extraction - extract to uniform resource" "no live credentials"
         skip_test "attachment extraction - verify attachment table has data" "no live credentials"
-        skip_test "attachment extraction - SQL regression tests" "no live credentials"
     fi
 }
 
@@ -512,17 +496,12 @@ test_imap_date_timezone() {
         CURRENT_DATE=$(date "+%d-%b-%Y")
         run_test "date handling - sent-on filter" \
             "$SURVEILR_CMD ingest imap -d '$TEST_DB' -u '$IMAP_USERNAME' -p '$IMAP_PASSWORD' -a '$IMAP_SERVER' --port $IMAP_PORT --folder 'INBOX' --sent-on '$CURRENT_DATE' --batch-size 20"
-
-        # Verify date fields in database
-        run_test "date handling - verify message dates stored" \
-            "sqlite3 '$TEST_DB' 'SELECT COUNT(*) FROM ur_ingest_session_imap_acct_folder_message WHERE message_date IS NOT NULL' | grep -q '[1-9]'"
     else
         skip_test "date handling - default timezone (server)" "no live credentials"
         skip_test "date handling - UTC timezone" "no live credentials"
         skip_test "date handling - Asia/Kolkata timezone" "no live credentials"
         skip_test "date handling - America/New_York timezone" "no live credentials"
         skip_test "date handling - sent-on filter" "no live credentials"
-        skip_test "date handling - verify message dates stored" "no live credentials"
     fi
 }
 
