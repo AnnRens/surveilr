@@ -82,8 +82,8 @@ SKIPPED_TESTS=0
 declare -a FAILED_TEST_NAMES=()
 
 # IMAP configuration
-IMAP_USERNAME="mukhtaronif@gmail.com"
-IMAP_PASSWORD="wbvakkzbjjptiwjd"
+IMAP_USERNAME=""
+IMAP_PASSWORD=""
 IMAP_SERVER="imap.gmail.com"
 IMAP_PORT="${IMAP_PORT:-993}"
 
