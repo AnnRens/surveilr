@@ -6,6 +6,7 @@ use markitdown::{MarkItDown, model::ConversionOptions};
 use regex::Regex;
 use image;
 use crate::{DEFAULT_MARKITDOWN_TRANSFORM_REGEX_PATTERNS, DEFAULT_METADATA_EXTRACT_REGEX_PATTERNS};
+use crate::ocr::{needs_ocr, OcrPreprocessor};
 
 fn decode_pdf_string(bytes: &[u8]) -> String {
     // Check for UTF-16BE BOM (byte order mark: FE FF)
@@ -167,9 +168,33 @@ impl DocumentTransformer for MarkItDownTransformer {
     }
 
     fn transform_to_markdown(&self, content: &[u8], file_path: &Path) -> Result<String, Box<dyn Error>> {
+        // Check if this is a scanned PDF that needs OCR preprocessing
+        if needs_ocr(content, file_path).unwrap_or(false) {
+            tracing::info!("Applying OCR preprocessing to '{}'", file_path.display());
+
+            match OcrPreprocessor::process(content, file_path) {
+                Ok(ocr_text) => {
+                    return Ok(format!("# {}\n\n{}",
+                        file_path.file_stem()
+                            .and_then(|s| s.to_str())
+                            .unwrap_or("Document"),
+                        ocr_text
+                    ));
+                }
+                Err(e) => {
+                    tracing::warn!(
+                        "OCR preprocessing failed for '{}': {}. Attempting standard transformation.",
+                        file_path.display(),
+                        e
+                    );
+                    // Fall through to standard transformation
+                }
+            }
+        }
+
         // Write content to a temporary file since markitdown works with file paths
         use std::fs;
-        
+
         let temp_dir = std::env::temp_dir();
         let temp_file = temp_dir.join(format!("markitdown_input_{}", file_path.file_name().unwrap_or_default().to_string_lossy()));
         

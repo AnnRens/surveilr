@@ -101,6 +101,7 @@ reqwest = { version = "0.12.4", default-features = false, features = [
 indoc = "2.0.4"
 openssl = { version = "0.10", features = ["vendored"] }
 rustls = "0.23"
+kreuzberg = { version = "4.3", default-features = false, features = ["tokio-runtime", "pdf", "bundled-pdfium", "ocr"] }
 
 ## workspaces members
 surveilr_ux_cli = { path = "src/surveilr_ux_cli" }

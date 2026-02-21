@@ -21,6 +21,7 @@ mod attachment;
 
 pub mod collection;
 pub mod frontmatter;
+pub mod ocr;
 pub mod resource_type;
 pub mod shell;
 pub mod transform;

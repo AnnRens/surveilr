@@ -14,6 +14,7 @@ osquery-input.json
 /target
 sqlpage/
 data/
+.kreuzberg/
 
 regression*.sqlite.db
 *.test-e2e.sql
