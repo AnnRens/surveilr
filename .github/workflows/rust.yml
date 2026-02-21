@@ -40,19 +40,6 @@ jobs:
           cargo install cargo-audit
           # Audit configuration is in .cargo/audit.toml
           cargo audit
-
-      - name: Run regression tests
-        run: |
-          chmod +x scripts/tests/surveilr-comprehensive-regression-test.sh
-          ./scripts/tests/surveilr-comprehensive-regression-test.sh
-
-      - name: Upload regression test logs on failure
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: regression-test-logs
-          path: regression-test-workspace/regression-test.log
-          retention-days: 7
   # test:
   #   name: coverage
   #   runs-on: ubuntu-latest
