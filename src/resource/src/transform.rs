@@ -168,12 +168,27 @@ impl DocumentTransformer for MarkItDownTransformer {
     }
 
     fn transform_to_markdown(&self, content: &[u8], file_path: &Path) -> Result<String, Box<dyn Error>> {
-        // Check if this is a scanned PDF that needs OCR preprocessing
-        if needs_ocr(content, file_path).unwrap_or(false) {
+        tracing::debug!("transform_to_markdown called for: {}", file_path.display());
+
+        // Check if this is an image file or scanned PDF that needs OCR
+        let is_image = file_path
+            .extension()
+            .and_then(|s| s.to_str())
+            .map(|ext| matches!(ext.to_lowercase().as_str(), "jpg" | "jpeg" | "png" | "tiff" | "tif"))
+            .unwrap_or(false);
+
+        tracing::debug!("is_image: {}", is_image);
+
+        let needs_ocr_result = needs_ocr(content, file_path).unwrap_or(false);
+        tracing::debug!("needs_ocr: {}", needs_ocr_result);
+
+        if needs_ocr_result {
+            tracing::debug!("Starting OCR for: {}", file_path.display());
             tracing::info!("Applying OCR preprocessing to '{}'", file_path.display());
 
             match OcrPreprocessor::process(content, file_path) {
                 Ok(ocr_text) => {
+                    tracing::debug!("OCR success! Extracted {} chars", ocr_text.len());
                     return Ok(format!("# {}\n\n{}",
                         file_path.file_stem()
                             .and_then(|s| s.to_str())
@@ -182,14 +197,23 @@ impl DocumentTransformer for MarkItDownTransformer {
                     ));
                 }
                 Err(e) => {
+                    tracing::debug!("OCR failed: {}", e);
+                    // For images, OCR is the only option - don't fall through to MarkItDown
+                    if is_image {
+                        tracing::error!("OCR failed for image '{}': {}", file_path.display(), e);
+                        return Err(format!("OCR processing failed for image: {}", e).into());
+                    }
+
                     tracing::warn!(
                         "OCR preprocessing failed for '{}': {}. Attempting standard transformation.",
                         file_path.display(),
                         e
                     );
-                    // Fall through to standard transformation
+                    // Fall through to standard transformation for PDFs
                 }
             }
+        } else {
+            tracing::debug!("needs_ocr returned false, skipping OCR");
         }
 
         // Write content to a temporary file since markitdown works with file paths

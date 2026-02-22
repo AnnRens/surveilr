@@ -112,6 +112,10 @@ impl OcrPreprocessor {
             format!("Failed to write temporary OCR file: {}", e)
         })?;
 
+        tracing::debug!("Temp file created: {}", temp_file.display());
+        tracing::debug!("Temp file size: {} bytes", content.len());
+        tracing::debug!("Original file: {}", file_path.display());
+
         // Clone for moving into thread
         let temp_file_clone = temp_file.clone();
         let file_path_display = file_path.display().to_string();
