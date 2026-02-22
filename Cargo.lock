@@ -9043,6 +9043,7 @@ dependencies = [
  "is_executable",
  "kreuzberg",
  "lazy_static",
+ "libc",
  "lopdf 0.34.0",
  "markitdown",
  "opentelemetry 0.27.1",

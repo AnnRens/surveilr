@@ -112,21 +112,58 @@ impl OcrPreprocessor {
             format!("Failed to write temporary OCR file: {}", e)
         })?;
 
-        // Clone temp_file path for use in closure
+        // Clone for moving into thread
         let temp_file_clone = temp_file.clone();
         let file_path_display = file_path.display().to_string();
 
-        // Run kreuzberg in a blocking context to avoid nested runtime issues
-        // If we're in a tokio runtime, use spawn_blocking; otherwise run directly
-        let result = if tokio::runtime::Handle::try_current().is_ok() {
-            // We're inside a tokio runtime, use spawn_blocking
-            tokio::task::block_in_place(|| {
+        // Run kreuzberg on a separate OS thread to avoid nested runtime issues
+        // kreuzberg internally creates its own tokio runtime, so we must isolate it
+        let result = std::thread::spawn(move || {
+            #[cfg(unix)]
+            {
+                // Suppress Tesseract's "Estimating resolution" output by redirecting stderr
+                use std::os::unix::io::AsRawFd;
+                let stderr_fd = std::io::stderr().as_raw_fd();
+                let saved_stderr = unsafe { libc::dup(stderr_fd) };
+
+                // Redirect stderr to /dev/null
+                let devnull = std::fs::OpenOptions::new()
+                    .write(true)
+                    .open("/dev/null")
+                    .ok();
+
+                if let Some(null_file) = devnull {
+                    unsafe {
+                        libc::dup2(null_file.as_raw_fd(), stderr_fd);
+                    }
+                }
+
+                // Run OCR
+                let result = Self::extract_with_kreuzberg(&temp_file_clone);
+
+                // Restore original stderr
+                if saved_stderr >= 0 {
+                    unsafe {
+                        libc::dup2(saved_stderr, stderr_fd);
+                        libc::close(saved_stderr);
+                    }
+                }
+
+                result
+            }
+
+            #[cfg(not(unix))]
+            {
+                // On non-Unix systems, run without suppression
                 Self::extract_with_kreuzberg(&temp_file_clone)
-            })
-        } else {
-            // Not in a tokio runtime, run directly
-            Self::extract_with_kreuzberg(&temp_file)
-        };
+            }
+        })
+        .join()
+        .unwrap_or_else(|_| {
+            Err(kreuzberg::KreuzbergError::UnsupportedFormat(
+                "Thread panicked during OCR processing".to_string()
+            ))
+        });
 
         // Clean up temp file
         let _ = fs::remove_file(&temp_file);
