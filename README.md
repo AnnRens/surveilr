@@ -191,6 +191,112 @@ $ surveilr ingest files --root-fs-path /documents --watch \
 
 The file watching daemon runs until interrupted with Ctrl+C, continuously monitoring for changes and maintaining an up-to-date RSSD.
 
+## OCR (Optical Character Recognition) for Documents and Images
+
+`surveilr` includes built-in OCR capabilities powered by [Tesseract](https://github.com/tesseract-ocr/tesseract) to automatically extract text from scanned PDFs and images during ingestion. This enables full-text search and analysis of documents that don't have embedded text layers.
+
+### Supported File Types
+
+- **Scanned PDFs**: PDFs without embedded text layers (automatically detected)
+- **Images**: JPG, JPEG, PNG, TIFF, TIF files
+
+### Prerequisites
+
+Before using OCR features, download the required Tesseract language models:
+
+```bash
+# Download English language models (required for OCR)
+$ ./scripts/download-tessdata.sh
+```
+
+This downloads the trained data files (~15MB) to `support/tessdata/`:
+- `eng.traineddata` - English language model
+- `osd.traineddata` - Orientation and script detection
+
+### How It Works
+
+OCR processing happens automatically during file ingestion:
+
+1. **Automatic Detection**: Surveilr checks if PDFs have embedded text (by sampling the first 3 pages)
+2. **OCR Processing**: Files with less than 50 characters are processed through Tesseract OCR
+3. **Text Extraction**: Extracted text is stored in the `uniform_resource_transform` table as markdown
+4. **Metadata Preservation**: Original files remain in `uniform_resource` with full metadata
+
+### Basic Usage
+
+```bash
+# Ingest files with automatic OCR processing
+$ surveilr ingest files -r /path/to/documents
+
+# Check OCR results in the database
+$ sqlite3 resource-surveillance.sqlite.db \
+  "SELECT uri, LENGTH(content) as text_length
+   FROM uniform_resource_transform
+   WHERE nature = 'md'
+   ORDER BY created_at DESC
+   LIMIT 10"
+```
+
+### OCR Performance
+
+- **Speed**: Depends on document complexity and image resolution
+- **Accuracy**: Best with clear, high-contrast text
+- **Cache**: OCR results are cached in `.kreuzberg/` to avoid reprocessing
+- **Threading**: OCR runs on separate OS threads to avoid blocking the main runtime
+
+### Querying OCR Results
+
+OCR-extracted text is stored alongside the original files:
+
+```bash
+# Find all OCR-processed documents
+$ sqlite3 resource-surveillance.sqlite.db \
+  "SELECT ur.uri, urt.content
+   FROM uniform_resource ur
+   JOIN uniform_resource_transform urt ON ur.uniform_resource_id = urt.uniform_resource_id
+   WHERE ur.nature IN ('pdf', 'jpg', 'jpeg', 'png', 'tiff', 'tif')"
+
+# Search OCR text for specific terms
+$ sqlite3 resource-surveillance.sqlite.db \
+  "SELECT ur.uri
+   FROM uniform_resource ur
+   JOIN uniform_resource_transform urt ON ur.uniform_resource_id = urt.uniform_resource_id
+   WHERE urt.content LIKE '%contract%'
+     AND ur.nature IN ('pdf', 'jpg', 'jpeg', 'png')"
+
+# Get statistics on OCR processing
+$ sqlite3 resource-surveillance.sqlite.db \
+  "SELECT
+     ur.nature,
+     COUNT(*) as file_count,
+     AVG(LENGTH(urt.content)) as avg_text_length
+   FROM uniform_resource ur
+   JOIN uniform_resource_transform urt ON ur.uniform_resource_id = urt.uniform_resource_id
+   WHERE ur.nature IN ('pdf', 'jpg', 'jpeg', 'png', 'tiff', 'tif')
+   GROUP BY ur.nature"
+```
+
+### Troubleshooting
+
+**OCR not working?**
+1. Ensure tessdata files are downloaded: `ls support/tessdata/`
+2. Check file permissions on the tessdata directory
+
+**Poor OCR accuracy?**
+- Use higher resolution images (300 DPI recommended)
+- Ensure images have good contrast
+- Avoid skewed or rotated text
+- Consider pre-processing images with tools like ImageMagick
+
+**Memory issues?**
+- OCR processes large files one at a time
+- The `.kreuzberg/` cache directory can be safely deleted to free up space
+- Consider processing files in smaller batches
+
+### Advanced Configuration
+
+OCR behavior can be customized through the database resource pattern rules. See `uniform_resource_transform` documentation for details on transformation pipelines.
+
 ## Singer Tap Data Ingestion
 
 `surveilr` supports ingesting data from [Singer taps](https://hub.meltano.com/), which are standardized data extraction tools that output JSONL format with `SCHEMA`, `RECORD`, and `STATE` message types.
