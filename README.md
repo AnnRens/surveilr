@@ -153,6 +153,32 @@ kind of _identifying_ or _differenting_ field(s) like `$(hostname)` into the
 $ export SURVEILR_STATEDB_FS_PATH="resource-surveillance-$(hostname).sqlite.db"
 ```
 
+### Device Identification in Docker and Multi-Environment Deployments
+
+By default, `surveilr` identifies each device by its hostname. In containerized environments
+(Docker, Kubernetes), this can cause duplicate entries when containers are recreated because
+each new container gets a different hostname, leading to a new device ID.
+
+To ensure consistent device identification across container rebuilds or when moving RSSDs
+between environments, set the `SURVEILR_DEVICE_NAME` environment variable:
+
+```bash
+# Local environment
+$ export SURVEILR_DEVICE_NAME="production-server"
+$ surveilr ingest files -r /data
+```
+
+**When to use SURVEILR_DEVICE_NAME:**
+- Docker/container deployments where containers are frequently recreated
+- Production environments where consistent device identity is required
+- When sharing RSSD files across different machines
+- CI/CD pipelines where the same logical environment runs on different hosts
+
+**Benefits:**
+- Prevents duplicate resource entries after container rebuilds
+- Maintains consistent device tracking across deployments
+- Enables proper resource deduplication based on content
+
 Here's how you use the most common `ingest` patterns:
 
 ```bash

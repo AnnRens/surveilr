@@ -9,13 +9,21 @@ pub struct Device {
 
 impl Device {
     pub fn new(boundary: Option<String>) -> Device {
-        let name = hostname::get()
-            .map(|os_str| {
-                os_str
-                    .into_string()
+        // Check SURVEILR_DEVICE_NAME environment variable first
+        // This allows explicit device naming in Docker containers and production environments
+        let name = std::env::var("SURVEILR_DEVICE_NAME")
+            .ok()
+            .and_then(|s| if s.trim().is_empty() { None } else { Some(s) })
+            .unwrap_or_else(|| {
+                // Fall back to hostname if env var not set
+                hostname::get()
+                    .map(|os_str| {
+                        os_str
+                            .into_string()
+                            .unwrap_or_else(|_| "unknown".to_owned())
+                    })
                     .unwrap_or_else(|_| "unknown".to_owned())
-            })
-            .unwrap_or_else(|_| "unknown".to_owned());
+            });
 
         Device { name, boundary }
     }
