@@ -21,7 +21,6 @@ mod attachment;
 
 pub mod collection;
 pub mod frontmatter;
-pub mod ocr;
 pub mod resource_type;
 pub mod shell;
 pub mod transform;
@@ -150,7 +149,7 @@ const DEFAULT_ACQUIRE_CONTENT_EXTNS_REGEX_PATTERNS: [&str; 1] = [
     r"(?i)\.(?P<nature>md|mdx|html|json|jsonc|puml|txt|toml|yml|yaml|xml|tap|csv|tsv|ssv|psv|tm7|js|ts|bat|sh|rb|py|ps1|php|java|jpg|jpeg|png|gif|bmp|tiff|svg|webp|mp4|mp3|xlsx|xls|ods|pptx|ppt|doc|zip)$",
 ];
 const DEFAULT_MARKITDOWN_TRANSFORM_REGEX_PATTERNS: [&str; 1] =
-    [r"(?i)\.(?P<nature>pdf|docx|pptx|ppt|doc|jpg|jpeg|png|tiff|tif)$"];
+    [r"(?i)\.(?P<nature>pdf|docx|pptx|ppt|doc)$"];
 const DEFAULT_METADATA_EXTRACT_REGEX_PATTERNS: [&str; 4] = [
     r"(?i)\.(?P<nature>pdf|docx|xlsx|xls|ods|pptx|ppt|doc)$",
     r"(?i)\.(?P<nature>jpg|jpeg|png|gif|bmp|tiff|svg|webp)$",

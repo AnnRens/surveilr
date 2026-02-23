@@ -50,9 +50,10 @@ RUN update-ca-certificates && \
     python --version && pip --version && \
     libtool --version && autoreconf --version && pkg-config --version
 
-# 🔹 Install Rust (stable - required for kreuzberg 4.3.6 which needs rustc 1.91+)
-RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable && \
-    /root/.cargo/bin/rustup update stable
+# 🔹 Install Rust
+RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y && \
+    /root/.cargo/bin/rustup install nightly && \
+    /root/.cargo/bin/rustup default nightly
 ENV PATH="/root/.cargo/bin:${PATH}"
 
 # # 🔹 Manually compile Oniguruma (libonig) from source for static linking

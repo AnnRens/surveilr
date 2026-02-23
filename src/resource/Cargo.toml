@@ -48,8 +48,3 @@ markitdown = "0.1"
 
 # Image processing libraries
 image = "0.24"
-
-# OCR for scanned documents
-kreuzberg.workspace = true
-libc = "0.2"
-
