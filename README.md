@@ -244,38 +244,6 @@ $ sqlite3 resource-surveillance.sqlite.db \
 - **Cache**: OCR results are cached in `.kreuzberg/` to avoid reprocessing
 - **Threading**: OCR runs on separate OS threads to avoid blocking the main runtime
 
-### Querying OCR Results
-
-OCR-extracted text is stored alongside the original files:
-
-```bash
-# Find all OCR-processed documents
-$ sqlite3 resource-surveillance.sqlite.db \
-  "SELECT ur.uri, urt.content
-   FROM uniform_resource ur
-   JOIN uniform_resource_transform urt ON ur.uniform_resource_id = urt.uniform_resource_id
-   WHERE ur.nature IN ('pdf', 'jpg', 'jpeg', 'png', 'tiff', 'tif')"
-
-# Search OCR text for specific terms
-$ sqlite3 resource-surveillance.sqlite.db \
-  "SELECT ur.uri
-   FROM uniform_resource ur
-   JOIN uniform_resource_transform urt ON ur.uniform_resource_id = urt.uniform_resource_id
-   WHERE urt.content LIKE '%contract%'
-     AND ur.nature IN ('pdf', 'jpg', 'jpeg', 'png')"
-
-# Get statistics on OCR processing
-$ sqlite3 resource-surveillance.sqlite.db \
-  "SELECT
-     ur.nature,
-     COUNT(*) as file_count,
-     AVG(LENGTH(urt.content)) as avg_text_length
-   FROM uniform_resource ur
-   JOIN uniform_resource_transform urt ON ur.uniform_resource_id = urt.uniform_resource_id
-   WHERE ur.nature IN ('pdf', 'jpg', 'jpeg', 'png', 'tiff', 'tif')
-   GROUP BY ur.nature"
-```
-
 ### Troubleshooting
 
 **OCR not working?**
