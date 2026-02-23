@@ -1,0 +1,110 @@
+{
+  "surveilr-ingest": {
+    "args": {
+      "state_db_fs_path": "resource-surveillance.sqlite.db"
+    },
+    "env": {
+      "current_dir": "/Users/macbook/Downloads/surveilr/support/test-fixtures"
+    },
+    "behavior": {
+      "classifier": {
+        "flaggables": [
+          {
+            "regex": "(?i)\\.(?P<nature>md|mdx|html|json|jsonc|puml|txt|toml|yml|yaml|xml|tap|csv|tsv|ssv|psv|tm7|rb|ps1|php|java|ods|doc|pptx|ppt|xlsx|xls)$",
+            "flags": "CONTENT_ACQUIRABLE",
+            "nature": "?P<nature>"
+          },
+          {
+            "regex": "(?i)\\.(?P<nature>zip)$",
+            "flags": "CONTENT_ACQUIRABLE | CONTENT_ACQUIRABLE_TRANSFORM_MARKITDOWN_LOG",
+            "nature": "?P<nature>"
+          },
+          {
+            "regex": "/(.git|node_modules)/",
+            "flags": "IGNORE_RESOURCE",
+            "nature": null
+          },
+          {
+            "regex": "surveilr-SQL",
+            "flags": "CAPTURABLE_EXECUTABLE | CAPTURABLE_SQL",
+            "nature": null
+          },
+          {
+            "regex": "surveilr\\[(?P<nature>[^\\]]*)\\]",
+            "flags": "CAPTURABLE_EXECUTABLE",
+            "nature": "?P<nature>"
+          },
+          {
+            "regex": "(?i)\\.(?P<nature>pdf|docx)$",
+            "flags": "CONTENT_ACQUIRABLE | CONTENT_ACQUIRABLE_TRANSFORM_MARKITDOWN | CONTENT_ACQUIRABLE_TRANSFORM_MARKITDOWN_LOG",
+            "nature": "?P<nature>"
+          },
+          {
+            "regex": "(?i)\\.(?P<nature>jpg|jpeg|png|gif|bmp|tiff|svg|webp)$",
+            "flags": "CONTENT_ACQUIRABLE | CONTENT_ACQUIRABLE_TRANSFORM_MARKITDOWN_LOG",
+            "nature": "?P<nature>"
+          },
+          {
+            "regex": "(?i)\\.(?P<nature>mp4|mp3)$",
+            "flags": "CONTENT_ACQUIRABLE | CONTENT_ACQUIRABLE_TRANSFORM_MARKITDOWN_LOG",
+            "nature": "?P<nature>"
+          },
+          {
+            "regex": "(?i)(\\.jsonl$|\\.surveilr\\[(?P<service>singer|meltano|airbyte|jsonl)\\]\\.)",
+            "flags": "CONTENT_ACQUIRABLE | CONTENT_REPLACE_JSON_LINES",
+            "nature": null
+          },
+          {
+            "regex": "^/Users/macbook/Downloads/surveilr/support/test\\-fixtures/resource\\-surveillance\\.sqlite\\.db$",
+            "flags": "IGNORE_RESOURCE",
+            "nature": null
+          },
+          {
+            "regex": "^/Users/macbook/Downloads/surveilr/support/test\\-fixtures/resource\\-surveillance\\.sqlite\\.wal$",
+            "flags": "IGNORE_RESOURCE",
+            "nature": null
+          },
+          {
+            "regex": "^/Users/macbook/Downloads/surveilr/support/test\\-fixtures/resource\\-surveillance\\.sqlite\\.db\\-journal$",
+            "flags": "IGNORE_RESOURCE",
+            "nature": null
+          }
+        ],
+        "rewrite_path_regexs": [
+          {
+            "regex": "(\\\\.ndjson)$",
+            "replace": ".jsonl"
+          },
+          {
+            "regex": "(\\\\.plantuml)$",
+            "replace": ".puml"
+          },
+          {
+            "regex": "(\\\\.text)$",
+            "replace": ".txt"
+          },
+          {
+            "regex": "(\\\\.yaml)$",
+            "replace": ".yml"
+          }
+        ],
+        "smart_ignore_conf_files": [
+          ".surveilr_ignore"
+        ]
+      },
+      "root_fs_paths": [
+        "./echo-stdin.surveilr[json].sh"
+      ]
+    },
+    "device": {
+      "device_id": "01KDR34J2GMC0N9W3GMK5AR3MT"
+    },
+    "session": {
+      "walk-session-id": "01KDR39HVDVKQJCJNKDNNVBNHH",
+      "walk-path-id": "01KDR39HVFT24QEBJ93HE3C7ZV",
+      "dir-entry": {
+        "path": "/Users/macbook/Downloads/surveilr/support/test-fixtures/echo-stdin.surveilr[json].sh"
+      }
+    }
+  }
+}
