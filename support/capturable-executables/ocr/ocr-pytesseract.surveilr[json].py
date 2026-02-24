@@ -18,7 +18,7 @@ import sys
 import json
 import hashlib
 import os
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, Any, Optional
 
@@ -76,7 +76,7 @@ def calculate_confidence(ocr_data: Dict) -> Dict[str, float]:
     """Calculate OCR confidence statistics"""
     confidences = [
         int(conf) for conf in ocr_data['conf']
-        if conf != '-1' and conf.strip()
+        if str(conf) != '-1' and str(conf).strip()
     ]
 
     if not confidences:
@@ -153,7 +153,7 @@ def process_image_file(
             "preprocessing_applied": preprocess,
             "ocr_tool": "pytesseract",
             "tool_version": pytesseract.get_tesseract_version(),
-            "processed_at": datetime.utcnow().isoformat() + 'Z',
+            "processed_at": datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'),
             "char_count": len(ocr_text),
             "word_count": len(ocr_text.split()),
             "line_count": len(ocr_text.splitlines())
@@ -164,7 +164,7 @@ def process_image_file(
             "success": False,
             "file_path": str(file_path),
             "error": str(e),
-            "processed_at": datetime.utcnow().isoformat() + 'Z'
+            "processed_at": datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z')
         }
 
 
@@ -191,7 +191,7 @@ def process_pdf_file(
             "success": False,
             "file_path": str(file_path),
             "error": "pdf2image not installed. Install with: pip install pdf2image",
-            "processed_at": datetime.utcnow().isoformat() + 'Z'
+            "processed_at": datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z')
         }
 
     try:
@@ -244,7 +244,7 @@ def process_pdf_file(
             "preprocessing_applied": preprocess,
             "ocr_tool": "pytesseract",
             "tool_version": str(pytesseract.get_tesseract_version()),
-            "processed_at": datetime.utcnow().isoformat() + 'Z',
+            "processed_at": datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'),
             "char_count": len(combined_text),
             "word_count": len(combined_text.split()),
             "line_count": len(combined_text.splitlines())
@@ -255,7 +255,7 @@ def process_pdf_file(
             "success": False,
             "file_path": str(file_path),
             "error": str(e),
-            "processed_at": datetime.utcnow().isoformat() + 'Z'
+            "processed_at": datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z')
         }
 
 
@@ -296,7 +296,7 @@ def main():
             "file_path": str(file_path),
             "error": f"Unsupported file type: {file_ext}",
             "supported_types": [".jpg", ".jpeg", ".png", ".tiff", ".tif", ".bmp", ".gif", ".webp", ".pdf"],
-            "processed_at": datetime.utcnow().isoformat() + 'Z'
+            "processed_at": datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z')
         }
 
     # Output JSON
