@@ -152,7 +152,7 @@ def process_image_file(
             "language": language,
             "preprocessing_applied": preprocess,
             "ocr_tool": "pytesseract",
-            "tool_version": pytesseract.get_tesseract_version(),
+            "tool_version": str(pytesseract.get_tesseract_version()),
             "processed_at": datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'),
             "char_count": len(ocr_text),
             "word_count": len(ocr_text.split()),
