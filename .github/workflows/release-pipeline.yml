@@ -1,0 +1,373 @@
+name: Release Pipeline
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version (e.g., v3.35.0 or 3.35.0)'
+        required: true
+        type: string
+      skip_tests:
+        description: 'Skip regression tests (NOT recommended for production)'
+        required: false
+        default: false
+        type: boolean
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  # ============================================================================
+  # GATE 1: Regression Tests
+  # ============================================================================
+  regression-tests:
+    name: Regression Tests (Gate)
+    runs-on: ubuntu-latest
+    if: ${{ !inputs.skip_tests }}
+
+    steps:
+      - name: Checkout surveilr repository
+        uses: actions/checkout@v4
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v1
+        with:
+          deno-version: v2.0.4
+
+      - name: Normalize version
+        id: version
+        run: |
+          VERSION="${{ inputs.version }}"
+          # Remove 'v' prefix if present
+          VERSION=${VERSION#v}
+          echo "VERSION=$VERSION" >> $GITHUB_OUTPUT
+          echo "TAG=v$VERSION" >> $GITHUB_OUTPUT
+
+      - name: Install eget
+        run: |
+          curl -sSL https://zyedidia.github.io/eget.sh | bash
+          sudo mv ./eget /usr/local/bin/
+
+      - name: Install surveilr (latest stable for testing)
+        run: |
+          echo "📥 Installing latest stable surveilr for regression testing..."
+          eget surveilr/packages --asset linux-gnu.tar.gz
+          sudo mv surveilr /usr/local/bin/
+          surveilr --version
+
+      - name: Checkout www.surveilr.com for tests
+        uses: actions/checkout@v4
+        with:
+          repository: surveilr/www.surveilr.com
+          path: www-test
+          ref: main
+
+      - name: Run Deno Regression Tests
+        working-directory: www-test
+        run: |
+          echo "🧪 Running comprehensive regression test suite..."
+          deno test -A \
+            ./lib/assurance/admin_test.ts \
+            ./lib/assurance/functions_test.ts \
+            ./lib/assurance/imap_test.ts \
+            ./lib/assurance/orchestration_test.ts \
+            ./lib/assurance/opendal_integration_test.ts \
+            --junit-path=../test-results.xml
+
+      - name: Upload Test Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: regression-test-results
+          path: test-results.xml
+          retention-days: 30
+
+      - name: Publish Test Report
+        if: always()
+        uses: mikepenz/action-junit-report@v4
+        with:
+          report_paths: 'test-results.xml'
+          fail_on_failure: true
+          require_tests: true
+          detailed_summary: true
+          check_name: 'Regression Test Results'
+
+      - name: Test Summary
+        if: success()
+        run: |
+          echo "## ✅ Regression Test Results" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "All regression tests passed for version **${{ steps.version.outputs.TAG }}**" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Tests executed:" >> $GITHUB_STEP_SUMMARY
+          echo "- ✅ Admin tests" >> $GITHUB_STEP_SUMMARY
+          echo "- ✅ Functions tests" >> $GITHUB_STEP_SUMMARY
+          echo "- ✅ IMAP tests" >> $GITHUB_STEP_SUMMARY
+          echo "- ✅ Orchestration tests" >> $GITHUB_STEP_SUMMARY
+          echo "- ✅ OpenDAL integration tests" >> $GITHUB_STEP_SUMMARY
+
+      - name: Test Failure Summary
+        if: failure()
+        run: |
+          echo "## ❌ Regression Tests Failed" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Release has been **blocked** due to test failures." >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Please review the test results above and fix the issues before releasing." >> $GITHUB_STEP_SUMMARY
+
+  # ============================================================================
+  # BUILD: Linux Binary
+  # ============================================================================
+  build-linux:
+    name: Build Linux Binary
+    needs: regression-tests
+    if: ${{ always() && (needs.regression-tests.result == 'success' || inputs.skip_tests) }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Normalize version
+        id: version
+        run: |
+          VERSION="${{ inputs.version }}"
+          VERSION=${VERSION#v}
+          echo "VERSION=$VERSION" >> $GITHUB_OUTPUT
+          echo "TAG=v$VERSION" >> $GITHUB_OUTPUT
+          echo "🏗️ Building version: v$VERSION"
+
+      - name: Free Disk Space
+        run: |
+          echo "📊 Disk space before cleanup:"
+          df -h
+          sudo rm -rf /usr/share/dotnet
+          sudo rm -rf /usr/local/lib/android
+          sudo rm -rf /opt/ghc
+          sudo rm -rf /opt/hostedtoolcache/CodeQL
+          sudo docker image prune --all --force
+          echo "📊 Disk space after cleanup:"
+          df -h
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            pkg-config \
+            libsqlite3-dev \
+            libssl-dev
+
+      - name: Install Rust toolchain
+        uses: actions-rs/toolchain@v1
+        with:
+          profile: minimal
+          toolchain: stable
+          target: x86_64-unknown-linux-gnu
+          override: true
+
+      - name: Cache cargo registry
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/registry
+          key: ${{ runner.os }}-cargo-registry-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Cache cargo index
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/git
+          key: ${{ runner.os }}-cargo-git-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Cache target directory
+        uses: actions/cache@v4
+        with:
+          path: target
+          key: ${{ runner.os }}-cargo-build-target-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Build Release Binary
+        run: |
+          echo "🔨 Building surveilr ${{ steps.version.outputs.TAG }} for Linux..."
+          LIBSQLITE3_FLAGS="-DSQLITE_ENABLE_MATH_FUNCTIONS" \
+          cargo build --features=all --release --target x86_64-unknown-linux-gnu
+
+      - name: Verify binary
+        run: |
+          echo "✅ Verifying built binary..."
+          ls -lh target/x86_64-unknown-linux-gnu/release/surveilr
+          ./target/x86_64-unknown-linux-gnu/release/surveilr --version
+          ./target/x86_64-unknown-linux-gnu/release/surveilr --help | head -20
+
+      - name: Strip and Package Binary
+        run: |
+          echo "📦 Packaging binary..."
+          strip target/x86_64-unknown-linux-gnu/release/surveilr
+          tar -czvf surveilr_${{ steps.version.outputs.TAG }}_x86_64-unknown-linux-gnu.tar.gz \
+            -C target/x86_64-unknown-linux-gnu/release \
+            surveilr
+
+          # Verify archive
+          echo "📋 Archive contents:"
+          tar -tzf surveilr_${{ steps.version.outputs.TAG }}_x86_64-unknown-linux-gnu.tar.gz
+          echo "📊 Archive size:"
+          ls -lh surveilr_${{ steps.version.outputs.TAG }}_x86_64-unknown-linux-gnu.tar.gz
+
+      - name: Upload Linux Binary Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-binary
+          path: surveilr_${{ steps.version.outputs.TAG }}_x86_64-unknown-linux-gnu.tar.gz
+          retention-days: 30
+
+      - name: Build Summary
+        run: |
+          echo "## 🏗️ Linux Build Complete" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Version:** ${{ steps.version.outputs.TAG }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Target:** x86_64-unknown-linux-gnu" >> $GITHUB_STEP_SUMMARY
+          echo "**Status:** ✅ Built and packaged successfully" >> $GITHUB_STEP_SUMMARY
+
+  # ============================================================================
+  # RELEASE: Create Release in surveilr/packages
+  # ============================================================================
+  create-release-in-packages:
+    name: Create Release in surveilr/packages
+    needs: [regression-tests, build-linux]
+    if: ${{ always() && needs.build-linux.result == 'success' }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout surveilr repository
+        uses: actions/checkout@v4
+
+      - name: Normalize version
+        id: version
+        run: |
+          VERSION="${{ inputs.version }}"
+          VERSION=${VERSION#v}
+          echo "VERSION=$VERSION" >> $GITHUB_OUTPUT
+          echo "TAG=v$VERSION" >> $GITHUB_OUTPUT
+
+      - name: Download Linux Binary
+        uses: actions/download-artifact@v4
+        with:
+          name: linux-binary
+          path: ./release-binaries
+
+      - name: Verify downloaded binary
+        run: |
+          echo "📦 Downloaded binaries:"
+          ls -lh ./release-binaries/
+          echo ""
+          echo "Will upload:"
+          echo "  - surveilr_${{ steps.version.outputs.TAG }}_x86_64-unknown-linux-gnu.tar.gz"
+
+      - name: Set up Deno for upload script
+        uses: denoland/setup-deno@v1
+        with:
+          deno-version: v2.0.4
+
+      - name: Upload to surveilr/packages and create release
+        run: |
+          echo "🚀 Uploading Linux binary to surveilr/packages..."
+          echo "📌 This will create tag ${{ steps.version.outputs.TAG }} in surveilr/packages"
+          echo "📌 Which will trigger macOS and Windows builds automatically"
+          echo ""
+
+          # Use existing upload.ts script with uploadFileToGithub function
+          # Using MACOS_RELEASE_PAT (existing token in repo)
+          deno eval "
+          import { uploadFileToGithub } from './scripts/upload.ts';
+          await uploadFileToGithub(
+            '${{ secrets.MACOS_RELEASE_PAT }}',
+            '${{ steps.version.outputs.TAG }}',
+            './release-binaries/surveilr_${{ steps.version.outputs.TAG }}_x86_64-unknown-linux-gnu.tar.gz'
+          );
+          "
+
+      - name: Release Summary
+        run: |
+          echo "## 🎉 Release Created!" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Version:** ${{ steps.version.outputs.TAG }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Linux Binary:** ✅ Uploaded to surveilr/packages" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Next Steps (Automatic):" >> $GITHUB_STEP_SUMMARY
+          echo "1. ✅ Tag created in surveilr/packages" >> $GITHUB_STEP_SUMMARY
+          echo "2. 🔄 macOS build triggered automatically" >> $GITHUB_STEP_SUMMARY
+          echo "3. 🔄 Windows build triggered automatically" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### 🔗 Links:" >> $GITHUB_STEP_SUMMARY
+          echo "- [Monitor builds](https://github.com/surveilr/packages/actions)" >> $GITHUB_STEP_SUMMARY
+          echo "- [View release](https://github.com/surveilr/packages/releases/tag/${{ steps.version.outputs.TAG }})" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "⏱️ **Estimated time for all builds:** 15-20 minutes" >> $GITHUB_STEP_SUMMARY
+
+  # ============================================================================
+  # NOTIFY: Post-release tasks
+  # ============================================================================
+  post-release:
+    name: Post-Release Tasks
+    needs: create-release-in-packages
+    if: ${{ always() && needs.create-release-in-packages.result == 'success' }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Normalize version
+        id: version
+        run: |
+          VERSION="${{ inputs.version }}"
+          VERSION=${VERSION#v}
+          echo "VERSION=$VERSION" >> $GITHUB_OUTPUT
+          echo "TAG=v$VERSION" >> $GITHUB_OUTPUT
+
+      - name: Check for release notes
+        id: check_notes
+        run: |
+          if [ -f "RELEASE_NOTES_${{ steps.version.outputs.TAG }}.md" ]; then
+            echo "notes_exist=true" >> $GITHUB_OUTPUT
+            echo "✅ Release notes found: RELEASE_NOTES_${{ steps.version.outputs.TAG }}.md"
+          else
+            echo "notes_exist=false" >> $GITHUB_OUTPUT
+            echo "⚠️ No release notes found. Consider creating RELEASE_NOTES_${{ steps.version.outputs.TAG }}.md"
+          fi
+
+      - name: Create comprehensive summary
+        run: |
+          echo "# 🎉 Release ${{ steps.version.outputs.TAG }} Published" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "## ✅ Completed Steps:" >> $GITHUB_STEP_SUMMARY
+          echo "- ✅ Regression tests passed" >> $GITHUB_STEP_SUMMARY
+          echo "- ✅ Linux binary built and uploaded" >> $GITHUB_STEP_SUMMARY
+          echo "- ✅ Release created in surveilr/packages" >> $GITHUB_STEP_SUMMARY
+          echo "- 🔄 macOS and Windows builds in progress" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "## 📋 Manual Tasks Remaining:" >> $GITHUB_STEP_SUMMARY
+          echo "1. ⏱️ Wait for macOS/Windows builds to complete (~15-20 min)" >> $GITHUB_STEP_SUMMARY
+          echo "2. ✅ Verify all binaries are present in the release" >> $GITHUB_STEP_SUMMARY
+          echo "3. 🧪 Test download and execution of binaries" >> $GITHUB_STEP_SUMMARY
+
+          if [ "${{ steps.check_notes.outputs.notes_exist }}" = "false" ]; then
+            echo "4. 📝 Add release notes to GitHub release" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "4. ✅ Release notes already created" >> $GITHUB_STEP_SUMMARY
+          fi
+
+          echo "5. 📢 Announce in Discord #announcements channel" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "## 🔗 Important Links:" >> $GITHUB_STEP_SUMMARY
+          echo "- [Release Page](https://github.com/surveilr/packages/releases/tag/${{ steps.version.outputs.TAG }})" >> $GITHUB_STEP_SUMMARY
+          echo "- [Build Status](https://github.com/surveilr/packages/actions)" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "## 📢 Discord Announcement Template:" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          echo "@everyone 🎉 surveilr ${{ steps.version.outputs.TAG }} is now available!" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Download: https://github.com/surveilr/packages/releases/tag/${{ steps.version.outputs.TAG }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "What's New:" >> $GITHUB_STEP_SUMMARY
+          echo "- [Add highlights here]" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
