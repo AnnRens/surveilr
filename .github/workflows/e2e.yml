@@ -14,12 +14,8 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout www.surveilr.com repository
+      - name: Checkout surveilr repository
         uses: actions/checkout@v2
-        with:
-          repository: surveilr/www.surveilr.com
-          # token: ${{ secrets.GH_PAT }}
-          ref: 'main'
 
       - name: Set up Deno
         uses: denoland/setup-deno@v1
@@ -49,4 +45,4 @@ jobs:
           fi
 
       - name: Run Deno Tests
-        run: deno test -A ./lib/assurance/admin_test.ts ./lib/assurance/functions_test.ts ./lib/assurance/imap_test.ts ./lib/assurance/orchestration_test.ts ./lib/assurance/opendal_integration_test.ts
+        run: deno test -A ./support/regression-tests/admin_test.ts ./support/regression-tests/functions_test.ts ./support/regression-tests/imap_test.ts ./support/regression-tests/doctor_test.ts ./support/regression-tests/ingest_test.ts ./support/regression-tests/shell_test.ts ./support/regression-tests/orchestration_test.ts ./support/regression-tests/webui_test.ts
