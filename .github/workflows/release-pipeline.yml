@@ -161,6 +161,11 @@ jobs:
           name: surveilr-binary-for-testing
           path: ./bin
 
+      - name: Install system dependencies for tests
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y sqlite3
+
       - name: Install Built Binary
         run: |
           chmod +x ./bin/surveilr
