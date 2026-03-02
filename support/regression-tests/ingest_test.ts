@@ -455,9 +455,10 @@ Deno.test("task ingestion", async (t) => {
         if (result.code === 0) {
           ingestedCount++;
         }
+        // Disable WAL mode after each ingestion to prevent locks
+        await disableWalMode(taskRssdPath);
       }
     }
-    await disableWalMode(taskRssdPath);
 
     assert(ingestedCount > 0, "Should have ingested additional task files");
 

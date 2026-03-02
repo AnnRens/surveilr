@@ -33,7 +33,7 @@ Deno.test("web-ui server availability", async (t) => {
       await surveilrProcess;
     } catch (error) {
       // Ignore errors during cleanup (process may have already exited)
-      console.log("Cleanup warning:", error.message);
+      console.log("Cleanup warning:", error instanceof Error ? error.message : String(error));
     }
   }
 });
@@ -62,7 +62,7 @@ Deno.test("web-ui server using just surveilr", async (t) => {
       await surveilrProcess;
     } catch (error) {
       // Ignore errors during cleanup (process may have already exited)
-      console.log("Cleanup warning:", error.message);
+      console.log("Cleanup warning:", error instanceof Error ? error.message : String(error));
     }
   }
 });

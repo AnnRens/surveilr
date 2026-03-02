@@ -175,8 +175,9 @@ jobs:
             ./support/regression-tests/admin_test.ts \
             ./support/regression-tests/functions_test.ts \
             ./support/regression-tests/imap_test.ts \
-            ./support/regression-tests/doctor_test.ts \
             ./support/regression-tests/ingest_test.ts \
+            ./support/regression-tests/shell_test.ts \
+            ./support/regression-tests/doctor_test.ts \
             ./support/regression-tests/orchestration_test.ts \
             ./support/regression-tests/webui_test.ts
 
