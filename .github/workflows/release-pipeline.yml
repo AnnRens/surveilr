@@ -45,50 +45,36 @@ jobs:
           echo "📊 Disk space after cleanup:"
           df -h
 
-      - name: Install system dependencies
+      - name: Install Just
         run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            build-essential \
-            pkg-config \
-            libsqlite3-dev \
-            libssl-dev
+          curl --proto '=https' --tlsv1.2 -sSf https://just.systems/install.sh | bash -s -- --to /usr/local/bin
 
-      - name: Install Rust toolchain
-        uses: actions-rs/toolchain@v1
-        with:
-          profile: minimal
-          toolchain: stable
-          target: x86_64-unknown-linux-gnu
-          override: true
-
-      - name: Cache cargo registry
-        uses: actions/cache@v4
-        with:
-          path: ~/.cargo/registry
-          key: ${{ runner.os }}-cargo-registry-${{ hashFiles('**/Cargo.lock') }}
-
-      - name: Cache cargo index
-        uses: actions/cache@v4
-        with:
-          path: ~/.cargo/git
-          key: ${{ runner.os }}-cargo-git-${{ hashFiles('**/Cargo.lock') }}
-
-      - name: Cache target directory
-        uses: actions/cache@v4
-        with:
-          path: target
-          key: ${{ runner.os }}-cargo-build-target-${{ hashFiles('**/Cargo.lock') }}
-
-      - name: Build Release Binary
+      - name: Build Docker Image
         run: |
-          echo "🔨 Building surveilr ${{ steps.version.outputs.TAG }} for Linux..."
-          LIBSQLITE3_FLAGS="-DSQLITE_ENABLE_MATH_FUNCTIONS" \
-          cargo build --features=all --release --target x86_64-unknown-linux-gnu
+          echo "🐳 Building Docker image using just build-release (same as manual process)..."
+          just build-release
+
+      - name: Build Binary in Docker Container
+        run: |
+          echo "🔨 Building binary inside Docker container..."
+          mkdir -p releases
+          docker run --name surveilr-build \
+            -e LIBSQLITE3_FLAGS="-DSQLITE_ENABLE_MATH_FUNCTIONS" \
+            surveilr \
+            bash -c "cargo build --features=all --release --target x86_64-unknown-linux-gnu"
+
+      - name: Extract Binary from Docker Container
+        run: |
+          echo "📦 Extracting binary from Docker container..."
+          mkdir -p target/x86_64-unknown-linux-gnu/release
+          docker cp surveilr-build:/usr/src/surveilr/target/x86_64-unknown-linux-gnu/release/surveilr \
+            target/x86_64-unknown-linux-gnu/release/surveilr
+          docker rm surveilr-build
 
       - name: Verify binary
         run: |
           echo "✅ Verifying built binary..."
+          chmod +x target/x86_64-unknown-linux-gnu/release/surveilr
           ls -lh target/x86_64-unknown-linux-gnu/release/surveilr
           ./target/x86_64-unknown-linux-gnu/release/surveilr --version
           ./target/x86_64-unknown-linux-gnu/release/surveilr --help | head -20
