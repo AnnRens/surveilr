@@ -288,8 +288,9 @@ Deno.test("task ingestion", async (t) => {
     );
 
     // Ingest tasks using cat | surveilr ingest tasks pattern
+    // Filter out comment lines (starting with #) as JSONL doesn't support comments
     const ingestResult =
-      await $`cat ${deviceComputeJsonl} | surveilr ingest tasks -d ${taskRssdPath} --stdin`;
+      await $`cat ${deviceComputeJsonl} | grep -v "^#" | surveilr ingest tasks -d ${taskRssdPath} --stdin`;
     assertEquals(
       ingestResult.code,
       0,
@@ -323,8 +324,9 @@ Deno.test("task ingestion", async (t) => {
       "device-security.jsonl should exist in tasks/typical directory",
     );
 
+    // Filter out comment lines (starting with #) as JSONL doesn't support comments
     const ingestResult =
-      await $`cat ${deviceSecurityJsonl} | surveilr ingest tasks -d ${taskRssdPath} --stdin`;
+      await $`cat ${deviceSecurityJsonl} | grep -v "^#" | surveilr ingest tasks -d ${taskRssdPath} --stdin`;
     assertEquals(
       ingestResult.code,
       0,
@@ -341,8 +343,9 @@ Deno.test("task ingestion", async (t) => {
       "device-memory.jsonl should exist in tasks/typical directory",
     );
 
+    // Filter out comment lines (starting with #) as JSONL doesn't support comments
     const ingestResult =
-      await $`cat ${deviceMemoryJsonl} | surveilr ingest tasks -d ${taskRssdPath} --stats`;
+      await $`cat ${deviceMemoryJsonl} | grep -v "^#" | surveilr ingest tasks -d ${taskRssdPath} --stats`;
     assertEquals(
       ingestResult.code,
       0,
@@ -370,8 +373,9 @@ Deno.test("task ingestion", async (t) => {
       "device-storage.jsonl should exist in tasks/typical directory",
     );
 
+    // Filter out comment lines (starting with #) as JSONL doesn't support comments
     const ingestResult =
-      await $`cat ${deviceStorageJsonl} | surveilr ingest tasks -d ${taskRssdPath} --stdin`;
+      await $`cat ${deviceStorageJsonl} | grep -v "^#" | surveilr ingest tasks -d ${taskRssdPath} --stdin`;
     assertEquals(
       ingestResult.code,
       0,
@@ -380,7 +384,8 @@ Deno.test("task ingestion", async (t) => {
     await disableWalMode(taskRssdPath);
   });
 
-  await t.step("verify all task data in database", () => {
+  await t.step("verify all task data in database", async () => {
+    await disableWalMode(taskRssdPath);
     const db = new DB(taskRssdPath);
 
     // Verify tasks were ingested (from 4 different files)
@@ -444,8 +449,9 @@ Deno.test("task ingestion", async (t) => {
     for (const taskFile of taskFiles) {
       const taskPath = path.join(typicalTasksDir, taskFile);
       if (await Deno.stat(taskPath).catch(() => null)) {
+        // Filter out comment lines (starting with #) as JSONL doesn't support comments
         const result =
-          await $`cat ${taskPath} | surveilr ingest tasks -d ${taskRssdPath} --stdin`;
+          await $`cat ${taskPath} | grep -v "^#" | surveilr ingest tasks -d ${taskRssdPath} --stdin`;
         if (result.code === 0) {
           ingestedCount++;
         }

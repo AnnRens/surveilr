@@ -401,7 +401,7 @@ Deno.test("sqlite_lines", async (t) => {
 
 Deno.test("vsv functions", async (t) => {
   const testFixturesDir = path.fromFileUrl(
-    import.meta.resolve(`./test-fixtures`),
+    import.meta.resolve(`../test-fixtures`),
   );
   const psvFile = path.join(testFixturesDir, "pipe-separated-values.psv");
 

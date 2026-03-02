@@ -10,14 +10,14 @@ import { DB } from "https://deno.land/x/sqlite@v3.9.1/mod.ts";
 
 const E2E_TEST_DIR = join(Deno.cwd(), "support/regression-tests");
 const TEST_FIXTURES_DIR = join(Deno.cwd(), "support/test-fixtures");
-const DRH_DIR = join(Deno.cwd(), "lib/service/diabetes-research-hub");
+const DATASETS_DIR = join(E2E_TEST_DIR, "datasets-transformed-archive");
 const STUDY_FILES_ZIP = join(
-  DRH_DIR,
-  "datasets-transformed-archive/study-files.zip",
+  DATASETS_DIR,
+  "study-files.zip",
 );
 const STUDY_FILES_INGEST_DIR = join(
-  DRH_DIR,
-  "datasets-transformed-archive/study-files",
+  DATASETS_DIR,
+  "study-files",
 );
 const RSSD_PATH = join(
   E2E_TEST_DIR,
