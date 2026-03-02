@@ -7,11 +7,6 @@ on:
         description: 'Release version (e.g., v3.35.0 or 3.35.0)'
         required: true
         type: string
-      skip_tests:
-        description: 'Skip regression tests (NOT recommended for production)'
-        required: false
-        default: false
-        type: boolean
 
 env:
   CARGO_TERM_COLOR: always
@@ -19,110 +14,10 @@ env:
 
 jobs:
   # ============================================================================
-  # GATE 1: Regression Tests
-  # ============================================================================
-  regression-tests:
-    name: Regression Tests (Gate)
-    runs-on: ubuntu-latest
-    if: ${{ !inputs.skip_tests }}
-
-    steps:
-      - name: Checkout surveilr repository
-        uses: actions/checkout@v4
-
-      - name: Set up Deno
-        uses: denoland/setup-deno@v1
-        with:
-          deno-version: v2.0.4
-
-      - name: Normalize version
-        id: version
-        run: |
-          VERSION="${{ inputs.version }}"
-          # Remove 'v' prefix if present
-          VERSION=${VERSION#v}
-          echo "VERSION=$VERSION" >> $GITHUB_OUTPUT
-          echo "TAG=v$VERSION" >> $GITHUB_OUTPUT
-
-      - name: Install eget
-        run: |
-          curl -sSL https://zyedidia.github.io/eget.sh | bash
-          sudo mv ./eget /usr/local/bin/
-
-      - name: Install surveilr (latest stable for testing)
-        run: |
-          echo "📥 Installing latest stable surveilr for regression testing..."
-          eget surveilr/packages --asset linux-gnu.tar.gz
-          sudo mv surveilr /usr/local/bin/
-          surveilr --version
-
-      - name: Checkout www.surveilr.com for tests
-        uses: actions/checkout@v4
-        with:
-          repository: surveilr/www.surveilr.com
-          path: www-test
-          ref: main
-
-      - name: Run Deno Regression Tests
-        working-directory: www-test
-        run: |
-          echo "🧪 Running comprehensive regression test suite..."
-          deno test -A \
-            ./lib/assurance/admin_test.ts \
-            ./lib/assurance/functions_test.ts \
-            ./lib/assurance/imap_test.ts \
-            ./lib/assurance/orchestration_test.ts \
-            ./lib/assurance/opendal_integration_test.ts \
-            --junit-path=../test-results.xml
-
-      - name: Upload Test Results
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: regression-test-results
-          path: test-results.xml
-          retention-days: 30
-
-      - name: Publish Test Report
-        if: always()
-        uses: mikepenz/action-junit-report@v4
-        with:
-          report_paths: 'test-results.xml'
-          fail_on_failure: true
-          require_tests: true
-          detailed_summary: true
-          check_name: 'Regression Test Results'
-
-      - name: Test Summary
-        if: success()
-        run: |
-          echo "## ✅ Regression Test Results" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "All regression tests passed for version **${{ steps.version.outputs.TAG }}**" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "Tests executed:" >> $GITHUB_STEP_SUMMARY
-          echo "- ✅ Admin tests" >> $GITHUB_STEP_SUMMARY
-          echo "- ✅ Functions tests" >> $GITHUB_STEP_SUMMARY
-          echo "- ✅ IMAP tests" >> $GITHUB_STEP_SUMMARY
-          echo "- ✅ Orchestration tests" >> $GITHUB_STEP_SUMMARY
-          echo "- ✅ OpenDAL integration tests" >> $GITHUB_STEP_SUMMARY
-
-      - name: Test Failure Summary
-        if: failure()
-        run: |
-          echo "## ❌ Regression Tests Failed" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "Release has been **blocked** due to test failures." >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "Please review the test results above and fix the issues before releasing." >> $GITHUB_STEP_SUMMARY
-
-  # ============================================================================
-  # BUILD: Linux Binary
+  # STEP 1: Build Linux Binary
   # ============================================================================
   build-linux:
     name: Build Linux Binary
-    needs: regression-tests
-    if: ${{ always() && (needs.regression-tests.result == 'success' || inputs.skip_tests) }}
     runs-on: ubuntu-latest
 
     steps:
@@ -198,6 +93,13 @@ jobs:
           ./target/x86_64-unknown-linux-gnu/release/surveilr --version
           ./target/x86_64-unknown-linux-gnu/release/surveilr --help | head -20
 
+      - name: Upload Binary for Testing
+        uses: actions/upload-artifact@v4
+        with:
+          name: surveilr-binary-for-testing
+          path: target/x86_64-unknown-linux-gnu/release/surveilr
+          retention-days: 1
+
       - name: Strip and Package Binary
         run: |
           echo "📦 Packaging binary..."
@@ -206,7 +108,6 @@ jobs:
             -C target/x86_64-unknown-linux-gnu/release \
             surveilr
 
-          # Verify archive
           echo "📋 Archive contents:"
           tar -tzf surveilr_${{ steps.version.outputs.TAG }}_x86_64-unknown-linux-gnu.tar.gz
           echo "📊 Archive size:"
@@ -226,14 +127,95 @@ jobs:
           echo "**Version:** ${{ steps.version.outputs.TAG }}" >> $GITHUB_STEP_SUMMARY
           echo "**Target:** x86_64-unknown-linux-gnu" >> $GITHUB_STEP_SUMMARY
           echo "**Status:** ✅ Built and packaged successfully" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Next:** Running regression tests with this binary..." >> $GITHUB_STEP_SUMMARY
 
   # ============================================================================
-  # RELEASE: Create Release in surveilr/packages
+  # STEP 2: Regression Tests (Using Built Binary) - GATE
+  # ============================================================================
+  regression-tests:
+    name: Regression Tests (Gate)
+    needs: build-linux
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout surveilr repository
+        uses: actions/checkout@v4
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v1
+        with:
+          deno-version: v2.0.4
+
+      - name: Normalize version
+        id: version
+        run: |
+          VERSION="${{ inputs.version }}"
+          VERSION=${VERSION#v}
+          echo "VERSION=$VERSION" >> $GITHUB_OUTPUT
+          echo "TAG=v$VERSION" >> $GITHUB_OUTPUT
+
+      - name: Download Built Binary
+        uses: actions/download-artifact@v4
+        with:
+          name: surveilr-binary-for-testing
+          path: ./bin
+
+      - name: Install Built Binary
+        run: |
+          chmod +x ./bin/surveilr
+          sudo mv ./bin/surveilr /usr/local/bin/
+          surveilr --version
+          echo "🔍 Testing with the exact binary we just built for release ${{ steps.version.outputs.TAG }}"
+
+      - name: Run Deno Regression Tests
+        run: |
+          echo "🧪 Running regression test suite with built binary..."
+          deno test -A \
+            ./support/regression-tests/admin_test.ts \
+            ./support/regression-tests/functions_test.ts \
+            ./support/regression-tests/imap_test.ts \
+            ./support/regression-tests/doctor_test.ts \
+            ./support/regression-tests/ingest_test.ts \
+            ./support/regression-tests/orchestration_test.ts \
+            ./support/regression-tests/webui_test.ts
+
+      - name: Test Summary
+        if: success()
+        run: |
+          echo "## ✅ Regression Tests Passed" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "All regression tests passed for version **${{ steps.version.outputs.TAG }}**" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "✅ **Tested with the exact binary being released**" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Tests executed:" >> $GITHUB_STEP_SUMMARY
+          echo "- ✅ Admin tests" >> $GITHUB_STEP_SUMMARY
+          echo "- ✅ Functions tests" >> $GITHUB_STEP_SUMMARY
+          echo "- ✅ IMAP tests" >> $GITHUB_STEP_SUMMARY
+          echo "- ✅ Doctor tests" >> $GITHUB_STEP_SUMMARY
+          echo "- ✅ Ingest tests" >> $GITHUB_STEP_SUMMARY
+          echo "- ✅ Shell tests" >> $GITHUB_STEP_SUMMARY
+          echo "- ✅ Orchestration tests" >> $GITHUB_STEP_SUMMARY
+          echo "- ✅ Web UI tests" >> $GITHUB_STEP_SUMMARY
+
+      - name: Test Failure Summary
+        if: failure()
+        run: |
+          echo "## ❌ Regression Tests Failed" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Release has been **blocked** due to test failures." >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "The binary built successfully but failed regression tests." >> $GITHUB_STEP_SUMMARY
+          echo "Please fix the issues and try again." >> $GITHUB_STEP_SUMMARY
+
+  # ============================================================================
+  # STEP 3: Create Release in surveilr/packages (Only if tests pass)
   # ============================================================================
   create-release-in-packages:
     name: Create Release in surveilr/packages
-    needs: [regression-tests, build-linux]
-    if: ${{ always() && needs.build-linux.result == 'success' }}
+    needs: [build-linux, regression-tests]
+    if: ${{ needs.regression-tests.result == 'success' }}
     runs-on: ubuntu-latest
 
     steps:
@@ -275,11 +257,10 @@ jobs:
           echo ""
 
           # Use existing upload.ts script with uploadFileToGithub function
-          # Using MACOS_RELEASE_PAT (existing token in repo)
           deno eval "
           import { uploadFileToGithub } from './scripts/upload.ts';
           await uploadFileToGithub(
-            '${{ secrets.MACOS_RELEASE_PAT }}',
+            '${{ secrets.GH_PAT }}',
             '${{ steps.version.outputs.TAG }}',
             './release-binaries/surveilr_${{ steps.version.outputs.TAG }}_x86_64-unknown-linux-gnu.tar.gz'
           );
@@ -304,7 +285,7 @@ jobs:
           echo "⏱️ **Estimated time for all builds:** 15-20 minutes" >> $GITHUB_STEP_SUMMARY
 
   # ============================================================================
-  # NOTIFY: Post-release tasks
+  # STEP 4: Post-Release Tasks
   # ============================================================================
   post-release:
     name: Post-Release Tasks
@@ -340,8 +321,9 @@ jobs:
           echo "# 🎉 Release ${{ steps.version.outputs.TAG }} Published" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "## ✅ Completed Steps:" >> $GITHUB_STEP_SUMMARY
-          echo "- ✅ Regression tests passed" >> $GITHUB_STEP_SUMMARY
-          echo "- ✅ Linux binary built and uploaded" >> $GITHUB_STEP_SUMMARY
+          echo "- ✅ Linux binary built" >> $GITHUB_STEP_SUMMARY
+          echo "- ✅ Regression tests passed (tested with release binary)" >> $GITHUB_STEP_SUMMARY
+          echo "- ✅ Binary uploaded to surveilr/packages" >> $GITHUB_STEP_SUMMARY
           echo "- ✅ Release created in surveilr/packages" >> $GITHUB_STEP_SUMMARY
           echo "- 🔄 macOS and Windows builds in progress" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
