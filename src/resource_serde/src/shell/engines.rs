@@ -79,6 +79,13 @@ impl DuckdbEngine {
             // Step 3: Execute ATTACH and USE separately to ensure USE persists
             let attach_regex = Regex::new(r"(?i)\bATTACH\b").unwrap();
             let result = if !attach_regex.is_match(&processed_content) && !self.no_attach {
+                // Checkpoint WAL before attaching to avoid "malformed database" errors
+                use std::process::Command;
+                let _ = Command::new("sqlite3")
+                    .arg(&self.rssd)
+                    .arg("PRAGMA wal_checkpoint(TRUNCATE);")
+                    .output();
+
                 // Execute setup block first (ATTACH + USE)
                 let setup_sql = format!(
                     "INSTALL sqlite; LOAD sqlite; \
@@ -94,6 +101,13 @@ impl DuckdbEngine {
                 self.execute_with_cleanup_error_handling(&processed_content)?;
                 Ok(())
             } else {
+                // Checkpoint WAL even when user has custom ATTACH
+                use std::process::Command;
+                let _ = Command::new("sqlite3")
+                    .arg(&self.rssd)
+                    .arg("PRAGMA wal_checkpoint(TRUNCATE);")
+                    .output();
+
                 // User has their own ATTACH, execute everything together
                 let sql = format!("INSTALL sqlite; LOAD sqlite;\n{}", processed_content);
                 self.execute_with_cleanup_error_handling(&sql)?;
@@ -130,6 +144,14 @@ impl DuckdbEngine {
         // Execute ATTACH and USE separately
         let attach_regex = Regex::new(r"(?i)\bATTACH\b").unwrap();
         if !attach_regex.is_match(&processed_content) && !self.no_attach {
+            // Checkpoint WAL before attaching to avoid "malformed database" errors
+            // WAL files can cause issues if not properly checkpointed before DuckDB attach
+            use std::process::Command;
+            let _ = Command::new("sqlite3")
+                .arg(&self.rssd)
+                .arg("PRAGMA wal_checkpoint(TRUNCATE);")
+                .output();
+
             let setup_sql = format!(
                 "INSTALL sqlite; LOAD sqlite; \
                 ATTACH IF NOT EXISTS '{}' AS {} (TYPE SQLITE); \
@@ -143,6 +165,13 @@ impl DuckdbEngine {
             // Execute user SQL with SELECT detection
             self.execute_with_select_output(&processed_content, output_format)?;
         } else {
+            // Checkpoint WAL even when user has custom ATTACH
+            use std::process::Command;
+            let _ = Command::new("sqlite3")
+                .arg(&self.rssd)
+                .arg("PRAGMA wal_checkpoint(TRUNCATE);")
+                .output();
+
             let sql = format!("INSTALL sqlite; LOAD sqlite;\n{}", processed_content);
             self.execute_with_select_output(&sql, output_format)?;
         }
