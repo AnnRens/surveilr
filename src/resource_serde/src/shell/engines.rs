@@ -151,42 +151,44 @@ impl DuckdbEngine {
     }
 
     /// Execute SQL with SELECT detection and output formatting
-    /// Handles multiple statements by splitting on semicolons
+    /// Handles multiple statements by splitting on semicolons (respecting SQL syntax)
     fn execute_with_select_output(&self, sql: &str, output_format: &OutputFormat) -> Result<()> {
-        // Split on semicolons to handle multiple statements
-        let statements: Vec<&str> = sql.split(';')
-            .map(|s| s.trim())
-            .filter(|s| !s.is_empty())
-            .collect();
+        // Split on semicolons using a proper SQL-aware splitter
+        let statements = self.split_sql_statements(sql);
 
         for stmt in statements {
+            let trimmed = stmt.trim();
+            if trimmed.is_empty() {
+                continue;
+            }
+
             // Strip comments and detect if this is a SELECT query
-            let stmt_without_comments = self.strip_comments(stmt);
-            let trimmed = stmt_without_comments.trim().to_uppercase();
-            let is_select = trimmed.starts_with("SELECT") || trimmed.starts_with("WITH");
+            let stmt_without_comments = self.strip_comments(trimmed);
+            let cleaned = stmt_without_comments.trim().to_uppercase();
+            let is_select = cleaned.starts_with("SELECT") || cleaned.starts_with("WITH");
 
             if is_select {
                 // Execute as query and output results
                 match output_format {
                     OutputFormat::Json => {
-                        let result_json = self.query_to_json(stmt)?;
+                        let result_json = self.query_to_json(trimmed)?;
                         println!("{}", serde_json::to_string_pretty(&result_json)
                             .map_err(|_| duckdb::Error::InvalidQuery)?);
                     }
                     OutputFormat::Line => {
-                        self.query_to_line_format(stmt)?;
+                        self.query_to_line_format(trimmed)?;
                     }
                     OutputFormat::Table => {
                         // Table format: just use DuckDB's native output (goes to console)
                         // For now, fall back to JSON format
-                        let result_json = self.query_to_json(stmt)?;
+                        let result_json = self.query_to_json(trimmed)?;
                         println!("{}", serde_json::to_string_pretty(&result_json)
                             .map_err(|_| duckdb::Error::InvalidQuery)?);
                     }
                 }
             } else {
                 // Execute as non-SELECT (DDL/DML)
-                self.conn.execute_batch(stmt)?;
+                self.conn.execute_batch(trimmed)?;
             }
         }
 
@@ -245,6 +247,82 @@ impl DuckdbEngine {
         }
 
         result
+    }
+
+    /// Split SQL script into individual statements
+    /// Handles semicolons, comments, and string literals properly
+    fn split_sql_statements(&self, script: &str) -> Vec<String> {
+        let mut statements = Vec::new();
+        let mut current_statement = String::new();
+        let mut in_string = false;
+        let mut in_line_comment = false;
+        let mut in_block_comment = false;
+        let mut chars = script.chars().peekable();
+
+        while let Some(ch) = chars.next() {
+            // Handle line comments
+            if !in_string && !in_block_comment && ch == '-' {
+                if let Some(&'-') = chars.peek() {
+                    in_line_comment = true;
+                    current_statement.push(ch);
+                    continue;
+                }
+            }
+
+            // Handle block comments
+            if !in_string && !in_line_comment && ch == '/' {
+                if let Some(&'*') = chars.peek() {
+                    in_block_comment = true;
+                    current_statement.push(ch);
+                    continue;
+                }
+            }
+
+            // End of line comment
+            if in_line_comment && ch == '\n' {
+                in_line_comment = false;
+                current_statement.push(ch);
+                continue;
+            }
+
+            // End of block comment
+            if in_block_comment && ch == '*' {
+                if let Some(&'/') = chars.peek() {
+                    chars.next(); // consume '/'
+                    in_block_comment = false;
+                    current_statement.push_str("*/");
+                    continue;
+                }
+            }
+
+            // Handle string literals
+            if !in_line_comment && !in_block_comment && ch == '\'' {
+                in_string = !in_string;
+                current_statement.push(ch);
+                continue;
+            }
+
+            // Statement separator (only when not in string, comment, etc.)
+            if !in_string && !in_line_comment && !in_block_comment && ch == ';' {
+                current_statement.push(ch);
+                let trimmed = current_statement.trim();
+                if !trimmed.is_empty() {
+                    statements.push(current_statement.clone());
+                }
+                current_statement.clear();
+                continue;
+            }
+
+            current_statement.push(ch);
+        }
+
+        // Add final statement if it exists (no trailing semicolon)
+        let trimmed = current_statement.trim();
+        if !trimmed.is_empty() {
+            statements.push(current_statement);
+        }
+
+        statements
     }
 
     /// Execute a SELECT query and return results as JSON using Arrow

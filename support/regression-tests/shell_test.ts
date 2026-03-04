@@ -153,3 +153,70 @@ SELECT name FROM device;`;
     }
   });
 });
+
+Deno.test("shell command - SQL comment parsing tests", async (t) => {
+  const testDbPath = path.join(E2E_TEST_DIR, "shell-comments-test.sqlite.db");
+
+  await t.step("setup - initialize test database", async () => {
+    await cleanupDatabase(testDbPath);
+    await $`surveilr admin init -d ${testDbPath} --with-device`;
+  });
+
+  await t.step("DuckDB - large header comment with semicolons", async () => {
+    const testFile = path.join(E2E_TEST_DIR, "test-shell-comments-header.sql");
+    const result = await $`surveilr shell -d ${testDbPath} ${testFile} --engine duckdb`;
+    assertEquals(result.code, 0, "DuckDB should handle large header comments with semicolons");
+  });
+
+  await t.step("DuckDB - inline block comments with semicolons", async () => {
+    const testFile = path.join(E2E_TEST_DIR, "test-shell-comments-inline.sql");
+    const result = await $`surveilr shell -d ${testDbPath} ${testFile} --engine duckdb`;
+    assertEquals(result.code, 0, "DuckDB should handle inline block comments with semicolons");
+  });
+
+  await t.step("DuckDB - line comments with semicolons", async () => {
+    const testFile = path.join(E2E_TEST_DIR, "test-shell-comments-line.sql");
+    const result = await $`surveilr shell -d ${testDbPath} ${testFile} --engine duckdb`;
+    assertEquals(result.code, 0, "DuckDB should handle line comments with semicolons");
+  });
+
+  await t.step("DuckDB - string literals with semicolons", async () => {
+    const testFile = path.join(E2E_TEST_DIR, "test-shell-strings.sql");
+    const result = await $`surveilr shell -d ${testDbPath} ${testFile} --engine duckdb`;
+    assertEquals(result.code, 0, "DuckDB should handle string literals with semicolons");
+  });
+
+  await t.step("DuckDB - mixed comment styles", async () => {
+    const testFile = path.join(E2E_TEST_DIR, "test-shell-comments-mixed.sql");
+    const result = await $`surveilr shell -d ${testDbPath} ${testFile} --engine duckdb`;
+    assertEquals(result.code, 0, "DuckDB should handle mixed comment styles with semicolons");
+  });
+
+  await t.step("Rusqlite - large header comment with semicolons", async () => {
+    const testFile = path.join(E2E_TEST_DIR, "test-shell-comments-header.sql");
+    const result = await $`surveilr shell -d ${testDbPath} ${testFile}`;
+    assertEquals(result.code, 0, "Rusqlite should handle large header comments with semicolons");
+  });
+
+  await t.step("Rusqlite - inline block comments with semicolons", async () => {
+    const testFile = path.join(E2E_TEST_DIR, "test-shell-comments-inline.sql");
+    const result = await $`surveilr shell -d ${testDbPath} ${testFile}`;
+    assertEquals(result.code, 0, "Rusqlite should handle inline block comments with semicolons");
+  });
+
+  await t.step("Rusqlite - line comments with semicolons", async () => {
+    const testFile = path.join(E2E_TEST_DIR, "test-shell-comments-line.sql");
+    const result = await $`surveilr shell -d ${testDbPath} ${testFile}`;
+    assertEquals(result.code, 0, "Rusqlite should handle line comments with semicolons");
+  });
+
+  await t.step("Rusqlite - string literals with semicolons", async () => {
+    const testFile = path.join(E2E_TEST_DIR, "test-shell-strings.sql");
+    const result = await $`surveilr shell -d ${testDbPath} ${testFile}`;
+    assertEquals(result.code, 0, "Rusqlite should handle string literals with semicolons");
+  });
+
+  await t.step("cleanup - remove test database", async () => {
+    await cleanupDatabase(testDbPath);
+  });
+});
