@@ -30,8 +30,7 @@ jobs:
           VERSION="${{ inputs.version }}"
           VERSION=${VERSION#v}
           echo "VERSION=$VERSION" >> $GITHUB_OUTPUT
-          echo "TAG=v$VERSION" >> $GITHUB_OUTPUT
-          echo "🏗️ Building version: v$VERSION"
+          echo "🏗️ Building version: $VERSION"
 
       - name: Free Disk Space
         run: |
@@ -90,27 +89,27 @@ jobs:
         run: |
           echo "📦 Packaging binary..."
           strip target/x86_64-unknown-linux-gnu/release/surveilr
-          tar -czvf surveilr_${{ steps.version.outputs.TAG }}_x86_64-unknown-linux-gnu.tar.gz \
+          tar -czvf surveilr_${{ steps.version.outputs.VERSION }}_x86_64-unknown-linux-gnu.tar.gz \
             -C target/x86_64-unknown-linux-gnu/release \
             surveilr
 
           echo "📋 Archive contents:"
-          tar -tzf surveilr_${{ steps.version.outputs.TAG }}_x86_64-unknown-linux-gnu.tar.gz
+          tar -tzf surveilr_${{ steps.version.outputs.VERSION }}_x86_64-unknown-linux-gnu.tar.gz
           echo "📊 Archive size:"
-          ls -lh surveilr_${{ steps.version.outputs.TAG }}_x86_64-unknown-linux-gnu.tar.gz
+          ls -lh surveilr_${{ steps.version.outputs.VERSION }}_x86_64-unknown-linux-gnu.tar.gz
 
       - name: Upload Linux Binary Artifact
         uses: actions/upload-artifact@v4
         with:
           name: linux-binary
-          path: surveilr_${{ steps.version.outputs.TAG }}_x86_64-unknown-linux-gnu.tar.gz
+          path: surveilr_${{ steps.version.outputs.VERSION }}_x86_64-unknown-linux-gnu.tar.gz
           retention-days: 30
 
       - name: Build Summary
         run: |
           echo "## 🏗️ Linux Build Complete" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "**Version:** ${{ steps.version.outputs.TAG }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Version:** ${{ steps.version.outputs.VERSION }}" >> $GITHUB_STEP_SUMMARY
           echo "**Target:** x86_64-unknown-linux-gnu" >> $GITHUB_STEP_SUMMARY
           echo "**Status:** ✅ Built and packaged successfully" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
@@ -157,7 +156,7 @@ jobs:
           chmod +x ./bin/surveilr
           sudo mv ./bin/surveilr /usr/local/bin/
           surveilr --version
-          echo "🔍 Testing with the exact binary we just built for release ${{ steps.version.outputs.TAG }}"
+          echo "🔍 Testing with the exact binary we just built for release ${{ steps.version.outputs.VERSION }}"
 
       - name: Run Deno Regression Tests
         run: |
@@ -177,7 +176,7 @@ jobs:
         run: |
           echo "## ✅ Regression Tests Passed" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "All regression tests passed for version **${{ steps.version.outputs.TAG }}**" >> $GITHUB_STEP_SUMMARY
+          echo "All regression tests passed for version **${{ steps.version.outputs.VERSION }}**" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "✅ **Tested with the exact binary being released**" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
@@ -234,7 +233,7 @@ jobs:
           ls -lh ./release-binaries/
           echo ""
           echo "Will upload:"
-          echo "  - surveilr_${{ steps.version.outputs.TAG }}_x86_64-unknown-linux-gnu.tar.gz"
+          echo "  - surveilr_${{ steps.version.outputs.VERSION }}_x86_64-unknown-linux-gnu.tar.gz"
 
       - name: Set up Deno for upload script
         uses: denoland/setup-deno@v1
@@ -244,7 +243,7 @@ jobs:
       - name: Upload to surveilr/packages and create release
         run: |
           echo "🚀 Uploading Linux binary to surveilr/packages..."
-          echo "📌 This will create tag ${{ steps.version.outputs.TAG }} in surveilr/packages"
+          echo "📌 This will create tag ${{ steps.version.outputs.VERSION }} in surveilr/packages"
           echo "📌 Which will trigger macOS and Windows builds automatically"
           echo ""
 
@@ -253,8 +252,8 @@ jobs:
           import { uploadFileToGithub } from './scripts/upload.ts';
           await uploadFileToGithub(
             '${{ secrets.GH_PAT }}',
-            '${{ steps.version.outputs.TAG }}',
-            './release-binaries/surveilr_${{ steps.version.outputs.TAG }}_x86_64-unknown-linux-gnu.tar.gz'
+            '${{ steps.version.outputs.VERSION }}',
+            './release-binaries/surveilr_${{ steps.version.outputs.VERSION }}_x86_64-unknown-linux-gnu.tar.gz'
           );
           "
 
@@ -262,7 +261,7 @@ jobs:
         run: |
           echo "## 🎉 Release Created!" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "**Version:** ${{ steps.version.outputs.TAG }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Version:** ${{ steps.version.outputs.VERSION }}" >> $GITHUB_STEP_SUMMARY
           echo "**Linux Binary:** ✅ Uploaded to surveilr/packages" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "### Next Steps (Automatic):" >> $GITHUB_STEP_SUMMARY
@@ -272,7 +271,7 @@ jobs:
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "### 🔗 Links:" >> $GITHUB_STEP_SUMMARY
           echo "- [Monitor builds](https://github.com/surveilr/packages/actions)" >> $GITHUB_STEP_SUMMARY
-          echo "- [View release](https://github.com/surveilr/packages/releases/tag/${{ steps.version.outputs.TAG }})" >> $GITHUB_STEP_SUMMARY
+          echo "- [View release](https://github.com/surveilr/packages/releases/tag/${{ steps.version.outputs.VERSION }})" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "⏱️ **Estimated time for all builds:** 15-20 minutes" >> $GITHUB_STEP_SUMMARY
 
@@ -300,17 +299,17 @@ jobs:
       - name: Check for release notes
         id: check_notes
         run: |
-          if [ -f "RELEASE_NOTES_${{ steps.version.outputs.TAG }}.md" ]; then
+          if [ -f "RELEASE_NOTES_${{ steps.version.outputs.VERSION }}.md" ]; then
             echo "notes_exist=true" >> $GITHUB_OUTPUT
-            echo "✅ Release notes found: RELEASE_NOTES_${{ steps.version.outputs.TAG }}.md"
+            echo "✅ Release notes found: RELEASE_NOTES_${{ steps.version.outputs.VERSION }}.md"
           else
             echo "notes_exist=false" >> $GITHUB_OUTPUT
-            echo "⚠️ No release notes found. Consider creating RELEASE_NOTES_${{ steps.version.outputs.TAG }}.md"
+            echo "⚠️ No release notes found. Consider creating RELEASE_NOTES_${{ steps.version.outputs.VERSION }}.md"
           fi
 
       - name: Create comprehensive summary
         run: |
-          echo "# 🎉 Release ${{ steps.version.outputs.TAG }} Published" >> $GITHUB_STEP_SUMMARY
+          echo "# 🎉 Release ${{ steps.version.outputs.VERSION }} Published" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "## ✅ Completed Steps:" >> $GITHUB_STEP_SUMMARY
           echo "- ✅ Linux binary built" >> $GITHUB_STEP_SUMMARY
@@ -333,14 +332,14 @@ jobs:
           echo "5. 📢 Announce in Discord #announcements channel" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "## 🔗 Important Links:" >> $GITHUB_STEP_SUMMARY
-          echo "- [Release Page](https://github.com/surveilr/packages/releases/tag/${{ steps.version.outputs.TAG }})" >> $GITHUB_STEP_SUMMARY
+          echo "- [Release Page](https://github.com/surveilr/packages/releases/tag/${{ steps.version.outputs.VERSION }})" >> $GITHUB_STEP_SUMMARY
           echo "- [Build Status](https://github.com/surveilr/packages/actions)" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "## 📢 Discord Announcement Template:" >> $GITHUB_STEP_SUMMARY
           echo '```' >> $GITHUB_STEP_SUMMARY
-          echo "@everyone 🎉 surveilr ${{ steps.version.outputs.TAG }} is now available!" >> $GITHUB_STEP_SUMMARY
+          echo "@everyone 🎉 surveilr ${{ steps.version.outputs.VERSION }} is now available!" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "Download: https://github.com/surveilr/packages/releases/tag/${{ steps.version.outputs.TAG }}" >> $GITHUB_STEP_SUMMARY
+          echo "Download: https://github.com/surveilr/packages/releases/tag/${{ steps.version.outputs.VERSION }}" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "What's New:" >> $GITHUB_STEP_SUMMARY
           echo "- [Add highlights here]" >> $GITHUB_STEP_SUMMARY
