@@ -281,10 +281,10 @@ impl ResourcesCollection {
                     let image = ImageResource { resource: cr };
                     Ok(Box::new(UniformResource::Image(image)))
                 }
-                "svg" | "image/svg+xml" | "xml" | "text/xml" | "application/xml" | "tm7" => {
+                "svg" | "image/svg+xml" | "xml" | "owl" | "text/xml" | "application/xml" | "tm7" => {
                     let schema = match candidate_nature {
                         "svg" | "image/svg+xml" => XmlSchema::Svg,
-                        "xml" | "text/xml" | "application/xml" | "tm7" => XmlSchema::Unknown,
+                        "xml" | "owl" | "text/xml" | "application/xml" | "tm7" => XmlSchema::Unknown,
                         _ => XmlSchema::Unknown,
                     };
                     let xml = XmlResource {
