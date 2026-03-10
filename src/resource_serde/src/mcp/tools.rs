@@ -119,6 +119,121 @@ pub fn get_table_stats(conn: &Connection, table_name: &str) -> Result<serde_json
     }))
 }
 
+/// Query ontology for information about a concept or class
+pub fn query_ontology_concept(conn: &Connection, concept_name: &str) -> Result<serde_json::Value> {
+    // Query ontology_classes view for the concept
+    let query = format!(
+        "SELECT class_uri, label, comment, definition, example, scope_note, subclass_of
+         FROM ontology_classes
+         WHERE label LIKE '%{}%' OR class_uri LIKE '%{}%'
+         LIMIT 10",
+        concept_name, concept_name
+    );
+
+    let mut stmt = conn.prepare(&query)?;
+    let mut results = Vec::new();
+
+    let rows = stmt.query_map([], |row| {
+        Ok(json!({
+            "class_uri": row.get::<_, Option<String>>(0)?,
+            "label": row.get::<_, Option<String>>(1)?,
+            "comment": row.get::<_, Option<String>>(2)?,
+            "definition": row.get::<_, Option<String>>(3)?,
+            "example": row.get::<_, Option<String>>(4)?,
+            "scope_note": row.get::<_, Option<String>>(5)?,
+            "subclass_of": row.get::<_, Option<String>>(6)?,
+        }))
+    })?;
+
+    for row in rows {
+        results.push(row?);
+    }
+
+    if results.is_empty() {
+        return Ok(json!({
+            "message": format!("No ontology concept found matching '{}'", concept_name),
+            "results": []
+        }));
+    }
+
+    Ok(json!({
+        "concept": concept_name,
+        "results": results
+    }))
+}
+
+/// Explore relationships for a given class
+pub fn explore_ontology_relationships(conn: &Connection, class_name: &str) -> Result<serde_json::Value> {
+    // Find the class URI first
+    let class_query = format!(
+        "SELECT class_uri FROM ontology_classes
+         WHERE label LIKE '%{}%' OR class_uri LIKE '%{}%'
+         LIMIT 1",
+        class_name, class_name
+    );
+
+    let class_uri: String = conn.query_row(&class_query, [], |row| row.get(0))
+        .context(format!("Class '{}' not found in ontology", class_name))?;
+
+    // Get object properties where this class is domain or range
+    let props_query = format!(
+        "SELECT property_uri, label, comment, domain, range, inverse_of, definition
+         FROM ontology_object_properties
+         WHERE domain = '{}' OR range = '{}'",
+        class_uri, class_uri
+    );
+
+    let mut stmt = conn.prepare(&props_query)?;
+    let mut properties = Vec::new();
+
+    let rows = stmt.query_map([], |row| {
+        Ok(json!({
+            "property_uri": row.get::<_, Option<String>>(0)?,
+            "label": row.get::<_, Option<String>>(1)?,
+            "comment": row.get::<_, Option<String>>(2)?,
+            "domain": row.get::<_, Option<String>>(3)?,
+            "range": row.get::<_, Option<String>>(4)?,
+            "inverse_of": row.get::<_, Option<String>>(5)?,
+            "definition": row.get::<_, Option<String>>(6)?,
+        }))
+    })?;
+
+    for row in rows {
+        properties.push(row?);
+    }
+
+    Ok(json!({
+        "class": class_name,
+        "class_uri": class_uri,
+        "relationships": properties
+    }))
+}
+
+/// List all available ontology classes
+pub fn list_ontology_classes(conn: &Connection) -> Result<serde_json::Value> {
+    let query = "SELECT class_uri, label, comment FROM ontology_classes ORDER BY label";
+
+    let mut stmt = conn.prepare(query)?;
+    let mut classes = Vec::new();
+
+    let rows = stmt.query_map([], |row| {
+        Ok(json!({
+            "class_uri": row.get::<_, Option<String>>(0)?,
+            "label": row.get::<_, Option<String>>(1)?,
+            "comment": row.get::<_, Option<String>>(2)?,
+        }))
+    })?;
+
+    for row in rows {
+        classes.push(row?);
+    }
+
+    Ok(json!({
+        "classes": classes,
+        "total": classes.len()
+    }))
+}
+
 pub fn list_available_tools() -> Vec<serde_json::Value> {
     vec![
         json!({

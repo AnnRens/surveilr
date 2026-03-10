@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     shell::orchestration::orchestration_args::OrchestrationCommands,
-    shell::transformers::{CsvTransformer, HtmlTransformer, MarkdownTransformer, SingerTransformer, SingerAdapter, Transformer},
+    shell::transformers::{CsvTransformer, HtmlTransformer, MarkdownTransformer, SingerTransformer, SingerAdapter, OwlAdapter, Transformer},
 };
 
 /// Resource transformation utilities for CSV data stored in the RSSD.
@@ -99,6 +99,18 @@ pub struct TransformSingerArgs {
     pub filter: Option<String>,
 }
 
+/// Resource transformation utilities for OWL ontology data stored in the RSSD.
+#[derive(Debug, Serialize, Args, Clone, Deserialize)]
+pub struct TransformOwlArgs {
+    /// Indicates if all current transforms should be deleted before running the transform.
+    #[arg(short, long, default_value = "false")]
+    pub reset_transforms: bool,
+
+    /// Nulls out the `content` table in `uniform_resource` for those content which were transformed to tables.
+    #[arg(short = 'm', long, default_value = "false")]
+    pub reduce_data_duplication: bool,
+}
+
 #[derive(Debug, Serialize, Clone, ValueEnum, Default, Deserialize)]
 /// Format the content should be transformed into
 pub enum Format {
@@ -165,6 +177,15 @@ impl OrchestrationCommands {
                     singer_args.state.clone(),
                     singer_args.stream_prefix.clone(),
                     singer_args.filter.clone(),
+                );
+                Box::new(adapter)
+            }
+            OrchestrationCommands::AdaptOwl(owl_args) => {
+                let adapter = OwlAdapter::new(
+                    state_db_fs_path,
+                    cmd,
+                    owl_args.reduce_data_duplication,
+                    owl_args.reset_transforms,
                 );
                 Box::new(adapter)
             }

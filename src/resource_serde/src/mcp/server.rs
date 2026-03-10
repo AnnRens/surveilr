@@ -11,7 +11,7 @@ use tokio::sync::Mutex;
 use super::resources::{
     get_sample_resource, get_schema_resource, get_table_resource,
 };
-use super::tools::{execute_query_sql, get_table_stats};
+use super::tools::{execute_query_sql, get_table_stats, query_ontology_concept, explore_ontology_relationships, list_ontology_classes};
 
 #[derive(Clone, Debug)]
 pub struct McpServer {
@@ -151,6 +151,60 @@ impl McpServer {
 
         Ok(CallToolResult::success(vec![Content::text(result_str)]))
     }
+
+    /// Query ontology for information about a concept or class
+    #[tool(description = "Search the ontology for a concept and get its definition, examples, and relationships")]
+    async fn query_ontology(
+        &self,
+        #[tool(param)]
+        #[schemars(description = "Name of the concept to search for (e.g., 'Evidence', 'Resource', 'SecurityEndpoint')")]
+        concept: String,
+    ) -> Result<CallToolResult, McpError> {
+        let conn = self.open_connection().await?;
+
+        let result = query_ontology_concept(&conn, &concept)
+            .map_err(|e| McpError::internal_error(e.to_string(), None))?;
+
+        let result_str = serde_json::to_string_pretty(&result)
+            .map_err(|e| McpError::internal_error(e.to_string(), None))?;
+
+        Ok(CallToolResult::success(vec![Content::text(result_str)]))
+    }
+
+    /// Explore relationships for a specific class in the ontology
+    #[tool(description = "Find all relationships (properties) connected to a specific ontology class")]
+    async fn explore_concept(
+        &self,
+        #[tool(param)]
+        #[schemars(description = "Name of the class to explore (e.g., 'Resource', 'Asset', 'Evidence')")]
+        class_name: String,
+    ) -> Result<CallToolResult, McpError> {
+        let conn = self.open_connection().await?;
+
+        let result = explore_ontology_relationships(&conn, &class_name)
+            .map_err(|e| McpError::internal_error(e.to_string(), None))?;
+
+        let result_str = serde_json::to_string_pretty(&result)
+            .map_err(|e| McpError::internal_error(e.to_string(), None))?;
+
+        Ok(CallToolResult::success(vec![Content::text(result_str)]))
+    }
+
+    /// List all classes defined in the ontology
+    #[tool(description = "Get a complete list of all ontology classes with their labels and descriptions")]
+    async fn list_ontology(
+        &self,
+    ) -> Result<CallToolResult, McpError> {
+        let conn = self.open_connection().await?;
+
+        let result = list_ontology_classes(&conn)
+            .map_err(|e| McpError::internal_error(e.to_string(), None))?;
+
+        let result_str = serde_json::to_string_pretty(&result)
+            .map_err(|e| McpError::internal_error(e.to_string(), None))?;
+
+        Ok(CallToolResult::success(vec![Content::text(result_str)]))
+    }
 }
 
 impl Default for McpServer {
@@ -171,7 +225,7 @@ impl ServerHandler for McpServer {
             },
             instructions: Some(
                 "MCP server for Resource Surveillance State Database (RSSD). \
-                 Provides read-only access to query and explore RSSD data. \
+                 Provides read-only SQL queries and schema access. \
                  Only SELECT SQL queries are allowed for security."
                     .to_string(),
             ),
