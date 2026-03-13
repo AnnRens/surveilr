@@ -154,9 +154,13 @@ impl XmlResource<ContentResource> {
         if let Some(text_supplier) = &self.resource.content_text_supplier {
             let text = text_supplier().map_err(|err| anyhow!("{}", err.to_string()))?;
             let src = text.content_text();
-            let value: serde_json::Value =
-                xmltojson::to_json(src).map_err(|_| anyhow!("Failed to convert JSON to XML"))?;
-            let json = serde_json::to_string_pretty(&value)?;
+
+            // Use xml2json-rs with explicit_array to handle duplicate elements
+            let json_builder = xml2json_rs::JsonConfig::new()
+                .explicit_array(true) // Always create arrays for duplicate elements
+                .finalize();
+            let json = json_builder.build_string_from_xml(src)
+                .map_err(|e| anyhow!("Failed to convert XML to JSON: {}", e))?;
 
             let hash = {
                 let mut hasher = Sha1::new();

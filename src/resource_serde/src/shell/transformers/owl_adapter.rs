@@ -223,14 +223,14 @@ impl OwlAdapter {
 SELECT
     ur.uniform_resource_id,
     ur.uri as ontology_uri,
-    json_extract(urt.content, '$."rdf:RDF"."owl:Ontology"."@rdf:about"') as ontology_id,
-    json_extract(urt.content, '$."rdf:RDF"."owl:Ontology"."dcterms:title"') as title,
-    json_extract(urt.content, '$."rdf:RDF"."owl:Ontology"."dcterms:description"') as description,
-    json_extract(urt.content, '$."rdf:RDF"."owl:Ontology"."dcterms:creator"') as creator,
-    json_extract(urt.content, '$."rdf:RDF"."owl:Ontology"."dcterms:created"."#text"') as created_date,
-    json_extract(urt.content, '$."rdf:RDF"."owl:Ontology"."dcterms:modified"."#text"') as modified_date,
-    json_extract(urt.content, '$."rdf:RDF"."owl:Ontology"."owl:versionInfo"') as version,
-    json_extract(urt.content, '$."rdf:RDF"."owl:Ontology"."rdfs:comment"') as comment
+    json_extract(urt.content, '$."rdf:RDF"."owl:Ontology"[0]."$"."rdf:about"') as ontology_id,
+    json_extract(urt.content, '$."rdf:RDF"."owl:Ontology"[0]."dcterms:title"[0]') as title,
+    json_extract(urt.content, '$."rdf:RDF"."owl:Ontology"[0]."dcterms:description"[0]') as description,
+    json_extract(urt.content, '$."rdf:RDF"."owl:Ontology"[0]."dcterms:creator"[0]') as creator,
+    json_extract(urt.content, '$."rdf:RDF"."owl:Ontology"[0]."dcterms:created"[0]."_"') as created_date,
+    json_extract(urt.content, '$."rdf:RDF"."owl:Ontology"[0]."dcterms:modified"[0]."_"') as modified_date,
+    json_extract(urt.content, '$."rdf:RDF"."owl:Ontology"[0]."owl:versionInfo"[0]') as version,
+    json_extract(urt.content, '$."rdf:RDF"."owl:Ontology"[0]."rdfs:comment"[0]') as comment
 FROM uniform_resource_transform urt
 JOIN uniform_resource ur ON urt.uniform_resource_id = ur.uniform_resource_id
 WHERE ur.nature = 'owl'
@@ -264,17 +264,17 @@ class_elements AS (
 SELECT
     uniform_resource_id,
     uri,
-    json_extract(class_data, '$."@rdf:about"') as class_uri,
-    json_extract(class_data, '$."rdfs:label"') as label,
-    json_extract(class_data, '$."rdfs:comment"') as comment,
-    json_extract(class_data, '$."skos:definition"') as definition,
-    json_extract(class_data, '$."skos:example"') as example,
-    json_extract(class_data, '$."skos:scopeNote"') as scope_note,
-    json_extract(class_data, '$."skos:prefLabel"') as pref_label,
-    json_extract(class_data, '$."skos:altLabel"') as alt_label,
-    json_extract(class_data, '$."dc:description"') as dc_description,
-    json_extract(class_data, '$."rdfs:seeAlso"') as see_also,
-    json_extract(class_data, '$."rdfs:isDefinedBy"') as is_defined_by,
+    json_extract(class_data, '$."$"."rdf:about"') as class_uri,
+    json_extract(class_data, '$."rdfs:label"[0]') as label,
+    json_extract(class_data, '$."rdfs:comment"[0]') as comment,
+    json_extract(class_data, '$."skos:definition"[0]') as definition,
+    json_extract(class_data, '$."skos:example"[0]') as example,
+    json_extract(class_data, '$."skos:scopeNote"[0]') as scope_note,
+    json_extract(class_data, '$."skos:prefLabel"[0]') as pref_label,
+    json_extract(class_data, '$."skos:altLabel"[0]') as alt_label,
+    json_extract(class_data, '$."dc:description"[0]') as dc_description,
+    json_extract(class_data, '$."rdfs:seeAlso"[0]') as see_also,
+    json_extract(class_data, '$."rdfs:isDefinedBy"[0]') as is_defined_by,
     -- Store full subClassOf data (may be string or array or object)
     json_extract(class_data, '$."rdfs:subClassOf"') as subclass_of_full,
     class_data as full_class_json
@@ -302,7 +302,7 @@ class_elements AS (
     SELECT
         uniform_resource_id,
         uri,
-        json_extract(value, '$."@rdf:about"') as class_uri,
+        json_extract(value, '$."$"."rdf:about"') as class_uri,
         value as class_data
     FROM owl_json, json_each(json_extract(owl_content, '$."rdf:RDF"."owl:Class"'))
 ),
@@ -334,10 +334,7 @@ SELECT
     class_uri as child_class,
     uniform_resource_id,
     -- Extract parent class URI (could be direct reference or nested in Restriction)
-    COALESCE(
-        json_extract(subclass_entry, '$."@rdf:resource"'),
-        json_extract(subclass_entry, '$.@rdf:resource')
-    ) as parent_class,
+    json_extract(subclass_entry, '$."$"."rdf:resource"') as parent_class,
     -- Check if this is a restriction
     CASE
         WHEN json_extract(subclass_entry, '$."owl:Restriction"') IS NOT NULL THEN 'restriction'
@@ -374,15 +371,15 @@ property_elements AS (
 SELECT
     uniform_resource_id,
     uri,
-    json_extract(property_data, '$."@rdf:about"') as property_uri,
-    json_extract(property_data, '$."rdfs:label"') as label,
-    json_extract(property_data, '$."rdfs:comment"') as comment,
-    json_extract(property_data, '$."rdfs:domain"."@rdf:resource"') as domain,
-    json_extract(property_data, '$."rdfs:range"."@rdf:resource"') as range,
-    json_extract(property_data, '$."owl:inverseOf"."@rdf:resource"') as inverse_of,
-    json_extract(property_data, '$."skos:definition"') as definition,
-    json_extract(property_data, '$."skos:example"') as example,
-    json_extract(property_data, '$."rdfs:subPropertyOf"."@rdf:resource"') as sub_property_of,
+    json_extract(property_data, '$."$"."rdf:about"') as property_uri,
+    json_extract(property_data, '$."rdfs:label"[0]') as label,
+    json_extract(property_data, '$."rdfs:comment"[0]') as comment,
+    json_extract(property_data, '$."rdfs:domain"[0]."$"."rdf:resource"') as domain,
+    json_extract(property_data, '$."rdfs:range"[0]."$"."rdf:resource"') as range,
+    json_extract(property_data, '$."owl:inverseOf"[0]."$"."rdf:resource"') as inverse_of,
+    json_extract(property_data, '$."skos:definition"[0]') as definition,
+    json_extract(property_data, '$."skos:example"[0]') as example,
+    json_extract(property_data, '$."rdfs:subPropertyOf"[0]."$"."rdf:resource"') as sub_property_of,
     property_data as full_property_json
 FROM property_elements
 WHERE property_uri IS NOT NULL"##;
@@ -414,13 +411,13 @@ property_elements AS (
 SELECT
     uniform_resource_id,
     uri,
-    json_extract(property_data, '$."@rdf:about"') as property_uri,
-    json_extract(property_data, '$."rdfs:label"') as label,
-    json_extract(property_data, '$."rdfs:comment"') as comment,
-    json_extract(property_data, '$."rdfs:domain"."@rdf:resource"') as domain,
-    json_extract(property_data, '$."rdfs:range"."@rdf:resource"') as range,
-    json_extract(property_data, '$."skos:example"') as example,
-    json_extract(property_data, '$."skos:definition"') as definition,
+    json_extract(property_data, '$."$"."rdf:about"') as property_uri,
+    json_extract(property_data, '$."rdfs:label"[0]') as label,
+    json_extract(property_data, '$."rdfs:comment"[0]') as comment,
+    json_extract(property_data, '$."rdfs:domain"[0]."$"."rdf:resource"') as domain,
+    json_extract(property_data, '$."rdfs:range"[0]."$"."rdf:resource"') as range,
+    json_extract(property_data, '$."skos:example"[0]') as example,
+    json_extract(property_data, '$."skos:definition"[0]') as definition,
     property_data as full_property_json
 FROM property_elements
 WHERE property_uri IS NOT NULL"##;
@@ -453,9 +450,9 @@ annotation_elements AS (
 SELECT
     uniform_resource_id,
     uri,
-    json_extract(annotation_data, '$."@rdf:about"') as annotation_property_uri,
-    json_extract(annotation_data, '$."rdfs:label"') as label,
-    json_extract(annotation_data, '$."rdfs:comment"') as comment,
+    json_extract(annotation_data, '$."$"."rdf:about"') as annotation_property_uri,
+    json_extract(annotation_data, '$."rdfs:label"[0]') as label,
+    json_extract(annotation_data, '$."rdfs:comment"[0]') as comment,
     annotation_data as full_annotation_json
 FROM annotation_elements
 WHERE annotation_property_uri IS NOT NULL"##;
@@ -481,7 +478,7 @@ class_elements AS (
     SELECT
         uniform_resource_id,
         uri,
-        json_extract(value, '$."@rdf:about"') as class_uri,
+        json_extract(value, '$."$"."rdf:about"') as class_uri,
         value as class_data
     FROM owl_json, json_each(json_extract(owl_content, '$."rdf:RDF"."owl:Class"'))
 ),
@@ -505,13 +502,13 @@ subclass_restrictions AS (
 SELECT
     class_uri,
     uniform_resource_id,
-    json_extract(restriction_data, '$."owl:Restriction"."owl:onProperty"."@rdf:resource"') as on_property,
-    json_extract(restriction_data, '$."owl:Restriction"."owl:onClass"."@rdf:resource"') as on_class,
-    json_extract(restriction_data, '$."owl:Restriction"."owl:qualifiedCardinality"."#text"') as cardinality,
-    json_extract(restriction_data, '$."owl:Restriction"."owl:minQualifiedCardinality"."#text"') as min_cardinality,
-    json_extract(restriction_data, '$."owl:Restriction"."owl:maxQualifiedCardinality"."#text"') as max_cardinality,
-    json_extract(restriction_data, '$."owl:Restriction"."owl:someValuesFrom"."@rdf:resource"') as some_values_from,
-    json_extract(restriction_data, '$."owl:Restriction"."owl:allValuesFrom"."@rdf:resource"') as all_values_from,
+    json_extract(restriction_data, '$."owl:Restriction"[0]."owl:onProperty"[0]."$"."rdf:resource"') as on_property,
+    json_extract(restriction_data, '$."owl:Restriction"[0]."owl:onClass"[0]."$"."rdf:resource"') as on_class,
+    json_extract(restriction_data, '$."owl:Restriction"[0]."owl:qualifiedCardinality"[0]."_"') as cardinality,
+    json_extract(restriction_data, '$."owl:Restriction"[0]."owl:minQualifiedCardinality"[0]."_"') as min_cardinality,
+    json_extract(restriction_data, '$."owl:Restriction"[0]."owl:maxQualifiedCardinality"[0]."_"') as max_cardinality,
+    json_extract(restriction_data, '$."owl:Restriction"[0]."owl:someValuesFrom"[0]."$"."rdf:resource"') as some_values_from,
+    json_extract(restriction_data, '$."owl:Restriction"[0]."owl:allValuesFrom"[0]."$"."rdf:resource"') as all_values_from,
     restriction_data as full_restriction_json
 FROM subclass_restrictions"##;
 
@@ -554,12 +551,12 @@ disjoint_members AS (
     SELECT
         dd.uniform_resource_id,
         dd.uri,
-        json_extract(member.value, '$."@rdf:about"') as class_uri,
+        json_extract(member.value, '$."$"."rdf:about"') as class_uri,
         dd.disjoint_data as disjoint_set
     FROM disjoint_declarations dd,
     json_tree(dd.disjoint_data, '$."owl:members"') as member
     WHERE member.type = 'object'
-      AND json_extract(member.value, '$."@rdf:about"') IS NOT NULL
+      AND json_extract(member.value, '$."$"."rdf:about"') IS NOT NULL
 )
 SELECT
     uniform_resource_id,
