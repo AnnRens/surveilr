@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<rdf:RDF xmlns="http://example.org/ontology/disjoint#"
+         xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+         xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"
+         xmlns:owl="http://www.w3.org/2002/07/owl#">
+
+    <owl:Ontology rdf:about="http://example.org/ontology/disjoint"/>
+
+    <!-- Define classes -->
+    <owl:Class rdf:about="#Human">
+        <rdfs:label>Human</rdfs:label>
+    </owl:Class>
+
+    <owl:Class rdf:about="#Robot">
+        <rdfs:label>Robot</rdfs:label>
+    </owl:Class>
+
+    <owl:Class rdf:about="#Animal">
+        <rdfs:label>Animal</rdfs:label>
+    </owl:Class>
+
+    <!-- Disjoint classes declaration: Human, Robot, and Animal are mutually exclusive -->
+    <owl:AllDisjointClasses>
+        <owl:members rdf:parseType="Collection">
+            <owl:Class rdf:about="#Human"/>
+            <owl:Class rdf:about="#Robot"/>
+            <owl:Class rdf:about="#Animal"/>
+        </owl:members>
+    </owl:AllDisjointClasses>
+
+</rdf:RDF>

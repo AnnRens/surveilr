@@ -1,0 +1,54 @@
+<?xml version="1.0"?>
+<rdf:RDF xmlns="http://example.org/ontology/restrictions#"
+         xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+         xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"
+         xmlns:owl="http://www.w3.org/2002/07/owl#"
+         xmlns:xsd="http://www.w3.org/2001/XMLSchema#">
+
+    <owl:Ontology rdf:about="http://example.org/ontology/restrictions"/>
+
+    <!-- Parent Classes -->
+    <owl:Class rdf:about="#Document">
+        <rdfs:label>Document</rdfs:label>
+    </owl:Class>
+
+    <owl:Class rdf:about="#Asset">
+        <rdfs:label>Asset</rdfs:label>
+    </owl:Class>
+
+    <!-- Object Property -->
+    <owl:ObjectProperty rdf:about="#createdBy">
+        <rdfs:label>created by</rdfs:label>
+        <rdfs:domain rdf:resource="#Document"/>
+    </owl:ObjectProperty>
+
+    <owl:ObjectProperty rdf:about="#ownedBy">
+        <rdfs:label>owned by</rdfs:label>
+        <rdfs:domain rdf:resource="#Asset"/>
+    </owl:ObjectProperty>
+
+    <!-- Child Class with mixed inheritance: simple parent + restriction -->
+    <owl:Class rdf:about="#SecureDocument">
+        <rdfs:label>Secure Document</rdfs:label>
+        <rdfs:comment>A document that is also an asset with ownership constraints</rdfs:comment>
+        <!-- Simple inheritance from Document -->
+        <rdfs:subClassOf rdf:resource="#Document"/>
+        <!-- Simple inheritance from Asset -->
+        <rdfs:subClassOf rdf:resource="#Asset"/>
+        <!-- Restriction: must have exactly 1 createdBy -->
+        <rdfs:subClassOf>
+            <owl:Restriction>
+                <owl:onProperty rdf:resource="#createdBy"/>
+                <owl:qualifiedCardinality rdf:datatype="http://www.w3.org/2001/XMLSchema#nonNegativeInteger">1</owl:qualifiedCardinality>
+            </owl:Restriction>
+        </rdfs:subClassOf>
+        <!-- Restriction: must have at least 1 ownedBy -->
+        <rdfs:subClassOf>
+            <owl:Restriction>
+                <owl:onProperty rdf:resource="#ownedBy"/>
+                <owl:minQualifiedCardinality rdf:datatype="http://www.w3.org/2001/XMLSchema#nonNegativeInteger">1</owl:minQualifiedCardinality>
+            </owl:Restriction>
+        </rdfs:subClassOf>
+    </owl:Class>
+
+</rdf:RDF>

@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<rdf:RDF xmlns="http://example.org/ontology/triple#"
+         xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+         xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"
+         xmlns:owl="http://www.w3.org/2002/07/owl#">
+
+    <owl:Ontology rdf:about="http://example.org/ontology/triple-inheritance"/>
+
+    <!-- Parent Class 1 -->
+    <owl:Class rdf:about="#Physical">
+        <rdfs:label>Physical</rdfs:label>
+        <rdfs:comment>Has physical form</rdfs:comment>
+    </owl:Class>
+
+    <!-- Parent Class 2 -->
+    <owl:Class rdf:about="#Digital">
+        <rdfs:label>Digital</rdfs:label>
+        <rdfs:comment>Has digital representation</rdfs:comment>
+    </owl:Class>
+
+    <!-- Parent Class 3 -->
+    <owl:Class rdf:about="#Autonomous">
+        <rdfs:label>Autonomous</rdfs:label>
+        <rdfs:comment>Can act independently</rdfs:comment>
+    </owl:Class>
+
+    <!-- Child Class with THREE parents -->
+    <owl:Class rdf:about="#SmartRobot">
+        <rdfs:label>Smart Robot</rdfs:label>
+        <rdfs:comment>A robot that is physical, has digital components, and acts autonomously</rdfs:comment>
+        <rdfs:subClassOf rdf:resource="#Physical"/>
+        <rdfs:subClassOf rdf:resource="#Digital"/>
+        <rdfs:subClassOf rdf:resource="#Autonomous"/>
+    </owl:Class>
+
+</rdf:RDF>
