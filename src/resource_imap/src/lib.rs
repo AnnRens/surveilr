@@ -119,6 +119,8 @@ pub async fn imap(config: &ImapConfig) -> anyhow::Result<Box<dyn ImapResource>> 
             );
             msft_resource.server(microsoft.auth_server.clone());
             msft_resource.redirect_uri(microsoft.redirect_uri.clone());
+            msft_resource.tenant_id(microsoft.tenant_id.clone());
+            msft_resource.mailbox(microsoft.mailbox.clone());
 
             Box::new(msft_resource)
         }

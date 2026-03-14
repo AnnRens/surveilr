@@ -9,7 +9,7 @@ pub enum Microsoft365AuthMethod {
     AuthCode,
     #[default]
     DeviceCode,
-    // ClientCredential,
+    ClientCredential,
 }
 
 #[derive(Debug, Serialize, Args, Clone)]
@@ -20,6 +20,12 @@ pub struct Microsoft365ServiceArgs {
     /// Client Secret of the application from MSFT Azure App Directory
     #[arg(short = 's', long, env = "MICROSOFT_365_CLIENT_SECRET")]
     pub client_secret: String,
+    /// Tenant ID (required for ClientCredential mode)
+    #[arg(short = 't', long, env = "MICROSOFT_365_TENANT_ID")]
+    pub tenant_id: Option<String>,
+    /// Mailbox email address to access (required for ClientCredential mode with application permissions)
+    #[arg(long, env = "MICROSOFT_365_MAILBOX")]
+    pub mailbox: Option<String>,
     /// The mode to generate an access_token. Default is 'DeviceCode'.
     #[arg(short = 'm', long)]
     pub mode: Microsoft365AuthMethod,
@@ -236,6 +242,8 @@ impl From<IngestImapArgs> for ImapConfig {
                             let msft_config = Microsoft365Config {
                                 client_id: config.client_id,
                                 client_secret: config.client_secret,
+                                tenant_id: config.tenant_id,
+                                mailbox: config.mailbox,
                                 redirect_uri,
                                 mode: {
                                     match config.mode {
@@ -244,9 +252,10 @@ impl From<IngestImapArgs> for ImapConfig {
                                         }
                                         Microsoft365AuthMethod::DeviceCode => {
                                             resource_imap::TokenGenerationMethod::DeviceCode
-                                        } // Microsoft365AuthMethod::ClientCredential => {
-                                          //     resource_imap::TokenGenerationMethod::ClientCredential
-                                          // }
+                                        }
+                                        Microsoft365AuthMethod::ClientCredential => {
+                                            resource_imap::TokenGenerationMethod::ClientCredential
+                                        }
                                     }
                                 },
                                 auth_server: server,

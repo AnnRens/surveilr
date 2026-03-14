@@ -13,7 +13,7 @@ use crate::{Folder, ImapConfig, ImapResource};
 use self::emails::MsftGraphApiEmail;
 
 mod auth_code;
-// mod client_credential;
+mod client_credential;
 mod device_code;
 mod emails;
 
@@ -25,7 +25,8 @@ pub enum TokenGenerationMethod {
     DeviceCode,
     /// Utilize a redirect url to get the access token
     AuthCode,
-    // ClientCredential,
+    /// Non-interactive authentication using client credentials (requires tenant_id)
+    ClientCredential,
 }
 
 impl Display for TokenGenerationMethod {
@@ -33,7 +34,7 @@ impl Display for TokenGenerationMethod {
         match self {
             TokenGenerationMethod::AuthCode => f.write_str("auth code grant"),
             TokenGenerationMethod::DeviceCode => f.write_str("device code"),
-            // TokenGenerationMethod::ClientCredential => f.write_str("client credentials"),
+            TokenGenerationMethod::ClientCredential => f.write_str("client credentials"),
         }
     }
 }
@@ -55,6 +56,10 @@ pub struct MicrosoftImapResource {
     client_id: String,
     /// Client Secret of the application from MSFT Azure App Directory
     client_secret: String,
+    /// Tenant ID (required for ClientCredential mode)
+    tenant_id: Option<String>,
+    /// Mailbox email address (for ClientCredential mode)
+    mailbox: Option<String>,
     /// An optional redirect URL for `access_token` generation when using the AuthCode mode
     redirect_uri: Option<String>,
     /// The mode to generate an access_token. Default is 'DeviceCode'.
@@ -76,6 +81,8 @@ impl MicrosoftImapResource {
         MicrosoftImapResource {
             client_id: id.to_string(),
             client_secret: secret.to_string(),
+            tenant_id: None,
+            mailbox: None,
             redirect_uri: None,
             mode,
             auth_server: None,
@@ -101,6 +108,16 @@ impl MicrosoftImapResource {
         config: Option<Microsoft365AuthServerConfig>,
     ) -> &mut MicrosoftImapResource {
         self.auth_server = config;
+        self
+    }
+
+    pub fn tenant_id(&mut self, tenant_id: Option<String>) -> &mut MicrosoftImapResource {
+        self.tenant_id = tenant_id;
+        self
+    }
+
+    pub fn mailbox(&mut self, mailbox: Option<String>) -> &mut MicrosoftImapResource {
+        self.mailbox = mailbox;
         self
     }
 
@@ -149,14 +166,11 @@ impl MicrosoftImapResource {
                 oauth.authorize_url(
                     "https://login.microsoftonline.com/common/oauth2/v2.0/devicecode",
                 );
-            } // TokenGenerationMethod::ClientCredential => {
-              //     let server_config = self.auth_server.as_ref().unwrap();
-              //     println!("{server_config:#?}");
-              //     oauth
-              //         .add_scope("https://graph.microsoft.com/.default")
-              //         .redirect_uri(&format!("{}{}", server_config.addr, server_config.base_url))
-              //         .authorize_url("https://login.microsoftonline.com/common/adminconsent");
-              // }
+            }
+            TokenGenerationMethod::ClientCredential => {
+                // Client credentials flow doesn't use the graph_rs_sdk OAuth client
+                // Token acquisition is handled directly via HTTP request
+            }
         };
         oauth
     }
@@ -183,18 +197,22 @@ impl ImapResource for MicrosoftImapResource {
                     return Err(anyhow!("Server config absent"));
                 }
             }
-            // TokenGenerationMethod::ClientCredential => {
-            //     let (tx, mut rx) = mpsc::channel::<AccessToken>(32);
+            TokenGenerationMethod::ClientCredential => {
+                // Build config for client credentials flow
+                let config = Microsoft365Config {
+                    client_id: self.client_id.clone(),
+                    client_secret: self.client_secret.clone(),
+                    tenant_id: self.tenant_id.clone(),
+                    mailbox: self.mailbox.clone(),
+                    redirect_uri: None,
+                    mode: TokenGenerationMethod::ClientCredential,
+                    auth_server: None,
+                };
 
-            //     let config_clone = msft_365_config.clone();
-            //     tokio::spawn(async move {
-            //         client_credential::init_server(config_clone, tx).await;
-            //     });
-
-            //     rx.recv()
-            //         .await
-            //         .ok_or_else(|| anyhow!("Failed to receive access token"))?
-            // }
+                client_credential::get_access_token(&config)
+                    .await
+                    .map_err(|err| anyhow!("Client credentials authentication failed: {err}"))?
+            }
             TokenGenerationMethod::DeviceCode => {
                 device_code::init(Arc::new(Mutex::new(self.oauth_client())))
                     .await
@@ -205,6 +223,7 @@ impl ImapResource for MicrosoftImapResource {
         self.mail_api_client = Some(MsftGraphApiEmail::new(
             &access_token,
             self.extract_attachments,
+            self.mailbox.clone(),
         ));
         self.access_token = Some(access_token);
 
@@ -305,6 +324,10 @@ pub struct Microsoft365Config {
     pub client_id: String,
     /// Client Secret of the application from MSFT Azure App Directory
     pub client_secret: String,
+    /// Tenant ID (required for ClientCredential mode)
+    pub tenant_id: Option<String>,
+    /// Mailbox email address (required for ClientCredential mode with application permissions)
+    pub mailbox: Option<String>,
     /// An optional redirect URL for `access_token` generation when using the AuthCode mode
     pub redirect_uri: Option<String>,
     /// The mode to generate an access_token. Default is 'DeviceCode'.
