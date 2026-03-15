@@ -8131,6 +8131,7 @@ dependencies = [
  "serde_yaml",
  "sha1",
  "sqlite-hashes",
+ "sqlite-vtable-opendal",
  "subprocess",
  "surveilr_extensions",
  "surveilr_extensions_docs_macro",
@@ -9362,6 +9363,24 @@ dependencies = [
  "rusqlite",
  "sha1",
  "sha2",
+]
+
+[[package]]
+name = "sqlite-vtable-opendal"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "aefd229742902ad44b76d020d13faa65d42426cab2167a10d8b5698236600a3c"
+dependencies = [
+ "anyhow",
+ "async-trait",
+ "futures-util",
+ "opendal",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "thiserror 1.0.69",
+ "tokio",
+ "tokio-postgres",
 ]
 
 [[package]]

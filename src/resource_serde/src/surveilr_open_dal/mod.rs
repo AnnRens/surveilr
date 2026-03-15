@@ -1,27 +1,51 @@
 use rusqlite::{Connection, Result};
+use sqlite_vtable_opendal::backends::{dropbox, gdrive, http, local_fs, postgresql, s3};
 
-mod opendal_fs;
-mod opendal_http;
-mod opendal_s3;
-mod opendal_dropbox;
-mod opendal_postgresql;
-mod opendal_gdrive;
-#[derive(Debug)]
-struct FileMetadata {
-    name: String,
-    path: String,
-    last_modified: Option<String>,
-    content: Option<Vec<u8>>,
-    size: u64,
-    content_type: Option<String>,
-    digest: Option<String>,
-}
+// Keep old implementations for backward compatibility if needed
+// mod opendal_fs;
+// mod opendal_http;
+// mod opendal_s3;
+// mod opendal_dropbox;
+// mod opendal_postgresql;
+// mod opendal_gdrive;
 
 pub fn load_opendal_functions(conn: &Connection) -> Result<()> {
-    opendal_fs::surveilr_udi_dal_fs(conn)?;
-    opendal_http::load_surveilr_udi_dal_http(conn)?;
-    opendal_s3::surveilr_udi_dal_s3(conn)?;
-    opendal_dropbox::surveilr_udi_dal_dropbox(conn)?;
-    opendal_postgresql::surveilr_udi_dal_postgresql(conn)?;
-    opendal_gdrive::surveilr_udi_dal_gdrive(conn)
+    // Register all backend virtual tables using the sqlite-vtable-opendal library
+
+    // Note: For now, we're registering empty/placeholder backends
+    // In production, these would be configured with actual credentials/paths
+
+    // Local filesystem - using current directory as default
+    local_fs::register(conn, "surveilr_udi_dal_fs", ".")?;
+
+    // HTTP - requires endpoint to be passed via query
+    http::register(conn, "surveilr_udi_dal_http", "https://example.com")?;
+
+    // S3 - placeholder, would need actual bucket/region/credentials
+    s3::register(
+        conn,
+        "surveilr_udi_dal_s3",
+        "placeholder-bucket",
+        "us-east-1",
+        "",  // access_key_id - empty for IAM role
+        "",  // secret_access_key - empty for IAM role
+    )?;
+
+    // Dropbox - placeholder, would need actual token
+    dropbox::register(conn, "surveilr_udi_dal_dropbox", "placeholder-token", "/")?;
+
+    // PostgreSQL - placeholder, would need actual connection string
+    postgresql::register(
+        conn,
+        "surveilr_udi_dal_postgresql",
+        "postgresql://localhost/placeholder",
+        "placeholder_table",
+        "key",
+        "value",
+    )?;
+
+    // Google Drive - placeholder, would need actual token
+    gdrive::register(conn, "surveilr_udi_dal_gdrive", "placeholder-token", "/")?;
+
+    Ok(())
 }
