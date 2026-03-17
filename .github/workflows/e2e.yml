@@ -45,4 +45,4 @@ jobs:
           fi
 
       - name: Run Deno Tests
-        run: deno test -A ./support/regression-tests/admin_test.ts ./support/regression-tests/functions_test.ts ./support/regression-tests/imap_test.ts ./support/regression-tests/doctor_test.ts ./support/regression-tests/ingest_test.ts ./support/regression-tests/shell_test.ts ./support/regression-tests/orchestration_test.ts ./support/regression-tests/webui_test.ts
+        run: deno test -A support/regression-tests/runner.ts
