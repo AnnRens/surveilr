@@ -42,12 +42,17 @@ async function getSurveilrVersion(): Promise<string> {
     const { stdout } = await cmd.output();
     const versionOutput = new TextDecoder().decode(stdout).trim();
     return versionOutput.replace(/^surveilr\s+/i, "");
-  } catch (error) {
+  } catch (_error) {
     return "Unknown Version";
   }
 }
 
-async function runTests() {
+/**
+ * Runs the child deno test process, streams live output, writes the TAP
+ * artifact, prints the summary box, and returns the parsed result lines so
+ * the Deno.test wrapper can create individual steps from them.
+ */
+async function runTests(): Promise<{ name: string; passed: boolean }[]> {
   const surveilrVersion = await getSurveilrVersion();
   console.log(`\n🚀 Starting Suite: ${SUITE_NAME}`);
   console.log(`📅 Date: ${getDate()} | 🕒 Time: ${getTime()}`);
@@ -61,81 +66,107 @@ async function runTests() {
  
 `;
 
-  try {
-    // Ensure the artifacts directory exists
-    const dir = TAP_FILE.substring(0, TAP_FILE.lastIndexOf("/"));
-    if (dir) {
-      await Deno.mkdir(dir, { recursive: true });
-    }
-
-    await Deno.writeTextFile(TAP_FILE, header);
-    console.log(`✅ TAP header written to ${TAP_FILE}`);
-    console.log("🧪 Executing tests...\n");
-
-    const process = new Deno.Command("deno", {
-      args: ["test", "-A", "--reporter=tap", ...TEST_FILES],
-      stdout: "piped",
-      stderr: "piped",
-    }).spawn();
-
-    const decoder = new TextDecoder();
-    let rawOutput = "";
-
-    // Stream stdout and stderr in parallel to prevent buffer deadlocks and show live progress
-    const stdoutReader = (async () => {
-      for await (const chunk of process.stdout) {
-        const text = decoder.decode(chunk);
-        rawOutput += text;
-        await Deno.stdout.write(chunk);
-      }
-    })();
-
-    const stderrReader = (async () => {
-      for await (const chunk of process.stderr) {
-        const text = decoder.decode(chunk);
-        rawOutput += text;
-        await Deno.stderr.write(chunk);
-      }
-    })();
-
-    await Promise.all([stdoutReader, stderrReader]);
-    const status = await process.status;
-
-    console.log("\n📊 Parsing results and updating artifact...");
-
-    const clean = stripAnsi(rawOutput);
-    const lines = clean.split("\n");
-    const results: string[] = [];
-
-    for (const line of lines) {
-      if (/^\s+/.test(line)) continue;
-
-      const trimmed = line.trim();
-      const pass = trimmed.match(/^ok\s+\d+\s+-\s+(.*)/);
-      const fail = trimmed.match(/^not ok\s+\d+\s+-\s+(.*)/);
-
-      if (pass) results.push(`ok ${pass[1]}`);
-      if (fail) results.push(`not ok ${fail[1]}`);
-    }
-
-    const footer = `\n1..${results.length}\n`;
-    await Deno.writeTextFile(TAP_FILE, results.join("\n") + footer, {
-      append: true,
-    });
-
-    console.log(
-      `\n🏁 Regression tests finished with status: ${status.success ? "SUCCESS" : "FAILURE"}`,
-    );
-    console.log(`📄 Artifact updated: ${TAP_FILE}\n`);
-
-    if (!status.success) {
-      Deno.exit(status.code);
-    }
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    console.error(`\n❌ Error during test execution: ${message}`);
-    Deno.exit(1);
+  // Ensure the artifacts directory exists
+  const dir = TAP_FILE.substring(0, TAP_FILE.lastIndexOf("/"));
+  if (dir) {
+    await Deno.mkdir(dir, { recursive: true });
   }
+
+  await Deno.writeTextFile(TAP_FILE, header);
+  console.log(`✅ TAP header written to ${TAP_FILE}`);
+  console.log("🧪 Executing tests...\n");
+
+  const process = new Deno.Command("deno", {
+    args: ["test", "-A", "--reporter=tap", ...TEST_FILES],
+    stdout: "piped",
+    stderr: "piped",
+  }).spawn();
+
+  const decoder = new TextDecoder();
+  let rawOutput = "";
+
+  // Stream stdout and stderr in parallel to prevent buffer deadlocks
+  const stdoutReader = (async () => {
+    for await (const chunk of process.stdout) {
+      rawOutput += decoder.decode(chunk);
+      await Deno.stdout.write(chunk);
+    }
+  })();
+
+  const stderrReader = (async () => {
+    for await (const chunk of process.stderr) {
+      rawOutput += decoder.decode(chunk);
+      await Deno.stderr.write(chunk);
+    }
+  })();
+
+  await Promise.all([stdoutReader, stderrReader]);
+  const status = await process.status;
+
+  console.log("\n📊 Parsing results and updating artifact...");
+
+  const clean = stripAnsi(rawOutput);
+  const parsed: { name: string; passed: boolean }[] = [];
+
+  for (const line of clean.split("\n")) {
+    if (/^\s+/.test(line)) continue; // skip indented sub-test lines
+
+    const trimmed = line.trim();
+    const pass = trimmed.match(/^ok\s+\d+\s+-\s+(.*)/);
+    const fail = trimmed.match(/^not ok\s+\d+\s+-\s+(.*)/);
+
+    if (pass) parsed.push({ name: pass[1], passed: true });
+    if (fail) parsed.push({ name: fail[1], passed: false });
+  }
+
+  // Write to TAP file
+  const tapLines = parsed.map((r) =>
+    r.passed ? `ok ${r.name}` : `not ok ${r.name}`,
+  );
+  const footer = `\n1..${tapLines.length}\n`;
+  await Deno.writeTextFile(TAP_FILE, tapLines.join("\n") + footer, {
+    append: true,
+  });
+
+  // ── Final Summary ──────────────────────────────────────────────
+  const passedCount = parsed.filter((r) => r.passed).length;
+  const failedCount = parsed.filter((r) => !r.passed).length;
+  const total = parsed.length;
+
+  const divider = "─".repeat(40);
+  console.log(`\n┌${divider}┐`);
+  console.log(`│  📋 TEST SUMMARY${" ".repeat(23)}│`);
+  console.log(`├${divider}┤`);
+  console.log(`│  Total  : ${String(total).padEnd(28)}│`);
+  console.log(`│  ✅ Passed : ${String(passedCount).padEnd(26)}│`);
+  console.log(`│  ❌ Failed : ${String(failedCount).padEnd(26)}│`);
+  console.log(`└${divider}┘`);
+
+  console.log(
+    `\n🏁 Regression tests finished with status: ${status.success ? "SUCCESS" : "FAILURE"}`,
+  );
+  console.log(`📄 Artifact updated: ${TAP_FILE}\n`);
+
+  return parsed;
 }
 
-await runTests();
+// ── Deno test entry point ──────────────────────────────────────────────────
+// Strategy: use a top-level await to run the child process during module
+// evaluation (before Deno starts executing tests), collect pass/fail results,
+// then register one Deno.test() per result.  This makes Deno's final summary
+// line read "N passed | M failed" instead of "1 passed (N steps)".
+const _suiteResults = await runTests();
+
+for (const result of _suiteResults) {
+  const { name, passed } = result;
+  Deno.test({
+    name,
+    sanitizeOps: false,
+    sanitizeResources: false,
+    fn: () => {
+      if (!passed) {
+        throw new Error(`Test failed: ${name}`);
+      }
+    },
+  });
+}
