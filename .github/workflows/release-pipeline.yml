@@ -162,15 +162,7 @@ jobs:
       - name: Run Deno Regression Tests
         run: |
           echo "🧪 Running regression test suite with built binary..."
-          deno test -A \
-            ./support/regression-tests/admin_test.ts \
-            ./support/regression-tests/functions_test.ts \
-            ./support/regression-tests/imap_test.ts \
-            ./support/regression-tests/ingest_test.ts \
-            ./support/regression-tests/shell_test.ts \
-            ./support/regression-tests/doctor_test.ts \
-            ./support/regression-tests/orchestration_test.ts \
-            ./support/regression-tests/webui_test.ts
+          deno test -A support/regression-tests/runner.ts
 
       - name: Test Summary
         if: success()
