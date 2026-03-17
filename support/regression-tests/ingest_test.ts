@@ -77,7 +77,7 @@ async function countCSVRows(filePath: string): Promise<number> {
 
 let initialIngestFileCount = 0;
 
-Deno.test("file ingestion - dry run and stats", async (t) => {
+Deno.test("[SURVEILR-REGRESSION-015] file ingestion - dry run and stats", async (t) => {
   await t.step("dry run - analyze without ingesting", async () => {
     // Initialize empty database
     await cleanupDatabase(DEFAULT_RSSD_PATH);
@@ -165,7 +165,7 @@ Deno.test("file ingestion - dry run and stats", async (t) => {
   });
 });
 
-Deno.test("capturable executables", async (t) => {
+Deno.test("[SURVEILR-REGRESSION-016] capturable executables", async (t) => {
   const capExecRssdPath = path.join(
     E2E_TEST_DIR,
     "capturable-exec-test.sqlite.db",
@@ -268,7 +268,7 @@ echo '{"captured_at": "'$(date -u +%Y-%m-%dT%H:%M:%SZ)'", "data": "test-value", 
 
 // TODO: Fix task ingestion test - works locally but fails in CI
 // Issue: Data inserts successfully but not visible when querying
-Deno.test.ignore("task ingestion", async (t) => {
+Deno.test.ignore("[SURVEILR-REGRESSION-017] task ingestion", async (t) => {
   const taskRssdPath = path.join(
     E2E_TEST_DIR,
     "task-ingestion-test.sqlite.db",
@@ -481,7 +481,7 @@ Deno.test.ignore("task ingestion", async (t) => {
   });
 });
 
-Deno.test("file ingestion", async (t) => {
+Deno.test("[SURVEILR-REGRESSION-018] file ingestion", async (t) => {
   await t.step({
     name: "",
     fn: async () => {
@@ -618,7 +618,7 @@ Deno.test("file ingestion", async (t) => {
   db.close();
 });
 
-Deno.test("multitenancy file ingestion", async (t) => {
+Deno.test("[SURVEILR-REGRESSION-019] multitenancy file ingestion", async (t) => {
   const multitenancyRssdPath = path.join(
     E2E_TEST_DIR,
     "resource-surveillance-multitenancy-e2e.sqlite.db",
@@ -693,7 +693,7 @@ Deno.test("multitenancy file ingestion", async (t) => {
   db.close();
 });
 
-Deno.test("csv auto transformation", async (t) => {
+Deno.test("[SURVEILR-REGRESSION-020] csv auto transformation", async (t) => {
   const csvAutoTeansformationRssd = path.join(
     E2E_TEST_DIR,
     "csv-autotransformation.e2e.sqlite.db",

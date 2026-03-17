@@ -53,7 +53,7 @@ async function disableWalMode(dbPath: string) {
 }
 
 
-Deno.test("orchestration and transformations", async (t) => {
+Deno.test("[SURVEILR-REGRESSION-021] orchestration and transformations", async (t) => {
   await t.step("setup - initialize test database and ingest test fixtures", async () => {
     await cleanupDatabase(RSSD_PATH);
 

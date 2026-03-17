@@ -4,7 +4,7 @@ import * as path from "https://deno.land/std@0.224.0/path/mod.ts";
 
 const TEST_FIXTURES_DIR = path.join(Deno.cwd(), "support/test-fixtures");
 
-Deno.test("surveilr specific functions", async (t) => {
+Deno.test("[SURVEILR-REGRESSION-001] surveilr specific functions", async (t) => {
   await t.step("surveilr --version", async () => {
     const versionResult = await $`surveilr --version`
       .stdout("piped");
@@ -44,7 +44,7 @@ Deno.test("surveilr specific functions", async (t) => {
   });
 });
 
-Deno.test("eval function: execute arbitrary SQL and returns the result as string", async (t) => {
+Deno.test("[SURVEILR-REGRESSION-002] eval function: execute arbitrary SQL and returns the result as string", async (t) => {
   await t.step(
     "basic select",
     async () => {
@@ -103,7 +103,7 @@ Deno.test("eval function: execute arbitrary SQL and returns the result as string
   });
 });
 
-Deno.test("eval function: joins multiple result values", async (t) => {
+Deno.test("[SURVEILR-REGRESSION-003] eval function: joins multiple result values", async (t) => {
   await t.step("default separator", async () => {
     const result = await $`surveilr shell --cmd "select eval('select 1, 2, 3')"`
       .stdout("piped");
@@ -132,7 +132,7 @@ Deno.test("eval function: joins multiple result values", async (t) => {
   });
 });
 
-Deno.test("eval function: Joins multiple result rows into a single string", async (t) => {
+Deno.test("[SURVEILR-REGRESSION-004] eval function: Joins multiple result rows into a single string", async (t) => {
   await t.step("default separator", async () => {
     const result =
       await $`surveilr shell --cmd "select eval('select 1; select 2; select 3;')"`
@@ -162,7 +162,7 @@ Deno.test("eval function: Joins multiple result rows into a single string", asyn
   });
 });
 
-Deno.test("text functions", async (t) => {
+Deno.test("[SURVEILR-REGRESSION-005] text functions", async (t) => {
   await t.step("text_substring", async () => {
     const result =
       await $`surveilr shell --cmd "select text_substring('hello world', 7);"`
@@ -248,7 +248,7 @@ Deno.test("text functions", async (t) => {
   });
 });
 
-Deno.test("regexp functions", async (t) => {
+Deno.test("[SURVEILR-REGRESSION-006]regexp functions", async (t) => {
   await t.step("regexp_like", async () => {
     const result =
       await $`surveilr shell --cmd "select regexp_like('the year is 2021', '[0-9]+');"`
@@ -366,7 +366,7 @@ Deno.test("regexp functions", async (t) => {
 //   });
 // });
 
-Deno.test("sqlite_lines", async (t) => {
+Deno.test("[SURVEILR-REGRESSION-007] sqlite_lines", async (t) => {
   const filePath = "out.txt";
   const fileContent = "Line 1\nLine 2\nLine 3";
 
@@ -399,7 +399,7 @@ Deno.test("sqlite_lines", async (t) => {
   await Deno.remove(filePath);
 });
 
-Deno.test("vsv functions", async (t) => {
+Deno.test("[SURVEILR-REGRESSION-008]vsv functions", async (t) => {
   const testFixturesDir = path.fromFileUrl(
     import.meta.resolve(`../test-fixtures`),
   );

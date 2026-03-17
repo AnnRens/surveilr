@@ -1,0 +1,35 @@
+TAP version 14
+# Suite: surveilr Regression Test Suite
+# Execution Date: 03-17-2026
+# Execution Time: 10:22:17 am IST
+# surveilr version: 3.39.0
+ 
+ok [SURVEILR-REGRESSION-001] surveilr specific functions
+ok [SURVEILR-REGRESSION-002] eval function: execute arbitrary SQL and returns the result as string
+ok [SURVEILR-REGRESSION-003] eval function: joins multiple result values
+ok [SURVEILR-REGRESSION-004] eval function: Joins multiple result rows into a single string
+ok [SURVEILR-REGRESSION-005] text functions
+ok [SURVEILR-REGRESSION-006]regexp functions
+ok [SURVEILR-REGRESSION-007] sqlite_lines
+ok [SURVEILR-REGRESSION-008]vsv functions
+ok [SURVEILR-REGRESSION-009] web-ui server availability
+ok [SURVEILR-REGRESSION-010] web-ui server using just surveilr
+ok [SURVEILR-REGRESSION-011] set env variables with credentials command
+ok [SURVEILR-REGRESSION-012]initialize empty rssd
+ok [SURVEILR-REGRESSION-013] merge RSSDs
+ok [SURVEILR-REGRESSION-014] surveilr doctor
+ok [SURVEILR-REGRESSION-015] file ingestion - dry run and stats
+ok [SURVEILR-REGRESSION-016] capturable executables
+ok [SURVEILR-REGRESSION-017] task ingestion # SKIP
+ok [SURVEILR-REGRESSION-018] file ingestion
+ok [SURVEILR-REGRESSION-019] multitenancy file ingestion
+ok [SURVEILR-REGRESSION-020] csv auto transformation
+ok [SURVEILR-REGRESSION-021] orchestration and transformations
+ok [SURVEILR-REGRESSION-022]shell command - comprehensive tests
+ok [SURVEILR-REGRESSION-023]shell command - SQL comment parsing tests
+ok [SURVEILR-REGRESSION-024] IMAP Ingestion - Comprehensive Tests
+ok [SURVEILR-REGRESSION-025] IMAP Attachment Extraction Tests
+ok [SURVEILR-REGRESSION-026] IMAP Error Handling Tests
+ok [SURVEILR-REGRESSION-027] IMAP Gmail-Specific Tests
+ok [SURVEILR-REGRESSION-028] Cleanup - Remove test databases
+1..28

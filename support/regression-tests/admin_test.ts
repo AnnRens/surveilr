@@ -45,7 +45,7 @@ async function disableWalMode(dbPath: string) {
   await $`sqlite3 ${dbPath} "PRAGMA journal_mode=DELETE;"`;
 }
 
-Deno.test("set env variables with credentials command", async () => {
+Deno.test("[SURVEILR-REGRESSION-011] set env variables with credentials command", async () => {
   const microsoftClientId = "client_id";
   const microsoftSecret = "secretkey";
 
@@ -57,7 +57,7 @@ Deno.test("set env variables with credentials command", async () => {
   assertEquals(setCredentialResult, expectedOutput);
 });
 
-Deno.test("initialize empty rssd", async (t) => {
+Deno.test("[SURVEILR-REGRESSION-012]initialize empty rssd", async (t) => {
   const emptyRssdPath = path.join(E2E_TEST_DIR, "empty-e2e-test.sqlite.db");
 
   await t.step("without device", async () => {
@@ -106,7 +106,7 @@ Deno.test("initialize empty rssd", async (t) => {
   });
 });
 
-Deno.test("merge RSSDs", async () => {
+Deno.test("[SURVEILR-REGRESSION-013] merge RSSDs", async () => {
   const aggregatedRssdPath = path.join(
     E2E_TEST_DIR,
     "resource-surveillance-aggregated.sqlite.db",

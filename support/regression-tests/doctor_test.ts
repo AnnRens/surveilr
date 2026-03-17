@@ -11,11 +11,11 @@ const E2E_TEST_DIR = path.fromFileUrl(
 );
 const RSSD_PATH = path.join(E2E_TEST_DIR, "surveilr-doctor-e2e.db");
 
-Deno.test("surveilr doctor", async (t) => {
+Deno.test("[SURVEILR-REGRESSION-014] surveilr doctor", async (t) => {
   await t.step("add surveilr capexec file to PATH", () => {
     const testFixturesDir = path.join(Deno.cwd(), "support/test-fixtures");
     const currentPath = Deno.env.get("PATH") || "";
-    Deno.env.set("PATH", `${testFixturesDir}:${currentPath}`);
+    Deno.env.set("PATH", `${testFixturesDir}:${currentPath}`); 
   });
 
   await t.step("add surveilr_doctor view to the RSSD", () => {

@@ -45,7 +45,7 @@ async function disableWalMode(dbPath: string) {
   await $`sqlite3 ${dbPath} "PRAGMA journal_mode=DELETE;"`;
 }
 
-Deno.test("shell command - comprehensive tests", async (t) => {
+Deno.test("[SURVEILR-REGRESSION-022]shell command - comprehensive tests", async (t) => {
   await t.step("setup - initialize test database", async () => {
     await cleanupDatabase(TEST_RSSD_PATH);
     await $`surveilr admin init -d ${TEST_RSSD_PATH} --with-device`;
@@ -154,7 +154,7 @@ SELECT name FROM device;`;
   });
 });
 
-Deno.test("shell command - SQL comment parsing tests", async (t) => {
+Deno.test("[SURVEILR-REGRESSION-023]shell command - SQL comment parsing tests", async (t) => {
   const testDbPath = path.join(E2E_TEST_DIR, "shell-comments-test.sqlite.db");
 
   await t.step("setup - initialize test database", async () => {

@@ -11,7 +11,7 @@ async function isPortOpen(port: number): Promise<boolean> {
   }
 }
 
-Deno.test("web-ui server availability", async (t) => {
+Deno.test("[SURVEILR-REGRESSION-009] web-ui server availability", async (t) => {
   const port = 7777;
   const surveilrProcess = $`surveilr web-ui -p ${port}`.spawn();
 
@@ -38,7 +38,7 @@ Deno.test("web-ui server availability", async (t) => {
   }
 });
 
-Deno.test("web-ui server using just surveilr", async (t) => {
+Deno.test("[SURVEILR-REGRESSION-010] web-ui server using just surveilr", async (t) => {
   const port = 5000;
   // Don't open browser in CI environments (no GUI available)
   // Explicitly use web-ui command without --open flag

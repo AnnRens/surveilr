@@ -64,7 +64,7 @@ async function disableWalMode(dbPath: string) {
   await $`sqlite3 ${dbPath} "PRAGMA journal_mode=DELETE;"`;
 }
 
-Deno.test("IMAP Ingestion - Comprehensive Tests", async (t) => {
+Deno.test("[SURVEILR-REGRESSION-024] IMAP Ingestion - Comprehensive Tests", async (t) => {
   // Initialize test database
   await t.step("setup - initialize database", async () => {
     await initDatabase(RSSD_PATH);
@@ -295,7 +295,7 @@ Deno.test("IMAP Ingestion - Comprehensive Tests", async (t) => {
   });
 });
 
-Deno.test("IMAP Attachment Extraction Tests", async (t) => {
+Deno.test("[SURVEILR-REGRESSION-025] IMAP Attachment Extraction Tests", async (t) => {
   // Initialize attachment test database
   await t.step("setup - initialize attachment database", async () => {
     await initDatabase(RSSD_ATTACHMENT_PATH);
@@ -381,7 +381,7 @@ Deno.test("IMAP Attachment Extraction Tests", async (t) => {
   });
 });
 
-Deno.test("IMAP Error Handling Tests", async (t) => {
+Deno.test("[SURVEILR-REGRESSION-026] IMAP Error Handling Tests", async (t) => {
   // Test: Invalid server address
   await t.step("error handling - invalid server address", async () => {
     const result =
@@ -425,7 +425,7 @@ Deno.test("IMAP Error Handling Tests", async (t) => {
   });
 });
 
-Deno.test("IMAP Gmail-Specific Tests", async (t) => {
+Deno.test("[SURVEILR-REGRESSION-027] IMAP Gmail-Specific Tests", async (t) => {
   // Only run if using Gmail
   const isGmail = IMAP_SERVER.includes("gmail");
 
@@ -462,7 +462,7 @@ Deno.test("IMAP Gmail-Specific Tests", async (t) => {
 });
 
 // Final cleanup
-Deno.test("Cleanup - Remove test databases", async () => {
+Deno.test("[SURVEILR-REGRESSION-028] Cleanup - Remove test databases", async () => {
   await cleanupDatabase(RSSD_PATH);
   await cleanupDatabase(RSSD_ATTACHMENT_PATH);
   console.log("✓ Test databases cleaned up");
