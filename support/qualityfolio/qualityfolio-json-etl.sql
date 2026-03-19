@@ -91,26 +91,14 @@ CREATE TABLE qf_depth AS
 SELECT
   td.uniform_resource_id,
   td.file_basename,
-  jt_title.value AS title,
-  CAST(jt_depth.value AS INTEGER) AS depth,
-  jt_body.value AS body_json_string
+  json_extract(jt.value, '$.title') AS title,
+  CAST(json_extract(jt.value, '$.depth') AS INTEGER) AS depth,
+  json_extract(jt.value, '$.body') AS body_json_string
 FROM
   qf_markdown_master td,
-  json_tree(td.cleaned_json_text, '$') AS jt_section,
-  json_tree(td.cleaned_json_text, '$') AS jt_depth,
-  json_tree(td.cleaned_json_text, '$') AS jt_title,
-  json_tree(td.cleaned_json_text, '$') AS jt_body
+  json_tree(td.cleaned_json_text, '$') AS jt
 WHERE
-  jt_section.key = 'section'
-  AND jt_depth.parent = jt_section.id
-  AND jt_depth.key = 'depth'
-  AND jt_depth.value IS NOT NULL
-  AND jt_title.parent = jt_section.id
-  AND jt_title.key = 'title'
-  AND jt_title.value IS NOT NULL
-  AND jt_body.parent = jt_section.id
-  AND jt_body.key = 'body'
-  AND jt_body.value IS NOT NULL;
+  jt.key = 'section';
 -- 4. NORMALIZE + ROLE ATTACH & CODE EXTRACTION (CRITICAL: Robust Delimiter Injection)
   ------------------------------------------------------------------------------
   DROP TABLE IF EXISTS qf_role;
@@ -488,7 +476,7 @@ CREATE TABLE qf_evidence_event AS WITH RECURSIVE -- Step 1: get all evidence row
       END AS val_assignee,
       -- status
       CASE
-        WHEN INSTR(block, 'status:') > 0 THEN TRIM(
+        WHEN INSTR(block, 'status:') > 0 THEN LOWER(TRIM(
           REPLACE(
             SUBSTR(
               block,
@@ -507,7 +495,7 @@ CREATE TABLE qf_evidence_event AS WITH RECURSIVE -- Step 1: get all evidence row
             CHAR(10),
             ''
           )
-        )
+        ))
         ELSE NULL
       END AS val_status,
       -- issue_id
@@ -2684,12 +2672,12 @@ CREATE VIEW qf_role_with_evidence AS -- Split each evidence code_content into in
       block IS NOT NULL
       AND TRIM(block) != ''
       AND INSTR(block, 'cycle:') > 0
-      AND (
-        NULLIF(cycledate, '') IS NULL
-        OR DATE(
-          SUBSTR(cycledate, 7, 4) || '-' || SUBSTR(cycledate, 1, 2) || '-' || SUBSTR(cycledate, 4, 2)
-        ) <= DATE('now', 'localtime')
-      )
+      -- AND (
+      --   NULLIF(cycledate, '') IS NULL
+      --   OR DATE(
+      --     SUBSTR(cycledate, 7, 4) || '-' || SUBSTR(cycledate, 1, 2) || '-' || SUBSTR(cycledate, 4, 2)
+      --   ) <= DATE('now', 'localtime')
+      -- )
   )
 SELECT
   rownum,
@@ -2783,7 +2771,13 @@ select
     4
   ) AS cycledate,
   project_name,
-  count(cycle) as totalcases,
+  SUM(
+    CASE
+      WHEN LOWER(status_refined) IN ('passed', 'ok', 'failed', 'not ok', 'todo', 'to-do', 'to do') THEN 1
+      WHEN status_refined IS NULL THEN 1
+      ELSE 0
+    END
+  ) as totalcases,
   SUM(
     CASE
       WHEN status_refined IN ('passed', 'ok') THEN 1
@@ -2798,6 +2792,12 @@ select
   ) as failed_cases
 from
   qf_role_with_evidence_refined
+WHERE (
+    NULLIF(cycledate, '') IS NULL
+    OR DATE(
+      SUBSTR(cycledate, 7, 4) || '-' || SUBSTR(cycledate, 1, 2) || '-' || SUBSTR(cycledate, 4, 2)
+    ) <= DATE('now', 'localtime')
+  )
 group by
   cycle,
   project_name;
@@ -2906,41 +2906,35 @@ SELECT
   COUNT(test_case_id) AS totalcount,
   SUM(
     CASE
-      WHEN test_case_status IN ('passed', 'ok') THEN 1
+      WHEN LOWER(test_case_status) IN ('passed', 'ok') THEN 1
       ELSE 0
     END
   ) AS passed,
   SUM(
     CASE
-      WHEN test_case_status IN ('failed', 'reopen', 'not ok') THEN 1
+      WHEN LOWER(test_case_status) IN ('failed', 'reopen', 'not ok') THEN 1
       ELSE 0
     END
   ) AS failed,
+  SUM(
+    CASE
+      WHEN test_case_status IS NULL OR LOWER(test_case_status) IN ('todo', 'to-do', 'to do') THEN 1
+      ELSE 0
+    END
+  ) AS todocount,
   project_name AS projectname,
   ROUND(
-    ROUND(
-      SUM(
-        CASE
-          WHEN test_case_status IN ('passed', 'ok') THEN 1
-          ELSE 0
-        END
-      ),
-      2
-    ) / NULLIF(ROUND(COUNT(test_case_id), 2), 0) * 100,
+    SUM(CASE WHEN LOWER(test_case_status) IN ('passed', 'ok') THEN 1 ELSE 0 END) * 100.0 / NULLIF(COUNT(test_case_id), 0),
     2
   ) AS passedpercentage,
   ROUND(
-    ROUND(
-      SUM(
-        CASE
-          WHEN test_case_status IN ('failed', 'reopen', 'not ok') THEN 1
-          ELSE 0
-        END
-      ),
-      2
-    ) / NULLIF(ROUND(COUNT(test_case_id), 2), 0) * 100,
+    SUM(CASE WHEN LOWER(test_case_status) IN ('failed', 'reopen', 'not ok') THEN 1 ELSE 0 END) * 100.0 / NULLIF(COUNT(test_case_id), 0),
     2
-  ) AS failedpercentage
+  ) AS failedpercentage,
+  ROUND(
+    SUM(CASE WHEN test_case_status IS NULL OR LOWER(test_case_status) IN ('todo', 'to-do', 'to do') THEN 1 ELSE 0 END) * 100.0 / NULLIF(COUNT(test_case_id), 0),
+    2
+  ) AS todopercentage
 FROM
   qf_case_status_tap
 GROUP BY
@@ -3901,17 +3895,20 @@ from
   qf_role_history tbl
 where
   role_name = 'project';
-CREATE TABLE IF NOT EXISTS github_issues (
-    number INTEGER,
-    assignee TEXT,
-    title TEXT,
-    body TEXT,
-    html_url TEXT,
-    author_association TEXT,
-    created_at TEXT,
-    state TEXT,
-    user TEXT
-  );
+-- Drop any accidental table creation from prior scripts
+
+CREATE VIEW IF NOT EXISTS github_issues AS
+  SELECT
+    NULL AS number,
+    NULL AS assignee,
+    NULL AS title,
+    NULL AS body,
+    NULL AS html_url,
+    NULL AS author_association,
+    NULL AS created_at,
+    NULL AS state,
+    NULL AS user
+  WHERE 1=0;
 -- Drop target view first (safe)
   DROP VIEW IF EXISTS qf_issue_detail;
 -- Create only if github_issues exists
@@ -3922,10 +3919,17 @@ FROM
   (
     SELECT
       number AS id,
-      substr(
-        assignee,
-        instr(assignee, '"login":') + 9,
-        instr(assignee, ',') - (instr(assignee, '"login":') + 10)
+      -- Robustly parse the assignee login string (removes structural JSON quotes)
+      COALESCE(
+        json_extract(assignee, '$.login'),
+        REPLACE(
+          substr(
+            assignee,
+            instr(assignee, '"login":"') + 9,
+            instr(substr(assignee, instr(assignee, '"login":"') + 9), '"') - 1
+          ),
+          '"', ''
+        )
       ) AS assignee,
       substr(
         substr(body, instr(body, '**Test Case ID : [') + 18),
@@ -3954,13 +3958,23 @@ FROM
       created_at,
       state,
       'GIT' AS external_source,
-      substr(user, 11, instr(user, '",') - 11) AS owner,
-      substring(
-        substring(html_url, 1, instr(html_url, '/issues') - 1),
-        instr(
-          substring(html_url, 1, instr(html_url, '/issues') -1),
-          assignee
-        ) + length(assignee) + 1
+      -- Cleanly extract the user owner
+      COALESCE(
+        json_extract(user, '$.login'),
+        REPLACE(
+          substr(user, instr(user, '"login":"') + 9, instr(substr(user, instr(user, '"login":"') + 9), '"') - 1),
+          '"', ''
+        )
+      ) AS owner,
+      -- Extract the repo name directly from the URL. Example: https://github.com/owner/repo/issues/...
+      -- This fixes the bug where an issue assigned to someone else breaks the project mapping.
+      REPLACE(
+        substr(
+          html_url,
+          instr(substr(html_url, 20), '/') + 20, 
+          instr(html_url, '/issues') - (instr(substr(html_url, 20), '/') + 20)
+        ),
+        '/', ''
       ) AS project_name
     FROM
       github_issues
@@ -3983,44 +3997,47 @@ CREATE VIEW qf_plan_requirement_summary AS with tbldata as (
         1,
         instr(body_json_string, ',{"section":{"depth":3')
       ) as body_string,
-      rownum
+      r.rownum,
+      r.uniform_resource_id,
+      COALESCE((SELECT title FROM qf_role_with_project p WHERE p.uniform_resource_id = r.uniform_resource_id LIMIT 1), 'Unknown') as project_name
     FROM
-      qf_role
+      qf_role r
     where
       role_name = 'plan'
   ),
   tblsubdata as (
     select
-      rownum,
+      *,
       substring(
         body_string,
-        instr(body_string, '[{"paragraph":"@id') + 18,
-        instr(body_string, '"},') -(18 + 1)
+        instr(body_string, '"paragraph":"@id') + 14,
+        instr(
+          substring(body_string, instr(body_string, '"paragraph":"@id') + 14),
+          '"'
+        ) - 1
       ) as PlanID,
       substring(
         body_string,
         instr(body_string, 'plan-name:') + 10,
-        instr(
-          substring(
-            body_string,
-            instr(body_string, 'plan-name:') + 10,
-            length(body_string)
-          ),
-          'plan-date:'
-        ) -1
+        CASE 
+          WHEN instr(substring(body_string, instr(body_string, 'plan-name:') + 10), 'plan-date:') > 0 
+          THEN instr(substring(body_string, instr(body_string, 'plan-name:') + 10), 'plan-date:') - 1
+          ELSE length(body_string)
+        END
       ) as PlanName,
-      substring(
+      TRIM(substring(
         body_string,
         instr(body_string, 'requirementID:') + 14,
-        instr(
-          substring(
-            body_string,
-            instr(body_string, 'requirementID:') + 14,
-            length(body_string)
-          ),
-          'title:'
-        ) -1
-      ) as requirement_id,
+        CASE 
+          WHEN instr(substring(body_string, instr(body_string, 'requirementID:') + 14), 'title:') > 0 
+          THEN instr(substring(body_string, instr(body_string, 'requirementID:') + 14), 'title:') - 1
+          WHEN instr(substring(body_string, instr(body_string, 'requirementID:') + 14), '"') > 0
+          THEN instr(substring(body_string, instr(body_string, 'requirementID:') + 14), '"') - 1
+          WHEN instr(substring(body_string, instr(body_string, 'requirementID:') + 14), ',') > 0
+          THEN instr(substring(body_string, instr(body_string, 'requirementID:') + 14), ',') - 1
+          ELSE 15
+        END
+      )) as extracted_requirement_id,
       substring(
         body_string,
         instr(body_string, 'role: requirement'),
@@ -4028,22 +4045,37 @@ CREATE VIEW qf_plan_requirement_summary AS with tbldata as (
       ) as body_content
     from
       tbldata
+  ),
+  ranked_reqs as (
+    SELECT 
+      *,
+      ROW_NUMBER() OVER (
+        PARTITION BY project_name, extracted_requirement_id
+        ORDER BY rownum DESC
+      ) as unique_rn
+    FROM tblsubdata
+    WHERE extracted_requirement_id IS NOT NULL AND extracted_requirement_id <> ''
   )
 select
   rownum,
-  requirement_id,
+  uniform_resource_id,
+  project_name,
+  extracted_requirement_id as requirement_id,
   PlanID,
   PlanName,
   body_content
 from
-  tblsubdata;
+  ranked_reqs
+WHERE unique_rn = 1;
+
 DROP VIEW IF EXISTS qf_plan_requirement_details;
-CREATE VIEW qf_plan_requirement_details AS WITH RECURSIVE paragraphs(rownum, text, paragraph) AS (
+CREATE VIEW qf_plan_requirement_details AS WITH RECURSIVE paragraphs(rownum, text, paragraph, pos) AS (
     -- Base case: start with full text and plan info
     SELECT
       rownum,
       body_content,
-      NULL
+      NULL,
+      0
     FROM
       qf_plan_requirement_summary
     UNION ALL
@@ -4058,19 +4090,17 @@ CREATE VIEW qf_plan_requirement_details AS WITH RECURSIVE paragraphs(rownum, tex
           substr(text, instr(text, '"paragraph":"') + 13),
           '"'
         ) - 1
-      )
+      ),
+      pos + 1
     FROM
       paragraphs
     WHERE
       instr(text, '"paragraph":"') > 0
   )
 SELECT
-  ROW_NUMBER() OVER (
-    ORDER BY
-      p.rownum
-  ) AS rownumdetail,
   p.rownum,
-  p.paragraph AS description
+  p.paragraph AS description,
+  p.pos AS rownumdetail
 FROM
   paragraphs p
 WHERE
@@ -4079,19 +4109,21 @@ DROP VIEW IF EXISTS qf_suite_description_summary;
 CREATE VIEW qf_suite_description_summary AS with tbldata as (
     SELECT
       substring(
-        body_json_string,
+        r.body_json_string,
         1,
-        instr(body_json_string, ',{"section":{"depth":4')
+        instr(r.body_json_string, ',{"section":{"depth":4')
       ) as body_string,
-      rownum
+      r.rownum,
+      r.uniform_resource_id
     FROM
-      qf_role
+      qf_role r
     where
-      role_name = 'suite'
+      r.role_name = 'suite'
   ),
   tblsubdata as (
     select
       rownum,
+      uniform_resource_id,
       substring(
         body_string,
         instr(body_string, '[{"paragraph":"@id') + 18,
@@ -4114,17 +4146,19 @@ CREATE VIEW qf_suite_description_summary AS with tbldata as (
   )
 select
   rownum,
+  uniform_resource_id,
   suite_id,
   body_content
 from
   tblsubdata;
 DROP VIEW IF EXISTS qf_suite_description_details;
-CREATE VIEW qf_suite_description_details AS WITH RECURSIVE paragraphs(rownum, text, paragraph) AS (
+CREATE VIEW qf_suite_description_details AS WITH RECURSIVE paragraphs(rownum, text, paragraph, pos) AS (
     -- Base case: start with full text and plan info
     SELECT
       rownum,
       body_content,
-      NULL
+      NULL,
+      0
     FROM
       qf_suite_description_summary
     UNION ALL
@@ -4139,17 +4173,15 @@ CREATE VIEW qf_suite_description_details AS WITH RECURSIVE paragraphs(rownum, te
           substr(text, instr(text, '"paragraph":"') + 13),
           '"'
         ) - 1
-      )
+      ),
+      pos + 1
     FROM
       paragraphs
     WHERE
       instr(text, '"paragraph":"') > 0
   )
 SELECT
-  ROW_NUMBER() OVER (
-    ORDER BY
-      p.rownum
-  ) AS rownumdetail,
+  p.pos AS rownumdetail,
   p.rownum,
   p.paragraph AS description
 FROM
@@ -4160,19 +4192,21 @@ DROP VIEW IF EXISTS qf_plan_summary;
 CREATE VIEW qf_plan_summary AS with tbldata as (
     SELECT
       substring(
-        body_json_string,
+        r.body_json_string,
         1,
-        instr(body_json_string, ',{"section":{"depth":3')
+        instr(r.body_json_string, ',{"section":{"depth":3')
       ) as body_string,
-      rownum
+      r.rownum,
+      r.uniform_resource_id
     FROM
-      qf_role
+      qf_role r
     where
-      role_name = 'plan'
+      r.role_name = 'plan'
   ),
   tblsubdatal1 as (
     select
       rownum,
+      uniform_resource_id,
       substring(
         body_string,
         instr(body_string, 'yaml') + 5,
@@ -4184,6 +4218,7 @@ CREATE VIEW qf_plan_summary AS with tbldata as (
   tblsubdata as (
     select
       rownum,
+      uniform_resource_id,
       substring(
         body_content_l1,
         1,
@@ -4194,16 +4229,18 @@ CREATE VIEW qf_plan_summary AS with tbldata as (
   )
 select
   rownum,
+  uniform_resource_id,
   body_content
 from
   tblsubdata;
 DROP VIEW IF EXISTS qf_plan_detail;
-CREATE VIEW qf_plan_detail AS WITH RECURSIVE paragraphs(rownum, text, paragraph) AS (
+CREATE VIEW qf_plan_detail AS WITH RECURSIVE paragraphs(rownum, text, paragraph, pos) AS (
     -- Base case: start with full text and plan info
     SELECT
       rownum,
       body_content,
-      NULL
+      NULL,
+      0
     FROM
       qf_plan_summary
     UNION ALL
@@ -4218,17 +4255,15 @@ CREATE VIEW qf_plan_detail AS WITH RECURSIVE paragraphs(rownum, text, paragraph)
           substr(text, instr(text, '"paragraph":"') + 13),
           '"'
         ) - 1
-      )
+      ),
+      pos + 1
     FROM
       paragraphs
     WHERE
       instr(text, '"paragraph":"') > 0
   )
 SELECT
-  ROW_NUMBER() OVER (
-    ORDER BY
-      p.rownum
-  ) AS rownumdetail,
+  p.pos AS rownumdetail,
   p.rownum,
   p.paragraph AS description
 FROM
@@ -4289,7 +4324,12 @@ CREATE VIEW qf_requirement_summary AS
 SELECT
   project_name,
   requirement_ID,
-  COUNT(test_case_id) AS total_test_cases,
+  SUM(
+    CASE
+      WHEN test_case_status IN ('passed', 'ok', 'failed', 'not ok', 'closed') THEN 1
+      ELSE 0
+    END
+  ) AS total_test_cases,
   SUM(
     CASE
       WHEN test_case_status IN ('passed', 'ok') THEN 1

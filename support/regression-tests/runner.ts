@@ -150,11 +150,6 @@ async function runTests(): Promise<{ name: string; passed: boolean }[]> {
   return parsed;
 }
 
-// ── Deno test entry point ──────────────────────────────────────────────────
-// Strategy: use a top-level await to run the child process during module
-// evaluation (before Deno starts executing tests), collect pass/fail results,
-// then register one Deno.test() per result.  This makes Deno's final summary
-// line read "N passed | M failed" instead of "1 passed (N steps)".
 const _suiteResults = await runTests();
 
 for (const result of _suiteResults) {

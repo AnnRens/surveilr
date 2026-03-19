@@ -104,7 +104,7 @@ for v in "${required[@]}"; do
 done
 
 if (( ${#missing[@]} > 0 )); then
-  echo "SKIP: Singer Tap Ingestion (missing env: ${missing[*]})"
+  # echo "SKIP: Singer Tap Ingestion (missing env: ${missing[*]})"
   exit 0
 fi
 chmod +x github.surveilr[singer].py
@@ -112,7 +112,7 @@ surveilr ingest files -r "github.surveilr[singer].py"
 surveilr orchestrate adapt-singer --stream-prefix github
 ```
 
-# SQL query
+# SQL query 
 
 ```bash deploy -C --descr "Generate sqlpage_files table upsert SQL and push them to SQLite"
 surveilr shell qualityfolio-json-etl.sql
@@ -358,11 +358,11 @@ SELECT '## Total Passed Cases' AS description_md,
        '# ' || COALESCE(COUNT(test_case_id), 0) AS description_md,
        'white' AS background_color,
        'check' AS icon,
-        'blue' AS color,
+        'green' AS color,
        'passed.sql?project_name=' ||
            REPLACE(REPLACE(REPLACE(project_name, ' ', '%20'), '&', '%26'), '#', '%23') AS link
 FROM qf_case_status_tap
-WHERE test_case_status IN ('passed', 'ok')
+WHERE LOWER(test_case_status) IN ('passed', 'ok')
   AND
   project_name = :project_name;
 
@@ -375,14 +375,14 @@ SELECT '## Total Failed Cases' AS description_md,
        'failed.sql?project_name=' ||
            REPLACE(REPLACE(REPLACE(project_name, ' ', '%20'), '&', '%26'), '#', '%23') AS link
 FROM qf_case_status_tap
-WHERE test_case_status IN ('failed', 'not ok')
+WHERE LOWER(test_case_status) IN ('failed', 'not ok')
   AND
   project_name = :project_name;
 
 -- Failed Percentage
 WITH counts AS (
   SELECT COUNT(DISTINCT test_case_id) AS total_tests,
-         COUNT(DISTINCT CASE WHEN test_case_status IN ('reopen', 'failed', 'not ok')
+         COUNT(DISTINCT CASE WHEN LOWER(test_case_status) IN ('reopen', 'failed', 'not ok')
                THEN test_case_id END) AS total_defects
   FROM qf_case_status_tap
   WHERE project_name = :project_name
@@ -398,16 +398,16 @@ FROM counts;
 -- Success Percentage
 WITH counts AS (
   SELECT COUNT(DISTINCT test_case_id) AS total_tests,
-         COUNT(DISTINCT CASE WHEN test_case_status IN ('reopen', 'failed', 'not ok')
-               THEN test_case_id END) AS total_defects
+         COUNT(DISTINCT CASE WHEN LOWER(test_case_status) IN ('passed', 'ok')
+               THEN test_case_id END) AS total_passed
   FROM qf_case_status_tap
   WHERE project_name = :project_name
 )
 SELECT '## Test Success Rate (Percentage)' AS description_md,
        '# ' || CASE WHEN total_tests = 0 THEN '0%'
-                    ELSE ROUND(((total_tests - total_defects) * 100.0) / total_tests,2) || '%' END AS description_md,
+                    ELSE ROUND((total_passed * 100.0) / total_tests, 2) || '%' END AS description_md,
        'white' AS background_color,
-        'lime' as color,
+        'green' as color,
     'circle-dashed-check'       as icon
 FROM counts;
 
@@ -446,21 +446,26 @@ SELECT '## Test Cycle Plan (Month)' AS description_md,
        'orange' AS color,
        'todo-cycle-month.sql?project_name=' ||
            REPLACE(REPLACE(REPLACE(:project_name, ' ', '%20'), '&', '%26'), '#', '%23') AS link
-FROM qf_role_with_evidence
-WHERE status = 'todo'
-  AND project_name = :project_name
-  AND STRFTIME('%m-%Y', SUBSTR(cycledate, 7, 4) || '-' || SUBSTR(cycledate, 1, 2) || '-' || SUBSTR(cycledate, 4, 2)) = STRFTIME('%m-%Y', 'now', 'localtime');
+FROM qf_role_with_evidence re
+WHERE (re.status IS NULL OR LOWER(re.status) IN ('todo', 'to-do', 'to do'))
+  AND re.project_name = :project_name
+  AND STRFTIME('%m-%Y', SUBSTR(re.cycledate, 7, 4) || '-' || SUBSTR(re.cycledate, 1, 2) || '-' || SUBSTR(re.cycledate, 4, 2)) = STRFTIME('%m-%Y', 'now', 'localtime')
+  AND NOT EXISTS (
+      SELECT 1 FROM qf_tap_results tr
+      WHERE UPPER(tr.test_case_id) = UPPER(re.testcaseid)
+        AND tr.tap_date = re.cycledate
+  );
 
 -- Un assigned test cases
 SELECT '## Unassigned Test Cases' AS description_md,
-       '# ' || COALESCE(COUNT(test_case_id), 0) AS description_md,
+       '# ' || COALESCE(COUNT(testcaseid), 0) AS description_md,
        'white' AS background_color,
        'alert-circle' AS icon,
-       'purple' AS color,
+       'orange' AS color,
        'non-assigned-test-cases.sql?project_name=' ||
            REPLACE(REPLACE(REPLACE(project_name, ' ', '%20'), '&', '%26'), '#', '%23') AS link
-FROM qf_case_status_tap
-WHERE (latest_assignee IS NULL OR latest_assignee = '')
+FROM qf_role_with_evidence
+WHERE (assignee IS NULL OR TRIM(assignee) = '')
   AND project_name = :project_name;
 
   -- Automation percentage
@@ -632,16 +637,16 @@ SELECT
         ["'assigneetotaltestcase.sql?assignee='", "latest_assignee",
          "'&project_name='", "COALESCE(:project_name, (SELECT MIN(project_name) FROM qf_evidence_status WHERE project_name IS NOT NULL AND project_name <> ''))"])} AS "TOTAL TEST CASES",
 
-    ${md.link("SUM(CASE WHEN test_case_status IN ('passed', 'ok') THEN 1 ELSE 0 END)",
+    ${md.link("SUM(CASE WHEN LOWER(test_case_status) IN ('passed', 'ok') THEN 1 ELSE 0 END)",
         ["'assigneetotaltestcase.sql?assignee='", "latest_assignee",
          "'&status=passed&project_name='", "COALESCE(:project_name, (SELECT MIN(project_name) FROM qf_evidence_status WHERE project_name IS NOT NULL AND project_name <> ''))"])} AS "TOTAL PASSED",
 
-    ${md.link("SUM(CASE WHEN test_case_status IN ('failed', 'not ok') THEN 1 ELSE 0 END)",
+    ${md.link("SUM(CASE WHEN LOWER(test_case_status) IN ('failed', 'not ok') THEN 1 ELSE 0 END)",
         ["'assigneetotaltestcase.sql?assignee='", "latest_assignee",
          "'&status=failed&project_name='", "COALESCE(:project_name, (SELECT MIN(project_name) FROM qf_evidence_status WHERE project_name IS NOT NULL AND project_name <> ''))"])} AS "TOTAL FAILED",
 
 
-    ${md.link("SUM(CASE WHEN test_case_status = 'closed' THEN 1 ELSE 0 END)",
+    ${md.link("SUM(CASE WHEN LOWER(test_case_status) = 'closed' THEN 1 ELSE 0 END)",
         ["'assigneetotaltestcase.sql?assignee='", "latest_assignee",
          "'&status=closed&project_name='", "COALESCE(:project_name, (SELECT MIN(project_name) FROM qf_evidence_status WHERE project_name IS NOT NULL AND project_name <> ''))"])} AS "TOTAL CLOSED"
 
@@ -701,7 +706,21 @@ WHERE project_name = CASE
       (SELECT COUNT(DISTINCT project_name) FROM qf_evidence_status WHERE project_name IS NOT NULL AND project_name <> '') = 1
       OR (:project_name IS NOT NULL AND :project_name <> '')
   )
-  AND (passed_cases > 0 OR failed_cases > 0);
+  AND (totalcases > 0)
+  AND (
+      -- Show if it is not the earliest date
+      cycledate_sort > (
+          SELECT MIN(cycledate_sort)
+          FROM cycle_data_summary c3
+          WHERE c3.project_name = cycle_data_summary.project_name
+      )
+      OR
+      -- OR show if it IS the earliest date but it is also the ONLY date
+      (SELECT MIN(cycledate_sort) FROM cycle_data_summary c2 WHERE c2.project_name = cycle_data_summary.project_name) =
+      (SELECT MAX(cycledate_sort) FROM cycle_data_summary c4 WHERE c4.project_name = cycle_data_summary.project_name)
+  )
+GROUP BY cycle, cycledate
+ORDER BY cycledate_sort DESC;
 
 -- Requirement Traceability
 SELECT 'divider' AS component,
@@ -796,7 +815,7 @@ SELECT
        test_case_status AS "Status",
        latest_cycle AS "Latest Cycle"
 FROM qf_case_status_tap
-WHERE test_case_status IN ('passed', 'ok')
+WHERE LOWER(test_case_status) IN ('passed', 'ok')
 AND project_name = $project_name
 ORDER BY CAST(SUBSTR(test_case_id, INSTR(test_case_id, ' ') + 1) AS INTEGER)
 ${pagination.limit};
@@ -824,7 +843,7 @@ SELECT
        test_case_status AS "Status",
        latest_cycle AS "Latest Cycle"
 FROM qf_case_status_tap
-WHERE test_case_status IN ('failed', 'not ok')
+WHERE LOWER(test_case_status) IN ('failed', 'not ok')
 AND project_name = $project_name
 ORDER BY CAST(SUBSTR(test_case_id, INSTR(test_case_id, ' ') + 1) AS INTEGER);
 ```
@@ -851,7 +870,7 @@ SELECT
        test_case_status AS "Status",
        latest_cycle AS "Latest Cycle"
 FROM qf_case_status_tap
-WHERE test_case_status IN ('reopen', 'failed', 'not ok')
+WHERE LOWER(test_case_status) IN ('reopen', 'failed', 'not ok')
 AND project_name = $project_name
 ORDER BY CAST(SUBSTR(test_case_id, INSTR(test_case_id, ' ') + 1) AS INTEGER);
 ```
@@ -1002,7 +1021,7 @@ SELECT
        requirement_ID AS "Requirement"
 FROM qf_case_status_tap
 WHERE requirement_ID = $req
-  AND ($status IS NULL OR test_case_status = $status OR ($status='passed' AND test_case_status='ok') OR ($status='failed' AND test_case_status='not ok'))
+  AND ($status IS NULL OR LOWER(test_case_status) = LOWER($status) OR (LOWER($status)='passed' AND LOWER(test_case_status)='ok') OR (LOWER($status)='failed' AND LOWER(test_case_status)='not ok'))
 ORDER BY CAST(SUBSTR(test_case_id, INSTR(test_case_id, ' ') + 1) AS INTEGER);
 ```
 
@@ -1029,7 +1048,7 @@ SELECT
        latest_cycle AS "Latest Cycle"
 FROM qf_case_status_tap
 WHERE ($assignee IS NULL OR latest_assignee = $assignee)
-  AND ($status IS NULL OR test_case_status = $status OR ($status='passed' AND test_case_status='ok') OR ($status='failed' AND test_case_status='not ok'))
+  AND ($status IS NULL OR LOWER(test_case_status) = LOWER($status) OR (LOWER($status)='passed' AND LOWER(test_case_status)='ok') OR (LOWER($status)='failed' AND LOWER(test_case_status)='not ok'))
   AND project_name=$project_name
 ORDER BY CAST(SUBSTR(test_case_id, INSTR(test_case_id, ' ') + 1) AS INTEGER);
 ```
@@ -1057,7 +1076,7 @@ SELECT
   'From date'  AS label,
   'date'       AS type,
   3 as width,
-  strftime('%Y-%m-%d', $from_date) AS value;
+  COALESCE(strftime('%Y-%m-%d', NULLIF($from_date, '')), date('now', 'localtime', 'start of month')) AS value;
 
 -- To date (retains value after submission)
 SELECT
@@ -1065,7 +1084,7 @@ SELECT
   'To date'    AS label,
   'date'       AS type,
   3 as width,
-  $to_date AS value;
+  COALESCE(strftime('%Y-%m-%d', NULLIF($to_date, '')), date('now', 'localtime', 'start of month', '+1 month', '-1 day')) AS value;
 
   SELECT
   'project_name' AS name,
@@ -1168,27 +1187,15 @@ FROM (
 WHERE
 (
   DATE(
-
     SUBSTR(tbl3.cycledate,7,4)||'-'||SUBSTR(tbl3.cycledate,1,2)||'-'||SUBSTR(tbl3.cycledate,4,2)
-  ) >= DATE(
-     DATE(SUBSTR($from_date,1,4)||'-'||SUBSTR($from_date,6,2)||'-'||SUBSTR($from_date,9,2))
-
-    )
+  ) >= DATE(COALESCE(NULLIF($from_date, ''), date('now', 'localtime', 'start of month')))
 )
 AND
-(DATE(
-
+(
+  DATE(
     SUBSTR(tbl3.cycledate,7,4)||'-'||SUBSTR(tbl3.cycledate,1,2)||'-'||SUBSTR(tbl3.cycledate,4,2)
-  ) <= DATE(
-    DATE(SUBSTR($to_date,1,4)||'-'||SUBSTR($to_date,6,2)||'-'||SUBSTR($to_date,9,2))
-
-   )
+  ) <= DATE(COALESCE(NULLIF($to_date, ''), date('now', 'localtime', 'start of month', '+1 month', '-1 day')))
 )
-AND
-    $from_date IS NOT NULL
-AND $from_date <> ''
-AND $to_date   IS NOT NULL
-AND $to_date   <> ''
 
 GROUP BY
   tbl3.cycle,
@@ -1270,19 +1277,31 @@ SELECT 'chart' AS component,
        'Test case execution status(%)' AS title,
        TRUE AS labels,
        'green' AS color,
+       'orange' AS color,
        'red' AS color,
        'chart-left' AS class;
 
 SELECT
-
-'Passed' AS label,
-       COALESCE( passedpercentage,0) AS value
+  'Passed' AS label,
+  COALESCE(passedpercentage, 0) AS value
 FROM qf_case_status_percentage
-where projectname =$project_name
+WHERE projectname = $project_name
 
- SELECT 'Failed' AS label,
-       COALESCE( failedpercentage ,0) AS value
-FROM qf_case_status_percentage where  projectname = $project_name ;
+UNION ALL
+
+SELECT
+  'To-do' AS label,
+  COALESCE(todopercentage, 0) AS value
+FROM qf_case_status_percentage
+WHERE projectname = $project_name
+
+UNION ALL
+
+SELECT
+  'Failed' AS label,
+  COALESCE(failedpercentage, 0) AS value
+FROM qf_case_status_percentage
+WHERE projectname = $project_name;
 ```
 
 ## Open Issues Age Chart
@@ -1307,25 +1326,21 @@ FROM qf_agewise_opencases where  projectname = $project_name ;
 -- @route.description "Provides the List of Unassigned Test Cases"
 
 SELECT 'table' AS component,
-       "TOTAL TEST CASES" AS markdown,
-       "TOTAL PASSED" AS markdown,
-       "TOTAL FAILED" AS markdown,
-       "TOTAL CLOSED" AS markdown,
+       'Test Case ID' AS markdown,
        1 AS search,
        1 AS sort;
 
 SELECT
-    ${md.link("COUNT(test_case_id)",
-        ["'assigneetotaltestcase.sql?assignee='", "latest_assignee", "'&project_name='", "$project_name"])} AS "TOTAL TEST CASES",
-    ${md.link("SUM(CASE WHEN test_case_status IN ('passed', 'ok') THEN 1 ELSE 0 END)",
-        ["'assigneetotaltestcase.sql?assignee='", "latest_assignee", "'&status=passed'","'&project_name='", "$project_name"])} AS "TOTAL PASSED",
-    ${md.link("SUM(CASE WHEN test_case_status IN ('failed', 'not ok') THEN 1 ELSE 0 END)",
-        ["'assigneetotaltestcase.sql?assignee='", "latest_assignee", "'&status=failed'","'&project_name='", "$project_name"])} AS "TOTAL FAILED",
-    ${md.link("SUM(CASE WHEN test_case_status = 'closed' THEN 1 ELSE 0 END)",
-        ["'assigneetotaltestcase.sql?assignee='", "latest_assignee", "'&status=closed'","'&project_name='", "$project_name"])} AS "TOTAL CLOSED"
-FROM qf_case_status_tap
-WHERE latest_assignee IS NULL OR latest_assignee = ''
-GROUP BY latest_assignee;
+    ${md.link("testcaseid",
+        ["'testcasedetails.sql?testcaseid='", "testcaseid",
+         "'&project_name='", "$project_name"])} AS "Test Case ID",
+    cycle AS "Cycle",
+    cycledate AS "Cycle Date",
+    status AS "Status"
+FROM qf_role_with_evidence
+WHERE (assignee IS NULL OR TRIM(assignee) = '')
+  AND project_name = $project_name
+ORDER BY SUBSTR(cycledate, 7, 4) DESC, SUBSTR(cycledate, 1, 2) DESC, SUBSTR(cycledate, 4, 2) DESC;
 
 ```
 
@@ -1343,22 +1358,26 @@ SELECT 'table' AS component,
        1 AS search,
        1 AS sort;
 SELECT
-  ${md.link("testcaseid",
-        ["'testcasedetails.sql?testcaseid='", "testcaseid",
+  ${md.link("re.testcaseid",
+        ["'testcasedetails.sql?testcaseid='", "re.testcaseid",
          "'&project_name='", "$project_name"])} AS "Test Case ID",
-    cycle AS "Cycle",
-    cycledate AS "Cycle Date",
-    status AS "Status",
-    assignee AS "Assignee"
-FROM qf_role_with_evidence
-WHERE project_name = $project_name
-  AND (status = 'todo' OR status IS NULL)
+    re.cycle AS "Cycle",
+    re.cycledate AS "Cycle Date",
+    re.status AS "Status",
+    re.assignee AS "Assignee"
+FROM qf_role_with_evidence re
+WHERE re.project_name = $project_name
+  AND (re.status IS NULL OR LOWER(re.status) IN ('todo', 'to-do', 'to do'))
   AND (
-    (cycledate IS NULL OR cycledate = '') OR
-    (DATE(SUBSTR(cycledate, 7, 4) || '-' || SUBSTR(cycledate, 1, 2) || '-' || SUBSTR(cycledate, 4, 2)) <= DATE('now', 'localtime')
-     AND STRFTIME('%m-%Y', SUBSTR(cycledate, 7, 4) || '-' || SUBSTR(cycledate, 1, 2) || '-' || SUBSTR(cycledate, 4, 2)) = STRFTIME('%m-%Y', 'now', 'localtime'))
+    (re.cycledate IS NULL OR re.cycledate = '') OR
+    (STRFTIME('%m-%Y', SUBSTR(re.cycledate, 7, 4) || '-' || SUBSTR(re.cycledate, 1, 2) || '-' || SUBSTR(re.cycledate, 4, 2)) = STRFTIME('%m-%Y', 'now', 'localtime'))
   )
-ORDER BY SUBSTR(cycledate, 7, 4) DESC, SUBSTR(cycledate, 1, 2) DESC, SUBSTR(cycledate, 4, 2) DESC;
+  AND NOT EXISTS (
+      SELECT 1 FROM qf_tap_results tr
+      WHERE UPPER(tr.test_case_id) = UPPER(re.testcaseid)
+        AND tr.tap_date = re.cycledate
+  )
+ORDER BY SUBSTR(re.cycledate, 7, 4) DESC, SUBSTR(re.cycledate, 1, 2) DESC, SUBSTR(re.cycledate, 4, 2) DESC;
 
 ```
 
@@ -1480,7 +1499,7 @@ SELECT '[' || test_case_id || '](testcasedetails.sql?testcaseid=' || test_case_i
        title AS "Title",
 
 FROM qf_role_with_case
-WHERE execution_type = 'failed'
+WHERE LOWER(execution_type) = 'failed'
 AND project_name = $project_name
 ORDER BY CAST(SUBSTR(test_case_id, INSTR(test_case_id, ' ') + 1) AS INTEGER);
 ```
@@ -1903,30 +1922,24 @@ $page_description AS contents_md;
  select
     'html' as component;
 
- SELECT
-     case when (length(rd.description) - (length(replace(rd.description,'*','')))) =4
-       and substring(rd.description,1,2)='**' then
-          case when (length(rd.description) - (length(replace(rd.description,'*','')))) =4
-           and substring(rd.description,1,2)='**'
-           and length(rd.description) >  instr(substring(rd.description,3,length(rd.description)),'**')+3
-            then
-                '<p><b>'||replace(substring(rd.description,1,instr(substring(rd.description,3,length(rd.description)),'**')+2),'*','') ||  '</b><br>'  ||
-                ' '||substring(rd.description, instr(substring(rd.description,3,length(rd.description)),'**')+3,length(rd.description)) ||  '<br>'
-           else
-                '<p><b><h3>'|| replace(rd.description,'*','') ||  '</h3></b><br>'
-          end
-         else
-         '' || rd.description ||  '<br>'
-         end  as html
+    SELECT 'html' AS component;
+    SELECT DISTINCT
+        CASE
+            WHEN length(rd.description) < 50 AND (rd.description LIKE 'Requirement:%' OR rd.description LIKE 'Verification:%') THEN
+                '<h3 style="color: #2f10a0; margin-top: 16px; margin-bottom: 8px; font-weight: 600;">' || rd.description || '</h3>'
+            ELSE
+                '<div style="margin-bottom: 8px; color: #4b5563; line-height: 1.6; padding-left: 12px; border-left: 2px solid #f3f4f6;">' || rd.description || '</div>'
+        END as html
     FROM qf_plan_requirement_summary rs
     INNER JOIN qf_plan_requirement_details rd
         ON rs.rownum = rd.rownum
-    INNER JOIN qf_role rl
-        ON rl.rownum = rs.rownum
-    INNER JOIN qf_role_with_project prj
-        ON prj.uniform_resource_id = rl.uniform_resource_id
-    WHERE prj.title = $project_name
-      AND trim(rs.requirement_id) = $req
+    WHERE rs.uniform_resource_id = $uniform_resource_id
+      AND trim(rs.requirement_id) = trim($req)
+      AND EXISTS (
+          SELECT 1 FROM qf_role_with_project prj
+          WHERE prj.uniform_resource_id = rs.uniform_resource_id
+          AND prj.title = $project_name
+      )
     ORDER BY rd.rownumdetail;
 ```
 
@@ -1962,21 +1975,45 @@ ORDER BY
 SELECT 'text' AS component,
 $page_description AS contents_md;
 
-SELECT
-    'text' as component,
-    description as contents_md
+SELECT 'html' AS component;
+SELECT DISTINCT
+    CASE
+        -- Known Main Headers (Bold, No bullet, Primary Color)
+        WHEN TRIM(rd.description) IN ('Scope', 'Test Cases') THEN
+            '<h2 style="font-size: 1.3rem; color: #2f10a0; border-bottom: 2px solid #f3f4f6; padding-bottom: 8px; margin-top: 32px; margin-bottom: 16px; font-weight: 800;">' ||
+            rd.description || '</h2>'
+
+        -- Generic Headers or List Titles (Bold, No bullet)
+        WHEN (LENGTH(rd.description) < 40 AND (rd.description LIKE '%:%' OR rd.description NOT LIKE '% % %')) THEN
+            '<div style="font-weight: 700; color: #111827; margin-top: 16px; margin-bottom: 8px; font-size: 1.05rem;">' ||
+            rd.description || '</div>'
+
+        -- Test Case Cards
+        WHEN rd.description LIKE 'SURVEILR-REGRESSION-%' THEN
+            '<div class="tc-item" style="padding: 12px 16px; background: white; border: 1px solid #e5e7eb; border-radius: 8px; margin-bottom: 8px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); border-left: 4px solid #2f10a0; font-family: inherit;">' ||
+            '<span style="font-weight: 800; color: #111827; background: #f3f4f6; padding: 2px 6px; border-radius: 4px; font-size: 0.85rem; margin-right: 12px; border: 1px solid #e5e7eb;">' ||
+            CASE WHEN INSTR(rd.description, ' - ') > 0 THEN SUBSTR(rd.description, 1, INSTR(rd.description, ' - ') - 1) ELSE rd.description END || '</span>' ||
+            '<span style="color: #4b5563; font-weight: 500;">' ||
+            CASE WHEN INSTR(rd.description, ' - ') > 0 THEN SUBSTR(rd.description, INSTR(rd.description, ' - ') + 3) ELSE '' END || '</span>' ||
+            '</div>'
+
+        -- General Bullet Points
+        ELSE
+            '<div style="padding: 4px 0 4px 12px; color: #374151; line-height: 1.6; display: flex; align-items: flex-start; gap: 8px;">' ||
+            '<span style="color: #2f10a0; font-weight: 900; margin-top: 1px;">•</span>' ||
+            '<span>' || rd.description || '</span>' ||
+            '</div>'
+    END as html
 FROM qf_suite_description_summary rs
 INNER JOIN qf_suite_description_details rd
     ON rs.rownum = rd.rownum
-INNER JOIN qf_role rl
-    ON rl.rownum = rs.rownum
-INNER JOIN qf_role_with_project prj
-    ON prj.uniform_resource_id = rl.uniform_resource_id
-INNER JOIN qf_role_with_suite sut
-    ON prj.uniform_resource_id = sut.uniform_resource_id
-    and trim(rs.suite_id) =trim(sut.suiteid)
-WHERE prj.title = $project_name
-  AND trim(sut.rownum) = $id
+WHERE trim(rs.rownum) = $id
+  AND rs.uniform_resource_id = $uniform_resource_id
+  AND EXISTS (
+      SELECT 1 FROM qf_role_with_project prj
+      WHERE prj.uniform_resource_id = rs.uniform_resource_id
+      AND prj.title = $project_name
+  )
 ORDER BY rd.rownumdetail;
 
 ```
@@ -2006,14 +2043,13 @@ SELECT distinct
     FROM qf_plan_summary rs
     INNER JOIN qf_plan_detail rd
         ON rs.rownum = rd.rownum
-    INNER JOIN qf_role rl
-        ON rl.rownum = rs.rownum
-    INNER JOIN qf_role_with_project prj
-        ON prj.uniform_resource_id = rl.uniform_resource_id
-    INNER JOIN qf_role_with_plan pln
-        ON prj.uniform_resource_id = pln.uniform_resource_id
-    WHERE prj.title = $project_name
-      AND trim(pln.rownum) = $id
+    WHERE trim(rs.rownum) = $id
+      AND rs.uniform_resource_id = $uniform_resource_id
+      AND EXISTS (
+          SELECT 1 FROM qf_role_with_project prj
+          WHERE prj.uniform_resource_id = rs.uniform_resource_id
+          AND prj.title = $project_name
+      )
     ORDER BY rd.rownumdetail ;
 
 ```
@@ -2093,8 +2129,8 @@ SELECT
 -- Data for each assignee
 SELECT
     latest_assignee AS series,
-    COUNT(CASE WHEN test_case_status IN ('passed', 'ok') THEN 1 END) AS x,  -- Passed test cases on the x-axis
-    COUNT(CASE WHEN test_case_status IN ('failed', 'not ok') THEN 1 END) AS y   -- Failed test cases on the y-axis
+    COUNT(CASE WHEN LOWER(test_case_status) IN ('passed', 'ok') THEN 1 END) AS x,  -- Passed test cases on the x-axis
+    COUNT(CASE WHEN LOWER(test_case_status) IN ('failed', 'not ok') THEN 1 END) AS y   -- Failed test cases on the y-axis
 FROM
     qf_case_status_tap
 WHERE
