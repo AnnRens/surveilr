@@ -529,41 +529,102 @@ WITH owl_json AS (
       AND json_extract(urt.elaboration, '$.from_nature') = 'xml'
       AND json_extract(urt.elaboration, '$.to_nature') = 'json'
 ),
--- Handle both single and array disjoint declarations
-disjoint_declarations AS (
+-- Pattern 1: owl:disjointWith (binary disjoint relationships)
+disjoint_with AS (
     SELECT
-        uniform_resource_id,
-        uri,
-        value as disjoint_data
-    FROM owl_json, json_each(
-        CASE
-            WHEN json_type(json_extract(owl_content, '$."rdf:RDF"."owl:AllDisjointClasses"')) = 'array'
-            THEN json_extract(owl_content, '$."rdf:RDF"."owl:AllDisjointClasses"')
-            WHEN json_type(json_extract(owl_content, '$."rdf:RDF"."owl:AllDisjointClasses"')) = 'object'
-            THEN json_array(json_extract(owl_content, '$."rdf:RDF"."owl:AllDisjointClasses"'))
-            ELSE '[]'
-        END
-    )
-    WHERE value IS NOT NULL
+        oj.uniform_resource_id,
+        oj.uri,
+        json_extract(class_elem.value, '$."$"."rdf:about"') as class_uri,
+        json_extract(dw.value, '$."$"."rdf:resource"') as disjoint_with_class,
+        'owl:disjointWith' as pattern_type,
+        class_elem.value as full_disjoint_json
+    FROM owl_json oj,
+         json_each(json_extract(oj.owl_content, '$."rdf:RDF"."owl:Class"')) as class_elem,
+         json_each(
+            CASE
+                WHEN json_type(json_extract(class_elem.value, '$."owl:disjointWith"')) = 'array'
+                THEN json_extract(class_elem.value, '$."owl:disjointWith"')
+                WHEN json_type(json_extract(class_elem.value, '$."owl:disjointWith"')) = 'object'
+                THEN json_array(json_extract(class_elem.value, '$."owl:disjointWith"'))
+                ELSE '[]'
+            END
+         ) as dw
+    WHERE class_uri IS NOT NULL AND disjoint_with_class IS NOT NULL
 ),
--- Extract individual class members from each disjoint set
-disjoint_members AS (
+-- Pattern 2: owl:AllDisjointClasses (multiple mutually exclusive classes)
+all_disjoint_classes AS (
     SELECT
-        dd.uniform_resource_id,
-        dd.uri,
+        oj.uniform_resource_id,
+        oj.uri,
+        adc_elem.value as disjoint_data
+    FROM owl_json oj,
+         json_each(
+            CASE
+                WHEN json_type(json_extract(oj.owl_content, '$."rdf:RDF"."owl:AllDisjointClasses"')) = 'array'
+                THEN json_extract(oj.owl_content, '$."rdf:RDF"."owl:AllDisjointClasses"')
+                WHEN json_type(json_extract(oj.owl_content, '$."rdf:RDF"."owl:AllDisjointClasses"')) = 'object'
+                THEN json_array(json_extract(oj.owl_content, '$."rdf:RDF"."owl:AllDisjointClasses"'))
+                ELSE '[]'
+            END
+         ) as adc_elem
+    WHERE adc_elem.value IS NOT NULL
+),
+all_disjoint_members AS (
+    SELECT
+        adc.uniform_resource_id,
+        adc.uri,
         json_extract(member.value, '$."$"."rdf:about"') as class_uri,
-        dd.disjoint_data as disjoint_set
-    FROM disjoint_declarations dd,
-    json_tree(dd.disjoint_data, '$."owl:members"') as member
+        NULL as disjoint_with_class,
+        'owl:AllDisjointClasses' as pattern_type,
+        adc.disjoint_data as full_disjoint_json
+    FROM all_disjoint_classes adc,
+    json_tree(adc.disjoint_data, '$."owl:members"') as member
     WHERE member.type = 'object'
       AND json_extract(member.value, '$."$"."rdf:about"') IS NOT NULL
+),
+-- Pattern 3: owl:disjointUnionOf (class defined as disjoint union of others)
+disjoint_union AS (
+    SELECT
+        oj.uniform_resource_id,
+        oj.uri,
+        json_extract(class_elem.value, '$."$"."rdf:about"') as parent_class_uri,
+        json_extract(du.value, '$."$"."rdf:resource"') as member_class_uri,
+        'owl:disjointUnionOf' as pattern_type,
+        class_elem.value as full_disjoint_json
+    FROM owl_json oj,
+         json_each(json_extract(oj.owl_content, '$."rdf:RDF"."owl:Class"')) as class_elem,
+         json_tree(class_elem.value, '$."owl:disjointUnionOf"') as du
+    WHERE parent_class_uri IS NOT NULL
+      AND member_class_uri IS NOT NULL
+      AND du.type = 'object'
 )
+-- Combine all patterns
 SELECT
     uniform_resource_id,
     uri,
     class_uri,
-    disjoint_set as full_disjoint_set_json
-FROM disjoint_members"##;
+    disjoint_with_class,
+    pattern_type,
+    full_disjoint_json
+FROM disjoint_with
+UNION ALL
+SELECT
+    uniform_resource_id,
+    uri,
+    class_uri,
+    disjoint_with_class,
+    pattern_type,
+    full_disjoint_json
+FROM all_disjoint_members
+UNION ALL
+SELECT
+    uniform_resource_id,
+    uri,
+    member_class_uri as class_uri,
+    parent_class_uri as disjoint_with_class,
+    pattern_type,
+    full_disjoint_json
+FROM disjoint_union"##;
 
         Ok(view_sql.to_string())
     }
