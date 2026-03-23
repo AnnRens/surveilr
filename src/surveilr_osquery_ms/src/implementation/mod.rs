@@ -550,7 +550,6 @@ fn insert_result_log(
             &None::<String>,
             &None::<String>,
             &None::<String>,
-            &None::<String>,
         ],
         |row| row.get(0),
     )?;
