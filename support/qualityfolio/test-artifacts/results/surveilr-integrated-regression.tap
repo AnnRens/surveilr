@@ -1,8 +1,8 @@
 TAP version 14
 # Suite: surveilr Regression Test Suite
-# Execution Date: 03-17-2026
-# Execution Time: 4:18:29 pm IST
-# surveilr version: 3.39.0
+# Execution Date: 03-23-2026
+# Execution Time: 10:59:10 am UTC
+# surveilr version: 3.40.0
  
 ok [SURVEILR-REGRESSION-001] surveilr specific functions
 ok [SURVEILR-REGRESSION-002] eval function: execute arbitrary SQL and returns the result as string
