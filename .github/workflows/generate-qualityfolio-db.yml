@@ -1,0 +1,159 @@
+name: Generate Qualityfolio DB
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "support/qualityfolio/test-artifacts/**"
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-test:
+    runs-on: self-hosted
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v2
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GH_PAT }}
+      # -------------------------
+      # Extract version from .tap
+      # -------------------------
+      - name: Extract values from TAP
+        id: extract
+        run: |
+          TAP_FILE=$(find support/qualityfolio/test-artifacts/results -name "*.tap" | head -n 1)
+          if [ -z "$TAP_FILE" ]; then
+            echo "No .tap file found!"
+            exit 1
+          fi
+          echo "Using TAP file: $TAP_FILE"
+          VERSION=$(grep -i 'surveilr version' "$TAP_FILE" | sed -E 's/.*[Vv]ersion: *([0-9.]+).*/\1/')
+          DATE=$(grep "Execution Date:" "$TAP_FILE" | awk -F': ' '{print $2}')
+          if [ -z "$VERSION" ]; then
+            echo "Version not found!"
+            cat "$TAP_FILE"
+            exit 1
+          fi
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          echo "date=$DATE" >> $GITHUB_OUTPUT
+          echo "VERSION=$VERSION" >> $GITHUB_ENV
+      # -------------------------
+      # Update cycle and cycle-date in markdown file
+      # -------------------------
+      - name: Update markdown
+        run: |
+          VERSION=${{ steps.extract.outputs.version }}
+          DATE=${{ steps.extract.outputs.date }}
+          MD_FILE="support/qualityfolio/test-artifacts/surveilr-regressionTest.md"
+          echo "Updating cycle to $VERSION"
+          echo "Updating date to $DATE"
+          sed -i "s/^cycle: .*/cycle: $VERSION/" "$MD_FILE"
+          sed -i "s/^cycle-date: .*/cycle-date: $DATE/" "$MD_FILE"
+          grep -n "cycle:" "$MD_FILE"
+      # -------------------------
+      # Commit updated markdown to repo
+      # -------------------------
+      - name: Commit updated markdown file
+        env:
+          GH_PAT: ${{ secrets.GH_PAT }}
+        run: |
+          MD_FILE="support/qualityfolio/test-artifacts/surveilr-regressionTest.md"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git remote set-url origin https://x-access-token:${GH_PAT}@github.com/${{ github.repository }}
+          git add "$MD_FILE"
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "chore: update regression test cycle to $VERSION [skip ci]"
+            git push origin HEAD
+          fi
+      # -------------------------
+      # Install or Upgrade Surveilr
+      # -------------------------
+      - name: Setup Surveilr (Install or Upgrade)
+        timeout-minutes: 5
+        run: |
+          set -e
+          echo "Target VERSION: $VERSION"
+          if command -v surveilr >/dev/null 2>&1; then
+            INSTALLED=$(surveilr --version 2>&1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
+            echo "Installed version: $INSTALLED"
+            if [ "$INSTALLED" = "$VERSION" ]; then
+              echo "Already on correct version $VERSION, skipping upgrade."
+            else
+              echo "Upgrading from $INSTALLED to $VERSION..."
+              sudo surveilr upgrade -v ${VERSION} -y
+              echo "Upgraded version:"
+              surveilr --version || true
+            fi
+          else
+            echo "Surveilr not found. Installing version $VERSION..."
+            wget https://github.com/surveilr/packages/releases/download/${VERSION}/surveilr_bookworm.deb
+            sudo dpkg -i surveilr_bookworm.deb || sudo apt-get install -f -y
+            echo "Installed version:"
+            surveilr --version || true
+          fi
+      # -------------------------
+      # Fetch persisted DB from previous run into script folder
+      # -------------------------
+      - name: Restore persisted DB before script run
+        run: |
+          PERSIST_DIR="$HOME/qualityfolio-db-persist"
+          DB_DEST="support/qualityfolio/resource-surveillance.sqlite.db"
+          if [ -f "$PERSIST_DIR/surveilr-release-qf.db" ]; then
+            echo "Restoring persisted DB from $PERSIST_DIR/db to $DB_DEST"
+            cp "$PERSIST_DIR/surveilr-release-qf.db" "$DB_DEST"
+          else
+            echo "No persisted DB found, starting fresh."
+          fi
+      # -------------------------
+      # Run main script
+      # -------------------------
+      - name: Execute Qualityfolio script
+        env:
+          DATABASE_URL: "sqlite://resource-surveillance.sqlite.db?mode=rwc"
+          WEB_ROOT: "./dev-src.auto"
+          ALLOW_EXEC: "true"
+          PORT: 9227
+        run: |
+          cd support/qualityfolio
+          bash -x generate-qualityfolio-db.sh
+      # -------------------------
+      # Persist DB for next run
+      # -------------------------
+      - name: Persist DB
+        run: |
+          PERSIST_DIR="$HOME/qualityfolio-db-persist"
+          mkdir -p "$PERSIST_DIR"
+          DB_PATH="support/qualityfolio/resource-surveillance.sqlite.db"
+          if [ -f "$DB_PATH" ]; then
+            cp "$DB_PATH" "$PERSIST_DIR/surveilr-release-qf.db"
+            echo "DB persisted to $PERSIST_DIR/surveilr-release-qf.db"
+          else
+            echo "DB not found at $DB_PATH"
+            echo "---- Searching for DB ----"
+            find . -name "resource-surveillance.sqlite.db" 2>/dev/null || echo "No DB found anywhere"
+          fi
+          
+      - name: Archive build artifacts
+        run: |
+          tar -czvf surveilr-qualityfolio.tar.gz support/qualityfolio/resource-surveillance.sqlite.db 
+          ls -ltr
+          
+      # -------------------------
+      # Send DB to remote server via scp
+      # -------------------------    
+      - name: Copy build artifacts to the production server
+        run: |
+          scp -v -P22 -o StrictHostKeyChecking=no surveilr-qualityfolio.tar.gz "${{ secrets.PRODUCTION_DEPLOYMENT_USER }}@${{ secrets.PRODUCTION_DEPLOYMENT_SERVER_IP }}:"
+          echo "DB sent successfully."
+          
+      - name: Deploy to production server
+        run: |
+         REMOTE_SCRIPT=/opt/eg-surveilr-com/update-truth-yard-databases.sh
+         ssh -p22 -o StrictHostKeyChecking=no \
+         ${{ secrets.PRODUCTION_DEPLOYMENT_USER }}@${{ secrets.PRODUCTION_DEPLOYMENT_SERVER_IP }} \
+         "echo '${{ secrets.PRODUCTION_SUDO_PASSWORD }}' | sudo -S bash -i $REMOTE_SCRIPT"
