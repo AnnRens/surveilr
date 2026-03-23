@@ -3,8 +3,18 @@ use rusqlite::Connection;
 use serde_json::json;
 
 const MAX_QUERY_LENGTH: usize = 5000;
-const DEFAULT_LIMIT: usize = 100;
-const MAX_LIMIT: usize = 1000;
+const DEFAULT_LIMIT: usize = 10;
+const MAX_LIMIT: usize = 50;
+const MAX_TEXT_LENGTH: usize = 200;
+
+/// Truncate text values to reduce token usage for small LLMs
+fn truncate_text(text: String) -> serde_json::Value {
+    if text.len() > MAX_TEXT_LENGTH {
+        serde_json::json!(format!("{}... ({} chars total)", &text[..MAX_TEXT_LENGTH], text.len()))
+    } else {
+        serde_json::json!(text)
+    }
+}
 
 pub fn execute_query_sql(
     conn: &Connection,
@@ -55,7 +65,7 @@ pub fn execute_query_sql(
                 rusqlite::types::ValueRef::Integer(v) => serde_json::json!(v),
                 rusqlite::types::ValueRef::Real(v) => serde_json::json!(v),
                 rusqlite::types::ValueRef::Text(v) => {
-                    serde_json::json!(String::from_utf8_lossy(v).to_string())
+                    truncate_text(String::from_utf8_lossy(v).to_string())
                 }
                 rusqlite::types::ValueRef::Blob(v) => {
                     // For binary data, provide hex representation
@@ -234,6 +244,83 @@ pub fn list_ontology_classes(conn: &Connection) -> Result<serde_json::Value> {
     }))
 }
 
+/// List all table names (lightweight for text-to-SQL)
+pub fn list_tables(conn: &Connection) -> Result<serde_json::Value> {
+    let mut stmt = conn.prepare(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
+    )?;
+
+    let table_names: Vec<String> = stmt
+        .query_map([], |row| row.get(0))?
+        .collect::<Result<Vec<_>, _>>()?;
+
+    Ok(json!({
+        "tables": table_names,
+        "count": table_names.len()
+    }))
+}
+
+/// Get column names for a specific table (lightweight for text-to-SQL)
+pub fn get_table_columns(conn: &Connection, table_name: &str) -> Result<serde_json::Value> {
+    // Validate table exists
+    let table_exists: i64 = conn
+        .query_row(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name=?",
+            [table_name],
+            |row| row.get(0),
+        )
+        .context("Failed to check if table exists")?;
+
+    if table_exists == 0 {
+        return Err(anyhow!("Table '{}' not found", table_name));
+    }
+
+    // Get column information
+    let mut stmt = conn.prepare(&format!("PRAGMA table_info({})", table_name))?;
+    let columns: Vec<serde_json::Value> = stmt
+        .query_map([], |row| {
+            Ok(json!({
+                "name": row.get::<_, String>(1)?,
+                "type": row.get::<_, String>(2)?,
+            }))
+        })?
+        .collect::<Result<Vec<_>, _>>()?;
+
+    Ok(json!({
+        "table": table_name,
+        "columns": columns
+    }))
+}
+
+/// Get compact schema for all tables (optimized for text-to-SQL with small LLMs)
+pub fn get_schema_compact(conn: &Connection) -> Result<serde_json::Value> {
+    let mut stmt = conn.prepare(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
+    )?;
+
+    let table_names: Vec<String> = stmt
+        .query_map([], |row| row.get(0))?
+        .collect::<Result<Vec<_>, _>>()?;
+
+    let mut tables = Vec::new();
+    for table_name in table_names {
+        let mut stmt = conn.prepare(&format!("PRAGMA table_info({})", table_name))?;
+        let columns: Vec<String> = stmt
+            .query_map([], |row| row.get::<_, String>(1))?
+            .collect::<Result<Vec<_>, _>>()?;
+
+        tables.push(json!({
+            "table": table_name,
+            "columns": columns
+        }));
+    }
+
+    Ok(json!({
+        "tables": tables,
+        "note": "Compact schema for text-to-SQL. Use list_tables() and get_table_columns() for progressive discovery."
+    }))
+}
+
 pub fn list_available_tools() -> Vec<serde_json::Value> {
     vec![
         json!({
@@ -248,8 +335,8 @@ pub fn list_available_tools() -> Vec<serde_json::Value> {
                     },
                     "limit": {
                         "type": "integer",
-                        "description": "Maximum rows to return (default: 100, max: 1000)",
-                        "default": 100
+                        "description": "Maximum rows to return (default: 10, max: 50)",
+                        "default": 10
                     }
                 },
                 "required": ["sql"]

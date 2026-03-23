@@ -38,12 +38,12 @@ pub fn get_table_resource(conn: &Connection, table_name: &str) -> Result<serde_j
 }
 
 pub fn get_sample_resource(conn: &Connection, table_name: &str) -> Result<serde_json::Value> {
-    let sample_rows = get_sample_rows(conn, table_name, 10)?;
+    let sample_rows = get_sample_rows(conn, table_name, 3)?;
 
     Ok(json!({
         "uri": format!("rssd://sample/{}", table_name),
         "name": format!("Sample data from {}", table_name),
-        "description": format!("First 10 rows from {} for AI to understand data format", table_name),
+        "description": format!("First 3 rows from {} for AI to understand data format", table_name),
         "mimeType": "application/json",
         "content": sample_rows
     }))

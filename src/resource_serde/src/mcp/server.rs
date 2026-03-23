@@ -11,7 +11,7 @@ use tokio::sync::Mutex;
 use super::resources::{
     get_sample_resource, get_schema_resource, get_table_resource,
 };
-use super::tools::{execute_query_sql, get_table_stats, query_ontology_concept, explore_ontology_relationships, list_ontology_classes};
+use super::tools::{execute_query_sql, get_table_stats, query_ontology_concept, explore_ontology_relationships, list_ontology_classes, list_tables, get_table_columns, get_schema_compact};
 
 #[derive(Clone, Debug)]
 pub struct McpServer {
@@ -59,14 +59,14 @@ impl McpServer {
 #[tool(tool_box)]
 impl McpServer {
     /// Execute a SQL query against the RSSD (read-only, SELECT only)
-    #[tool(description = "Execute a SQL query against the RSSD and return results. Only SELECT statements are allowed for security.")]
+    #[tool(description = "Execute a SQL query against the RSSD and return results. Only SELECT statements are allowed for security. Default limit is 10 rows, max 50 rows.")]
     async fn query_sql(
         &self,
         #[tool(param)]
         #[schemars(description = "SQL query to execute (SELECT statements only)")]
         sql: String,
         #[tool(param)]
-        #[schemars(description = "Maximum rows to return (default: 100, max: 1000)")]
+        #[schemars(description = "Maximum rows to return (default: 10, max: 50)")]
         limit: Option<u64>,
     ) -> Result<CallToolResult, McpError> {
         let conn = self.open_connection().await?;
@@ -101,7 +101,7 @@ impl McpServer {
     }
 
     /// Get the complete RSSD schema including all tables and their structures
-    #[tool(description = "Get the complete RSSD schema including all tables, columns, and metadata")]
+    #[tool(description = "Get the complete RSSD schema including all tables, columns, row counts, and metadata. Use get_schema_compact or list_tables/get_table_columns for lighter payloads with small LLMs.")]
     async fn get_schema(&self) -> Result<CallToolResult, McpError> {
         let conn = self.open_connection().await?;
 
@@ -134,7 +134,7 @@ impl McpServer {
     }
 
     /// Get sample rows from a table
-    #[tool(description = "Get sample rows (first 10) from a table to understand the data format")]
+    #[tool(description = "Get sample rows (first 3) from a table to understand the data format. Text fields are truncated to 200 characters.")]
     async fn get_table_sample(
         &self,
         #[tool(param)]
@@ -205,6 +205,53 @@ impl McpServer {
 
         Ok(CallToolResult::success(vec![Content::text(result_str)]))
     }
+
+    /// List all table names (optimized for text-to-SQL with small LLMs)
+    #[tool(description = "Get a lightweight list of all table names. Use this first to discover available tables, then use get_table_columns for specific tables. Ideal for text-to-SQL workflows with small LLMs.")]
+    async fn list_tables(&self) -> Result<CallToolResult, McpError> {
+        let conn = self.open_connection().await?;
+
+        let result = list_tables(&conn)
+            .map_err(|e| McpError::internal_error(e.to_string(), None))?;
+
+        let result_str = serde_json::to_string_pretty(&result)
+            .map_err(|e| McpError::internal_error(e.to_string(), None))?;
+
+        Ok(CallToolResult::success(vec![Content::text(result_str)]))
+    }
+
+    /// Get column names for a specific table (optimized for text-to-SQL with small LLMs)
+    #[tool(description = "Get column names and types for a specific table. Use this after list_tables to understand the structure of relevant tables for SQL generation.")]
+    async fn get_table_columns(
+        &self,
+        #[tool(param)]
+        #[schemars(description = "Name of the table to get columns for")]
+        table_name: String,
+    ) -> Result<CallToolResult, McpError> {
+        let conn = self.open_connection().await?;
+
+        let result = get_table_columns(&conn, &table_name)
+            .map_err(|e| McpError::internal_error(e.to_string(), None))?;
+
+        let result_str = serde_json::to_string_pretty(&result)
+            .map_err(|e| McpError::internal_error(e.to_string(), None))?;
+
+        Ok(CallToolResult::success(vec![Content::text(result_str)]))
+    }
+
+    /// Get compact schema with all tables and columns (optimized for text-to-SQL with small LLMs)
+    #[tool(description = "Get a compact schema with all tables and their columns, without metadata or row counts. More lightweight than get_schema. Use for text-to-SQL when you need an overview of the entire database structure.")]
+    async fn get_schema_compact(&self) -> Result<CallToolResult, McpError> {
+        let conn = self.open_connection().await?;
+
+        let result = get_schema_compact(&conn)
+            .map_err(|e| McpError::internal_error(e.to_string(), None))?;
+
+        let result_str = serde_json::to_string_pretty(&result)
+            .map_err(|e| McpError::internal_error(e.to_string(), None))?;
+
+        Ok(CallToolResult::success(vec![Content::text(result_str)]))
+    }
 }
 
 impl Default for McpServer {
@@ -226,7 +273,11 @@ impl ServerHandler for McpServer {
             instructions: Some(
                 "MCP server for Resource Surveillance State Database (RSSD). \
                  Provides read-only SQL queries and schema access. \
-                 Only SELECT SQL queries are allowed for security."
+                 Only SELECT SQL queries are allowed for security. \
+                 For text-to-SQL with small LLMs: Use list_tables() to discover tables, \
+                 then get_table_columns(table_name) for specific tables. \
+                 For full schema: Use get_schema() (large) or get_schema_compact() (lighter). \
+                 Text fields are truncated to 200 chars, queries return 10 rows by default."
                     .to_string(),
             ),
         }

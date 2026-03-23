@@ -2,6 +2,17 @@ use anyhow::{Context, Result};
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
 
+const MAX_TEXT_LENGTH: usize = 200;
+
+/// Truncate text values to reduce token usage for small LLMs
+fn truncate_text(text: String) -> serde_json::Value {
+    if text.len() > MAX_TEXT_LENGTH {
+        serde_json::json!(format!("{}... ({} chars total)", &text[..MAX_TEXT_LENGTH], text.len()))
+    } else {
+        serde_json::json!(text)
+    }
+}
+
 #[derive(Debug, Serialize, Deserialize)]
 pub struct TableInfo {
     pub name: String,
@@ -95,7 +106,7 @@ pub fn get_sample_rows(conn: &Connection, table_name: &str, limit: usize) -> Res
                 rusqlite::types::ValueRef::Integer(v) => serde_json::json!(v),
                 rusqlite::types::ValueRef::Real(v) => serde_json::json!(v),
                 rusqlite::types::ValueRef::Text(v) => {
-                    serde_json::json!(String::from_utf8_lossy(v).to_string())
+                    truncate_text(String::from_utf8_lossy(v).to_string())
                 }
                 rusqlite::types::ValueRef::Blob(_) => {
                     serde_json::json!("<binary data>")
