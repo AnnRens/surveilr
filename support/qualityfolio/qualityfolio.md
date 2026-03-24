@@ -112,7 +112,7 @@ surveilr ingest files -r "github.surveilr[singer].py"
 surveilr orchestrate adapt-singer --stream-prefix github
 ```
 
-# SQL query 
+# SQL query
 
 ```bash deploy -C --descr "Generate sqlpage_files table upsert SQL and push them to SQLite"
 surveilr shell qualityfolio-json-etl.sql
@@ -131,6 +131,7 @@ spry sp spc --fs dev-src.auto --destroy-first --conf sqlpage/sqlpage.json --md q
 ```sql PARTIAL global-layout.sql --inject *.sql*
 
 SELECT 'shell' AS component,
+       'Qualityfolio' AS title,
        NULL AS icon,
        'https://qualityfolio.dev/_astro/qualityfolio-logo.CiYk51BF.png' AS favicon,
        'https://qualityfolio.dev/_astro/qualityfolio-logo.CiYk51BF.png' AS image,
@@ -144,6 +145,11 @@ SET page_title  = json_extract($resource_json, '$.route.caption');
 SET page_description  = json_extract($resource_json, '$.route.description');
 SET page_path = json_extract($resource_json, '$.route.path');
 
+SELECT 'html' AS component;
+SELECT '<style>
+  #sqlpage_header .navbar .fs-2 { display: none !important; }
+  .apexcharts-legend-series { pointer-events: none !important; }
+</style>' AS html;
 
 SELECT 'html' AS component;
 SELECT'
@@ -257,7 +263,7 @@ SET project_name = (
         THEN MIN(project_name)
         ELSE :project_name
     END
-    FROM qf_role_with_evidence
+    FROM qf_case_status
     WHERE project_name IS NOT NULL AND project_name <> ''
 );
 SELECT
@@ -323,14 +329,14 @@ FROM (
     SELECT 'Select a project...' AS label_text,
            '' AS value_text,
            0 AS sort_order
-    WHERE (SELECT COUNT(DISTINCT project_name) FROM qf_evidence_status WHERE project_name IS NOT NULL AND project_name <> '') > 1
+    WHERE (SELECT COUNT(DISTINCT project_name) FROM qf_case_status WHERE project_name IS NOT NULL AND project_name <> '') > 1
 
     UNION ALL
 
     SELECT DISTINCT project_name AS label_text,
            project_name AS value_text,
            1 AS sort_order
-    FROM qf_evidence_status
+    FROM qf_case_status
     WHERE project_name IS NOT NULL AND project_name <> ''
 
     ORDER BY sort_order, label_text
@@ -379,9 +385,21 @@ WHERE LOWER(test_case_status) IN ('failed', 'not ok')
   AND
   project_name = :project_name;
 
+-- Closed Cases
+SELECT '## Total Closed Cases' AS description_md,
+       '# ' || COALESCE(COUNT(test_case_id), 0) AS description_md,
+       'white' AS background_color,
+       'circle-check' AS icon,
+       'purple' AS color,
+       'closed-test-cases.sql?project_name=' ||
+           REPLACE(REPLACE(REPLACE(project_name, ' ', '%20'), '&', '%26'), '#', '%23') AS link
+FROM qf_case_status_tap
+WHERE LOWER(test_case_status) = 'closed'
+  AND project_name = :project_name;
+
 -- Failed Percentage
 WITH counts AS (
-  SELECT COUNT(DISTINCT test_case_id) AS total_tests,
+  SELECT COUNT(DISTINCT CASE WHEN COALESCE(LOWER(test_case_status), '') NOT IN ('closed', 'todo', 'to-do', 'to do', '') THEN test_case_id END) AS total_tests,
          COUNT(DISTINCT CASE WHEN LOWER(test_case_status) IN ('reopen', 'failed', 'not ok')
                THEN test_case_id END) AS total_defects
   FROM qf_case_status_tap
@@ -397,7 +415,7 @@ FROM counts;
 
 -- Success Percentage
 WITH counts AS (
-  SELECT COUNT(DISTINCT test_case_id) AS total_tests,
+  SELECT COUNT(DISTINCT CASE WHEN COALESCE(LOWER(test_case_status), '') NOT IN ('closed', 'todo', 'to-do', 'to do', '') THEN test_case_id END) AS total_tests,
          COUNT(DISTINCT CASE WHEN LOWER(test_case_status) IN ('passed', 'ok')
                THEN test_case_id END) AS total_passed
   FROM qf_case_status_tap
@@ -418,9 +436,9 @@ SELECT '## Open Defects' AS description_md,
          'orange' as color,
     'details-off'       as icon,
        'open.sql?project_name=' ||
-           REPLACE(REPLACE(REPLACE(project_name, ' ', '%20'), '&', '%26'), '#', '%23') AS link
+           REPLACE(REPLACE(REPLACE(:project_name, ' ', '%20'), '&', '%26'), '#', '%23') AS link
 FROM qf_issue_detail
-WHERE project_name  like   '%'|| $project_name || '%'
+WHERE project_name = :project_name
 AND state='open'
 ORDER BY testcase_id;
 
@@ -431,9 +449,9 @@ SELECT '## Closed Defects' AS description_md,
          'orange' as color,
         'details-off'       as icon,
        'closed.sql?project_name=' ||
-           REPLACE(REPLACE(REPLACE(project_name, ' ', '%20'), '&', '%26'), '#', '%23') AS link
+           REPLACE(REPLACE(REPLACE(:project_name, ' ', '%20'), '&', '%26'), '#', '%23') AS link
 FROM qf_issue_detail
-WHERE project_name  like   '%'|| $project_name || '%'
+WHERE project_name = :project_name
 AND state='closed'
 ORDER BY testcase_id;
 
@@ -458,14 +476,14 @@ WHERE (re.status IS NULL OR LOWER(re.status) IN ('todo', 'to-do', 'to do'))
 
 -- Un assigned test cases
 SELECT '## Unassigned Test Cases' AS description_md,
-       '# ' || COALESCE(COUNT(testcaseid), 0) AS description_md,
+       '# ' || COALESCE(COUNT(test_case_id), 0) AS description_md,
        'white' AS background_color,
        'alert-circle' AS icon,
        'orange' AS color,
        'non-assigned-test-cases.sql?project_name=' ||
            REPLACE(REPLACE(REPLACE(project_name, ' ', '%20'), '&', '%26'), '#', '%23') AS link
-FROM qf_role_with_evidence
-WHERE (assignee IS NULL OR TRIM(assignee) = '')
+FROM qf_case_status
+WHERE (latest_assignee IS NULL OR TRIM(latest_assignee) = '')
   AND project_name = :project_name;
 
   -- Automation percentage
@@ -562,6 +580,18 @@ SELECT
        'test-case-history.sql?project_name=' ||
            REPLACE(REPLACE(REPLACE(:project_name, ' ', '%20'), '&', '%26'), '#', '%23') AS link;
 
+-- Anchor point — placed ABOVE the divider so tab clicks land at the right spot
+SELECT 'html' AS component;
+SELECT '<div id="chart-section" style="scroll-margin-top: 56px;"></div>
+<script>
+  if (window.location.hash === "#chart-section") {
+    document.addEventListener("DOMContentLoaded", function () {
+      var el = document.getElementById("chart-section");
+      if (el) el.scrollIntoView({ block: "start", behavior: "instant" });
+    });
+  }
+</script>' AS html;
+
 -- Test Status Visualization
 SELECT 'divider' AS component,
        'Comprehensive Test Status' AS contents,
@@ -569,12 +599,64 @@ SELECT 'divider' AS component,
        'blue' AS color;
 
 
-SELECT 'card' AS component, 2 AS columns;
 
--- Pass parameters in the URL
-SELECT '/chart/pie-chart-left.sql?project_name=' || :project_name ||'&status=Passed&color=green&_sqlpage_embed' AS embed;
+-- Chart 1: Test Execution Status
+SELECT 'html' AS component, '<div class="row"><div class="col-md-6">' AS html;
 
-SELECT '/chart/pie-chart-autostatus.sql?project_name=' || :project_name ||'&status=AUTOMATION&color=green&_sqlpage_embed' AS embed;
+-- Show Chart if data exists
+SELECT 'chart' AS component,
+       'pie' AS type,
+       6 AS width,
+       'Test Case Execution Status(%)' AS title,
+       TRUE AS labels,
+       'green' AS color,
+       'red' AS color
+WHERE EXISTS (SELECT 1 FROM qf_case_status_percentage WHERE projectname = :project_name AND (passedpercentage > 0 OR failedpercentage > 0));
+
+SELECT 'Passed' AS label, COALESCE(passedpercentage, 0) AS value
+FROM qf_case_status_percentage
+WHERE projectname = :project_name AND (passedpercentage > 0 OR failedpercentage > 0)
+UNION ALL
+SELECT 'Failed' AS label, COALESCE(failedpercentage, 0) AS value
+FROM qf_case_status_percentage
+WHERE projectname = :project_name AND (passedpercentage > 0 OR failedpercentage > 0);
+
+-- Show "No Data" if no data exists
+SELECT 'html' AS component,
+       '<div class="card p-3 mb-3"><h3 class="card-title">Test Case Execution Status(%)</h3><div style="text-align:center; color:red; padding:40px;"><h3>No Data</h3></div></div>' as html
+WHERE (:project_name IS NULL OR :project_name = '' OR NOT EXISTS (SELECT 1 FROM qf_case_status_percentage WHERE projectname = :project_name AND (passedpercentage > 0 OR failedpercentage > 0)));
+
+SELECT 'html' AS component, '</div><div class="col-md-6">' AS html;
+
+-- Chart 2: Test Coverage - Automation vs Manual
+-- Show Chart if data exists
+SELECT 'chart' AS component,
+       'pie' AS type,
+       6 AS width,
+       'Test Coverage(%)' AS title,
+       TRUE AS labels,
+       'green' AS color,
+       'red' AS color
+WHERE EXISTS (SELECT 1 FROM qf_case_execution_status_percentage WHERE project_name = :project_name AND test_case_percentage > 0);
+
+SELECT 'AUTOMATION' AS label, COALESCE(test_case_percentage, 0) AS value
+FROM qf_case_execution_status_percentage
+WHERE project_name = :project_name
+  AND UPPER(execution_type) = 'AUTOMATION'
+  AND test_case_percentage > 0
+UNION ALL
+SELECT 'MANUAL' AS label, COALESCE(test_case_percentage, 0) AS value
+FROM qf_case_execution_status_percentage
+WHERE project_name = :project_name
+  AND UPPER(execution_type) = 'MANUAL'
+  AND test_case_percentage > 0;
+
+-- Show "No Data" if no data exists for Chart 2
+SELECT 'html' AS component,
+       '<div class="card p-3 mb-3"><h3 class="card-title">Test Coverage(%)</h3><div style="text-align:center; color:red; padding:40px;"><h3>No Data</h3></div></div>' as html
+WHERE (:project_name IS NULL OR :project_name = '' OR NOT EXISTS (SELECT 1 FROM qf_case_execution_status_percentage WHERE project_name = :project_name AND test_case_percentage > 0));
+
+SELECT 'html' AS component, '</div></div>' AS html;
 
 -- Assignee Breakdown
 SELECT 'divider' AS component,
@@ -586,12 +668,14 @@ SELECT 'divider' AS component,
 SELECT 'form' AS component,
        'Submit' AS validate,
        'project-dropdown' as class,
-       'true' AS auto_submit;
+       'true' AS auto_submit
+WHERE EXISTS (SELECT 1 FROM qf_case_status WHERE project_name = :project_name AND latest_assignee IS NOT NULL AND latest_assignee <> '');
 
 
 SELECT 'hidden' AS type,
        'project_name' AS name,
-       COALESCE(:project_name, (SELECT MIN(project_name) FROM qf_evidence_status WHERE project_name IS NOT NULL AND project_name <> '')) AS value;
+       COALESCE(:project_name, (SELECT MIN(project_name) FROM qf_case_status WHERE project_name IS NOT NULL AND project_name <> '')) AS value
+WHERE EXISTS (SELECT 1 FROM qf_case_status WHERE project_name = :project_name AND latest_assignee IS NOT NULL AND latest_assignee <> '');
 
 SELECT 'assignee' AS name,
        'Select Assignee' AS label,
@@ -610,16 +694,17 @@ FROM (
 
     -- Individual assignees
 
-    select tbl.assignee AS label_text,
-tbl.assignee AS value_text,
+    select tbl.latest_assignee AS label_text,
+tbl.latest_assignee AS value_text,
  1 AS sort_order
-  from qf_role_with_evidence tbl
+  from qf_case_status tbl
 where project_name=:project_name  and
- tbl.assignee!='' and tbl.assignee is not null
-group by tbl.assignee
+ tbl.latest_assignee!='' and tbl.latest_assignee is not null
+group by tbl.latest_assignee
 
     ORDER BY sort_order, label_text
-);
+)
+WHERE EXISTS (SELECT 1 FROM qf_case_status WHERE project_name = :project_name AND latest_assignee IS NOT NULL AND latest_assignee <> '');
 
 SELECT 'table' AS component,
        "ASSIGNEE" AS markdown,
@@ -628,36 +713,37 @@ SELECT 'table' AS component,
        "TOTAL FAILED" AS markdown,
        "TOTAL CLOSED" AS markdown,
        1 AS search,
-       1 AS sort;
+       1 AS sort
+WHERE EXISTS (SELECT 1 FROM qf_case_status_tap WHERE project_name = :project_name AND latest_assignee IS NOT NULL AND TRIM(latest_assignee) <> '');
 
 SELECT
     latest_assignee AS "ASSIGNEE",
 
     ${md.link("COUNT(test_case_id)",
         ["'assigneetotaltestcase.sql?assignee='", "latest_assignee",
-         "'&project_name='", "COALESCE(:project_name, (SELECT MIN(project_name) FROM qf_evidence_status WHERE project_name IS NOT NULL AND project_name <> ''))"])} AS "TOTAL TEST CASES",
+         "'&project_name='", "COALESCE(:project_name, (SELECT MIN(project_name) FROM qf_case_status WHERE project_name IS NOT NULL AND project_name <> ''))"])} AS "TOTAL TEST CASES",
 
     ${md.link("SUM(CASE WHEN LOWER(test_case_status) IN ('passed', 'ok') THEN 1 ELSE 0 END)",
         ["'assigneetotaltestcase.sql?assignee='", "latest_assignee",
-         "'&status=passed&project_name='", "COALESCE(:project_name, (SELECT MIN(project_name) FROM qf_evidence_status WHERE project_name IS NOT NULL AND project_name <> ''))"])} AS "TOTAL PASSED",
+         "'&status=passed&project_name='", "COALESCE(:project_name, (SELECT MIN(project_name) FROM qf_case_status WHERE project_name IS NOT NULL AND project_name <> ''))"])} AS "TOTAL PASSED",
 
     ${md.link("SUM(CASE WHEN LOWER(test_case_status) IN ('failed', 'not ok') THEN 1 ELSE 0 END)",
         ["'assigneetotaltestcase.sql?assignee='", "latest_assignee",
-         "'&status=failed&project_name='", "COALESCE(:project_name, (SELECT MIN(project_name) FROM qf_evidence_status WHERE project_name IS NOT NULL AND project_name <> ''))"])} AS "TOTAL FAILED",
+         "'&status=failed&project_name='", "COALESCE(:project_name, (SELECT MIN(project_name) FROM qf_case_status WHERE project_name IS NOT NULL AND project_name <> ''))"])} AS "TOTAL FAILED",
 
 
     ${md.link("SUM(CASE WHEN LOWER(test_case_status) = 'closed' THEN 1 ELSE 0 END)",
         ["'assigneetotaltestcase.sql?assignee='", "latest_assignee",
-         "'&status=closed&project_name='", "COALESCE(:project_name, (SELECT MIN(project_name) FROM qf_evidence_status WHERE project_name IS NOT NULL AND project_name <> ''))"])} AS "TOTAL CLOSED"
+         "'&status=closed&project_name='", "COALESCE(:project_name, (SELECT MIN(project_name) FROM qf_case_status WHERE project_name IS NOT NULL AND project_name <> ''))"])} AS "TOTAL CLOSED"
 
 FROM qf_case_status_tap
 WHERE project_name = CASE
-      WHEN (SELECT COUNT(DISTINCT project_name) FROM qf_evidence_status WHERE project_name IS NOT NULL AND project_name <> '') = 1
-      THEN COALESCE(:project_name, (SELECT MIN(project_name) FROM qf_evidence_status WHERE project_name IS NOT NULL AND project_name <> ''))
+      WHEN (SELECT COUNT(DISTINCT project_name) FROM qf_case_status WHERE project_name IS NOT NULL AND project_name <> '') = 1
+      THEN COALESCE(:project_name, (SELECT MIN(project_name) FROM qf_case_status WHERE project_name IS NOT NULL AND project_name <> ''))
       ELSE :project_name
   END
   AND (
-      (SELECT COUNT(DISTINCT project_name) FROM qf_evidence_status WHERE project_name IS NOT NULL AND project_name <> '') = 1
+      (SELECT COUNT(DISTINCT project_name) FROM qf_case_status WHERE project_name IS NOT NULL AND project_name <> '') = 1
       OR (:project_name IS NOT NULL AND :project_name <> '')
   )
   AND latest_assignee IS NOT NULL
@@ -667,8 +753,13 @@ WHERE project_name = CASE
      OR :assignee = 'ALL'
      OR latest_assignee = :assignee
   )
+GROUP BY latest_assignee;
 
-GROUP BY latest_assignee
+-- Show "No Data" if no data exists for Assignee
+SELECT 'html' AS component,
+       '<div style="text-align:center; color:red; padding:20px;"><h3>No Data</h3></div>' as html
+WHERE (:project_name IS NULL OR :project_name = '' OR NOT EXISTS (SELECT 1 FROM qf_case_status_tap WHERE project_name = :project_name AND latest_assignee IS NOT NULL AND TRIM(latest_assignee) <> ''));
+
 ${pagination.limit};
 ${pagination.navigation};
 
@@ -684,43 +775,63 @@ SELECT 'table' AS component,
        "TOTAL TEST CASES" as markdown,
        "PASSED" as markdown,
        "FAILED" as markdown,
+       "TOTAL CLOSED" as markdown,
        1 AS sort,
-       1 AS search;
+       1 AS search
+WHERE EXISTS (SELECT 1 FROM cycle_data_summary WHERE project_name = :project_name AND totalcases > 0);
 
 SELECT
-  ${md.link("cycle",
-        ["'cycletotaltestcase.sql?cycle='", "cycle","'&project_name='",":project_name"])} AS "CYCLE",
-  cycledate as 'CYCLE DATE',
-  totalcases as 'TOTAL TEST CASES',
-  ${md.link("passed_cases",
-        ["'cycletotaltestcase.sql?cycle='", "cycle","'&status=passed&project_name='",":project_name"])} AS "PASSED",
-  ${md.link("failed_cases",
-        ["'cycletotaltestcase.sql?cycle='", "cycle","'&status=failed&project_name='",":project_name"])} AS "FAILED"
-FROM cycle_data_summary
-WHERE project_name = CASE
-      WHEN (SELECT COUNT(DISTINCT project_name) FROM qf_evidence_status WHERE project_name IS NOT NULL AND project_name <> '') = 1
-      THEN COALESCE(:project_name, (SELECT MIN(project_name) FROM qf_evidence_status WHERE project_name IS NOT NULL AND project_name <> ''))
-      ELSE :project_name
-  END
-  AND (
-      (SELECT COUNT(DISTINCT project_name) FROM qf_evidence_status WHERE project_name IS NOT NULL AND project_name <> '') = 1
-      OR (:project_name IS NOT NULL AND :project_name <> '')
-  )
-  AND (totalcases > 0)
-  AND (
-      -- Show if it is not the earliest date
-      cycledate_sort > (
-          SELECT MIN(cycledate_sort)
-          FROM cycle_data_summary c3
-          WHERE c3.project_name = cycle_data_summary.project_name
-      )
-      OR
-      -- OR show if it IS the earliest date but it is also the ONLY date
-      (SELECT MIN(cycledate_sort) FROM cycle_data_summary c2 WHERE c2.project_name = cycle_data_summary.project_name) =
-      (SELECT MAX(cycledate_sort) FROM cycle_data_summary c4 WHERE c4.project_name = cycle_data_summary.project_name)
-  )
-GROUP BY cycle, cycledate
+  "CYCLE",
+  "CYCLE DATE",
+  "TOTAL TEST CASES",
+  "PASSED",
+  "FAILED",
+  "TOTAL CLOSED"
+FROM (
+  SELECT
+    cycledate_sort,
+    ${md.link("cycle",
+          ["'cycletotaltestcase.sql?cycle='", "cycle","'&project_name='",":project_name"])} AS "CYCLE",
+    cycledate as 'CYCLE DATE',
+    ${md.link("totalcases",
+          ["'cycletotaltestcase.sql?cycle='", "cycle","'&project_name='",":project_name"])} AS "TOTAL TEST CASES",
+    ${md.link("passed_cases",
+          ["'cycletotaltestcase.sql?cycle='", "cycle","'&status=passed&project_name='",":project_name"])} AS "PASSED",
+    ${md.link("failed_cases",
+          ["'cycletotaltestcase.sql?cycle='", "cycle","'&status=failed&project_name='",":project_name"])} AS "FAILED",
+    ${md.link("closed_cases",
+          ["'cycletotaltestcase.sql?cycle='", "cycle","'&status=closed&project_name='",":project_name"])} AS "TOTAL CLOSED"
+  FROM cycle_data_summary
+  WHERE project_name = CASE
+        WHEN (SELECT COUNT(DISTINCT project_name) FROM qf_case_status WHERE project_name IS NOT NULL AND project_name <> '') = 1
+        THEN COALESCE(:project_name, (SELECT MIN(project_name) FROM qf_case_status WHERE project_name IS NOT NULL AND project_name <> ''))
+        ELSE :project_name
+    END
+    AND (
+        (SELECT COUNT(DISTINCT project_name) FROM qf_case_status WHERE project_name IS NOT NULL AND project_name <> '') = 1
+        OR (:project_name IS NOT NULL AND :project_name <> '')
+    )
+    AND (totalcases > 0)
+    AND (
+        -- Show if it is not the earliest date
+        cycledate_sort > (
+            SELECT MIN(cycledate_sort)
+            FROM cycle_data_summary c3
+            WHERE c3.project_name = cycle_data_summary.project_name
+        )
+        OR
+        -- OR show if it IS the earliest date but it is also the ONLY date
+        (SELECT MIN(cycledate_sort) FROM cycle_data_summary c2 WHERE c2.project_name = cycle_data_summary.project_name) =
+        (SELECT MAX(cycledate_sort) FROM cycle_data_summary c4 WHERE c4.project_name = cycle_data_summary.project_name)
+    )
+  GROUP BY cycle, cycledate
+) t
 ORDER BY cycledate_sort DESC;
+
+-- Show "No Data" if cycle summary is empty
+SELECT 'html' AS component,
+       '<div style="text-align:center; color:red; padding:20px;"><h3>No Data</h3></div>' as html
+WHERE (:project_name IS NULL OR :project_name = '' OR NOT EXISTS (SELECT 1 FROM cycle_data_summary WHERE project_name = :project_name AND totalcases > 0));
 
 -- Requirement Traceability
 SELECT 'divider' AS component,
@@ -728,7 +839,7 @@ SELECT 'divider' AS component,
        5 AS size,
        'blue' AS color;
 
-${paginate("qf_requirement_summary", "WHERE project_name = :project_name")}
+${paginate("qf_requirement_summary", "WHERE project_name = CASE WHEN (SELECT COUNT(DISTINCT project_name) FROM qf_case_status WHERE project_name IS NOT NULL AND project_name <> '') = 1 THEN COALESCE(:project_name, (SELECT MIN(project_name) FROM qf_case_status WHERE project_name IS NOT NULL AND project_name <> '')) ELSE :project_name END")}
 
 SELECT 'table' AS component,
        "REQUIREMENT ID" AS markdown,
@@ -737,7 +848,8 @@ SELECT 'table' AS component,
        "TOTAL FAILED" AS markdown,
        "TOTAL CLOSED" AS markdown,
        1 AS sort,
-       1 AS search;
+       1 AS search
+WHERE EXISTS (SELECT 1 FROM qf_requirement_summary WHERE project_name = :project_name);
 
 SELECT
    ${md.link("requirement_ID",
@@ -751,9 +863,25 @@ SELECT
     ${md.link("total_closed",
         ["'requirementtotaltestcase.sql?req='", "requirement_ID", "'&status=closed&project_name='", ":project_name"])} AS "TOTAL CLOSED"
 FROM qf_requirement_summary
-WHERE project_name = :project_name
+WHERE project_name = CASE
+      WHEN (SELECT COUNT(DISTINCT project_name) FROM qf_case_status WHERE project_name IS NOT NULL AND project_name <> '') = 1
+      THEN COALESCE(:project_name, (SELECT MIN(project_name) FROM qf_case_status WHERE project_name IS NOT NULL AND project_name <> ''))
+      ELSE :project_name
+  END
 ${pagination.limit};
-${pagination.navigation};
+
+-- Show "No Data" if requirement traceability is empty
+SELECT 'html' AS component,
+       '<div style="text-align:center; color:red; padding:20px;"><h3>No Data</h3></div>' as html
+WHERE (:project_name IS NULL OR :project_name = '' OR NOT EXISTS (SELECT 1 FROM qf_requirement_summary WHERE project_name = :project_name));
+
+SELECT 'text' AS component,
+       (SELECT CASE WHEN CAST($current_page AS INTEGER) > 1 THEN '[Previous](?limit=' || COALESCE($limit,50) || '&offset=' || (COALESCE($offset,0) - COALESCE($limit,50)) || ')' ELSE '' END)
+       || ' '
+       || '(Page ' || COALESCE($current_page,1) || ' of ' || COALESCE($total_pages,1) || ") "
+       || (SELECT CASE WHEN CAST(COALESCE($current_page,1) AS INTEGER) < CAST(COALESCE($total_pages,1) AS INTEGER) THEN '[Next](?limit=' || COALESCE($limit,50) || '&offset=' || (COALESCE($offset,0) + COALESCE($limit,50)) || ')' ELSE '' END)
+       AS contents_md
+WHERE (SELECT COUNT(*) FROM qf_requirement_summary WHERE project_name = CASE WHEN (SELECT COUNT(DISTINCT project_name) FROM qf_case_status WHERE project_name IS NOT NULL AND project_name <> '') = 1 THEN COALESCE(:project_name, (SELECT MIN(project_name) FROM qf_case_status WHERE project_name IS NOT NULL AND project_name <> '')) ELSE :project_name END) > 0;
 
 ```
 
@@ -798,7 +926,7 @@ ${pagination.navWithParams("project_name")};
 
 SELECT 'text' AS component,
 $page_description AS contents_md;
-${paginate("qf_case_status_tap", "WHERE project_name = $project_name")}
+${paginate("qf_case_status_tap", "WHERE project_name = $project_name AND LOWER(test_case_status) IN ('passed', 'ok')")}
 
 SELECT 'table' AS component,
        'Test Case ID' AS markdown,
@@ -828,9 +956,11 @@ ${pagination.navWithParams("project_name")};
 SELECT 'text' AS component,
 $page_description AS contents_md;
 
+${paginate("qf_case_status_tap", "WHERE project_name = $project_name AND LOWER(test_case_status) IN ('failed', 'not ok')")}
+
 SELECT 'table' AS component,
        'Test Case ID' AS markdown,
-       'Total Passed Test Cases' AS title,
+       'Total Failed Test Cases' AS title,
        1 AS search,
        1 AS sort;
 
@@ -845,7 +975,38 @@ SELECT
 FROM qf_case_status_tap
 WHERE LOWER(test_case_status) IN ('failed', 'not ok')
 AND project_name = $project_name
-ORDER BY CAST(SUBSTR(test_case_id, INSTR(test_case_id, ' ') + 1) AS INTEGER);
+ORDER BY CAST(SUBSTR(test_case_id, INSTR(test_case_id, ' ') + 1) AS INTEGER)
+${pagination.limit};
+${pagination.navWithParams("project_name")};
+```
+
+```sql closed-test-cases.sql { route: { caption: "Closed Test Cases" } }
+-- @route.description "Lists all test cases with a closed status, showing their test case ID, title, and latest execution cycle"
+
+${paginate("qf_case_status_tap", "WHERE project_name = $project_name AND LOWER(test_case_status) = 'closed'")}
+
+SELECT 'text' AS component,
+$page_description AS contents_md;
+
+SELECT 'table' AS component,
+       'Test Case ID' AS markdown,
+       'Total Closed Test Cases' AS title,
+       1 AS search,
+       1 AS sort;
+
+SELECT
+  ${md.link("test_case_id",
+        ["'testcasedetails.sql?testcaseid='", "test_case_id",
+         "'&project_name='", "$project_name"])} AS "Test Case ID",
+       test_case_title AS "Title",
+       test_case_status AS "Status",
+       latest_cycle AS "Latest Cycle"
+FROM qf_case_status_tap
+WHERE LOWER(test_case_status) = 'closed'
+AND project_name = $project_name
+ORDER BY CAST(SUBSTR(test_case_id, INSTR(test_case_id, ' ') + 1) AS INTEGER)
+${pagination.limit};
+${pagination.navWithParams("project_name")};
 ```
 
 ## Defects (Failed & Reopened)
@@ -1274,7 +1435,7 @@ ORDER BY qcm.test_case_id;
 ```sql chart/pie-chart-left.sql { route: { caption: "" } }
 SELECT 'chart' AS component,
        'pie' AS type,
-       'Test case execution status(%)' AS title,
+       'Test Case Execution Status(%)' AS title,
        TRUE AS labels,
        'green' AS color,
        'orange' AS color,
@@ -1284,14 +1445,6 @@ SELECT 'chart' AS component,
 SELECT
   'Passed' AS label,
   COALESCE(passedpercentage, 0) AS value
-FROM qf_case_status_percentage
-WHERE projectname = $project_name
-
-UNION ALL
-
-SELECT
-  'To-do' AS label,
-  COALESCE(todopercentage, 0) AS value
 FROM qf_case_status_percentage
 WHERE projectname = $project_name
 
@@ -1915,32 +2068,25 @@ WHERE project_name=$project_name AND testcase_id=$testcaseid
 
 ```sql requirementdetails.sql { route: { caption: "Requirement Details" } }
 
+SELECT 'hero' AS component,
+    'Requirement Detail' as title,
+    $req as description,
+    'blue' as color,
+    'checklist' as icon;
+
+SELECT 'card' AS component, 1 AS columns;
+SELECT
+    'Detailed Specification' as title,
+    'Description and functional specification for ' || $req as description;
+
 SELECT 'text' AS component,
-$page_description AS contents_md;
-
-
- select
-    'html' as component;
-
-    SELECT 'html' AS component;
-    SELECT DISTINCT
-        CASE
-            WHEN length(rd.description) < 50 AND (rd.description LIKE 'Requirement:%' OR rd.description LIKE 'Verification:%') THEN
-                '<h3 style="color: #2f10a0; margin-top: 16px; margin-bottom: 8px; font-weight: 600;">' || rd.description || '</h3>'
-            ELSE
-                '<div style="margin-bottom: 8px; color: #4b5563; line-height: 1.6; padding-left: 12px; border-left: 2px solid #f3f4f6;">' || rd.description || '</div>'
-        END as html
-    FROM qf_plan_requirement_summary rs
-    INNER JOIN qf_plan_requirement_details rd
-        ON rs.rownum = rd.rownum
-    WHERE rs.uniform_resource_id = $uniform_resource_id
-      AND trim(rs.requirement_id) = trim($req)
-      AND EXISTS (
-          SELECT 1 FROM qf_role_with_project prj
-          WHERE prj.uniform_resource_id = rs.uniform_resource_id
-          AND prj.title = $project_name
-      )
-    ORDER BY rd.rownumdetail;
+       rd.description AS contents_md
+FROM qf_plan_requirement_summary rs
+INNER JOIN qf_plan_requirement_details rd
+    ON rs.rownum = rd.rownum
+WHERE rs.requirement_id LIKE '%' || $req || '%'
+  AND (rs.project_name = $project_name OR rs.project_name = 'Unknown')
+ORDER BY rd.rownumdetail;
 ```
 
 ```sql productivity.sql { route: { caption: "Productivity" } }
@@ -1959,99 +2105,67 @@ SELECT
    latest_assignee AS label,
    COUNT(*) AS value
 FROM
-   qf_evidence_status
+   qf_case_status
 WHERE
    project_name = $project_name
 GROUP BY
    latest_assignee
 ORDER BY
    value DESC;
-
-
 ```
 
 ```sql suitecasedetailsreport.sql { route: { caption: "Suite Details" } }
 
+SELECT 'hero' AS component,
+    'Test Suite Specification' as title,
+    COALESCE(
+        (SELECT suite_name FROM qf_role_with_suite WHERE trim(rownum) = trim($id) LIMIT 1),
+        'Suite: ' || $id
+    ) as description,
+    'purple' as color,
+    'package' as icon;
+
+SELECT 'card' AS component, 1 AS columns;
+SELECT
+    'Suite Content' as title,
+    'Detailed scope and test case mapping' as description,
+    'purple' as color,
+    'list-check' as icon;
+
 SELECT 'text' AS component,
-$page_description AS contents_md;
-
-SELECT 'html' AS component;
-SELECT DISTINCT
-    CASE
-        -- Known Main Headers (Bold, No bullet, Primary Color)
-        WHEN TRIM(rd.description) IN ('Scope', 'Test Cases') THEN
-            '<h2 style="font-size: 1.3rem; color: #2f10a0; border-bottom: 2px solid #f3f4f6; padding-bottom: 8px; margin-top: 32px; margin-bottom: 16px; font-weight: 800;">' ||
-            rd.description || '</h2>'
-
-        -- Generic Headers or List Titles (Bold, No bullet)
-        WHEN (LENGTH(rd.description) < 40 AND (rd.description LIKE '%:%' OR rd.description NOT LIKE '% % %')) THEN
-            '<div style="font-weight: 700; color: #111827; margin-top: 16px; margin-bottom: 8px; font-size: 1.05rem;">' ||
-            rd.description || '</div>'
-
-        -- Test Case Cards
-        WHEN rd.description LIKE 'SURVEILR-REGRESSION-%' THEN
-            '<div class="tc-item" style="padding: 12px 16px; background: white; border: 1px solid #e5e7eb; border-radius: 8px; margin-bottom: 8px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); border-left: 4px solid #2f10a0; font-family: inherit;">' ||
-            '<span style="font-weight: 800; color: #111827; background: #f3f4f6; padding: 2px 6px; border-radius: 4px; font-size: 0.85rem; margin-right: 12px; border: 1px solid #e5e7eb;">' ||
-            CASE WHEN INSTR(rd.description, ' - ') > 0 THEN SUBSTR(rd.description, 1, INSTR(rd.description, ' - ') - 1) ELSE rd.description END || '</span>' ||
-            '<span style="color: #4b5563; font-weight: 500;">' ||
-            CASE WHEN INSTR(rd.description, ' - ') > 0 THEN SUBSTR(rd.description, INSTR(rd.description, ' - ') + 3) ELSE '' END || '</span>' ||
-            '</div>'
-
-        -- General Bullet Points
-        ELSE
-            '<div style="padding: 4px 0 4px 12px; color: #374151; line-height: 1.6; display: flex; align-items: flex-start; gap: 8px;">' ||
-            '<span style="color: #2f10a0; font-weight: 900; margin-top: 1px;">•</span>' ||
-            '<span>' || rd.description || '</span>' ||
-            '</div>'
-    END as html
+       rd.description AS contents_md
 FROM qf_suite_description_summary rs
 INNER JOIN qf_suite_description_details rd
     ON rs.rownum = rd.rownum
-WHERE trim(rs.rownum) = $id
-  AND rs.uniform_resource_id = $uniform_resource_id
-  AND EXISTS (
-      SELECT 1 FROM qf_role_with_project prj
-      WHERE prj.uniform_resource_id = rs.uniform_resource_id
-      AND prj.title = $project_name
-  )
+WHERE trim(rs.rownum) = trim($id)
 ORDER BY rd.rownumdetail;
-
 ```
 
 ```sql plancasedetailsreport.sql { route: { caption: "Plan Details" } }
 
+SELECT 'hero' AS component,
+    'Test Plan Specification' as title,
+    COALESCE(
+        (SELECT plan_name FROM qf_role_with_plan WHERE trim(rownum) = trim($id) LIMIT 1),
+        'Plan: ' || $id
+    ) as description,
+    'green' as color,
+    'file-text' as icon;
+
+SELECT 'card' AS component, 1 AS columns;
+SELECT
+    'Plan Content' as title,
+    'Complete test strategies and criteria' as description,
+    'green' as color,
+    'clipboard-list' as icon;
+
 SELECT 'text' AS component,
-$page_description AS contents_md;
-select
-    'html' as component;
-
-SELECT distinct
-     case when (length(rd.description) - (length(replace(rd.description,'*','')))) =4
-       and substring(rd.description,1,2)='**' then
-          case when (length(rd.description) - (length(replace(rd.description,'*','')))) =4
-           and substring(rd.description,1,2)='**'
-           and length(rd.description) >  instr(substring(rd.description,3,length(rd.description)),'**')+3
-            then
-                '<p><b>'||replace(substring(rd.description,1,instr(substring(rd.description,3,length(rd.description)),'**')+2),'*','') ||  '</b><br>'  ||
-                ' '||substring(rd.description, instr(substring(rd.description,3,length(rd.description)),'**')+3,length(rd.description)) ||  '<br>'
-           else
-                '<p><b><h3>'|| replace(rd.description,'*','') ||  '</h3></b><br>'
-          end
-         else
-         '' || rd.description ||  '<br>'
-         end  as html
-    FROM qf_plan_summary rs
-    INNER JOIN qf_plan_detail rd
-        ON rs.rownum = rd.rownum
-    WHERE trim(rs.rownum) = $id
-      AND rs.uniform_resource_id = $uniform_resource_id
-      AND EXISTS (
-          SELECT 1 FROM qf_role_with_project prj
-          WHERE prj.uniform_resource_id = rs.uniform_resource_id
-          AND prj.title = $project_name
-      )
-    ORDER BY rd.rownumdetail ;
-
+       rd.description AS contents_md
+FROM qf_plan_summary rs
+INNER JOIN qf_plan_detail rd
+    ON rs.rownum = rd.rownum
+WHERE trim(rs.rownum) = trim($id)
+ORDER BY rd.rownumdetail;
 ```
 
 ```sql test-suite-cases-summary.sql { route: { caption: "Test suite" } }
