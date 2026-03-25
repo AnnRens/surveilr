@@ -133,7 +133,7 @@ pub fn get_table_stats(conn: &Connection, table_name: &str) -> Result<serde_json
 pub fn query_ontology_concept(conn: &Connection, concept_name: &str) -> Result<serde_json::Value> {
     // Query ontology_classes view for the concept
     let query = format!(
-        "SELECT class_uri, label, comment, definition, example, scope_note, subclass_of
+        "SELECT class_uri, label, comment, definition, example, scope_note, subclass_of_full
          FROM ontology_classes
          WHERE label LIKE '%{}%' OR class_uri LIKE '%{}%'
          LIMIT 10",
@@ -151,7 +151,7 @@ pub fn query_ontology_concept(conn: &Connection, concept_name: &str) -> Result<s
             "definition": row.get::<_, Option<String>>(3)?,
             "example": row.get::<_, Option<String>>(4)?,
             "scope_note": row.get::<_, Option<String>>(5)?,
-            "subclass_of": row.get::<_, Option<String>>(6)?,
+            "subclass_of_full": row.get::<_, Option<String>>(6)?,
         }))
     })?;
 
