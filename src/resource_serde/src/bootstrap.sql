@@ -2780,7 +2780,30 @@ INSERT INTO "code_notebook_cell" (
       "deleted_at", "deleted_by", "activity_log"
     ) VALUES (
       '01MLBB42GRX9IOVDOJ55', 'SQL', 'osQuery Management Server (Prime)', 'Network Interfaces (Linux and Macos)',
-      '{"osquery-ms-interval":60,"results-uniform-resource-store-jq-filters":["del(.calendarTime, .unixTime, .action, .counter)"],"results-uniform-resource-captured-jq-filters":["{calendarTime, unixTime}"],"targets":["linux","darwin"],"singleton":false}', 'SELECT * FROM interface_details;', '8c4ddeef6d5bfa771e7f09c0ef6efe607a1aa5c5', 'Get network interfaces for identification.',
+      '{"osquery-ms-interval":60,"results-uniform-resource-store-jq-filters":["del(.calendarTime, .unixTime, .action, .counter)"],"results-uniform-resource-captured-jq-filters":["{calendarTime, unixTime}"],"targets":["linux","darwin"],"singleton":false}', '
+      SELECT
+          ia.address,
+          id.mac
+      FROM
+          interface_addresses ia
+          JOIN interface_details id ON id.interface = ia.interface
+          JOIN routes r ON r.interface = ia.interface
+      WHERE
+          (r.destination = ''0.0.0.0'' OR r.destination = ''::'') AND r.netmask = 0
+          AND r.type = ''gateway''
+          AND (
+          inet_aton(ia.address) IS NOT NULL AND (
+            split(ia.address, ''.'', 0) = ''10''
+            OR (split(ia.address, ''.'', 0) = ''172'' AND (CAST(split(ia.address, ''.'', 1) AS INTEGER) & 0xf0) = 16)
+            OR (split(ia.address, ''.'', 0) = ''192'' AND split(ia.address, ''.'', 1) = ''168'')
+          )
+          OR (inet_aton(ia.address) IS NULL AND regex_match(lower(ia.address), ''^f[cd][0-9a-f][0-9a-f]:[0-9a-f:]+'', 0) IS NOT NULL)
+        )
+      ORDER BY
+          r.metric ASC,
+        inet_aton(ia.address) IS NOT NULL DESC
+      LIMIT 1;
+    ', '1cd5770b43255896ffe106b12cd34bb4ebcc2f94', 'Retrieves information about network interfaces on macOS and Linux devices.',
       NULL, CURRENT_TIMESTAMP, (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'),
       NULL, NULL, NULL, NULL, NULL
     ) ON CONFLICT DO UPDATE SET
@@ -2798,7 +2821,30 @@ INSERT INTO "code_notebook_cell" (
       "deleted_at", "deleted_by", "activity_log"
     ) VALUES (
       '01MLBB42GROW868IH11H', 'SQL', 'osQuery Management Server (Prime)', 'Network Interfaces (Windows)',
-      '{"osquery-ms-interval":60,"results-uniform-resource-store-jq-filters":["del(.calendarTime, .unixTime, .action, .counter)"],"results-uniform-resource-captured-jq-filters":["{calendarTime, unixTime}"],"targets":["windows"],"singleton":false}', 'SELECT * FROM interface_details;', '8c4ddeef6d5bfa771e7f09c0ef6efe607a1aa5c5', 'Get network interfaces for identification.',
+      '{"osquery-ms-interval":60,"results-uniform-resource-store-jq-filters":["del(.calendarTime, .unixTime, .action, .counter)"],"results-uniform-resource-captured-jq-filters":["{calendarTime, unixTime}"],"targets":["windows"],"singleton":false}', '
+      SELECT
+          ia.address,
+          id.mac
+      FROM
+          interface_addresses ia
+          JOIN interface_details id ON id.interface = ia.interface
+          JOIN routes r ON r.interface = ia.address
+      WHERE
+          (r.destination = ''0.0.0.0'' OR r.destination = ''::'') AND r.netmask = 0
+          AND r.type = ''remote''
+          AND (
+          inet_aton(ia.address) IS NOT NULL AND (
+            split(ia.address, ''.'', 0) = ''10''
+            OR (split(ia.address, ''.'', 0) = ''172'' AND (CAST(split(ia.address, ''.'', 1) AS INTEGER) & 0xf0) = 16)
+            OR (split(ia.address, ''.'', 0) = ''192'' AND split(ia.address, ''.'', 1) = ''168'')
+          )
+          OR (inet_aton(ia.address) IS NULL AND regex_match(lower(ia.address), ''^f[cd][0-9a-f][0-9a-f]:[0-9a-f:]+'', 0) IS NOT NULL)
+        )
+      ORDER BY
+          r.metric ASC,
+        inet_aton(ia.address) IS NOT NULL DESC
+      LIMIT 1;
+    ', '52ec98e0821879a6a0a682198fdfa58944883117', 'Retrieves information about network interfaces on devices running windows.',
       NULL, CURRENT_TIMESTAMP, (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'),
       NULL, NULL, NULL, NULL, NULL
     ) ON CONFLICT DO UPDATE SET
@@ -2816,7 +2862,21 @@ INSERT INTO "code_notebook_cell" (
       "deleted_at", "deleted_by", "activity_log"
     ) VALUES (
       '01MLBB42GR084G59RFR0', 'SQL', 'osQuery Management Server (Prime)', 'OS Version (Linux and Macos)',
-      '{"osquery-ms-interval":60,"results-uniform-resource-store-jq-filters":["del(.calendarTime, .unixTime, .action, .counter)"],"results-uniform-resource-captured-jq-filters":["{calendarTime, unixTime}"],"targets":["linux","darwin"],"singleton":false}', 'SELECT * FROM os_version;', 'a1e080c2148910f2759c2f26cffe3b6702cbb36f', 'Get OS version for identification.',
+      '{"osquery-ms-interval":60,"results-uniform-resource-store-jq-filters":["del(.calendarTime, .unixTime, .action, .counter)"],"results-uniform-resource-captured-jq-filters":["{calendarTime, unixTime}"],"targets":["linux","darwin"],"singleton":false}', 'SELECT
+    os.name,
+    os.major,
+    os.minor,
+    os.patch,
+    os.extra,
+    os.build,
+    os.arch,
+    os.platform,
+    os.version AS version,
+    k.version AS kernel_version
+  FROM
+    os_version os,
+    kernel_info k;
+', '6e0cb5aa60ef1b85e152db0d0d8ab291e6b26fef', 'A single row containing the operating system name and version.',
       NULL, CURRENT_TIMESTAMP, (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'),
       NULL, NULL, NULL, NULL, NULL
     ) ON CONFLICT DO UPDATE SET
@@ -2834,7 +2894,29 @@ INSERT INTO "code_notebook_cell" (
       "deleted_at", "deleted_by", "activity_log"
     ) VALUES (
       '01MLBB42GSJDP4AF089B', 'SQL', 'osQuery Management Server (Prime)', 'OS Version (Windows)',
-      '{"osquery-ms-interval":60,"results-uniform-resource-store-jq-filters":["del(.calendarTime, .unixTime, .action, .counter)"],"results-uniform-resource-captured-jq-filters":["{calendarTime, unixTime}"],"targets":["windows"],"singleton":false}', 'SELECT * FROM os_version;', 'a1e080c2148910f2759c2f26cffe3b6702cbb36f', 'Get OS version for identification.',
+      '{"osquery-ms-interval":60,"results-uniform-resource-store-jq-filters":["del(.calendarTime, .unixTime, .action, .counter)"],"results-uniform-resource-captured-jq-filters":["{calendarTime, unixTime}"],"targets":["windows"],"singleton":false}', '
+    WITH display_version_table AS (
+      SELECT data as display_version
+      FROM registry
+      WHERE path = ''HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\DisplayVersion''
+    ),
+    ubr_table AS (
+      SELECT data AS ubr
+      FROM registry
+      WHERE path =''HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\UBR''
+    )
+    SELECT
+      os.name,
+      COALESCE(d.display_version, '''') AS display_version,
+      COALESCE(CONCAT((SELECT version FROM os_version), ''.'', u.ubr), k.version) AS version
+    FROM
+      os_version os,
+      kernel_info k
+    LEFT JOIN
+      display_version_table d
+    LEFT JOIN
+      ubr_table u;
+', 'f4e22e551b3b8a052e4d09bfe4dc9b326475cfa7', 'A single row containing the operating system name and version.',
       NULL, CURRENT_TIMESTAMP, (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'),
       NULL, NULL, NULL, NULL, NULL
     ) ON CONFLICT DO UPDATE SET
@@ -2852,7 +2934,14 @@ INSERT INTO "code_notebook_cell" (
       "deleted_at", "deleted_by", "activity_log"
     ) VALUES (
       '01MLBB42GSZMXOZU297', 'SQL', 'osQuery Management Server (Prime)', 'Available Disk Space (Linux and Macos)',
-      '{"osquery-ms-interval":60,"results-uniform-resource-store-jq-filters":["del(.calendarTime, .unixTime, .action, .counter)"],"results-uniform-resource-captured-jq-filters":["{calendarTime, unixTime}"],"targets":["linux","darwin"],"singleton":false}', 'SELECT * FROM mounts;', 'f6381159e2290e1234386ced28080022ced1d77a', 'Get available disk space for monitoring.',
+      '{"osquery-ms-interval":60,"results-uniform-resource-store-jq-filters":["del(.calendarTime, .unixTime, .action, .counter)"],"results-uniform-resource-captured-jq-filters":["{calendarTime, unixTime}"],"targets":["linux","darwin"],"singleton":true}', '
+    SELECT
+      (blocks_available * 100 / blocks) AS percent_disk_space_available,
+      round((blocks_available * blocks_size * 10e-10),2) AS gigs_disk_space_available,
+      round((blocks           * blocks_size * 10e-10),2) AS gigs_total_disk_space
+    FROM mounts
+    WHERE path = ''/'' LIMIT 1;
+', '2b5a8e3ea725a39ed1cbe191c55e3910756934a5', 'Retrieves total amount of free disk space on a host.',
       NULL, CURRENT_TIMESTAMP, (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'),
       NULL, NULL, NULL, NULL, NULL
     ) ON CONFLICT DO UPDATE SET
@@ -2870,7 +2959,14 @@ INSERT INTO "code_notebook_cell" (
       "deleted_at", "deleted_by", "activity_log"
     ) VALUES (
       '01MLBB42GSYVWKP9ES2R', 'SQL', 'osQuery Management Server (Prime)', 'Available Disk Space (Windows)',
-      '{"osquery-ms-interval":60,"results-uniform-resource-store-jq-filters":["del(.calendarTime, .unixTime, .action, .counter)"],"results-uniform-resource-captured-jq-filters":["{calendarTime, unixTime}"],"targets":["windows"],"singleton":false}', 'SELECT * FROM logical_drives;', 'd0fb57dab51d2f1d9efd002bf8b9cdf386ea650b', 'Get available disk space for monitoring.',
+      '{"osquery-ms-interval":60,"results-uniform-resource-store-jq-filters":["del(.calendarTime, .unixTime, .action, .counter)"],"results-uniform-resource-captured-jq-filters":["{calendarTime, unixTime}"],"targets":["windows"],"singleton":true}', '
+    SELECT
+      ROUND((sum(free_space) * 100 * 10e-10) / (sum(size) * 10e-10)) AS percent_disk_space_available,
+      ROUND(sum(free_space) * 10e-10) AS gigs_disk_space_available,
+      ROUND(sum(size)       * 10e-10) AS gigs_total_disk_space
+    FROM logical_drives
+    WHERE file_system = ''NTFS'' LIMIT 1;
+', '036aa64aaa0b78a846ae3914f9627833493a4de0', 'Retrieves total amount of free disk space on a Windows host.',
       NULL, CURRENT_TIMESTAMP, (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'),
       NULL, NULL, NULL, NULL, NULL
     ) ON CONFLICT DO UPDATE SET
@@ -2942,7 +3038,17 @@ INSERT INTO "code_notebook_cell" (
       "deleted_at", "deleted_by", "activity_log"
     ) VALUES (
       '01MLBB42GS76UZE7RAZG', 'SQL', 'osQuery Management Server (Policy)', 'Full disk encryption enabled (Linux)',
-      '{"osquery-ms-interval":60,"results-uniform-resource-store-jq-filters":["del(.calendarTime, .unixTime, .action, .counter)"],"results-uniform-resource-captured-jq-filters":["{calendarTime, unixTime}"],"targets":["linux"],"singleton":false}', 'SELECT DISTINCT value, key FROM process_envs WHERE key='''';', 'a8e30bc01781c86908dedf05dc180eb2260c426b', 'Check if full disk encryption is enabled on Linux systems.',
+      '{"osquery-ms-interval":60,"results-uniform-resource-store-jq-filters":["del(.calendarTime, .unixTime, .action, .counter)"],"results-uniform-resource-captured-jq-filters":["{calendarTime, unixTime}"],"targets":["linux"],"singleton":false,"policy":{"required_note":"Checks if the root drive is encrypted. There are many ways to encrypt Linux systems. This is the default on distributions such as Ubuntu.","resolution":"Ensure the image deployed to your Linux workstation includes full disk encryption.","critical":false}}', 'SELECT
+  CASE
+    WHEN EXISTS (
+      SELECT 1
+      FROM mounts m
+      JOIN disk_encryption d ON m.device_alias = d.name
+      WHERE d.encrypted = 1 AND m.path = ''/''
+    ) THEN ''true''
+    ELSE ''false''
+  END AS policy_result;
+', '5ed53ba8be27d69b071b3d26f839c478b569ee10', 'Checks if the root drive is encrypted.',
       NULL, CURRENT_TIMESTAMP, (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'),
       NULL, NULL, NULL, NULL, NULL
     ) ON CONFLICT DO UPDATE SET
@@ -2960,7 +3066,16 @@ INSERT INTO "code_notebook_cell" (
       "deleted_at", "deleted_by", "activity_log"
     ) VALUES (
       '01MLBB42GSWF6W7YVZGH', 'SQL', 'osQuery Management Server (Policy)', 'Full disk encryption enabled (Macos)',
-      '{"osquery-ms-interval":60,"results-uniform-resource-store-jq-filters":["del(.calendarTime, .unixTime, .action, .counter)"],"results-uniform-resource-captured-jq-filters":["{calendarTime, unixTime}"],"targets":["darwin"],"singleton":false}', 'SELECT DISTINCT value, key FROM process_envs WHERE key='''';', 'a8e30bc01781c86908dedf05dc180eb2260c426b', 'Check if full disk encryption is enabled on Macos systems.',
+      '{"osquery-ms-interval":60,"results-uniform-resource-store-jq-filters":["del(.calendarTime, .unixTime, .action, .counter)"],"results-uniform-resource-captured-jq-filters":["{calendarTime, unixTime}"],"targets":["darwin"],"singleton":false,"policy":{"required_note":"Checks to make sure that full disk encryption (FileVault) is enabled on macOS devices.","resolution":"To enable full disk encryption, on the failing device, select System Preferences > Security & Privacy > FileVault > Turn On FileVault.","critical":false}}', 'SELECT
+  CASE
+    WHEN EXISTS (
+      SELECT 1
+      FROM disk_encryption
+      WHERE user_uuid IS NOT '''' AND filevault_status = ''on''
+    ) THEN ''true''
+    ELSE ''false''
+  END AS policy_result;
+', '858f800d3e08eda51d7b75f8d5b3f0c0b5c9a1d9', 'Checks if the root drive is encrypted.',
       NULL, CURRENT_TIMESTAMP, (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'),
       NULL, NULL, NULL, NULL, NULL
     ) ON CONFLICT DO UPDATE SET
@@ -2978,7 +3093,16 @@ INSERT INTO "code_notebook_cell" (
       "deleted_at", "deleted_by", "activity_log"
     ) VALUES (
       '01MLBB42GSWIRIKUQ81Z', 'SQL', 'osQuery Management Server (Policy)', 'Full disk encryption enabled (Windows)',
-      '{"osquery-ms-interval":60,"results-uniform-resource-store-jq-filters":["del(.calendarTime, .unixTime, .action, .counter)"],"results-uniform-resource-captured-jq-filters":["{calendarTime, unixTime}"],"targets":["windows"],"singleton":false}', 'SELECT DISTINCT value, variable FROM default_environment WHERE variable='''';', 'b65d0a70555f150ca8a84d58fe7d213ead2ad437', 'Check if full disk encryption is enabled on Windows systems.',
+      '{"osquery-ms-interval":60,"results-uniform-resource-store-jq-filters":["del(.calendarTime, .unixTime, .action, .counter)"],"results-uniform-resource-captured-jq-filters":["{calendarTime, unixTime}"],"targets":["windows"],"singleton":false,"policy":{"required_note":"Checks to make sure that full disk encryption is enabled on Windows devices.","resolution":"To get additional information, run the following osquery query on the failing device: SELECT * FROM bitlocker_info. In the query results, if protection_status is 2, then the status cannot be determined. If it is 0, it is considered unprotected. Use the additional results (percent_encrypted, conversion_status, etc.) to help narrow down the specific reason why Windows considers the volume unprotected.","critical":false}}', 'SELECT
+  CASE
+    WHEN EXISTS (
+      SELECT 1
+      FROM bitlocker_info
+      WHERE drive_letter = ''C:'' AND protection_status = 1
+    ) THEN ''true''
+    ELSE ''false''
+  END AS policy_result;
+', '72cd8802ce981e6577e12fff7b0b27b82e868322', 'Checks if the root drive is encrypted.',
       NULL, CURRENT_TIMESTAMP, (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'),
       NULL, NULL, NULL, NULL, NULL
     ) ON CONFLICT DO UPDATE SET
@@ -2996,7 +3120,17 @@ INSERT INTO "code_notebook_cell" (
       "deleted_at", "deleted_by", "activity_log"
     ) VALUES (
       '01MLBB42GSAHKVZ89V8S', 'SQL', 'osQuery Management Server (Policy)', 'SSH keys encrypted',
-      '{"osquery-ms-interval":60,"results-uniform-resource-store-jq-filters":["del(.calendarTime, .unixTime, .action, .counter)"],"results-uniform-resource-captured-jq-filters":["{calendarTime, unixTime}"],"targets":["darwin","windows","linux"],"singleton":false}', 'SELECT * FROM users', 'e9e19fac540eec4a59c5f12011f012b46295cbd7', 'Check if SSH keys are properly encrypted.',
+      '{"osquery-ms-interval":60,"results-uniform-resource-store-jq-filters":["del(.calendarTime, .unixTime, .action, .counter)"],"results-uniform-resource-captured-jq-filters":["{calendarTime, unixTime}"],"targets":["darwin","windows","linux"],"singleton":false,"policy":{"required_note":"osQuery must have Full Disk Access.","resolution":"Use this command to encrypt existing SSH keys by providing the path to the file: ssh-keygen -o -p -f /path/to/file","critical":false}}', 'SELECT
+  CASE
+    WHEN NOT EXISTS (
+      SELECT 1
+      FROM users
+      CROSS JOIN user_ssh_keys USING (uid)
+      WHERE encrypted = ''0''
+    ) THEN ''true''
+    ELSE ''false''
+  END AS policy_result;
+', '29269559512160a40089a61a32aa745ae8315dc8', 'Policy passes if all keys are encrypted, including if no keys are present.',
       NULL, CURRENT_TIMESTAMP, (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'),
       NULL, NULL, NULL, NULL, NULL
     ) ON CONFLICT DO UPDATE SET
