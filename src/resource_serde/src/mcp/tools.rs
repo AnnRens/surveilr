@@ -1,5 +1,5 @@
 use anyhow::{anyhow, Context, Result};
-use rusqlite::Connection;
+use rusqlite::{Connection, OptionalExtension};
 use serde_json::json;
 
 const MAX_QUERY_LENGTH: usize = 5000;
@@ -89,18 +89,17 @@ pub fn execute_query_sql(
 }
 
 pub fn get_table_stats(conn: &Connection, table_name: &str) -> Result<serde_json::Value> {
-    // Validate table name exists
-    let table_exists: i64 = conn
+    // Validate table or view exists
+    let object_type: Option<String> = conn
         .query_row(
-            "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name=?",
+            "SELECT type FROM sqlite_master WHERE (type='table' OR type='view') AND name=?",
             [table_name],
             |row| row.get(0),
         )
-        .context("Failed to check if table exists")?;
+        .optional()
+        .context("Failed to check if table/view exists")?;
 
-    if table_exists == 0 {
-        return Err(anyhow!("Table '{}' not found", table_name));
-    }
+    let object_type = object_type.ok_or_else(|| anyhow!("Table or view '{}' not found", table_name))?;
 
     // Get row count
     let row_count: i64 = conn
@@ -109,7 +108,7 @@ pub fn get_table_stats(conn: &Connection, table_name: &str) -> Result<serde_json
         })
         .context("Failed to get row count")?;
 
-    // Get column information
+    // Get column information (works for both tables and views)
     let mut stmt = conn.prepare(&format!("PRAGMA table_info({})", table_name))?;
     let columns: Vec<serde_json::Value> = stmt
         .query_map([], |row| {
@@ -123,7 +122,8 @@ pub fn get_table_stats(conn: &Connection, table_name: &str) -> Result<serde_json
         .collect::<Result<Vec<_>, _>>()?;
 
     Ok(json!({
-        "table_name": table_name,
+        "name": table_name,
+        "type": object_type,
         "row_count": row_count,
         "columns": columns
     }))
@@ -244,38 +244,44 @@ pub fn list_ontology_classes(conn: &Connection) -> Result<serde_json::Value> {
     }))
 }
 
-/// List all table names (lightweight for text-to-SQL)
+/// List all table and view names (lightweight for text-to-SQL)
 pub fn list_tables(conn: &Connection) -> Result<serde_json::Value> {
     let mut stmt = conn.prepare(
-        "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
+        "SELECT name, type FROM sqlite_master WHERE (type='table' OR type='view') AND name NOT LIKE 'sqlite_%' ORDER BY name"
     )?;
 
-    let table_names: Vec<String> = stmt
-        .query_map([], |row| row.get(0))?
+    let objects: Vec<serde_json::Value> = stmt
+        .query_map([], |row| {
+            Ok(json!({
+                "name": row.get::<_, String>(0)?,
+                "type": row.get::<_, String>(1)?
+            }))
+        })?
         .collect::<Result<Vec<_>, _>>()?;
 
     Ok(json!({
-        "tables": table_names,
-        "count": table_names.len()
+        "objects": objects,
+        "count": objects.len()
     }))
 }
 
-/// Get column names for a specific table (lightweight for text-to-SQL)
+/// Get column names for a specific table or view (lightweight for text-to-SQL)
 pub fn get_table_columns(conn: &Connection, table_name: &str) -> Result<serde_json::Value> {
-    // Validate table exists
-    let table_exists: i64 = conn
+    // Validate table or view exists
+    let object_type: Option<String> = conn
         .query_row(
-            "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name=?",
+            "SELECT type FROM sqlite_master WHERE (type='table' OR type='view') AND name=?",
             [table_name],
             |row| row.get(0),
         )
-        .context("Failed to check if table exists")?;
+        .optional()
+        .context("Failed to check if table/view exists")?;
 
-    if table_exists == 0 {
-        return Err(anyhow!("Table '{}' not found", table_name));
+    if object_type.is_none() {
+        return Err(anyhow!("Table or view '{}' not found", table_name));
     }
 
-    // Get column information
+    // Get column information (PRAGMA works for both tables and views)
     let mut stmt = conn.prepare(&format!("PRAGMA table_info({})", table_name))?;
     let columns: Vec<serde_json::Value> = stmt
         .query_map([], |row| {
@@ -287,37 +293,39 @@ pub fn get_table_columns(conn: &Connection, table_name: &str) -> Result<serde_js
         .collect::<Result<Vec<_>, _>>()?;
 
     Ok(json!({
-        "table": table_name,
+        "name": table_name,
+        "type": object_type.unwrap(),
         "columns": columns
     }))
 }
 
-/// Get compact schema for all tables (optimized for text-to-SQL with small LLMs)
+/// Get compact schema for all tables and views (optimized for text-to-SQL with small LLMs)
 pub fn get_schema_compact(conn: &Connection) -> Result<serde_json::Value> {
     let mut stmt = conn.prepare(
-        "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
+        "SELECT name, type FROM sqlite_master WHERE (type='table' OR type='view') AND name NOT LIKE 'sqlite_%' ORDER BY name"
     )?;
 
-    let table_names: Vec<String> = stmt
-        .query_map([], |row| row.get(0))?
+    let objects: Vec<(String, String)> = stmt
+        .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
         .collect::<Result<Vec<_>, _>>()?;
 
-    let mut tables = Vec::new();
-    for table_name in table_names {
-        let mut stmt = conn.prepare(&format!("PRAGMA table_info({})", table_name))?;
+    let mut schema_objects = Vec::new();
+    for (object_name, object_type) in objects {
+        let mut stmt = conn.prepare(&format!("PRAGMA table_info({})", object_name))?;
         let columns: Vec<String> = stmt
             .query_map([], |row| row.get::<_, String>(1))?
             .collect::<Result<Vec<_>, _>>()?;
 
-        tables.push(json!({
-            "table": table_name,
+        schema_objects.push(json!({
+            "name": object_name,
+            "type": object_type,
             "columns": columns
         }));
     }
 
     Ok(json!({
-        "tables": tables,
-        "note": "Compact schema for text-to-SQL. Use list_tables() and get_table_columns() for progressive discovery."
+        "schema": schema_objects,
+        "note": "Compact schema for text-to-SQL including tables and views. Use list_tables() and get_table_columns() for progressive discovery."
     }))
 }
 
