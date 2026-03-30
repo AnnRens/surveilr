@@ -3946,6 +3946,81 @@ CREATE VIEW IF NOT EXISTS github_issues AS
     NULL AS user
   WHERE 1=0;
 -- Drop target view first (safe)
+  DROP VIEW IF EXISTS qf_role_with_case_history;
+CREATE VIEW qf_role_with_case_history AS
+select
+  tbl.rownum,
+  tbl.extracted_id as testcaseid,
+  tbl.depth,
+  tbl.file_basename,
+  tbl.uniform_resource_id,
+  tbl.role_name,
+  tbl.title,
+  trim(
+    replace(
+      SUBSTR(
+        tbl.code_content,
+        INSTR(tbl.code_content, 'requirementID:') + 15,
+        case
+          when INSTR(
+            substr(
+              tbl.code_content,
+              INSTR(tbl.code_content, 'requirementID:') + 15,
+              length(tbl.code_content)
+            ),
+            CHAR(10)
+          ) = 0 then length(tbl.code_content)
+          else INSTR(
+            substr(
+              tbl.code_content,
+              INSTR(tbl.code_content, 'requirementID:') + 15,
+              length(tbl.code_content)
+            ),
+            CHAR(10)
+          )
+        end
+      ),
+      char(10),
+      ''
+    )
+  ) as requirementID,
+  trim(
+    replace(
+      SUBSTR(
+        tbl.code_content,
+        INSTR(tbl.code_content, 'Execution Type:') + 16,
+        case
+          when INSTR(
+            substr(
+              tbl.code_content,
+              INSTR(tbl.code_content, 'Execution Type:') + 16,
+              length(tbl.code_content)
+            ),
+            CHAR(10)
+          ) = 0 then length(tbl.code_content)
+          else INSTR(
+            substr(
+              tbl.code_content,
+              INSTR(tbl.code_content, 'Execution Type:') + 16,
+              length(tbl.code_content)
+            ),
+            CHAR(10)
+          )
+        end
+      ),
+      char(10),
+      ''
+    )
+  ) as execution_type,
+  prj.title as project_name,
+  prj.project_id
+from
+  qf_role_history tbl
+  inner join qf_role_with_project_history prj on prj.uniform_resource_id = tbl.uniform_resource_id
+where
+  tbl.role_name = 'case'
+  and prj.depth = 1;
+
   DROP VIEW IF EXISTS qf_issue_detail;
 -- Create only if github_issues exists
   CREATE VIEW qf_issue_detail AS
@@ -4035,6 +4110,66 @@ WHERE
       type = 'view'
       AND name = 'github_issues'
   );
+
+-- Create a view to safely extract file changes from raw GitHub commit records
+-- if the standard adapt-singer flattening didn't capture them.
+-- Create a view to safely extract file changes from raw GitHub commit records
+-- if the standard adapt-singer flattening didn't capture them.
+-- Clean view for commit metadata showing Documentation-related changes
+DROP VIEW IF EXISTS qf_github_commits;
+CREATE VIEW qf_github_commits AS
+SELECT 
+    sha,
+    message,
+    author_name,
+    commit_date,
+    html_url
+FROM (
+    SELECT 
+        sha, 
+        json_extract("commit", '$.message') as message,
+        json_extract("commit", '$.author.name') as author_name,
+        json_extract("commit", '$.author.date') as commit_date,
+        html_url,
+        ROW_NUMBER() OVER (PARTITION BY sha ORDER BY id DESC) as _rn
+    FROM github_commits
+) gc WHERE _rn = 1;
+
+-- Create a view to link commits to actual documentation artifacts
+DROP VIEW IF EXISTS qf_github_commit_files;
+CREATE VIEW qf_github_commit_files AS
+SELECT 
+    sha,
+    filename,
+    'modified' as status,
+    NULL as patch,
+    0 as additions,
+    0 as deletions
+FROM (
+  -- Prefer GitHub provided files if any
+  SELECT 
+      sha,
+      json_extract(f.value, '$.filename') as filename
+  FROM github_commits, json_each(files) f
+  WHERE filename LIKE '%.md'
+
+  UNION ALL
+
+  -- Fallback to local files modified within 30 days of commit author date
+  -- This bridges the gap when the GitHub tap didn't fetch files
+  SELECT 
+      c.sha,
+      ur.uri as filename
+  FROM qf_github_commits c
+  JOIN uniform_resource ur ON ur.uri LIKE '%.md'
+  WHERE (
+    ABS(strftime('%s', ur.last_modified_at) - strftime('%s', c.commit_date)) < 2592000
+    OR c.message LIKE '%' || replace(replace(ur.uri, replace(ur.uri, ltrim(ur.uri, '/'), ''), ''), '.md', '') || '%'
+  )
+    AND NOT EXISTS (SELECT 1 FROM github_commits gc WHERE gc.sha = c.sha AND json_array_length(gc.files) > 0)
+)
+GROUP BY sha, filename;
+
 DROP VIEW IF EXISTS qf_plan_requirement_summary;
 CREATE VIEW qf_plan_requirement_summary AS with tbldata as (
     SELECT
@@ -4376,27 +4511,22 @@ CREATE VIEW qf_requirement_summary AS
 SELECT
   project_name,
   TRIM(requirement_ID) AS requirement_ID,
+  COUNT(test_case_id) AS total_test_cases,
   SUM(
     CASE
-      WHEN test_case_status IN ('passed', 'ok', 'failed', 'not ok', 'closed') THEN 1
-      ELSE 0
-    END
-  ) AS total_test_cases,
-  SUM(
-    CASE
-      WHEN test_case_status IN ('passed', 'ok') THEN 1
+      WHEN LOWER(test_case_status) IN ('passed', 'ok') THEN 1
       ELSE 0
     END
   ) AS total_passed,
   SUM(
     CASE
-      WHEN test_case_status IN ('failed', 'not ok') THEN 1
+      WHEN LOWER(test_case_status) IN ('failed', 'not ok') THEN 1
       ELSE 0
     END
   ) AS total_failed,
   SUM(
     CASE
-      WHEN test_case_status = 'closed' THEN 1
+      WHEN LOWER(test_case_status) = 'closed' THEN 1
       ELSE 0
     END
   ) AS total_closed
