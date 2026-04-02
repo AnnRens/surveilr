@@ -3014,13 +3014,52 @@ INSERT INTO "code_notebook_cell" (
       "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
 
 INSERT INTO "code_notebook_cell" (
-      "code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name", 
-      "cell_governance", "interpretable_code", "interpretable_code_hash", "description", 
-      "arguments", "created_at", "created_by", "updated_at", "updated_by", 
+      "code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name",
+      "cell_governance", "interpretable_code", "interpretable_code_hash", "description",
+      "arguments", "created_at", "created_by", "updated_at", "updated_by",
       "deleted_at", "deleted_by", "activity_log"
     ) VALUES (
       '01MLBB42GSBA5HT95A5A', 'SQL', 'osQuery Management Server (Prime)', 'Server Uptime',
       '{"osquery-ms-interval":60,"results-uniform-resource-store-jq-filters":["del(.calendarTime, .unixTime, .action, .counter)"],"results-uniform-resource-captured-jq-filters":["{calendarTime, unixTime}"],"targets":["linux","darwin","windows"],"singleton":true}', 'SELECT * FROM uptime LIMIT 1;', '5deb02948d93120fa7fc1493ebfcc1d8cb058cac', 'Get server uptime for monitoring.',
+      NULL, CURRENT_TIMESTAMP, (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'),
+      NULL, NULL, NULL, NULL, NULL
+    ) ON CONFLICT DO UPDATE SET
+      interpretable_code = EXCLUDED.interpretable_code,
+      interpretable_code_hash = EXCLUDED.interpretable_code_hash,
+      description = COALESCE(EXCLUDED.description, description),
+      cell_governance = COALESCE(EXCLUDED.cell_governance, cell_governance),
+      "updated_at" = CURRENT_TIMESTAMP,
+      "updated_by" = (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user');
+
+INSERT INTO "code_notebook_cell" (
+      "code_notebook_cell_id", "notebook_kernel_id", "notebook_name", "cell_name",
+      "cell_governance", "interpretable_code", "interpretable_code_hash", "description",
+      "arguments", "created_at", "created_by", "updated_at", "updated_by",
+      "deleted_at", "deleted_by", "activity_log"
+    ) VALUES (
+      '01MLBB42GSDCKR7XMNP2', 'SQL', 'osQuery Management Server (Prime)', 'Docker Containers',
+      '{"osquery-ms-interval":60,"results-uniform-resource-store-jq-filters":["del(.calendarTime, .unixTime, .action, .counter)"],"results-uniform-resource-captured-jq-filters":["{calendarTime, unixTime}"],"targets":["linux","darwin"],"singleton":false}', 'SELECT
+  c.name,
+  c.image,
+  datetime(i.created, ''unixepoch'') AS image_created,
+  i.size_bytes,
+  c.status,
+  datetime(c.created, ''unixepoch'') AS container_created,
+  c.started_at,
+  c.finished_at,
+  s.cpu_total_usage,
+  s.memory_usage,
+  s.memory_limit,
+  s.network_rx_bytes,
+  s.network_tx_bytes,
+  GROUP_CONCAT(DISTINCT p.host_port || ''->'' || p.port) AS ports
+FROM docker_containers c
+LEFT JOIN docker_images i ON c.image_id = i.id
+LEFT JOIN docker_container_stats s ON c.id = s.id
+LEFT JOIN docker_container_networks n ON c.id = n.id
+LEFT JOIN docker_container_ports p ON c.id = p.id
+LEFT JOIN docker_container_mounts m ON c.id = m.id
+GROUP BY c.id;', '5b5e161d121eeae155da826bae709a392ff8bf6a', 'Get comprehensive Docker container information including images, stats, networks, ports, and mounts. Consolidates listContainers, dockerImage, containerNetworkInformation, and dockerNetwork queries to reduce database size.',
       NULL, CURRENT_TIMESTAMP, (SELECT "value" FROM "session_state_ephemeral" WHERE "key" = 'current_user'),
       NULL, NULL, NULL, NULL, NULL
     ) ON CONFLICT DO UPDATE SET
