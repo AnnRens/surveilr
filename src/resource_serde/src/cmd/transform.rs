@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     shell::orchestration::orchestration_args::OrchestrationCommands,
-    shell::transformers::{CsvTransformer, HtmlTransformer, MarkdownTransformer, SingerTransformer, SingerAdapter, OwlAdapter, Transformer},
+    shell::transformers::{CsvTransformer, HtmlTransformer, MarkdownTransformer, SingerTransformer, SingerAdapter, OwlAdapter, SchemaOntologyGenerator, Transformer},
 };
 
 /// Resource transformation utilities for CSV data stored in the RSSD.
@@ -111,6 +111,26 @@ pub struct TransformOwlArgs {
     pub reduce_data_duplication: bool,
 }
 
+/// Auto-generate OWL ontology from database schema
+#[derive(Debug, Serialize, Args, Clone, Deserialize)]
+pub struct GenerateOntologyArgs {
+    /// Indicates if all current transforms should be deleted before running the transform.
+    #[arg(short, long, default_value = "false")]
+    pub reset_transforms: bool,
+
+    /// Nulls out the `content` table in `uniform_resource` for those content which were transformed to tables.
+    #[arg(short = 'm', long, default_value = "false")]
+    pub reduce_data_duplication: bool,
+
+    /// Include system tables (sqlite_*) in ontology generation
+    #[arg(long, default_value = "false")]
+    pub include_system_tables: bool,
+
+    /// Generate ontology for specific tables only (comma-separated list)
+    #[arg(long)]
+    pub tables: Option<Vec<String>>,
+}
+
 #[derive(Debug, Serialize, Clone, ValueEnum, Default, Deserialize)]
 /// Format the content should be transformed into
 pub enum Format {
@@ -188,6 +208,17 @@ impl OrchestrationCommands {
                     owl_args.reset_transforms,
                 );
                 Box::new(adapter)
+            }
+            OrchestrationCommands::GenerateOntology(gen_args) => {
+                let generator = SchemaOntologyGenerator::new(
+                    state_db_fs_path,
+                    cmd,
+                    gen_args.include_system_tables,
+                    gen_args.tables.clone(),
+                    gen_args.reduce_data_duplication,
+                    gen_args.reset_transforms,
+                );
+                Box::new(generator)
             }
             _ => return Err(anyhow!("Unsupported transformer type")),
         };

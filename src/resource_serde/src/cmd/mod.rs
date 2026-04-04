@@ -276,6 +276,12 @@ pub struct IngestFilesArgs {
     #[arg(long, default_value = "false")]
     pub csv_transform_auto: bool,
 
+    /// Files larger than this size (in bytes) will not have their content stored in the database.
+    /// Instead, only the file path is stored and content is read from disk when needed.
+    /// Default: 104857600 (100MB). Set to 0 to always store content regardless of size.
+    #[arg(long, default_value = "104857600", env = "SURVEILR_STORABLE_RESOURCE_MAX_SIZE")]
+    pub storable_resource_max_size: u64,
+
     /// Enable daemon mode to watch for file changes and automatically ingest
     #[arg(long)]
     pub watch: bool,

@@ -75,6 +75,7 @@ impl Transformer for OwlAdapter {
                 content: row.get(0)?,
                 ur_id: row.get(1)?,
                 uri: row.get(2)?,
+                file_path_abs: None,
             });
         }
 

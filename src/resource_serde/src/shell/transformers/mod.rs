@@ -12,6 +12,7 @@ mod md;
 mod singer;
 mod singer_adapter;
 mod owl_adapter;
+mod schema_ontology_generator;
 
 use crate::{ingest::INS_UR_TRANSFORM_SQL, persist::DbConn};
 pub use csv::CsvTransformer;
@@ -20,6 +21,7 @@ pub use md::MarkdownTransformer;
 pub use singer::SingerTransformer;
 pub use singer_adapter::SingerAdapter;
 pub use owl_adapter::OwlAdapter;
+pub use schema_ontology_generator::SchemaOntologyGenerator;
 
 use super::orchestration::{
     ExecutionNature, InsertableOrchestrableData, OrchestratedItem, SessionExecution, SessionState,
@@ -49,6 +51,8 @@ pub struct ResourceContent {
     pub ur_id: String,
     pub uri: String,
     pub content: String,
+    /// Absolute file path for streaming mode (when content is NULL)
+    pub file_path_abs: Option<String>,
 }
 
 #[derive(Debug)]
@@ -87,14 +91,30 @@ pub trait Transformer {
     fn resources(&self, tx: &Transaction) -> anyhow::Result<Vec<ResourceContent>> {
         let mut results = Vec::new();
 
-        let sql = "SELECT content, uniform_resource_id, uri FROM uniform_resource WHERE nature = ?";
+        // For CSV, join to get file_path_abs for streaming mode (when content is NULL)
+        let sql = if self.nature() == "csv" {
+            "SELECT ur.content, ur.uniform_resource_id, ur.uri, pe.file_path_abs
+             FROM uniform_resource ur
+             LEFT JOIN ur_ingest_session_fs_path_entry pe
+               ON ur.uniform_resource_id = pe.uniform_resource_id
+             WHERE ur.nature = ?"
+        } else {
+            "SELECT content, uniform_resource_id, uri, NULL as file_path_abs
+             FROM uniform_resource
+             WHERE nature = ?"
+        };
+
         let mut stmt = tx.prepare_cached(sql)?;
         let mut rows = stmt.query(params![self.nature()])?;
         while let Some(row) = rows.next()? {
+            let content: Option<String> = row.get(0)?;
+            let file_path_abs: Option<String> = row.get(3)?;
+
             results.push(ResourceContent {
                 ur_id: row.get(1)?,
                 uri: row.get(2)?,
-                content: row.get(0)?,
+                content: content.unwrap_or_default(), // Empty string if NULL
+                file_path_abs,
             })
         }
 

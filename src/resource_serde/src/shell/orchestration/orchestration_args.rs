@@ -3,7 +3,7 @@ use clap::{Args, Subcommand, ValueEnum};
 use serde::Serialize;
 use std::str::FromStr;
 
-use crate::cmd::transform::{TransformCsvArgs, TransformHtmlArgs, TransformXmlArgs, TransformMarkdownArgs, TransformSingerArgs, TransformOwlArgs};
+use crate::cmd::transform::{TransformCsvArgs, TransformHtmlArgs, TransformXmlArgs, TransformMarkdownArgs, TransformSingerArgs, TransformOwlArgs, GenerateOntologyArgs};
 use crate::script::Script;
 use crate::shell::{SurveilrExecution, DEFAULT_STATEDB_FS_PATH};
 
@@ -183,6 +183,7 @@ pub enum OrchestrationCommands {
     TransformSinger(TransformSingerArgs),
     AdaptSinger(TransformSingerArgs),
     AdaptOwl(TransformOwlArgs),
+    GenerateOntology(GenerateOntologyArgs),
 }
 
 impl OrchestrationArgs {
@@ -200,7 +201,8 @@ impl OrchestrationArgs {
                     OrchestrationCommands::TransformXml(_) |
                     OrchestrationCommands::TransformSinger(_) |
                     OrchestrationCommands::AdaptSinger(_) |
-                    OrchestrationCommands::AdaptOwl(_) => {
+                    OrchestrationCommands::AdaptOwl(_) |
+                    OrchestrationCommands::GenerateOntology(_) => {
                         let mut transformer = command.create_transformer(
                             &self.state_db_fs_path,
                             &self.to_pretty_json()?.to_string(),
