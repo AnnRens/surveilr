@@ -355,7 +355,7 @@ fn ingest_files_core(
                         let uniform_resource_id = match &inserted.action {
                             UniformResourceWriterAction::Inserted(
                                 ref uniform_resource_id,
-                                None,
+                                _,
                             ) => Some(uniform_resource_id),
                             UniformResourceWriterAction::InsertedExecutableOutput(
                                 ref uniform_resource_id,

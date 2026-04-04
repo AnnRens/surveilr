@@ -376,10 +376,18 @@ pub trait UniformResourceWriter<Resource> {
         _entry: &mut UniformResourceWriterEntry,
     ) -> UniformResourceWriterResult {
         let uri = resource.uri.clone();
-        
+
         // Check if this is a JSONL file with the CONTENT_REPLACE_JSON_LINES flag
         if resource.flags.contains(resource::ContentResourceFlags::CONTENT_REPLACE_JSON_LINES) {
-            // Handle JSONL line-by-line processing
+            // For large JSONL files, stream line-by-line from disk instead of loading into memory
+            if let Some(ingest_args) = &urw_state.ingest_args {
+                if ingest_args.storable_resource_max_size > 0
+                   && resource.size.unwrap_or(0) > ingest_args.storable_resource_max_size {
+                    return self.process_large_jsonl_from_file(urw_state, resource);
+                }
+            }
+
+            // Handle JSONL line-by-line processing (for files that fit in memory)
             match resource.content_text_supplier.as_ref() {
                 Some(text_supplier) => match text_supplier() {
                     Ok(text) => {
@@ -468,6 +476,14 @@ pub trait UniformResourceWriter<Resource> {
                 },
             }
         } else {
+            // Check storable resource max size for non-JSONL text files - store NULL content for large files
+            if let Some(ingest_args) = &urw_state.ingest_args {
+                if ingest_args.storable_resource_max_size > 0
+                   && resource.size.unwrap_or(0) > ingest_args.storable_resource_max_size {
+                    return self.insert_resource_with_null_content(urw_state, resource);
+                }
+            }
+
             // Regular text file processing
             match resource.content_text_supplier.as_ref() {
                 Some(text_supplier) => match text_supplier() {
@@ -510,6 +526,182 @@ pub trait UniformResourceWriter<Resource> {
         }
     }
 
+    fn insert_resource_with_null_content(
+        &self,
+        urw_state: &mut UniformResourceWriterState<'_, '_>,
+        resource: &ContentResource,
+    ) -> UniformResourceWriterResult {
+        let uri = resource.uri.clone();
+
+        // For large files exceeding storable_resource_max_size, we store NULL content and rely on file_path_abs
+        // Generate digest from URI + size since content not available
+        let content_digest = {
+            let mut hasher = sha1::Sha1::new();
+            hasher.update(uri.as_bytes());
+            if let Some(size) = resource.size {
+                hasher.update(size.to_string().as_bytes());
+            }
+            format!("{:x}", hasher.finalize())
+        };
+
+        // Insert with NULL content
+        match urw_state.ingest_stmts.ins_ur_stmt.query_row(
+            params![
+                urw_state.device_id,
+                urw_state.ingest_session_id,
+                urw_state.ingest_fs_path_id,
+                uri,
+                resource.nature,
+                None::<String>, // NULL content for streaming - prevents SQLITE_TOOBIG
+                content_digest,
+                resource.size.unwrap_or(0),
+                resource.last_modified_at.unwrap().to_string(),
+                &None::<String>, // content_fm_body_attrs
+                &None::<String>, // frontmatter
+                &None::<String>, // ur_ingest_session_imap_acct_folder_id
+            ],
+            |row| row.get(0),
+        ) {
+            Ok(uniform_resource_id) => {
+                UniformResourceWriterResult {
+                    uri,
+                    action: UniformResourceWriterAction::Inserted(
+                        uniform_resource_id,
+                        Some("LARGE_FILE_NULL_CONTENT".to_string())
+                    ),
+                }
+            }
+            Err(err) => UniformResourceWriterResult {
+                uri,
+                action: UniformResourceWriterAction::Error(err.into()),
+            },
+        }
+    }
+
+    fn process_large_jsonl_from_file(
+        &self,
+        urw_state: &mut UniformResourceWriterState<'_, '_>,
+        resource: &ContentResource,
+    ) -> UniformResourceWriterResult {
+        let uri = resource.uri.clone();
+
+        // For file ingestion, the URI is the file path
+        let file_path = std::path::Path::new(&uri);
+
+        // Validate file exists
+        if !file_path.exists() {
+            return UniformResourceWriterResult {
+                uri: uri.clone(),
+                action: UniformResourceWriterAction::Error(
+                    anyhow::anyhow!("Large JSONL file not found at path: {}", uri)
+                ),
+            };
+        }
+
+        // Open file for streaming line-by-line reading
+        let file = match std::fs::File::open(file_path) {
+            Ok(f) => f,
+            Err(err) => {
+                return UniformResourceWriterResult {
+                    uri: uri.clone(),
+                    action: UniformResourceWriterAction::Error(
+                        anyhow::anyhow!("Failed to open large JSONL file: {}", err)
+                    ),
+                };
+            }
+        };
+
+        use std::io::{BufRead, BufReader};
+        let reader = BufReader::new(file);
+        let mut last_result = None;
+        let mut line_count = 0;
+
+        // Process each line from the file stream
+        for (line_number, line_result) in reader.lines().enumerate() {
+            let line = match line_result {
+                Ok(l) => l,
+                Err(err) => {
+                    return UniformResourceWriterResult {
+                        uri: uri.clone(),
+                        action: UniformResourceWriterAction::Error(
+                            anyhow::anyhow!("Failed to read line {} from large JSONL file: {}", line_number + 1, err)
+                        ),
+                    };
+                }
+            };
+
+            let line = line.trim();
+            if line.is_empty() {
+                continue; // Skip empty lines
+            }
+
+            // Validate that the line is valid JSON
+            match serde_json::from_str::<serde_json::Value>(line) {
+                Ok(_) => {
+                    // Create a hash for this specific JSON line
+                    let line_hash = {
+                        let mut hasher = sha1::Sha1::new();
+                        hasher.update(line.as_bytes());
+                        format!("{:x}", hasher.finalize())
+                    };
+
+                    // Create a unique URI for this line
+                    let line_uri = format!("{}#L{}", resource.uri, line_number + 1);
+
+                    // Insert each JSON line as a separate row
+                    match urw_state.ingest_stmts.ins_ur_stmt.query_row(
+                        params![
+                            urw_state.device_id,
+                            urw_state.ingest_session_id,
+                            urw_state.ingest_fs_path_id,
+                            line_uri,
+                            resource.nature,
+                            line,
+                            line_hash,
+                            line.len() as u64,
+                            resource.last_modified_at.unwrap().to_string(),
+                            &None::<String>, // content_fm_body_attrs
+                            &None::<String>, // frontmatter
+                            &None::<String>, // ur_ingest_session_imap_acct_folder_id
+                        ],
+                        |row| row.get(0),
+                    ) {
+                        Ok(new_or_existing_ur_id) => {
+                            line_count += 1;
+                            last_result = Some(UniformResourceWriterResult {
+                                uri: line_uri,
+                                action: UniformResourceWriterAction::Inserted(
+                                    new_or_existing_ur_id,
+                                    Some(format!("LARGE_JSONL_STREAMING_L{}", line_count))
+                                ),
+                            });
+                        }
+                        Err(err) => {
+                            return UniformResourceWriterResult {
+                                uri: uri.clone(),
+                                action: UniformResourceWriterAction::Error(err.into()),
+                            };
+                        }
+                    }
+                }
+                Err(json_err) => {
+                    return UniformResourceWriterResult {
+                        uri: uri.clone(),
+                        action: UniformResourceWriterAction::Error(
+                            anyhow::anyhow!("Invalid JSON on line {} in large JSONL file: {}", line_number + 1, json_err)
+                        ),
+                    };
+                }
+            }
+        }
+
+        // Return the result of the last inserted line, or indicate no lines were processed
+        last_result.unwrap_or(UniformResourceWriterResult {
+            uri: uri.clone(),
+            action: UniformResourceWriterAction::ContentUnavailable(),
+        })
+    }
+
     fn insert_binary(
         &self,
         urw_state: &mut UniformResourceWriterState<'_, '_>,
@@ -518,7 +710,15 @@ pub trait UniformResourceWriter<Resource> {
         _entry: &mut UniformResourceWriterEntry,
     ) -> UniformResourceWriterResult {
         let uri = resource.uri.clone();
-        
+
+        // Check storable resource max size - store NULL content for large binary files
+        if let Some(ingest_args) = &urw_state.ingest_args {
+            if ingest_args.storable_resource_max_size > 0
+               && resource.size.unwrap_or(0) > ingest_args.storable_resource_max_size {
+                return self.insert_resource_with_null_content(urw_state, resource);
+            }
+        }
+
         // Extract metadata if the resource has the metadata flag
         let metadata_json = if resource.flags.contains(resource::ContentResourceFlags::CONTENT_ACQUIRABLE_METADATA) {
             match resource.extract_metadata() {

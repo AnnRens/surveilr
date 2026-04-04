@@ -164,6 +164,7 @@ impl Transformer for MarkdownTransformer {
                 ur_id,
                 content: markdown,
                 uri,
+                ..
             } = resource;
 
             let ur_transform_elaboration = UniformResourceTransformerElaboration {

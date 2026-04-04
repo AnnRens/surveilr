@@ -249,27 +249,48 @@ impl Transformer for CsvTransformer {
             // Determine the appropriate table name
             let table_name = self.determine_table_name(tx, &resource.uri, &resource.ur_id)?;
 
-            // Generate content hash for duplicate detection
-            let content_hash = self.generate_content_hash(&resource.content);
+            // Determine content source: database BLOB vs file system (streaming mode)
+            let (csv_file_path, is_streaming) = if resource.content.is_empty() && resource.file_path_abs.is_some() {
+                // Streaming mode: content is NULL, read from file_path_abs
+                let file_path = resource.file_path_abs.as_ref().unwrap();
 
-            // Handle content update logic - this will return false if we should skip processing
-            if !self.handle_content_update(tx, &resource.ur_id, &table_name, &content_hash)? {
-                continue;
-            }
+                // Validate file exists
+                if !std::path::Path::new(file_path).exists() {
+                    return Err(anyhow::anyhow!(
+                        "CSV streaming mode: file not found at path '{}' for resource {}.\n\
+                         The file may have been moved or deleted since ingestion.\n\
+                         Remediation: Re-ingest the file or restore it to the original path.",
+                        file_path, resource.ur_id
+                    ));
+                }
+
+                (file_path.clone(), true) // Use file directly, no cleanup needed
+            } else {
+                // Non-streaming mode: content in database BLOB
+                let content_hash = self.generate_content_hash(&resource.content);
+
+                // Handle content update logic - skip if already processed
+                if !self.handle_content_update(tx, &resource.ur_id, &table_name, &content_hash)? {
+                    continue;
+                }
+
+                // Create temporary CSV file from database content
+                let temp_file = NamedTempFile::new()?;
+                let temp_file_path = temp_file.path().with_extension("csv");
+
+                let mut file = temp_file.persist(&temp_file_path)?;
+                file.write_all(resource.content.as_bytes())?;
+
+                (temp_file_path.to_str().unwrap().to_string(), false)
+            };
 
             // Check if table exists (needed for table creation logic)
             let table_exists = self.table_exists(tx, &table_name)?;
 
-            // Create temporary CSV file
-            let temp_file = NamedTempFile::new()?;
-            let temp_file_path = temp_file.path().with_extension("csv");
-
-            let mut file = temp_file.persist(&temp_file_path)?;
-            file.write_all(resource.content.as_bytes())?;
-
+            // Create virtual table from file (works for both streaming and non-streaming modes)
             let sql = format!(
                 "CREATE VIRTUAL TABLE ur_csv_temp_table USING csv(filename='{}', header=yes)",
-                temp_file_path.to_str().unwrap()
+                csv_file_path
             );
 
             tx.execute_batch(&sql).with_context(|| {
@@ -337,7 +358,19 @@ impl Transformer for CsvTransformer {
             })?;
 
             // Log that this content has been processed
-            self.log_processed_content(tx, &resource.ur_id, &table_name, &content_hash)?;
+            if is_streaming {
+                // Streaming mode: use file modification time as pseudo-hash
+                if let Ok(metadata) = std::fs::metadata(&csv_file_path) {
+                    if let Ok(modified) = metadata.modified() {
+                        let content_hash = format!("{:?}", modified);
+                        let _ = self.log_processed_content(tx, &resource.ur_id, &table_name, &content_hash);
+                    }
+                }
+            } else {
+                // Non-streaming: use actual content hash
+                let content_hash = self.generate_content_hash(&resource.content);
+                self.log_processed_content(tx, &resource.ur_id, &table_name, &content_hash)?;
+            }
 
             let elaboration = UniformResourceTransformerElaboration {
                 uniform_resource_id: resource.ur_id.clone(),

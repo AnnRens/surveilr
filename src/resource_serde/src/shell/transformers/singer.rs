@@ -83,6 +83,7 @@ impl Transformer for SingerTransformer {
                     content: row.get(0)?,
                     ur_id: row.get(1)?,
                     uri,
+                    file_path_abs: None,
                 });
             }
         }
@@ -123,6 +124,7 @@ impl Transformer for SingerTransformer {
                 content: combined_content,
                 ur_id: group_resources[0].ur_id.clone(),
                 uri: base_uri,
+                file_path_abs: None,
             };
             
             // Parse combined Singer content and extract STATE info

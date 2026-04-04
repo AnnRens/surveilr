@@ -107,6 +107,7 @@ impl Transformer for HtmlTransformer {
                 ur_id,
                 content: html,
                 uri,
+                ..
             } = resource;
 
             let ur_transform_elaboration = UniformResourceTransformerElaboration {
