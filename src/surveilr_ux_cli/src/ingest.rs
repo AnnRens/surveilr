@@ -487,7 +487,7 @@ mod tests {
             tenant_id: None,
             tenant_name: None,
             csv_transform_auto: false,
-            storable_resource_max_size: 104857600, // 100MB default
+            stream_large_files: false,
             sqlite_dyn_extn: vec![],
             watch: false,
             watch_ignore: vec![],
@@ -536,7 +536,7 @@ mod tests {
             tenant_id: None,
             tenant_name: None,
             csv_transform_auto: false,
-            storable_resource_max_size: 104857600, // 100MB default
+            stream_large_files: false,
             sqlite_dyn_extn: vec![],
             watch: false,
             watch_ignore: vec![],

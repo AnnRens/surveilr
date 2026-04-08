@@ -379,10 +379,9 @@ pub trait UniformResourceWriter<Resource> {
 
         // Check if this is a JSONL file with the CONTENT_REPLACE_JSON_LINES flag
         if resource.flags.contains(resource::ContentResourceFlags::CONTENT_REPLACE_JSON_LINES) {
-            // For large JSONL files, stream line-by-line from disk instead of loading into memory
+            // For large JSONL files, stream line-by-line from disk if streaming enabled
             if let Some(ingest_args) = &urw_state.ingest_args {
-                if ingest_args.storable_resource_max_size > 0
-                   && resource.size.unwrap_or(0) > ingest_args.storable_resource_max_size {
+                if ingest_args.stream_large_files {
                     return self.process_large_jsonl_from_file(urw_state, resource);
                 }
             }
@@ -476,10 +475,9 @@ pub trait UniformResourceWriter<Resource> {
                 },
             }
         } else {
-            // Check storable resource max size for non-JSONL text files - store NULL content for large files
+            // Check if streaming mode enabled for text files - store NULL content
             if let Some(ingest_args) = &urw_state.ingest_args {
-                if ingest_args.storable_resource_max_size > 0
-                   && resource.size.unwrap_or(0) > ingest_args.storable_resource_max_size {
+                if ingest_args.stream_large_files {
                     return self.insert_resource_with_null_content(urw_state, resource);
                 }
             }
@@ -711,10 +709,9 @@ pub trait UniformResourceWriter<Resource> {
     ) -> UniformResourceWriterResult {
         let uri = resource.uri.clone();
 
-        // Check storable resource max size - store NULL content for large binary files
+        // Check if streaming mode enabled - store NULL content for binary files
         if let Some(ingest_args) = &urw_state.ingest_args {
-            if ingest_args.storable_resource_max_size > 0
-               && resource.size.unwrap_or(0) > ingest_args.storable_resource_max_size {
+            if ingest_args.stream_large_files {
                 return self.insert_resource_with_null_content(urw_state, resource);
             }
         }

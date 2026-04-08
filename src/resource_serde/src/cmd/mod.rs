@@ -276,11 +276,10 @@ pub struct IngestFilesArgs {
     #[arg(long, default_value = "false")]
     pub csv_transform_auto: bool,
 
-    /// Files larger than this size (in bytes) will not have their content stored in the database.
-    /// Instead, only the file path is stored and content is read from disk when needed.
-    /// Default: 104857600 (100MB). Set to 0 to always store content regardless of size.
-    #[arg(long, default_value = "104857600", env = "SURVEILR_STORABLE_RESOURCE_MAX_SIZE")]
-    pub storable_resource_max_size: u64,
+    /// Enable streaming mode for large files. Content is not stored in database, only file path is kept.
+    /// Files are read from disk during transformation. Useful for multi-GB CSV/JSONL files to prevent SQLITE_TOOBIG errors.
+    #[arg(long, default_value = "false")]
+    pub stream_large_files: bool,
 
     /// Enable daemon mode to watch for file changes and automatically ingest
     #[arg(long)]
