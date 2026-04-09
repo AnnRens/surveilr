@@ -41,6 +41,7 @@ indoc.workspace = true
 common.workspace = true
 resource.workspace= true
 clap.workspace = true
+xml2json-rs = "1.0"
 resource_imap.workspace = true
 html_parser = "0.7.0"
 ammonia = "4.1.2"

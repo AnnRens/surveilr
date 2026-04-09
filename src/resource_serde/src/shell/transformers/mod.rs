@@ -13,6 +13,7 @@ mod singer;
 mod singer_adapter;
 mod owl_adapter;
 mod schema_ontology_generator;
+mod xml;
 
 use crate::{ingest::INS_UR_TRANSFORM_SQL, persist::DbConn};
 pub use csv::CsvTransformer;
@@ -22,6 +23,7 @@ pub use singer::SingerTransformer;
 pub use singer_adapter::SingerAdapter;
 pub use owl_adapter::OwlAdapter;
 pub use schema_ontology_generator::SchemaOntologyGenerator;
+pub use xml::XmlTransformer;
 
 use super::orchestration::{
     ExecutionNature, InsertableOrchestrableData, OrchestratedItem, SessionExecution, SessionState,

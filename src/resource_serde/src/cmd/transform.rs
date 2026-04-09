@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     shell::orchestration::orchestration_args::OrchestrationCommands,
-    shell::transformers::{CsvTransformer, HtmlTransformer, MarkdownTransformer, SingerTransformer, SingerAdapter, OwlAdapter, SchemaOntologyGenerator, Transformer},
+    shell::transformers::{CsvTransformer, HtmlTransformer, MarkdownTransformer, SingerTransformer, SingerAdapter, OwlAdapter, SchemaOntologyGenerator, XmlTransformer, Transformer},
 };
 
 /// Resource transformation utilities for CSV data stored in the RSSD.
@@ -165,6 +165,15 @@ impl OrchestrationCommands {
                 tr.set_reduce_data_duplication(html_args.reduce_data_duplication);
                 tr.set_resource_transforms(html_args.reset_transforms);
                 Box::new(tr)
+            }
+            OrchestrationCommands::TransformXml(xml_args) => {
+                let transformer = XmlTransformer::new(
+                    state_db_fs_path,
+                    cmd,
+                    xml_args.reduce_data_duplication,
+                    xml_args.reset_transforms,
+                );
+                Box::new(transformer)
             }
             OrchestrationCommands::TransformMarkdown(md_args) => {
                 let mut tr = MarkdownTransformer::new(

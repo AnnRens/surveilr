@@ -8146,6 +8146,7 @@ dependencies = [
  "ureq",
  "vfs",
  "walkdir",
+ "xml2json-rs",
 ]
 
 [[package]]
