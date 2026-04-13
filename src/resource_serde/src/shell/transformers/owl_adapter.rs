@@ -246,7 +246,11 @@ WHERE ur.nature = 'owl'
         let view_sql = r##"CREATE VIEW IF NOT EXISTS ontology_classes AS
 WITH owl_json AS (
     SELECT
-        urt.content as owl_content,
+        CASE
+            WHEN json_type(urt.content) = 'array'
+            THEN json_extract(urt.content, '$[0]')
+            ELSE urt.content
+        END as owl_content,
         ur.uniform_resource_id,
         ur.uri
     FROM uniform_resource_transform urt
@@ -290,7 +294,11 @@ WHERE class_uri IS NOT NULL"##;
         let view_sql = r##"CREATE VIEW IF NOT EXISTS ontology_class_hierarchy AS
 WITH owl_json AS (
     SELECT
-        urt.content as owl_content,
+        CASE
+            WHEN json_type(urt.content) = 'array'
+            THEN json_extract(urt.content, '$[0]')
+            ELSE urt.content
+        END as owl_content,
         ur.uniform_resource_id,
         ur.uri
     FROM uniform_resource_transform urt
@@ -353,7 +361,11 @@ WHERE parent_class IS NOT NULL OR hierarchy_type = 'restriction'"##;
         let view_sql = r##"CREATE VIEW IF NOT EXISTS ontology_object_properties AS
 WITH owl_json AS (
     SELECT
-        urt.content as owl_content,
+        CASE
+            WHEN json_type(urt.content) = 'array'
+            THEN json_extract(urt.content, '$[0]')
+            ELSE urt.content
+        END as owl_content,
         ur.uniform_resource_id,
         ur.uri
     FROM uniform_resource_transform urt
@@ -393,7 +405,11 @@ WHERE property_uri IS NOT NULL"##;
         let view_sql = r##"CREATE VIEW IF NOT EXISTS ontology_datatype_properties AS
 WITH owl_json AS (
     SELECT
-        urt.content as owl_content,
+        CASE
+            WHEN json_type(urt.content) = 'array'
+            THEN json_extract(urt.content, '$[0]')
+            ELSE urt.content
+        END as owl_content,
         ur.uniform_resource_id,
         ur.uri
     FROM uniform_resource_transform urt
@@ -431,7 +447,11 @@ WHERE property_uri IS NOT NULL"##;
         let view_sql = r##"CREATE VIEW IF NOT EXISTS ontology_annotations AS
 WITH owl_json AS (
     SELECT
-        urt.content as owl_content,
+        CASE
+            WHEN json_type(urt.content) = 'array'
+            THEN json_extract(urt.content, '$[0]')
+            ELSE urt.content
+        END as owl_content,
         ur.uniform_resource_id,
         ur.uri
     FROM uniform_resource_transform urt
@@ -466,7 +486,11 @@ WHERE annotation_property_uri IS NOT NULL"##;
         let view_sql = r##"CREATE VIEW IF NOT EXISTS ontology_restrictions AS
 WITH owl_json AS (
     SELECT
-        urt.content as owl_content,
+        CASE
+            WHEN json_type(urt.content) = 'array'
+            THEN json_extract(urt.content, '$[0]')
+            ELSE urt.content
+        END as owl_content,
         ur.uniform_resource_id,
         ur.uri
     FROM uniform_resource_transform urt
