@@ -413,7 +413,7 @@ query_sql_rows_no_args!(
     notebook_kernel_id: String,
     notebook_name: String,
     cell_name: String,
-    versions: usize,
+    versions: i64,
     code_notebook_cell_id: String
 );
 
@@ -668,7 +668,7 @@ pub fn execute_migrations(conn: &Connection, _context: &str) -> RusqliteResult<(
     debug!("Foreign key checks disabled for bootstrap and notebook migrations");
 
     // Check if bootstrap is needed
-    let code_notebook_cell_tables: usize = conn.query_row(
+    let code_notebook_cell_tables: i64 = conn.query_row(
         "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name LIKE 'code_notebook%';",
         params![],
         |row| row.get(0),

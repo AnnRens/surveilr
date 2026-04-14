@@ -250,7 +250,7 @@ fn surveilr_ensure_extension(ctx: &rusqlite::functions::Context) -> RusqliteResu
     }
 
     fn load_extension(conn: &Connection, extension_path: &str) -> RusqliteResult<()> {
-        unsafe { conn.load_extension(extension_path, None) }
+        unsafe { conn.load_extension(extension_path, None::<&str>) }
     }
 
     for i in 0..ctx.len() {
@@ -465,7 +465,7 @@ fn surveilr_orchestration_session_append_exec(
     assert_eq!(ctx.len(), 5, "called with unexpected number of arguments");
     let orchestration_session_id: String = ctx.get(0)?;
     let exec_nature: String = ctx.get(1)?;
-    let exec_code: u64 = ctx.get(2)?;
+    let exec_code: u64 = ctx.get::<i64>(2)? as u64;
     let exec_status: String = ctx.get(3)?;
     let input_text: Option<String> = ctx.get(4)?;
 
@@ -477,10 +477,10 @@ fn surveilr_orchestration_session_append_exec(
             exec_nature,
             orchestration_session_id,
             None::<String>,
-            exec_code,
+            exec_code as i64,
             None::<String>,
             None::<String>,
-            exec_code,
+            exec_code as i64,
             exec_status,
             input_text,
             None::<String>,

@@ -545,7 +545,7 @@ fn insert_result_log(
                 hasher.update(data.to_string().as_bytes());
                 format!("{:x}", hasher.finalize())
             },
-            data.to_string().len(),
+            data.to_string().len() as i64,
             &None::<String>,
             &None::<String>,
             &None::<String>,

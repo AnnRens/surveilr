@@ -117,7 +117,7 @@ impl InsertableResource<ImapElaboration> for Attachment {
                             url,
                             &self.content,
                             &self.nature,
-                            &self.size,
+                            self.size.unwrap_or(0) as i64,
                             &self.checksum,
                             &None::<String>
                         ],
@@ -136,7 +136,7 @@ impl InsertableResource<ImapElaboration> for Attachment {
                             &self.nature,
                             &self.content,
                             &self.checksum,
-                            &self.size,
+                            self.size.unwrap_or(0) as i64,
                             &None::<String>,
                             &None::<String>, // content_fm_body_attrs
                             &None::<String>, // frontmatter
@@ -155,7 +155,7 @@ impl InsertableResource<ImapElaboration> for Attachment {
                             url,
                             &self.content,
                             &self.nature,
-                            &self.size,
+                            self.size.unwrap_or(0) as i64,
                             &self.checksum,
                             &None::<String>
                         ],

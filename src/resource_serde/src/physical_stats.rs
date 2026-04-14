@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use rusqlite::{
     ffi, params,
-    vtab::{self, eponymous_only_module, VTab, VTabCursor},
+    vtab::{self, eponymous_only_module, Filters, VTab, VTabCursor},
     Connection, Error, Result,
 };
 
@@ -67,7 +67,7 @@ unsafe impl VTabCursor for PhysicalStatCursor {
         &mut self,
         _idx_num: c_int,
         _idx_str: Option<&str>,
-        _args: &vtab::Values<'_>,
+        _args: &Filters<'_>,
     ) -> Result<()> {
         self.current_row = 0;
         self.populate_rows()

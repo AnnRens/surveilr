@@ -1,5 +1,5 @@
 use rusqlite::{Connection, Result};
-use sqlite_vtable_opendal::backends::{dropbox, gdrive, http, local_fs, postgresql, s3};
+use sqlite_vtable_opendal::backends::{dropbox, gdrive, http, local_fs, s3};
 
 // Keep old implementations for backward compatibility if needed
 // mod opendal_fs;
@@ -33,16 +33,6 @@ pub fn load_opendal_functions(conn: &Connection) -> Result<()> {
 
     // Dropbox - placeholder, would need actual token
     dropbox::register(conn, "surveilr_udi_dal_dropbox", "placeholder-token", "/")?;
-
-    // PostgreSQL - placeholder, would need actual connection string
-    postgresql::register(
-        conn,
-        "surveilr_udi_dal_postgresql",
-        "postgresql://localhost/placeholder",
-        "placeholder_table",
-        "key",
-        "value",
-    )?;
 
     // Google Drive - placeholder, would need actual token
     gdrive::register(conn, "surveilr_udi_dal_gdrive", "placeholder-token", "/")?;

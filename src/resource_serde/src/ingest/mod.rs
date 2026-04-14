@@ -424,7 +424,7 @@ pub trait UniformResourceWriter<Resource> {
                                             resource.nature,
                                             line,
                                             line_hash,
-                                            line.len() as u64,
+                                            line.len() as i64,
                                             resource.last_modified_at.unwrap().to_string(),
                                             &None::<String>, // content_fm_body_attrs
                                             &None::<String>, // frontmatter
@@ -494,7 +494,7 @@ pub trait UniformResourceWriter<Resource> {
                             resource.nature,
                             text.content_text(),
                             text.content_digest_hash(),
-                            resource.size,
+                            resource.size.unwrap_or(0) as i64,
                             resource.last_modified_at.unwrap().to_string(),
                             &None::<String>, // content_fm_body_attrs
                             &None::<String>, // frontmatter
@@ -552,7 +552,7 @@ pub trait UniformResourceWriter<Resource> {
                 resource.nature,
                 None::<String>, // NULL content for streaming - prevents SQLITE_TOOBIG
                 content_digest,
-                resource.size.unwrap_or(0),
+                resource.size.unwrap_or(0) as i64,
                 resource.last_modified_at.unwrap().to_string(),
                 &None::<String>, // content_fm_body_attrs
                 &None::<String>, // frontmatter
@@ -656,7 +656,7 @@ pub trait UniformResourceWriter<Resource> {
                             resource.nature,
                             line,
                             line_hash,
-                            line.len() as u64,
+                            line.len() as i64,
                             resource.last_modified_at.unwrap().to_string(),
                             &None::<String>, // content_fm_body_attrs
                             &None::<String>, // frontmatter
@@ -776,7 +776,7 @@ pub trait UniformResourceWriter<Resource> {
                 resource.nature,  // Keep original nature (pdf, docx, etc.)
                 rusqlite::types::Value::Blob(bc.content_binary().clone()), // Store original binary content
                 bc.content_digest_hash(),
-                resource.size,
+                resource.size.unwrap_or(0) as i64,
                 resource.last_modified_at.unwrap().to_string(),
                 metadata_json.as_deref(), // content_fm_body_attrs
                 frontmatter_json.as_deref(), // frontmatter
@@ -803,7 +803,7 @@ pub trait UniformResourceWriter<Resource> {
                         "md", // nature of the transformation
                         markdown_hash,
                         markdown,
-                        markdown.len(),
+                        markdown.len() as i64,
                         serde_json::to_string(&serde_json::json!({
                             "transformer": "markitdown",
                             "original_nature": resource.nature,
@@ -845,7 +845,7 @@ impl UniformResourceWriter<ContentResource> for ContentResource {
                 self.nature,
                 &None::<String>,   // not storing content
                 String::from("-"), // no hash being computed
-                self.size,
+                self.size.unwrap_or(0) as i64,
                 self.last_modified_at.unwrap().to_string(),
                 &None::<String>, // content_fm_body_attrs
                 &None::<String>, // frontmatter
@@ -1052,7 +1052,7 @@ impl UniformResourceWriter<ContentResource> for CapturableExecResource<ContentRe
                                                 "jsonl", // Set nature as jsonl for line-by-line entries
                                                 normalized_content, // Use normalized content without time_extracted
                                                 line_hash,
-                                                normalized_content.len() as u64, // Use normalized length
+                                                normalized_content.len() as i64, // Use normalized length
                                                 chrono::Utc::now().to_string(),
                                                 &None::<String>,
                                                 &None::<String>,
@@ -1289,7 +1289,7 @@ impl UniformResourceWriter<ContentResource> for MarkdownResource<ContentResource
                             self.resource.nature,
                             markdown_src.content_text(),
                             markdown_src.content_digest_hash(),
-                            self.resource.size,
+                            self.resource.size.unwrap_or(0) as i64,
                             self.resource.last_modified_at.unwrap().to_string(),
                             fm_attrs,
                             fm_json,
@@ -1456,7 +1456,7 @@ impl UniformResourceWriter<ContentResource> for XmlResource<ContentResource> {
                     "json".to_string(),
                     hash,
                     json,
-                    json.len(),
+                    json.len() as i64,
                     serde_json::to_string(&elaboration).unwrap(),
                 ],
                 |row| row.get::<_, String>(0),

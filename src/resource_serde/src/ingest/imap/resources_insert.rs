@@ -136,7 +136,7 @@ impl InsertableResource<ImapElaboration> for EmailResource {
                         hasher.update(self.raw_text.as_bytes());
                         format!("{:x}", hasher.finalize())
                     },
-                    &self.raw_text.len(),
+                    self.raw_text.len() as i64,
                     &self.date,
                     &None::<String>, // content_fm_body_attrs
                     &None::<String>, // frontmatter
@@ -179,7 +179,7 @@ impl InsertableResource<ImapElaboration> for EmailResource {
                 "json".to_string(),
                 json,
                 hash,
-                size,
+                size as isize,
                 &self.date,
                 &None::<String>, // content_fm_body_attrs
                 &None::<String>, // frontmatter
@@ -208,7 +208,7 @@ impl InsertableResource<ImapElaboration> for EmailResource {
                     "txt".to_string(),
                     plain_text,
                     hash,
-                    size,
+                    size as isize,
                     self.date,
                     &None::<String>, // content_fm_body_attrs
                     &None::<String>, // frontmatter
@@ -240,7 +240,7 @@ impl InsertableResource<ImapElaboration> for EmailResource {
                     "html".to_string(),
                     html,
                     hash,
-                    size,
+                    size as isize,
                     self.date,
                     &None::<String>, // content_fm_body_attrs
                     &None::<String>, // frontmatter

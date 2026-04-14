@@ -114,9 +114,9 @@ pub fn start_carve(
             payload.node_key,
             session_id,
             payload.carve_id,
-            payload.carve_size,
-            payload.block_count,
-            payload.block_size,
+            payload.carve_size as i64,
+            payload.block_count as i64,
+            payload.block_size as i64,
             elaboration
         ],
     )?;

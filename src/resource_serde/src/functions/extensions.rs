@@ -14,7 +14,7 @@ pub fn load_dynamic_extensions(conn: &Connection, extns: Vec<String>) -> Result<
 
         let _guard = unsafe { LoadExtensionGuard::new(conn)? };
         unsafe {
-            conn.load_extension(extn.as_str(), None)?;
+            conn.load_extension(extn.as_str(), None::<&str>)?;
         }
     }
 

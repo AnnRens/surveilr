@@ -3,7 +3,7 @@ use std::ffi::c_int;
 use generate_docs_macro_derive::generate_docs;
 use rusqlite::{
     ffi,
-    vtab::{self, eponymous_only_module, CreateVTab, IndexInfo, VTab, VTabCursor, VTabKind},
+    vtab::{self, eponymous_only_module, CreateVTab, Filters, IndexInfo, VTab, VTabCursor, VTabKind},
     Connection, Error, Result,
 };
 use serde::Deserialize;
@@ -79,7 +79,7 @@ unsafe impl VTabCursor for SurveilrExtensionDocsCursor {
         &mut self,
         _idx_num: c_int,
         _idx_str: Option<&str>,
-        _args: &vtab::Values<'_>,
+        _args: &Filters<'_>,
     ) -> Result<()> {
         self.current_row = 0;
         Ok(())
