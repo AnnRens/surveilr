@@ -255,7 +255,7 @@ pub trait Transformer {
                             "json",
                             hash,
                             content_text,
-                            size,
+                            size as i64,
                             serde_json::to_string(&tc.elaboration)?,
                         ],
                         |row| row.get(0),
