@@ -19,7 +19,7 @@ pub struct TransformCsvArgs {
     pub reduce_data_duplication: bool,
 }
 
-/// Resource transformation utilities for CSV data stored in the RSSD.
+/// Resource transformation utilities for XML data stored in the RSSD.
 #[derive(Debug, Serialize, Args, Clone, Deserialize)]
 pub struct TransformXmlArgs {
     /// Indicates if all current transforms should be deleted before running the transform.
@@ -31,7 +31,7 @@ pub struct TransformXmlArgs {
     pub reduce_data_duplication: bool,
 }
 
-/// Resource transformation utilities for CSV data stored in the RSSD.
+/// Resource transformation utilities for HTML data stored in the RSSD.
 #[derive(Debug, Serialize, Args, Clone, Deserialize)]
 pub struct TransformHtmlArgs {
     /// Indicates if all current transforms should be deleted before running the transform.

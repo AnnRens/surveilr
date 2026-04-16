@@ -7,7 +7,7 @@ use crate::deidentify::Deidentifier;
 
 use super::DEFAULT_STATEDB_FS_PATH;
 
-/// PII and PHI Deidentification StrategSerialize
+/// PII and PHI Deidentification Strategies
 #[derive(Debug, Serialize, Args, Clone, Deserialize)]
 pub struct DeidentifyArgs {
     /// target SQLite database

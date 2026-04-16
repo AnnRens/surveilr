@@ -323,7 +323,7 @@ impl IngestFilesArgs {
 }
 
 
-/// Notebooks maintenance utilities
+/// Ingest tasks from various sources
 #[derive(Debug, Serialize, Args, Clone)]
 pub struct IngestTasksArgs {
     /// target SQLite database
