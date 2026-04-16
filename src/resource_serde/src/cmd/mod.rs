@@ -531,4 +531,11 @@ pub enum McpCommands {
         #[arg(short='d', long, default_value = DEFAULT_STATEDB_FS_PATH, env="SURVEILR_STATEDB_FS_PATH")]
         state_db_fs_path: String,
     },
+
+    /// Generate SKILL.md format output for AI coding assistants
+    Skill {
+        /// target SQLite database (RSSD)
+        #[arg(short='d', long, default_value = DEFAULT_STATEDB_FS_PATH, env="SURVEILR_STATEDB_FS_PATH")]
+        state_db_fs_path: String,
+    },
 }

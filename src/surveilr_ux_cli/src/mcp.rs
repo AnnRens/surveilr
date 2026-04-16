@@ -15,6 +15,9 @@ impl Mcp {
             McpCommands::List { state_db_fs_path } => {
                 self.list_capabilities(state_db_fs_path).await
             }
+            McpCommands::Skill { state_db_fs_path } => {
+                self.generate_skill_md(state_db_fs_path).await
+            }
         }
     }
 
@@ -53,6 +56,19 @@ impl Mcp {
 
         println!();
         println!("Start MCP server with: surveilr mcp server -d {}", db_path);
+
+        Ok(())
+    }
+
+    async fn generate_skill_md(&self, db_path: &str) -> Result<()> {
+        use resource_serde::mcp::skill::generate_skill_md;
+        use rusqlite::Connection;
+
+        let conn = Connection::open(db_path)?;
+        let skill_md = generate_skill_md(&conn)?;
+
+        // Output to STDOUT
+        println!("{}", skill_md);
 
         Ok(())
     }
