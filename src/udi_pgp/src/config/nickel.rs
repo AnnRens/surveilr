@@ -92,6 +92,7 @@ pub fn try_config_from_ncl_string(s: &str) -> UdiPgpResult<(UdiPgpConfig, PathBu
     config_from_json(&config, false)
 }
 
+#[allow(clippy::result_large_err)]
 fn export(program: &mut Program<CacheImpl>, format: ExportFormat) -> Result<String, NickelError> {
     let rt = program.eval_full_for_export()?;
     serialize::validate(format, &rt)?;

@@ -152,7 +152,7 @@ pub struct XmlResource<Resource> {
 impl XmlResource<ContentResource> {
     pub fn transform_to_json(&self) -> Result<(String, String), anyhow::Error> {
         if let Some(text_supplier) = &self.resource.content_text_supplier {
-            let text = text_supplier().map_err(|err| anyhow!("{}", err.to_string()))?;
+            let text = text_supplier().map_err(|err| anyhow!("{}", err))?;
             let src = text.content_text();
 
             // Use xml2json-rs with explicit_array to handle duplicate elements

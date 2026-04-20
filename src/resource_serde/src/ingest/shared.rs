@@ -123,7 +123,7 @@ impl InsertableResource<ImapElaboration> for Attachment {
                         ],
                         |row| row.get(0),
                     )
-                    .map_err(|err| anyhow!("[insert attachment: {}]", err.to_string()))?;
+                    .map_err(|err| anyhow!("[insert attachment: {}]", err))?;
             }
             AttachmentExtraction::UniformResource => {
                 let uniform_resource_id: String = {
@@ -161,7 +161,7 @@ impl InsertableResource<ImapElaboration> for Attachment {
                         ],
                         |row| row.get(0),
                     )
-                    .map_err(|err| anyhow!("[insert attachment: {}]", err.to_string()))?;
+                    .map_err(|err| anyhow!("[insert attachment: {}]", err))?;
             }
             AttachmentExtraction::Skip => {}
         };
