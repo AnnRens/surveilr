@@ -151,6 +151,17 @@ impl DbConn {
             .query_row("PRAGMA journal_mode=WAL;", [], |_row| Ok(()))
             .with_context(|| format!("[DbConn::init] Enabling WAL mode in {}", self.db_fs_path))?;
 
+        // Performance optimizations for large file transformations
+        // These settings significantly improve write performance while maintaining data integrity
+        self.conn
+            .execute_batch(
+                "PRAGMA synchronous=NORMAL;
+                 PRAGMA cache_size=-64000;
+                 PRAGMA temp_store=MEMORY;
+                 PRAGMA mmap_size=30000000000;"
+            )
+            .with_context(|| format!("[DbConn::init] Setting performance PRAGMAs in {}", self.db_fs_path))?;
+
         // For shell mode, use DEFERRED transactions to allow explicit BEGIN/COMMIT in scripts
         // For orchestrate mode, use IMMEDIATE for better performance
         let tx = self
