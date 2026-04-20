@@ -287,8 +287,10 @@ impl WatchEventProcessor {
                             if path.is_file() && self.should_process_file(&path) {
                                 // Limit concurrent ingestion tasks
                                 while ingestion_tasks.len() >= self.config.max_concurrent_ingestion {
-                                    if let Some(Err(e)) = ingestion_tasks.next().await {
-                                        error!("Ingestion task failed: {}", e);
+                                    if let Some(result) = ingestion_tasks.next().await {
+                                        if let Err(e) = result {
+                                            error!("Ingestion task failed: {}", e);
+                                        }
                                     }
                                 }
 
@@ -306,8 +308,10 @@ impl WatchEventProcessor {
 
                 // Handle completed ingestion tasks
                 result = ingestion_tasks.next(), if !ingestion_tasks.is_empty() => {
-                    if let Some(Err(e)) = result {
-                        error!("Ingestion task failed: {}", e);
+                    if let Some(result) = result {
+                        if let Err(e) = result {
+                            error!("Ingestion task failed: {}", e);
+                        }
                     }
                 }
             }

@@ -291,11 +291,15 @@ impl SingerTransformer {
                 continue;
             }
             
-            if let Ok(SingerMessage::State { value }) = serde_json::from_str::<SingerMessage>(line) {
-                final_state = Some(value.clone());
-                // Check if this STATE has bookmarks (indicating completion)
-                if value.as_object().is_some_and(|obj| obj.contains_key("bookmarks")) {
-                    has_bookmarks = true;
+            if let Ok(message) = serde_json::from_str::<SingerMessage>(line) {
+                if let SingerMessage::State { value } = message {
+                    final_state = Some(value.clone());
+                    // Check if this STATE has bookmarks (indicating completion)
+                    if let Some(obj) = value.as_object() {
+                        if obj.contains_key("bookmarks") {
+                            has_bookmarks = true;
+                        }
+                    }
                 }
             }
         }
@@ -359,17 +363,19 @@ impl SingerTransformer {
                 continue;
             }
 
-            if let Ok(SingerMessage::Schema { stream, schema, .. }) = serde_json::from_str::<SingerMessage>(line) {
-                self.create_singer_table(tx, &stream, &schema, &resource.uri)?;
-                let table_name = self.extract_filename_prefix(&resource.uri)
-                    .map(|prefix| {
+            if let Ok(message) = serde_json::from_str::<SingerMessage>(line) {
+                if let SingerMessage::Schema { stream, schema, .. } = message {
+                    self.create_singer_table(tx, &stream, &schema, &resource.uri)?;
+                    let table_name = if let Some(prefix) = self.extract_filename_prefix(&resource.uri) {
                         let sanitized_prefix = self.sanitize_table_name(&prefix);
                         let sanitized_stream = self.sanitize_table_name(&stream);
                         format!("{}_{}", sanitized_prefix, sanitized_stream)
-                    })
-                    .unwrap_or_else(|| self.sanitize_table_name(&stream));
-                tables_created.push(table_name);
-                schemas.insert(stream, schema);
+                    } else {
+                        self.sanitize_table_name(&stream)
+                    };
+                    tables_created.push(table_name);
+                    schemas.insert(stream, schema);
+                }
             }
         }
 
@@ -380,9 +386,11 @@ impl SingerTransformer {
                 continue;
             }
 
-            if let Ok(SingerMessage::Record { stream, record, .. }) = serde_json::from_str::<SingerMessage>(line) {
-                if let Some(schema) = schemas.get(&stream) {
-                    self.insert_singer_record(tx, &stream, &record, schema, &resource.uri)?;
+            if let Ok(message) = serde_json::from_str::<SingerMessage>(line) {
+                if let SingerMessage::Record { stream, record, .. } = message {
+                    if let Some(schema) = schemas.get(&stream) {
+                        self.insert_singer_record(tx, &stream, &record, schema, &resource.uri)?;
+                    }
                 }
             }
         }

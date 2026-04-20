@@ -35,7 +35,6 @@ impl AskAi {
         }
     }
 
-    #[allow(clippy::too_many_arguments)]
     async fn execute_sql_query(
         &self,
         natural_query: &str,
@@ -112,7 +111,7 @@ impl AskAi {
         // Get all tables
         let mut stmt = conn.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")?;
         let tables: Vec<String> = stmt.query_map([], |row| {
-            row.get::<_, String>(0)
+            Ok(row.get::<_, String>(0)?)
         })?.collect::<Result<Vec<_>, _>>()?;
 
         for table in tables {
@@ -329,7 +328,7 @@ SQL Query:"#, schema, ai_context, query)
         eprintln!("   Status: {}", response.status());
 
         let status = response.status();
-        if !(200..300).contains(&status) {
+        if status < 200 || status >= 300 {
             // Try to get the error response body for debugging
             let error_body = response.into_string().unwrap_or_else(|_| "Could not read error response".to_string());
             eprintln!("   Error response body: {}", error_body);

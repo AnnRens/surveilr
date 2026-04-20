@@ -263,7 +263,7 @@ impl DuckdbEngine {
             if ch == '-' && chars.peek() == Some(&'-') {
                 // Skip until end of line
                 chars.next(); // consume second '-'
-                for c in chars.by_ref() {
+                while let Some(c) = chars.next() {
                     if c == '\n' {
                         result.push('\n');
                         break;

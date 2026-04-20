@@ -140,8 +140,10 @@ impl Ingest {
         for path in root_fs_path {
             if std::path::Path::new(path).exists() {
                 valid_paths.push(path.clone());
-            } else if cli.debug > 0 {
-                eprintln!("Warning: Path '{path}' does not exist, skipping from dry-run analysis");
+            } else {
+                if cli.debug > 0 {
+                    eprintln!("Warning: Path '{path}' does not exist, skipping from dry-run analysis");
+                }
             }
         }
         

@@ -44,7 +44,7 @@ impl InsertableResource<ImapElaboration> for Folder {
                 ],
                 |row| row.get(0),
             )
-            .map_err(|err| anyhow!("[insert imap folder author: {}]", err))
+            .map_err(|err| anyhow!("[insert imap folder author: {}]", err.to_string()))
             .context("[ingest imap]: adding a new folder")?;
         debug!("Account folder ID query time: {:.2?}", start.elapsed());
 
