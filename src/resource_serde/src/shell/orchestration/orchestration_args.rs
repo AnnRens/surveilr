@@ -180,7 +180,9 @@ pub enum OrchestrationCommands {
     TransformHtml(TransformHtmlArgs),
     TransformXml(TransformXmlArgs),
     TransformMarkdown(TransformMarkdownArgs),
+    /// Transform Singer tap data into database tables
     TransformSinger(TransformSingerArgs),
+    /// Adapt Singer tap data into database views
     AdaptSinger(TransformSingerArgs),
     AdaptOwl(TransformOwlArgs),
     GenerateOntology(GenerateOntologyArgs),
