@@ -59,22 +59,11 @@ impl HtmlTransformer {
             .map_err(|err| anyhow!("Failed to parse HTML element.\nError: {err:#?}"))?;
         let json_string = parsed_html.to_json_pretty()?;
 
-        let mut json_value: serde_json::Value = serde_json::from_str(&json_string)
+        let json_value: serde_json::Value = serde_json::from_str(&json_string)
             .map_err(|err| anyhow!("Failed to parse JSON string.\nError: {err:#?}"))?;
 
-        if let Some(children) = json_value["children"].take().as_array_mut() {
-            if !children.is_empty() {
-                // Take the first element from the array
-                let first_child = children.remove(0);
-                Ok(first_child)
-            } else {
-                Err(anyhow!("No children found in the parsed HTML JSON."))
-            }
-        } else {
-            Err(anyhow!(
-                "Expected a 'children' array in the parsed HTML JSON."
-            ))
-        }
+        // Return the complete parsed HTML structure instead of just the first child
+        Ok(json_value)
     }
 }
 
