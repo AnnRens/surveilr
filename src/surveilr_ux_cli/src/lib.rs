@@ -63,6 +63,10 @@ pub struct Cli {
     #[arg(long, value_parser)]
     pub log_file: Option<PathBuf>,
 
+    /// Suppress all output except errors (useful for agents checking success/failure via exit code)
+    #[arg(long, global = true, env = "SURVEILR_QUIET")]
+    pub quiet: bool,
+
     // #[command(flatten)]
     // pub web_ui: Option<WebUiArgs>,
     #[command(subcommand)]
