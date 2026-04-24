@@ -515,8 +515,8 @@ async fn start_watch_mode(
 ) -> Result<String> {
     use tracing::{info, warn};
     
-    info!("🔍 Starting file watching daemon mode");
-    info!("📁 Watching paths: {:?}", ingest_args.root_fs_path);
+    info!("Starting file watching daemon mode");
+    info!("Watching paths: {:?}", ingest_args.root_fs_path);
     
     // Convert CLI args to WatchConfig
     let watch_config = WatchConfig {
@@ -583,7 +583,7 @@ async fn start_watch_mode(
         max_concurrent_ingestion: ingest_args.watch_concurrency,
     };
 
-    info!("⚙️  Watch configuration:");
+    info!("Watch configuration:");
     info!("   • Debounce: {}s", ingest_args.watch_debounce);
     info!("   • Max concurrency: {}", ingest_args.watch_concurrency);
     info!("   • Ignore patterns: {:?}", watch_config.ignore_patterns);
@@ -594,24 +594,24 @@ async fn start_watch_mode(
     // Validate that watch paths exist
     for path in &watch_config.watch_paths {
         if !path.exists() {
-            warn!("⚠️  Watch path does not exist: {}", path.display());
+            warn!("Watch path does not exist: {}", path.display());
         } else if !path.is_dir() {
-            warn!("⚠️  Watch path is not a directory: {}", path.display());
+            warn!("Watch path is not a directory: {}", path.display());
         } else {
-            info!("✅ Watching: {}", path.display());
+            info!("Watching: {}", path.display());
         }
     }
 
-    info!("🚀 File watching daemon started - press Ctrl+C to stop");
+    info!("File watching daemon started - press Ctrl+C to stop");
     
     // For Phase 1, we'll use a simpler blocking approach
     // In Phase 2, we'll integrate this with the existing async infrastructure
     
-    info!("📡 File watching daemon starting. The process will run until interrupted.");
+    info!("File watching daemon starting. The process will run until interrupted.");
     info!("   Press Ctrl+C to stop the file watching daemon.");
     
     // First, ingest existing files that match the include/ignore patterns
-    info!("🔄 Initial ingestion of existing files with filtering...");
+    info!("Initial ingestion of existing files with filtering...");
     
     // Apply the same filtering logic to initial scan
     for watch_path in &watch_config.watch_paths {
@@ -624,13 +624,13 @@ async fn start_watch_mode(
         for entry in walker.filter_map(Result::ok) {
             let path = entry.path();
             if path.is_file() && should_process_file(path, &watch_config) {
-                info!("🔄 Processing initial file: {}", path.display());
+                info!("Processing initial file: {}", path.display());
                 
                 // Check if file already exists and handle appropriately
                 match handle_file_modification(path, ingest_args) {
                     Ok(was_updated) => {
                         if was_updated {
-                            info!("✅ Updated existing file: {}", path.display());
+                            info!("Updated existing file: {}", path.display());
                         } else {
                             // File not in database, ingest as new
                             let mut filtered_args = ingest_args.clone();
@@ -639,23 +639,23 @@ async fn start_watch_mode(
                             
                             match ingest_files_core(_debug, &filtered_args, _lifecycle_sql.clone(), _extns.clone()) {
                                 Ok(_) => {
-                                    info!("✅ Ingested new file: {}", path.display());
+                                    info!("Ingested new file: {}", path.display());
                                 }
                                 Err(e) => {
-                                    error!("❌ Failed to ingest {}: {}", path.display(), e);
+                                    error!("Failed to ingest {}: {}", path.display(), e);
                                 }
                             }
                         }
                     }
                     Err(e) => {
-                        error!("❌ Failed to process {}: {}", path.display(), e);
+                        error!("Failed to process {}: {}", path.display(), e);
                     }
                 }
             }
         }
     }
     
-    info!("✅ Initial filtered ingestion completed");
+    info!("Initial filtered ingestion completed");
     
     // Use a simple, direct async file watching approach (following server pattern)
     use notify::{Config, Event, RecommendedWatcher, RecursiveMode, Watcher};
@@ -680,11 +680,11 @@ async fn start_watch_mode(
 
     // Start watching all configured paths
     for path in &watch_config.watch_paths {
-        info!("📁 Watching path: {}", path.display());
+        info!("Watching path: {}", path.display());
         watcher.watch(path, RecursiveMode::Recursive)?;
     }
 
-    info!("🔍 File watching active. Press Ctrl+C to stop.");
+    info!("File watching active. Press Ctrl+C to stop.");
     
     // Pure async event loop (like the servers)
     let mut last_events: HashMap<std::path::PathBuf, SystemTime> = HashMap::new();
@@ -696,7 +696,7 @@ async fn start_watch_mode(
             // Check if database still exists (every 5 seconds)
             _ = db_check_timer.tick() => {
                 if !std::path::Path::new(&ingest_args.state_db_fs_path).exists() {
-                    eprintln!("❌ Database file has been deleted: {}", ingest_args.state_db_fs_path);
+                    eprintln!("Database file has been deleted: {}", ingest_args.state_db_fs_path);
                     break;
                 }
             }
@@ -708,7 +708,7 @@ async fn start_watch_mode(
                         use notify::EventKind;
 
                         // Add detailed logging to help diagnose platform-specific behavior
-                        debug!("📡 Received file system event: {:?} for paths: {:?}", event.kind, event.paths);
+                        debug!("Received file system event: {:?} for paths: {:?}", event.kind, event.paths);
 
                         for path in event.paths.iter() {
                             // Handle different event types
@@ -728,7 +728,7 @@ async fn start_watch_mode(
                                             }
                                             
                                             last_events.insert(path.clone(), now);
-                                            info!("📄 New file created: {}", path.display());
+                                            info!("New file created: {}", path.display());
                                             
                                             // Create modified args for single file ingestion
                                             let mut single_file_args = ingest_args.clone();
@@ -738,10 +738,10 @@ async fn start_watch_mode(
                                             // Call the core ingestion function (non-async, no recursion)
                                             match ingest_files_core(0, &single_file_args, None, vec![]) {
                                                 Ok(_) => {
-                                                    info!("   ✅ New file ingested successfully");
+                                                    info!("   New file ingested successfully");
                                                 }
                                                 Err(e) => {
-                                                    error!("   ❌ Failed to ingest new file: {}", e);
+                                                    error!("   Failed to ingest new file: {}", e);
                                                 }
                                             }
                                         }
@@ -756,11 +756,11 @@ async fn start_watch_mode(
                                         }
 
                                         last_events.insert(path.clone(), now);
-                                        info!("📁 New directory detected: {}", path.display());
+                                        info!("New directory detected: {}", path.display());
 
                                         tokio::time::sleep(Duration::from_millis(200)).await;
 
-                                        info!("🔄 Scanning directory for files to ingest...");
+                                        info!("Scanning directory for files to ingest...");
                                         let walker = walkdir::WalkDir::new(path).into_iter();
                                         let mut files_found = 0;
                                         let mut files_ingested = 0;
@@ -770,7 +770,7 @@ async fn start_watch_mode(
                                             if entry_path.is_file() && should_process_file(entry_path, &watch_config) {
                                                 files_found += 1;
 
-                                                info!("   📄 Processing file: {}", entry_path.display());
+                                                info!("   Processing file: {}", entry_path.display());
                                                 let mut single_file_args = ingest_args.clone();
                                                 single_file_args.root_fs_path = vec![entry_path.to_string_lossy().to_string()];
                                                 single_file_args.watch = false;
@@ -778,19 +778,19 @@ async fn start_watch_mode(
                                                 match ingest_files_core(0, &single_file_args, None, vec![]) {
                                                     Ok(_) => {
                                                         files_ingested += 1;
-                                                        info!("      ✅ File ingested successfully");
+                                                        info!("      File ingested successfully");
                                                     }
                                                     Err(e) => {
-                                                        error!("      ❌ Failed to ingest file: {}", e);
+                                                        error!("      Failed to ingest file: {}", e);
                                                     }
                                                 }
                                             }
                                         }
 
                                         if files_found > 0 {
-                                            info!("   📊 Directory scan completed: {} files found, {} processed", files_found, files_ingested);
+                                            info!("   Directory scan completed: {} files found, {} processed", files_found, files_ingested);
                                         } else {
-                                            info!("   ℹ️  No eligible files found in directory: {}", path.display());
+                                            info!("   No eligible files found in directory: {}", path.display());
                                         }
                                     }
                                 }
@@ -808,31 +808,31 @@ async fn start_watch_mode(
                                         }
                                         
                                         last_events.insert(path.clone(), now);
-                                        info!("📝 File modification detected: {}", path.display());
+                                        info!("File modification detected: {}", path.display());
                                         
                                         // Check if file exists in database and handle as update or new ingestion
                                         match handle_file_modification(path, ingest_args) {
                                             Ok(was_updated) => {
                                                 if !was_updated {
                                                     // File wasn't in database, treat as new file
-                                                    info!("   📄 File not found in database, treating as new file");
+                                                    info!("   File not found in database, treating as new file");
                                                     let mut single_file_args = ingest_args.clone();
                                                     single_file_args.root_fs_path = vec![path.to_string_lossy().to_string()];
                                                     single_file_args.watch = false; // Prevent infinite recursion
                                                     
                                                     match ingest_files_core(0, &single_file_args, None, vec![]) {
                                                         Ok(_) => {
-                                                            info!("   ✅ File ingested as new successfully");
+                                                            info!("   File ingested as new successfully");
                                                         }
                                                         Err(e) => {
-                                                            error!("   ❌ Failed to ingest file as new: {}", e);
+                                                            error!("   Failed to ingest file as new: {}", e);
                                                         }
                                                     }
                                                 }
                                                 // If was_updated is true, the function already handled it
                                             }
                                             Err(e) => {
-                                                error!("   ❌ Failed to handle file modification: {}", e);
+                                                error!("   Failed to handle file modification: {}", e);
                                             }
                                         }
                                     }
@@ -840,21 +840,21 @@ async fn start_watch_mode(
                                 EventKind::Remove(_) => {
                                     // File deleted - check if it was previously processed and should be handled
                                     if should_process_file_deletion(path, &watch_config) {
-                                        info!("🗑️  File deletion detected: {}", path.display());
+                                        info!("File deletion detected: {}", path.display());
                                         
                                         // Handle file deletion in database
                                         match handle_file_deletion(path, ingest_args) {
                                             Ok(_) => {
-                                                info!("   ✅ File deletion handled successfully");
+                                                info!("   File deletion handled successfully");
                                             }
                                             Err(e) => {
-                                                error!("   ❌ Failed to handle file deletion: {}", e);
+                                                error!("   Failed to handle file deletion: {}", e);
                                             }
                                         }
                                     }
                                 }
                                 _ => {
-                                    debug!("📋 Unhandled event type: {:?} for path: {}", event.kind, path.display());
+                                    debug!("Unhandled event type: {:?} for path: {}", event.kind, path.display());
 
                                     if path.is_dir() && path.exists() {
                                         let now = SystemTime::now();
@@ -867,12 +867,12 @@ async fn start_watch_mode(
                                         }
 
                                         last_events.insert(path.clone(), now);
-                                        info!("📁 Directory detected via non-CREATE event: {}", path.display());
+                                        info!("Directory detected via non-CREATE event: {}", path.display());
                                         info!("   (This may be a moved directory - attempting to process)");
 
                                         tokio::time::sleep(Duration::from_millis(200)).await;
 
-                                        info!("🔄 Scanning directory for files to ingest...");
+                                        info!("Scanning directory for files to ingest...");
                                         let walker = walkdir::WalkDir::new(path).into_iter();
                                         let mut files_found = 0;
                                         let mut files_ingested = 0;
@@ -882,7 +882,7 @@ async fn start_watch_mode(
                                             if entry_path.is_file() && should_process_file(entry_path, &watch_config) {
                                                 files_found += 1;
 
-                                                info!("   📄 Processing file: {}", entry_path.display());
+                                                info!("   Processing file: {}", entry_path.display());
                                                 let mut single_file_args = ingest_args.clone();
                                                 single_file_args.root_fs_path = vec![entry_path.to_string_lossy().to_string()];
                                                 single_file_args.watch = false;
@@ -890,17 +890,17 @@ async fn start_watch_mode(
                                                 match ingest_files_core(0, &single_file_args, None, vec![]) {
                                                     Ok(_) => {
                                                         files_ingested += 1;
-                                                        info!("      ✅ File ingested successfully");
+                                                        info!("      File ingested successfully");
                                                     }
                                                     Err(e) => {
-                                                        error!("      ❌ Failed to ingest file: {}", e);
+                                                        error!("      Failed to ingest file: {}", e);
                                                     }
                                                 }
                                             }
                                         }
 
                                         if files_found > 0 {
-                                            info!("   📊 Directory scan completed: {} files found, {} processed", files_found, files_ingested);
+                                            info!("   Directory scan completed: {} files found, {} processed", files_found, files_ingested);
                                         }
                                     }
                                 }
@@ -908,7 +908,7 @@ async fn start_watch_mode(
                         }
                     }
                     None => {
-                        info!("📡 File watcher channel closed");
+                        info!("File watcher channel closed");
                         break;
                     }
                 }
@@ -1052,7 +1052,7 @@ fn handle_file_modification(path: &std::path::Path, ingest_args: &IngestFilesArg
     
     match existing_entry {
         Ok((entry_id, uniform_resource_id_opt, session_id)) => {
-            info!("   🔄 File already exists in database (entry: {}), updating content and metadata", entry_id);
+            info!("   File already exists in database (entry: {}), updating content and metadata", entry_id);
             
             // First update the tracking entry to mark it as updated
             let affected_rows = conn.execute(
@@ -1065,11 +1065,11 @@ fn handle_file_modification(path: &std::path::Path, ingest_args: &IngestFilesArg
             ).with_context(|| format!("Failed to mark file as updated: {canonical_path_str}"))?;
             
             if affected_rows > 0 {
-                info!("   📊 Updated tracking record for: {} (session: {})", canonical_path_str, session_id);
+                info!("   Updated tracking record for: {} (session: {})", canonical_path_str, session_id);
                 
                 // Re-ingest the file content by directly updating the uniform_resource
                 if let Some(ur_id) = uniform_resource_id_opt {
-                    info!("   🔄 Re-reading file content to update uniform_resource...");
+                    info!("   Re-reading file content to update uniform_resource...");
                     
                     // Read the updated file content
                     // Try to read as text first, fall back to binary if needed
@@ -1088,7 +1088,7 @@ fn handle_file_modification(path: &std::path::Path, ingest_args: &IngestFilesArg
                                     (text_repr, binary_content)
                                 }
                                 Err(e) => {
-                                    error!("   ❌ Failed to read file content: {}", e);
+                                    error!("   Failed to read file content: {}", e);
                                     return Err(e.into());
                                 }
                             }
@@ -1131,15 +1131,15 @@ fn handle_file_modification(path: &std::path::Path, ingest_args: &IngestFilesArg
                     )?;
                     
                     if ur_updated > 0 {
-                        info!("   ✅ File content updated successfully (uniform_resource: {})", ur_id);
-                        info!("   📊 Updated {} bytes, digest: {}...", size_bytes, &content_digest[..16]);
+                        info!("   File content updated successfully (uniform_resource: {})", ur_id);
+                        info!("   Updated {} bytes, digest: {}...", size_bytes, &content_digest[..16]);
                         return Ok(true);
                     } else {
-                        error!("   ❌ No uniform_resource record updated");
+                        error!("   No uniform_resource record updated");
                     }
                 } else {
                     // No existing uniform_resource, fall back to new ingestion
-                    info!("   📄 No existing uniform_resource found, will treat as new file");
+                    info!("   No existing uniform_resource found, will treat as new file");
                     return Ok(false);
                 }
                 
@@ -1206,10 +1206,10 @@ fn handle_file_deletion(path: &std::path::Path, ingest_args: &IngestFilesArgs) -
     ).with_context(|| format!("Failed to update deletion status for: {canonical_path_str}"))?;
     
     if affected_rows > 0 {
-        info!("   📊 Marked {} record(s) as deleted for: {}", affected_rows, canonical_path_str);
+        info!("   Marked {} record(s) as deleted for: {}", affected_rows, canonical_path_str);
     } else {
         // File wasn't in database, which is fine
-        info!("   ℹ️  File not found in database (may not have been ingested): {}", canonical_path_str);
+        info!("   File not found in database (may not have been ingested): {}", canonical_path_str);
     }
     
     Ok(())

@@ -201,7 +201,7 @@ async fn start_imap_watch_mode(args: &IngestImapArgs, lifecycle_sql: Option<Scri
         return Err(anyhow::anyhow!("Folder name cannot be empty"));
     }
     
-    info!("✅ IMAP parameters validated");
+    info!("IMAP parameters validated");
 
     // Parse the cron expression
     let schedule = Schedule::from_str(&args.watch_interval)
@@ -286,7 +286,7 @@ async fn start_imap_watch_mode(args: &IngestImapArgs, lifecycle_sql: Option<Scri
                 
                 // Check if database still exists during wait
                 if !Path::new(&args.state_db_fs_path).exists() {
-                    eprintln!("❌ Database file has been deleted: {}", args.state_db_fs_path);
+                    eprintln!("Database file has been deleted: {}", args.state_db_fs_path);
                     return Ok(());
                 }
             }

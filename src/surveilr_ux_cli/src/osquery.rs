@@ -35,7 +35,7 @@ pub struct OsqueryCtlArgs {
 
 impl OsqueryCtlArgs {
     pub async fn execute(&self) -> anyhow::Result<()> {
-        println!("🔧 Configuring osquery for surveilr server: {}", self.uri);
+        println!("Configuring osquery for surveilr server: {}", self.uri);
         
         // Check if osquery is installed
         self.check_osquery_installed()?;
@@ -47,8 +47,8 @@ impl OsqueryCtlArgs {
         self.generate_osquery_config()?;
         
         if self.setup_only {
-            println!("✅ osquery configuration complete!");
-            println!("💡 To start osquery daemon, run: osqueryd --flagfile={}/.surveilr/osquery/osquery.flags", 
+            println!("osquery configuration complete");
+            println!("To start osquery daemon, run: osqueryd --flagfile={}/.surveilr/osquery/osquery.flags", 
                 std::env::var("HOME").unwrap_or_else(|_| std::env::var("USERPROFILE").unwrap_or_default()));
         } else {
             // Start osquery daemon with the generated config
@@ -71,24 +71,24 @@ impl OsqueryCtlArgs {
             .unwrap_or_else(|| default_paths.secret_path.to_string_lossy().to_string());
 
         // Download certificate
-        println!("📜 Downloading certificate from {}/asset/enroll/cert-prime.pem", self.uri);
+        println!("Downloading certificate from {}/asset/enroll/cert-prime.pem", self.uri);
         download_file(
             &format!("{}/asset/enroll/cert-prime.pem", self.uri),
             &cert_path_final,
             &self.username,
             &self.password,
         ).await?;
-        println!("✅ Certificate saved to: {}", cert_path_final);
+        println!("Certificate saved to: {}", cert_path_final);
 
         // Download enrollment secret
-        println!("🔐 Downloading enrollment secret from {}/asset/enroll/secret-prime", self.uri);
+        println!("Downloading enrollment secret from {}/asset/enroll/secret-prime", self.uri);
         download_file(
             &format!("{}/asset/enroll/secret-prime", self.uri),
             &secret_path_final,
             &self.username,
             &self.password,
         ).await?;
-        println!("✅ Enrollment secret saved to: {}", secret_path_final);
+        println!("Enrollment secret saved to: {}", secret_path_final);
 
         Ok(())
     }
@@ -136,7 +136,7 @@ impl OsqueryCtlArgs {
 
         let flags_path = default_paths.base_dir.join("osquery.flags");
         std::fs::write(&flags_path, flags_content)?;
-        println!("📝 Generated osquery configuration: {}", flags_path.to_string_lossy());
+        println!("Generated osquery configuration: {}", flags_path.to_string_lossy());
         
         Ok(())
     }
@@ -145,16 +145,16 @@ impl OsqueryCtlArgs {
         let default_paths = get_default_paths()?;
         let flags_path = default_paths.base_dir.join("osquery.flags");
         
-        println!("🚀 Starting osquery daemon with surveilr configuration...");
+        println!("Starting osquery daemon with surveilr configuration...");
         
         let child = Command::new(get_osqueryd_binary())
             .arg("--flagfile")
             .arg(&flags_path)
             .spawn()?;
 
-        println!("✅ osquery daemon started with PID: {}", child.id());
-        println!("💡 osquery is now running with surveilr integration");
-        println!("📁 Configuration file: {}", flags_path.to_string_lossy());
+        println!("osquery daemon started with PID: {}", child.id());
+        println!("osquery is now running with surveilr integration");
+        println!("Configuration file: {}", flags_path.to_string_lossy());
         
         Ok(())
     }
@@ -174,14 +174,14 @@ impl OsqueryCtlArgs {
             (Ok(output1), Ok(output2)) if output1.status.success() && output2.status.success() => {
                 let version1 = String::from_utf8_lossy(&output1.stdout);
                 let version2 = String::from_utf8_lossy(&output2.stdout);
-                println!("✅ osquery found:");
+                println!("osquery found:");
                 println!("   osqueryi: {}", version1.trim());
                 println!("   osqueryd: {}", version2.trim());
                 Ok(())
             }
             _ => {
                 Err(anyhow::anyhow!(
-                    "❌ osquery not found. Please install osquery first:\n\n\
+                    "osquery not found. Please install osquery first:\n\n\
                      Ubuntu/Debian: sudo apt install osquery\n\
                      macOS: brew install --cask osquery\n\
                      Windows: choco install osquery\n\n\

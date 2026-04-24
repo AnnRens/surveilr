@@ -170,7 +170,7 @@ async fn execute_snmp_command(args: &SnmpArgs) -> anyhow::Result<()> {
             state_db_fs_path, 
             save_behavior 
         } => {
-            println!("🔍 Discovering SNMP devices on network: {}", network);
+            println!("Discovering SNMP devices on network: {}", network);
             
             // Perform real SNMP discovery
             let discovered_devices = surveilr_snmp::implementation::discovery::discover_snmp_devices(
@@ -182,7 +182,7 @@ async fn execute_snmp_command(args: &SnmpArgs) -> anyhow::Result<()> {
                 return Ok(());
             }
             
-            println!("✅ Found {} SNMP devices", discovered_devices.len());
+            println!("Found {} SNMP devices", discovered_devices.len());
             
             // Store discovered devices if requested
             if save_behavior.is_some() || !discovered_devices.is_empty() {
@@ -206,7 +206,7 @@ async fn execute_snmp_command(args: &SnmpArgs) -> anyhow::Result<()> {
                 }
                 
                 tx.commit()?;
-                println!("💾 Stored {} of {} discovered devices", stored_count, discovered_devices.len());
+                println!("Stored {} of {} discovered devices", stored_count, discovered_devices.len());
             }
             
             Ok(())
@@ -221,7 +221,7 @@ async fn execute_snmp_command(args: &SnmpArgs) -> anyhow::Result<()> {
             json_output 
         } => {
             if let Some(host) = host {
-                println!("🚶 Walking SNMP device: {}", host);
+                println!("Walking SNMP device: {}", host);
                 
                 // Get device from database
                 let mut db_conn = DbConn::new(state_db_fs_path, 0, None)?;
@@ -264,7 +264,7 @@ async fn execute_snmp_command(args: &SnmpArgs) -> anyhow::Result<()> {
                     &device, &walk_oids, &device_key
                 ).await?;
                 
-                println!("✅ Walk completed: {} OIDs collected", walk_result.results.len());
+                println!("Walk completed: {} OIDs collected", walk_result.results.len());
                 
                 // Store results in database
                 {
@@ -281,7 +281,7 @@ async fn execute_snmp_command(args: &SnmpArgs) -> anyhow::Result<()> {
                     }
                     
                     tx.commit()?;
-                    println!("💾 Stored {} OID results in database", collection_ids.len());
+                    println!("Stored {} OID results in database", collection_ids.len());
                 }
                 
                 // Output results
@@ -290,7 +290,7 @@ async fn execute_snmp_command(args: &SnmpArgs) -> anyhow::Result<()> {
                 }
                 
             } else {
-                println!("🚶 Walking all configured SNMP devices");
+                println!("Walking all configured SNMP devices");
                 // TODO: Implement walk for all devices
                 println!("Walking all devices not yet implemented. Use --host to specify a device.");
             }
@@ -308,7 +308,7 @@ async fn execute_snmp_command(args: &SnmpArgs) -> anyhow::Result<()> {
                     description, 
                     state_db_fs_path 
                 } => {
-                    println!("➕ Adding SNMP device: {}:{}", host, port);
+                    println!("Adding SNMP device: {}:{}", host, port);
                     
                     // Create database connection and initialize schema
                     let mut db_conn = DbConn::new(state_db_fs_path, 0, None)?;
@@ -335,7 +335,7 @@ async fn execute_snmp_command(args: &SnmpArgs) -> anyhow::Result<()> {
                     // Commit transaction
                     tx.commit()?;
                     
-                    println!("✅ Device added successfully!");
+                    println!("Device added successfully");
                     println!("  Device ID: {}", device_id);
                     println!("  Device Key: {}", device_key);
                     println!("  Host: {}:{}", host, port);
@@ -354,7 +354,7 @@ async fn execute_snmp_command(args: &SnmpArgs) -> anyhow::Result<()> {
                 },
                 
                 DeviceCommands::List { state_db_fs_path, active_only, format } => {
-                    println!("📋 Listing SNMP devices");
+                    println!("Listing SNMP devices");
                     
                     // Create database connection and initialize schema
                     let mut db_conn = DbConn::new(state_db_fs_path, 0, None)?;
@@ -448,12 +448,12 @@ async fn execute_snmp_command(args: &SnmpArgs) -> anyhow::Result<()> {
                         println!("  Filter: Active devices only");
                     }
                     
-                    println!("✅ Found {} devices", device_count);
+                    println!("Found {} devices", device_count);
                     Ok(())
                 },
                 
                 DeviceCommands::Remove { host, port, state_db_fs_path } => {
-                    println!("🗑️  Removing SNMP device: {}:{}", host, port);
+                    println!("Removing SNMP device: {}:{}", host, port);
                     
                     // Create database connection and initialize schema
                     let mut db_conn = DbConn::new(state_db_fs_path, 0, None)?;
@@ -478,18 +478,18 @@ async fn execute_snmp_command(args: &SnmpArgs) -> anyhow::Result<()> {
                                 // Commit transaction
                                 tx.commit()?;
                                 
-                                println!("✅ Device removed successfully!");
+                                println!("Device removed successfully");
                                 println!("  Host: {}:{}", host, port);
                                 println!("  Device Key: {}", device_key);
                                 println!("  Status: Marked as removed (historical data preserved)");
                             } else {
-                                println!("❌ Failed to remove device");
+                                println!("Failed to remove device");
                             }
                             
                             Ok(())
                         },
                         Err(_) => {
-                            println!("❌ Device not found: {}:{}", host, port);
+                            println!("Device not found: {}:{}", host, port);
                             println!("   Use 'surveilr snmp device list' to see available devices");
                             Ok(())
                         }
@@ -499,7 +499,7 @@ async fn execute_snmp_command(args: &SnmpArgs) -> anyhow::Result<()> {
         }
         
         SnmpCommands::Correlate { state_db_fs_path, format, store, min_confidence } => {
-            println!("🔗 Correlating SNMP devices with osQuery endpoints");
+            println!("Correlating SNMP devices with osQuery endpoints");
             
             // Create database connection and initialize schema
             let mut db_conn = DbConn::new(state_db_fs_path, 0, None)?;
@@ -544,7 +544,7 @@ async fn execute_snmp_command(args: &SnmpArgs) -> anyhow::Result<()> {
 
             }
             
-            println!("✅ Found {} device correlations", filtered_correlations.len());
+            println!("Found {} device correlations", filtered_correlations.len());
             
             // Store correlations if requested
             if *store {
@@ -552,7 +552,7 @@ async fn execute_snmp_command(args: &SnmpArgs) -> anyhow::Result<()> {
                 let edge_ids = surveilr_snmp::implementation::correlation::store_device_correlations(&tx, &correlations)?;
                 tx.commit()?;
                 
-                println!("💾 Stored {} device graph edges", edge_ids.len());
+                println!("Stored {} device graph edges", edge_ids.len());
                 println!("   Device graph updated with correlation relationships");
             }
             

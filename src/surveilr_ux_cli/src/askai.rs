@@ -299,7 +299,7 @@ SQL Query:"#, schema, ai_context, query)
             &api_key[..std::cmp::min(7, api_key.len())], 
             if api_key.len() > 10 { &api_key[api_key.len()-4..] } else { "" }
         );
-        eprintln!("🔍 LLM API Request Debug:");
+        eprintln!("LLM API Request Debug:");
         eprintln!("   Endpoint: {}", endpoint);
         eprintln!("   Model: {}", model);
         eprintln!("   API Key: {}", masked_key);
@@ -325,7 +325,7 @@ SQL Query:"#, schema, ai_context, query)
             .send_json(&request_body)
             .map_err(|e| anyhow!("Failed to send request to LLM API: {}", e))?;
 
-        eprintln!("📡 LLM API Response Debug:");
+        eprintln!("LLM API Response Debug:");
         eprintln!("   Status: {}", response.status());
 
         let status = response.status();
@@ -352,7 +352,7 @@ SQL Query:"#, schema, ai_context, query)
             .trim()
             .to_string();
 
-        eprintln!("✅ Successfully extracted SQL from LLM response");
+        eprintln!("Successfully extracted SQL from LLM response");
 
         // Clean up the SQL (remove markdown formatting if present)
         let cleaned_sql = sql
