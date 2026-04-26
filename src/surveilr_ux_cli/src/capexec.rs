@@ -26,11 +26,21 @@ impl CapturableExec {
             CapturableExecCommands::Ls {
                 root_fs_path: root_path,
                 markdown,
+                output,
             } => {
-                if *markdown {
-                    self.ls_markdown(cli, root_path)
+                use resource_serde::cmd::OutputFormat;
+                // Determine output format: --markdown flag overrides for backward compatibility
+                let format = if *markdown {
+                    &OutputFormat::Markdown
                 } else {
-                    self.ls_table(cli, root_path)
+                    output
+                };
+
+                match format {
+                    OutputFormat::Markdown => self.ls_markdown(cli, root_path),
+                    OutputFormat::Table | OutputFormat::Json | OutputFormat::Csv => {
+                        self.ls_table(cli, root_path)
+                    }
                 }
             }
             CapturableExecCommands::Test(test_args) => {

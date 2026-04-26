@@ -73,6 +73,10 @@ pub struct AdminMergeArgs {
     #[arg(long)]
     pub sql_only: bool,
 
+    /// Output format for merge operation
+    #[arg(long, value_enum)]
+    pub output: Option<OutputFormat>,
+
     /// Add `DETACH` statements to the SQL statements for the merge
     #[arg(long, default_value = "false")]
     pub detach_on_exit: bool,
@@ -200,9 +204,13 @@ pub enum CapturableExecCommands {
         #[arg(short, long, default_value = ".", default_missing_value = "always")]
         root_fs_path: Vec<String>,
 
-        /// emit the results as markdown, not a simple table
+        /// emit the results as markdown, not a simple table (deprecated: use --output markdown)
         #[arg(long)]
         markdown: bool,
+
+        /// Output format for results (json, csv, table, markdown)
+        #[arg(long, value_enum, default_value = "table")]
+        output: OutputFormat,
     },
 
     /// test capturable executables files
@@ -298,9 +306,13 @@ pub struct IngestFilesArgs {
     #[arg(long)]
     pub stats: bool,
 
-    /// show stats in JSON after completion
+    /// show stats in JSON after completion (deprecated: use --output json)
     #[arg(long)]
     pub stats_json: bool,
+
+    /// Output format for results (json, csv, table)
+    #[arg(long, value_enum)]
+    pub output: Option<OutputFormat>,
 
     /// save the options as a new behavior
     #[arg(long)]
@@ -394,9 +406,13 @@ pub struct IngestTasksArgs {
     #[arg(long)]
     pub stats: bool,
 
-    /// show session stats as JSON after completion
+    /// show session stats as JSON after completion (deprecated: use --output json)
     #[arg(long)]
     pub stats_json: bool,
+
+    /// Output format for results (json, csv, table)
+    #[arg(long, value_enum)]
+    pub output: Option<OutputFormat>,
 }
 
 /// Ingest uniform resources content from multiple sources

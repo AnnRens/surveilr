@@ -448,6 +448,7 @@ fn process_executable(
                 stdin: true,
                 stats: false,
                 stats_json: false,
+                output: None,
             },
             None,
             Some(&params),

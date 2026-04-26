@@ -45,9 +45,21 @@ impl Ingest {
     ) -> anyhow::Result<()> {
         match ingest::ingest_files(cli.debug, args, lifecycle_sql, args.sqlite_dyn_extn.clone()).await {
             Ok(ingest_session_id) => {
-                if args.stats || args.stats_json {
+                // Determine output format: new --output flag takes precedence, otherwise fall back to old flags
+                let output_format = args.output.as_ref()
+                    .or(if args.stats_json {
+                        Some(&resource_serde::cmd::OutputFormat::Json)
+                    } else if args.stats {
+                        Some(&resource_serde::cmd::OutputFormat::Table)
+                    } else {
+                        None
+                    });
+
+                if let Some(format) = output_format {
+                    use resource_serde::cmd::OutputFormat;
+
                     // only export the path if there's more than one
-                    let sql = if args.root_fs_path.len() > 1 || args.stats_json {
+                    let sql = if args.root_fs_path.len() > 1 || matches!(format, OutputFormat::Json | OutputFormat::Csv) {
                         r"SELECT root_path as 'Path',
                                  file_extension as 'Extn',
                                  total_file_count AS 'Count',
@@ -65,20 +77,56 @@ impl Ingest {
                     };
 
                     let dbc = DbConn::open(&args.state_db_fs_path, cli.debug)?;
-                    if args.stats_json {
-                        let value = dbc.query_result_as_json_value(
-                            sql,
-                            rusqlite::params![ingest_session_id],
-                        )?;
-                        println!("{}", serde_json::to_string_pretty(&value)?);
-                    } else {
-                        let table = dbc.query_result_as_formatted_table(
-                            sql,
-                            rusqlite::params![ingest_session_id],
-                        )?;
-                        println!(
-                            "\n==> `ur_ingest_session_files_stats` for session ID '{ingest_session_id}':\n{table}"
-                        )
+                    match format {
+                        OutputFormat::Json => {
+                            let value = dbc.query_result_as_json_value(
+                                sql,
+                                rusqlite::params![ingest_session_id],
+                            )?;
+                            println!("{}", serde_json::to_string_pretty(&value)?);
+                        }
+                        OutputFormat::Csv => {
+                            // Convert JSON to CSV format
+                            let value = dbc.query_result_as_json_value(
+                                sql,
+                                rusqlite::params![ingest_session_id],
+                            )?;
+                            if let serde_json::Value::Array(ref rows) = value {
+                                if let Some(serde_json::Value::Object(obj)) = rows.first() {
+                                    // Print header
+                                    let headers: Vec<_> = obj.keys().map(|s| s.as_str()).collect();
+                                    println!("{}", headers.join(","));
+
+                                    // Print rows
+                                    for row in rows {
+                                        if let serde_json::Value::Object(row_obj) = row {
+                                            let values: Vec<String> = headers.iter()
+                                                .map(|h| {
+                                                    row_obj.get(*h)
+                                                        .map(|v| match v {
+                                                            serde_json::Value::String(s) => format!("\"{}\"", s.replace("\"", "\"\"")),
+                                                            serde_json::Value::Number(n) => n.to_string(),
+                                                            serde_json::Value::Null => String::new(),
+                                                            _ => v.to_string(),
+                                                        })
+                                                        .unwrap_or_default()
+                                                })
+                                                .collect();
+                                            println!("{}", values.join(","));
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        OutputFormat::Table | OutputFormat::Markdown => {
+                            let table = dbc.query_result_as_formatted_table(
+                                sql,
+                                rusqlite::params![ingest_session_id],
+                            )?;
+                            println!(
+                                "\n==> `ur_ingest_session_files_stats` for session ID '{ingest_session_id}':\n{table}"
+                            )
+                        }
                     }
                 }
                 Ok(())
@@ -95,32 +143,80 @@ impl Ingest {
     ) -> anyhow::Result<()> {
         match ingest::ingest_tasks(cli.debug, args, lifecycle_sql, None) {
             Ok(ingest_session_id) => {
-                if args.stats || args.stats_json {
+                // Determine output format: new --output flag takes precedence, otherwise fall back to old flags
+                let output_format = args.output.as_ref()
+                    .or(if args.stats_json {
+                        Some(&resource_serde::cmd::OutputFormat::Json)
+                    } else if args.stats {
+                        Some(&resource_serde::cmd::OutputFormat::Table)
+                    } else {
+                        None
+                    });
+
+                if let Some(format) = output_format {
+                    use resource_serde::cmd::OutputFormat;
+
                     let sql = r#"
-                        SELECT ur_status as 'Status', 
-                            nature as 'Nature', 
-                            total_file_count as 'Count', 
-                            file_count_with_content as 'Content', 
+                        SELECT ur_status as 'Status',
+                            nature as 'Nature',
+                            total_file_count as 'Count',
+                            file_count_with_content as 'Content',
                             file_count_with_frontmatter as 'Frontmatter'
                          FROM ur_ingest_session_tasks_stats_latest
                         WHERE ur_ingest_session_id = ?"#;
 
                     let dbc = DbConn::open(&args.state_db_fs_path, cli.debug)?;
-                    if args.stats_json {
-                        let value = dbc.query_result_as_json_value(
-                            sql,
-                            rusqlite::params![ingest_session_id],
-                        )?;
-                        info!("{}", serde_json::to_string_pretty(&value)?);
-                    } else {
-                        let table = dbc.query_result_as_formatted_table(
-                            sql,
-                            rusqlite::params![ingest_session_id],
-                        )?;
-                        info!(
-                            "\n==> `ur_ingest_session_tasks_stats` for session ID '{}':\n{}",
-                            ingest_session_id, table
-                        )
+                    match format {
+                        OutputFormat::Json => {
+                            let value = dbc.query_result_as_json_value(
+                                sql,
+                                rusqlite::params![ingest_session_id],
+                            )?;
+                            info!("{}", serde_json::to_string_pretty(&value)?);
+                        }
+                        OutputFormat::Csv => {
+                            // Convert JSON to CSV format
+                            let value = dbc.query_result_as_json_value(
+                                sql,
+                                rusqlite::params![ingest_session_id],
+                            )?;
+                            if let serde_json::Value::Array(ref rows) = value {
+                                if let Some(serde_json::Value::Object(obj)) = rows.first() {
+                                    // Print header
+                                    let headers: Vec<_> = obj.keys().map(|s| s.as_str()).collect();
+                                    info!("{}", headers.join(","));
+
+                                    // Print rows
+                                    for row in rows {
+                                        if let serde_json::Value::Object(row_obj) = row {
+                                            let values: Vec<String> = headers.iter()
+                                                .map(|h| {
+                                                    row_obj.get(*h)
+                                                        .map(|v| match v {
+                                                            serde_json::Value::String(s) => format!("\"{}\"", s.replace("\"", "\"\"")),
+                                                            serde_json::Value::Number(n) => n.to_string(),
+                                                            serde_json::Value::Null => String::new(),
+                                                            _ => v.to_string(),
+                                                        })
+                                                        .unwrap_or_default()
+                                                })
+                                                .collect();
+                                            info!("{}", values.join(","));
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        OutputFormat::Table | OutputFormat::Markdown => {
+                            let table = dbc.query_result_as_formatted_table(
+                                sql,
+                                rusqlite::params![ingest_session_id],
+                            )?;
+                            info!(
+                                "\n==> `ur_ingest_session_tasks_stats` for session ID '{}':\n{}",
+                                ingest_session_id, table
+                            )
+                        }
                     }
                 }
                 Ok(())
@@ -495,6 +591,7 @@ mod tests {
             capex_stdin_key: None,
             capex_stdin_sql: None,
             normalize_singer_timestamps: true,
+            output: None,
         };
 
         let cli = build_cli(
@@ -544,6 +641,7 @@ mod tests {
             capex_stdin_key: None,
             capex_stdin_sql: None,
             normalize_singer_timestamps: true,
+            output: None,
         };
 
         let cli = build_cli(
