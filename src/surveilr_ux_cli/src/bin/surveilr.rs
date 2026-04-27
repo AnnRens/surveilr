@@ -11,8 +11,8 @@ async fn run() -> ExitCode {
     let cli = match Cli::try_parse() {
         Ok(cli) => cli,
         Err(err) => {
-            // Clap handles printing the error
-            eprintln!("{}", err);
+            // Use err.print() to output to correct stream (stdout for help/version, stderr for errors)
+            let _ = err.print();
             // --help and --version exit successfully
             if err.kind() == clap::error::ErrorKind::DisplayHelp
                 || err.kind() == clap::error::ErrorKind::DisplayVersion
