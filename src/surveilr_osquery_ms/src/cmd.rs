@@ -98,6 +98,7 @@ pub enum OsqueryMsCommands {
     },
 }
 
+/// Start osquery TLS server for endpoint monitoring and security analysis
 #[derive(Debug, Args, Clone, Serialize)]
 pub struct OsqueryMsArgs {
     /// Host to bind the server to

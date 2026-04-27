@@ -5,7 +5,7 @@ use self::pgp::PgpArgs;
 
 pub mod pgp;
 
-/// Universal Data Infrastructure
+/// Proxy external data sources as SQL databases for querying
 #[derive(Debug, Serialize, Args, Clone)]
 pub struct UdiArgs {
     #[command(subcommand)]
@@ -15,6 +15,7 @@ pub struct UdiArgs {
 #[derive(Debug, Serialize, Subcommand, Clone)]
 pub enum UdiCommands {
     Pgp(PgpArgs),
+    /// Administrative and configuration utilities for UDI
     Admin,
 }
 

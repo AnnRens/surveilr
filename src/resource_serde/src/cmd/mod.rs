@@ -189,7 +189,7 @@ pub enum AdminTestCommands {
     },
 }
 
-/// Capturable Executables (CE) maintenance tools
+/// Test and manage executable scripts that generate surveillance data
 #[derive(Debug, Serialize, Args, Clone)]
 pub struct CapturableExecArgs {
     #[command(subcommand)]
