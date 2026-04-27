@@ -48,6 +48,53 @@ provides. Though [CLI Help](support/docs/CLI-help.md) is a good reference, it's
 best to depend on `surveilr --help` and `surveilr <command> --help` because it
 will more accurate for the latest version.
 
+## Exit Codes
+
+`surveilr` uses standardized exit codes to make it easy for AI agents and scripts to determine what went wrong and how to recover. Instead of parsing error messages, agents can check the exit code to understand the failure type.
+
+```bash
+$ surveilr ingest files -r /nonexistent
+$ echo $?  # Check exit code
+3  # Resource not found
+```
+
+### Exit Code Reference
+
+| Code | Meaning | Example Scenarios |
+|------|---------|-------------------|
+| `0` | Success | Command completed without errors |
+| `1` | General error | Unclassified error condition |
+| `2` | Invalid arguments or command usage | Missing required argument, invalid flag combination |
+| `3` | Resource not found | File doesn't exist, database not found, path invalid |
+| `4` | Permission denied | Cannot read file, cannot write to directory |
+| `5` | Database operation failed | SQL error, connection failed, schema mismatch |
+| `6` | Network operation failed | HTTP request failed, connection timeout |
+| `64` | Configuration error | Invalid config file, missing required configuration |
+| `65` | Data format error | Invalid JSON, malformed CSV, unparseable data |
+| `66` | I/O error | Read failure, write failure, disk full |
+| `78` | Invalid state or precondition not met | Database not initialized, service not running |
+
+### Agent-Friendly Design
+
+These standardized exit codes make `surveilr` particularly useful for:
+- **Automation scripts** that need to handle errors programmatically
+- **AI agents** that can determine next steps based on failure type
+- **CI/CD pipelines** that need clear success/failure signals
+- **Monitoring systems** that track command execution health
+
+Example handling in a script:
+```bash
+if ! surveilr ingest files -r /data; then
+    exit_code=$?
+    case $exit_code in
+        3) echo "Path not found - creating directory"; mkdir -p /data ;;
+        4) echo "Permission denied - checking permissions"; ls -la /data ;;
+        5) echo "Database error - checking database integrity" ;;
+        *) echo "Unknown error occurred" ;;
+    esac
+fi
+```
+
 ## osquery Integration (osqueryctl)
 
 `surveilr` includes built-in osquery integration for endpoint monitoring and security analysis. The `osqueryctl` command provides a streamlined way to configure and run osquery with surveilr's TLS-based server integration.

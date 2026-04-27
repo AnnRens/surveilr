@@ -23,6 +23,7 @@ pub mod admin;
 pub mod askai;
 pub mod capexec;
 pub mod doctor;
+pub mod exit_codes;
 pub mod ingest;
 pub mod mcp;
 pub mod notebooks;
@@ -40,8 +41,26 @@ pub enum LogMode {
     Compact,
 }
 
+const LONG_ABOUT: &str = "\
+surveilr - Resource Surveillance & Integration Engine
+
+EXIT CODES:
+  0   Success
+  1   General error
+  2   Invalid arguments or command usage
+  3   Resource not found (file, database, etc.)
+  4   Permission denied
+  5   Database operation failed
+  6   Network operation failed
+  64  Configuration error
+  65  Data format error
+  66  I/O error
+  78  Invalid state or precondition not met
+
+For more information, visit: https://github.com/surveilr/surveilr";
+
 #[derive(Debug, Serialize, Parser, Clone)]
-#[command(author, version, about, long_about = None)]
+#[command(author, version, about, long_about = LONG_ABOUT)]
 pub struct Cli {
     /// How to identify this device
     #[arg(long, num_args = 0..=1, default_value = DEVICE.name(), default_missing_value = "always", env="SURVEILR_DEVICE_NAME")]

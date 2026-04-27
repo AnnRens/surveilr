@@ -1,20 +1,46 @@
 use clap::Parser;
-use surveilr::{service_management, Cli};
+use surveilr::{exit_codes::{ExitCode, ErrorExt}, service_management, Cli};
 
 #[tokio::main]
-async fn main() -> anyhow::Result<()> {
-    let cli = Cli::parse();
+async fn main() {
+    let exit_code = run().await;
+    std::process::exit(exit_code.code());
+}
 
-    if (service_management::start(&cli)?).is_some() {
-        surveilr::execute(&cli).await?;
-        // let tracer = global::tracer("surveilr");
-        // tracer.build(builder)
-        // tracer.in_span("main", |cx| {
-        // });
-        // drop(span);
-    } else {
-        surveilr::execute(&cli).await?;
+async fn run() -> ExitCode {
+    let cli = match Cli::try_parse() {
+        Ok(cli) => cli,
+        Err(err) => {
+            // Clap handles printing the error
+            eprintln!("{}", err);
+            // --help and --version exit successfully
+            if err.kind() == clap::error::ErrorKind::DisplayHelp
+                || err.kind() == clap::error::ErrorKind::DisplayVersion
+            {
+                return ExitCode::Success;
+            }
+            return ExitCode::UsageError;
+        }
+    };
+
+    match service_management::start(&cli) {
+        Ok(Some(_)) => {
+            if let Err(err) = surveilr::execute(&cli).await {
+                eprintln!("Error: {:#}", err);
+                return err.exit_code();
+            }
+        }
+        Ok(None) => {
+            if let Err(err) = surveilr::execute(&cli).await {
+                eprintln!("Error: {:#}", err);
+                return err.exit_code();
+            }
+        }
+        Err(err) => {
+            eprintln!("Error: {:#}", err);
+            return err.exit_code();
+        }
     }
 
-    Ok(())
+    ExitCode::Success
 }
