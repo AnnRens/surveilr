@@ -1897,7 +1897,7 @@ dependencies = [
 
 [[package]]
 name = "common"
-version = "3.46.0"
+version = "3.47.0"
 dependencies = [
  "anyhow",
  "assert_cmd",
@@ -3600,7 +3600,7 @@ dependencies = [
 
 [[package]]
 name = "generate_docs_macro_derive"
-version = "3.46.0"
+version = "3.47.0"
 dependencies = [
  "quote",
  "serde_json",
@@ -8238,7 +8238,7 @@ dependencies = [
 
 [[package]]
 name = "resource"
-version = "3.46.0"
+version = "3.47.0"
 dependencies = [
  "anyhow",
  "assert_cmd",
@@ -8284,7 +8284,7 @@ dependencies = [
 
 [[package]]
 name = "resource_imap"
-version = "3.46.0"
+version = "3.47.0"
 dependencies = [
  "anyhow",
  "async-imap",
@@ -8310,7 +8310,7 @@ dependencies = [
 
 [[package]]
 name = "resource_serde"
-version = "3.46.0"
+version = "3.47.0"
 dependencies = [
  "ammonia",
  "anyhow",
@@ -10068,7 +10068,7 @@ checksum = "13c2bddecc57b384dee18652358fb23172facb8a2c51ccc10d74c157bdea3292"
 
 [[package]]
 name = "surveilr"
-version = "3.46.0"
+version = "3.47.0"
 dependencies = [
  "anyhow",
  "autometrics",
@@ -10109,7 +10109,7 @@ dependencies = [
 
 [[package]]
 name = "surveilr_deno_core"
-version = "3.46.0"
+version = "3.47.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -10134,7 +10134,7 @@ dependencies = [
 
 [[package]]
 name = "surveilr_extensions_docs_macro"
-version = "3.46.0"
+version = "3.47.0"
 dependencies = [
  "quote",
  "reqwest 0.12.28",
@@ -10144,7 +10144,7 @@ dependencies = [
 
 [[package]]
 name = "surveilr_osquery_ms"
-version = "3.46.0"
+version = "3.47.0"
 dependencies = [
  "anyhow",
  "aws-lc-rs",
@@ -10178,7 +10178,7 @@ dependencies = [
 
 [[package]]
 name = "surveilr_snmp"
-version = "3.46.0"
+version = "3.47.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -11024,7 +11024,7 @@ checksum = "2896d95c02a80c6d6a5d6e953d479f5ddf2dfdb6a244441010e373ac0fb88971"
 
 [[package]]
 name = "udi_pgp"
-version = "3.46.0"
+version = "3.47.0"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -11069,7 +11069,7 @@ dependencies = [
 
 [[package]]
 name = "udi_pgp_osquery"
-version = "3.46.0"
+version = "3.47.0"
 dependencies = [
  "anyhow",
  "async-trait",
