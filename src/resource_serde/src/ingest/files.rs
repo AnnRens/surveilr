@@ -15,7 +15,7 @@ use common::query_sql_single;
 use resource::{collection::ResourcesCollection, extract_path_info, UriNatureSupplier};
 use rusqlite::{params, Connection, Result as RusqliteResult, ToSql};
 use serde_json::json;
-use tracing::{debug, error, warn, info};
+use tracing::{debug, error, info};
 
 query_sql_single!(
     select_organization_party_id,
@@ -254,17 +254,21 @@ fn ingest_files_core(
             // Check if path exists
             let path = std::path::Path::new(&normalized_path);
             if !path.exists() {
-                    eprintln!("Path '{normalized_path}' does not exist, skipping ingestion");
-                return Ok(None);
+                return Err(format!("Path '{}' does not exist", normalized_path));
             }
 
-            // Try to canonicalize
+            // Try to canonicalize (this will catch permission errors)
             match std::fs::canonicalize(path) {
                 Ok(canonical_path_buf) => {
                     Ok(Some(canonical_path_buf.into_os_string().into_string().unwrap()))
                 }
                 Err(e) => {
-                    Err(format!("Failed to canonicalize path '{normalized_path}': {e}"))
+                    // Check if it's a permission error
+                    if e.kind() == std::io::ErrorKind::PermissionDenied {
+                        Err(format!("Permission denied accessing path '{}': {}", normalized_path, e))
+                    } else {
+                        Err(format!("Failed to canonicalize path '{}': {}", normalized_path, e))
+                    }
                 }
             }
         }
@@ -274,34 +278,12 @@ fn ingest_files_core(
             let canonical_path = match normalize_and_validate_path(root_path, debug) {
                 Ok(Some(path)) => path,
                 Ok(None) => {
-                    // Path doesn't exist - record this in the session but continue processing
-                    let _failed_path_id: Result<String, _> = ingest_stmts
-                        .ins_ur_isfsp_stmt
-                        .query_row(
-                            params![ingest_session_id, format!("ERROR: {}", root_path)],
-                            |row| row.get(0)
-                        );
-                    
-                    // Always emit warning to STDERR when --verbose is set (debug > 0)
-                    if debug > 0 {
-                        warn!("Path '{}' does not exist, skipping ingestion", root_path);
-                    }
-                    continue;
+                    // This branch should never happen now
+                    return Err(anyhow::anyhow!("Path '{}' validation failed unexpectedly", root_path));
                 }
                 Err(err) => {
-                    // Record canonicalization error in session
-                    let _failed_path_id: Result<String, _> = ingest_stmts
-                        .ins_ur_isfsp_stmt
-                        .query_row(
-                            params![ingest_session_id, format!("ERROR: {}", root_path)],
-                            |row| row.get(0)
-                        );
-                    
-                    // Always emit error to STDERR when --verbose is set (debug > 0)  
-                    if debug > 0 {
-                        error!("Error processing path '{}': {}", root_path, err);
-                    }
-                    continue;
+                    // Path validation failed - fail the entire ingestion
+                    return Err(anyhow::anyhow!("{}", err));
                 }
             };
 

@@ -125,6 +125,8 @@ impl ErrorExt for anyhow::Error {
         let error_lower = error_string.to_lowercase();
 
         // Check for specific error patterns
+        // IMPORTANT: Check more specific errors before generic ones
+
         if error_lower.contains("no such file")
             || error_lower.contains("not found")
             || error_lower.contains("does not exist") {
@@ -135,6 +137,30 @@ impl ErrorExt for anyhow::Error {
             || error_lower.contains("access denied")
             || error_lower.contains("insufficient") {
             return ExitCode::PermissionDenied;
+        }
+
+        // Check I/O errors BEFORE database errors
+        // (disk full, write failures should be classified as I/O errors, not database errors)
+        if error_lower.contains("io error")
+            || error_lower.contains("disk full")
+            || error_lower.contains("no space left")
+            || error_lower.contains("read error")
+            || error_lower.contains("write error")
+            || error_lower.contains("write failed")
+            || error_lower.contains("read failed") {
+            return ExitCode::IoError;
+        }
+
+        // Check data format errors BEFORE database errors
+        // (CSV errors may contain "SQL" but should be classified as format errors)
+        if error_lower.contains("parse")
+            || error_lower.contains("invalid json")
+            || error_lower.contains("invalid csv")
+            || error_lower.contains("csv")
+            || error_lower.contains("malformed")
+            || error_lower.contains("column")
+            || error_lower.contains("schema mismatch") {
+            return ExitCode::DataFormatError;
         }
 
         if error_lower.contains("database")
@@ -156,21 +182,8 @@ impl ErrorExt for anyhow::Error {
             return ExitCode::UsageError;
         }
 
-        if error_lower.contains("parse")
-            || error_lower.contains("invalid json")
-            || error_lower.contains("invalid csv")
-            || error_lower.contains("malformed") {
-            return ExitCode::DataFormatError;
-        }
-
         if error_lower.contains("config") {
             return ExitCode::ConfigError;
-        }
-
-        if error_lower.contains("io error")
-            || error_lower.contains("read")
-            || error_lower.contains("write") {
-            return ExitCode::IoError;
         }
 
         // Check for std::io::Error
