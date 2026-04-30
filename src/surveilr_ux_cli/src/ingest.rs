@@ -118,7 +118,7 @@ impl Ingest {
                                 }
                             }
                         }
-                        OutputFormat::Table | OutputFormat::Markdown => {
+                        OutputFormat::Table => {
                             let table = dbc.query_result_as_formatted_table(
                                 sql,
                                 rusqlite::params![ingest_session_id],
@@ -126,6 +126,41 @@ impl Ingest {
                             println!(
                                 "\n==> `ur_ingest_session_files_stats` for session ID '{ingest_session_id}':\n{table}"
                             )
+                        }
+                        OutputFormat::Markdown => {
+                            // Convert JSON to Markdown table format
+                            let value = dbc.query_result_as_json_value(
+                                sql,
+                                rusqlite::params![ingest_session_id],
+                            )?;
+                            if let serde_json::Value::Array(ref rows) = value {
+                                if let Some(serde_json::Value::Object(obj)) = rows.first() {
+                                    // Print header
+                                    let headers: Vec<_> = obj.keys().map(|s| s.as_str()).collect();
+                                    println!("\n==> `ur_ingest_session_files_stats` for session ID '{ingest_session_id}':");
+                                    println!("| {} |", headers.join(" | "));
+                                    println!("|{}|", headers.iter().map(|_| "---").collect::<Vec<_>>().join("|"));
+
+                                    // Print rows
+                                    for row in rows {
+                                        if let serde_json::Value::Object(row_obj) = row {
+                                            let values: Vec<String> = headers.iter()
+                                                .map(|h| {
+                                                    row_obj.get(*h)
+                                                        .map(|v| match v {
+                                                            serde_json::Value::String(s) => s.to_string(),
+                                                            serde_json::Value::Number(n) => n.to_string(),
+                                                            serde_json::Value::Null => String::new(),
+                                                            _ => v.to_string(),
+                                                        })
+                                                        .unwrap_or_default()
+                                                })
+                                                .collect();
+                                            println!("| {} |", values.join(" | "));
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -207,7 +242,7 @@ impl Ingest {
                                 }
                             }
                         }
-                        OutputFormat::Table | OutputFormat::Markdown => {
+                        OutputFormat::Table => {
                             let table = dbc.query_result_as_formatted_table(
                                 sql,
                                 rusqlite::params![ingest_session_id],
@@ -216,6 +251,41 @@ impl Ingest {
                                 "\n==> `ur_ingest_session_tasks_stats` for session ID '{}':\n{}",
                                 ingest_session_id, table
                             )
+                        }
+                        OutputFormat::Markdown => {
+                            // Convert JSON to Markdown table format
+                            let value = dbc.query_result_as_json_value(
+                                sql,
+                                rusqlite::params![ingest_session_id],
+                            )?;
+                            if let serde_json::Value::Array(ref rows) = value {
+                                if let Some(serde_json::Value::Object(obj)) = rows.first() {
+                                    // Print header
+                                    let headers: Vec<_> = obj.keys().map(|s| s.as_str()).collect();
+                                    info!("\n==> `ur_ingest_session_tasks_stats` for session ID '{}':", ingest_session_id);
+                                    info!("| {} |", headers.join(" | "));
+                                    info!("|{}|", headers.iter().map(|_| "---").collect::<Vec<_>>().join("|"));
+
+                                    // Print rows
+                                    for row in rows {
+                                        if let serde_json::Value::Object(row_obj) = row {
+                                            let values: Vec<String> = headers.iter()
+                                                .map(|h| {
+                                                    row_obj.get(*h)
+                                                        .map(|v| match v {
+                                                            serde_json::Value::String(s) => s.to_string(),
+                                                            serde_json::Value::Number(n) => n.to_string(),
+                                                            serde_json::Value::Null => String::new(),
+                                                            _ => v.to_string(),
+                                                        })
+                                                        .unwrap_or_default()
+                                                })
+                                                .collect();
+                                            info!("| {} |", values.join(" | "));
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
