@@ -36,16 +36,21 @@ pub struct AdminArgs {
 /// merge multiple surveillance state databases into a single one
 ///
 /// EXAMPLES:
+///
 ///     # Merge all .db files into aggregated database
+///
 ///     surveilr admin merge -d resource-surveillance-aggregated.sqlite.db
 ///
 ///     # Merge specific pattern with custom output
+///
 ///     surveilr admin merge -c "evidence-*.db" -d merged.db
 ///
 ///     # Preview merge without executing (SQL only)
+///
 ///     surveilr admin merge -c "*.db" -d merged.db --sql-only
 ///
 ///     # Merge with table filtering
+///
 ///     surveilr admin merge -c "*.db" -d merged.db -p "uniform_resource%"
 #[derive(Debug, Serialize, Args, Clone)]
 pub struct AdminMergeArgs {
@@ -143,16 +148,21 @@ pub enum AdminCommands {
     /// initialize an empty database with bootstrap.sql
     ///
     /// EXAMPLES:
+    ///
     ///     # Initialize default database
+    ///
     ///     surveilr admin init -d resource-surveillance.sqlite.db
     ///
     ///     # Initialize with custom database and device
+    ///
     ///     surveilr admin init -d evidence.db --with-device
     ///
     ///     # Initialize with custom SQL scripts
+    ///
     ///     surveilr admin init -d evidence.db -I "setup/*.sql"
     ///
     ///     # Reinitialize (remove existing first)
+    ///
     ///     surveilr admin init -d evidence.db -r --with-device
     Init {
         /// target SQLite database
@@ -313,16 +323,21 @@ pub struct IngestArgs {
 /// Ingest content from device file system and other sources
 ///
 /// EXAMPLES:
+///
 ///     # Ingest current directory
+///
 ///     surveilr ingest files -r .
 ///
 ///     # Ingest specific paths with JSON stats
+///
 ///     surveilr ingest files -r /data/logs -r /data/reports --stats-json
 ///
 ///     # Preview ingestion without changes (dry-run)
+///
 ///     surveilr ingest files -r /data --dry-run --stats
 ///
 ///     # Watch directory for changes and auto-ingest
+///
 ///     surveilr ingest files -r /data --watch
 ///
 ///     # Ingest with custom database location
@@ -435,13 +450,17 @@ impl IngestFilesArgs {
 /// Ingest tasks from various sources
 ///
 /// EXAMPLES:
+///
 ///     # Ingest tasks from stdin
+///
 ///     cat tasks.jsonl | grep -v "^#" | surveilr ingest tasks -d resource-surveillance.sqlite.db --stdin
 ///
 ///     # Ingest tasks with stats output
+///
 ///     cat device-compute.jsonl | surveilr ingest tasks -d tasks.db --stdin --stats
 ///
 ///     # Ingest tasks with JSON stats
+///
 ///     cat device-security.jsonl | surveilr ingest tasks -d tasks.db --stdin --stats-json
 #[derive(Debug, Serialize, Args, Clone)]
 pub struct IngestTasksArgs {
@@ -482,13 +501,17 @@ pub enum IngestCommands {
 /// Notebooks maintenance utilities
 ///
 /// EXAMPLES:
+///
 ///     # List all notebooks
+///
 ///     surveilr notebooks -d resource-surveillance.sqlite.db ls
 ///
 ///     # List only migratable SQL cells
+///
 ///     surveilr notebooks -d resource-surveillance.sqlite.db ls --migratable
 ///
 ///     # Output specific notebook cells
+///
 ///     surveilr notebooks -d resource-surveillance.sqlite.db cat -n "setup%" -c "init%"
 #[derive(Debug, Serialize, Args, Clone)]
 pub struct NotebooksArgs {
@@ -589,13 +612,17 @@ pub struct WebUiArgs {
 /// Ask AI utilities for natural language database queries
 ///
 /// EXAMPLES:
+///
 ///     # Convert natural language to SQL and execute
+///
 ///     surveilr ask-ai sql "show all devices" -d resource-surveillance.sqlite.db
 ///
 ///     # Query with JSON output
+///
 ///     surveilr ask-ai sql "count files by type" -d evidence.db --output json
 ///
 ///     # Use custom LLM model and endpoint
+///
 ///     surveilr ask-ai sql "list recent ingestions" -d evidence.db --llm-model gpt-4 --llm-endpoint https://api.openai.com/v1/chat/completions
 #[derive(Debug, Serialize, Args, Clone)]
 pub struct AskAiArgs {
@@ -655,13 +682,17 @@ pub enum OutputFormat {
 /// MCP (Model Context Protocol) server utilities
 ///
 /// EXAMPLES:
+///
 ///     # Start MCP server for AI chat engines
+///
 ///     surveilr mcp server -d resource-surveillance.sqlite.db
 ///
 ///     # List available MCP capabilities
+///
 ///     surveilr mcp list -d resource-surveillance.sqlite.db
 ///
 ///     # Generate SKILL.md for AI coding assistants
+///
 ///     surveilr mcp skill -d resource-surveillance.sqlite.db > SKILL.md
 #[derive(Debug, Serialize, Args, Clone)]
 pub struct McpArgs {
