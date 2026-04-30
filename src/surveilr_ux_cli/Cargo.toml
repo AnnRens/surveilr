@@ -31,6 +31,7 @@ glob.workspace = true
 serde_json.workspace = true
 comfy-table.workspace = true
 rusqlite.workspace = true
+chrono.workspace = true
 # Platform-specific SQLPage dependencies are defined below
 opentelemetry_sdk.workspace = true
 resource_serde = { workspace = true, optional = true }

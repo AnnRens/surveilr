@@ -2,6 +2,7 @@ use anyhow::Context;
 use resource_serde::models_polygenix;
 use resource_serde::script::Script;
 use rusqlite::Connection;
+use serde::{Deserialize, Serialize};
 use serde_rusqlite::from_rows;
 use std::collections::HashMap;
 use tracing::error;
@@ -11,6 +12,16 @@ use resource::*;
 use resource_serde::persist::*;
 
 use resource_serde::cmd::*;
+
+#[derive(Debug, Serialize, Deserialize)]
+struct BackupMetadata {
+    backup_timestamp: String,
+    original_db_path: String,
+    backup_db_path: String,
+    merge_candidates: Vec<String>,
+    merge_patterns: Vec<String>,
+    surveilr_version: String,
+}
 
 // Implement methods for `AdminCommands`, ensure that whether the commands
 // are called from CLI or natively within Rust, all the calls remain ergonomic.
@@ -35,6 +46,7 @@ impl Admin {
                 lifecycle_sql.clone(),
             ),
             AdminCommands::Merge(ama) => self.merge(ama, lifecycle_sql.clone()),
+            AdminCommands::Unmerge(uma) => self.unmerge(uma),
             AdminCommands::CliHelpMd => self.cli_help_markdown(),
             AdminCommands::Test(test_args) => {
                 // test_args.command.execute(cli, args, test_args)
@@ -290,12 +302,17 @@ impl Admin {
             println!("{sql_script}");
             Ok(())
         } else {
+            // Create backup if requested
+            if args.backup {
+                self.create_backup(&args.state_db_fs_path, &args.backup_dir, args)?;
+            }
+
             self.init(
                 &args.state_db_fs_path,
                 &args.state_db_init_sql,
                 args.remove_existing_first,
                 false,
-                None,  
+                None,
                 lifecycle_sql.clone(),
             )?;
             
@@ -455,6 +472,309 @@ impl Admin {
                 }
             }
         }
+        Ok(())
+    }
+
+    fn create_backup(
+        &self,
+        target_db_path: &str,
+        backup_dir: &str,
+        merge_args: &AdminMergeArgs,
+    ) -> anyhow::Result<String> {
+        use std::path::Path;
+
+        // Check if target DB exists (if not, nothing to backup)
+        if !Path::new(target_db_path).exists() {
+            println!("Target database doesn't exist yet, skipping backup");
+            return Ok(String::new());
+        }
+
+        // Create backup directory
+        std::fs::create_dir_all(backup_dir)?;
+
+        // Generate timestamped backup filename
+        let timestamp = chrono::Utc::now().format("%Y%m%d_%H%M%S");
+        let db_name = Path::new(target_db_path)
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or("unknown");
+        let backup_filename = format!("{}_backup_{}.db", db_name, timestamp);
+        let backup_path = Path::new(backup_dir).join(&backup_filename);
+
+        println!("Creating backup: {}", backup_path.display());
+
+        // Use VACUUM INTO for atomic backup
+        let conn = Connection::open(target_db_path)?;
+        let backup_path_str = backup_path.to_str()
+            .ok_or_else(|| anyhow::anyhow!("Invalid backup path"))?;
+
+        conn.execute(&format!("VACUUM INTO '{}'", backup_path_str), [])?;
+
+        // Create metadata file
+        let metadata = BackupMetadata {
+            backup_timestamp: timestamp.to_string(),
+            original_db_path: target_db_path.to_string(),
+            backup_db_path: backup_path_str.to_string(),
+            merge_candidates: merge_args.candidates.clone(),
+            merge_patterns: merge_args.table_name_patterns.clone(),
+            surveilr_version: env!("CARGO_PKG_VERSION").to_string(),
+        };
+
+        let metadata_path = Path::new(backup_dir).join(format!("{}.meta.json", backup_filename));
+        let metadata_json = serde_json::to_string_pretty(&metadata)?;
+        std::fs::write(metadata_path, metadata_json)?;
+
+        println!("✓ Backup created successfully");
+        Ok(backup_path_str.to_string())
+    }
+
+    fn unmerge(&self, args: &AdminUnmergeArgs) -> anyhow::Result<()> {
+        match &args.command {
+            UnmergeCommands::List { database, output } => {
+                self.list_backups(&args.backup_dir, database.as_deref(), output.as_ref())
+            }
+            UnmergeCommands::Restore {
+                database,
+                backup,
+                delete_backup,
+                force,
+            } => self.restore_backup(
+                &args.backup_dir,
+                database.as_deref(),
+                backup.as_deref(),
+                *delete_backup,
+                *force,
+            ),
+        }
+    }
+
+    fn list_backups(
+        &self,
+        backup_dir: &str,
+        database_filter: Option<&str>,
+        output_format: Option<&OutputFormat>,
+    ) -> anyhow::Result<()> {
+        use std::path::Path;
+
+        let backup_path = Path::new(backup_dir);
+
+        if !backup_path.exists() {
+            println!("No backup directory found at: {}", backup_dir);
+            return Ok(());
+        }
+
+        // Find all .meta.json files
+        let mut backups = Vec::new();
+        for entry in std::fs::read_dir(backup_path)? {
+            let entry = entry?;
+            let path = entry.path();
+
+            if path.extension().and_then(|s| s.to_str()) == Some("json")
+                && path.file_name()
+                    .and_then(|s| s.to_str())
+                    .map(|s| s.contains(".meta."))
+                    .unwrap_or(false)
+            {
+                let metadata_str = std::fs::read_to_string(&path)?;
+                let metadata: BackupMetadata = serde_json::from_str(&metadata_str)?;
+
+                // Filter if database specified
+                if let Some(filter) = database_filter {
+                    if !metadata.original_db_path.contains(filter) {
+                        continue;
+                    }
+                }
+
+                backups.push(metadata);
+            }
+        }
+
+        if backups.is_empty() {
+            println!("No backups found.");
+            return Ok(());
+        }
+
+        // Sort by timestamp (newest first)
+        backups.sort_by(|a, b| b.backup_timestamp.cmp(&a.backup_timestamp));
+
+        // Output based on format
+        match output_format.unwrap_or(&OutputFormat::Table) {
+            OutputFormat::Json => {
+                let json = serde_json::to_string_pretty(&backups)?;
+                println!("{}", json);
+            }
+            OutputFormat::Csv => {
+                println!("timestamp,original_db,backup_file,version");
+                for backup in backups {
+                    println!(
+                        "{},{},{},{}",
+                        backup.backup_timestamp,
+                        backup.original_db_path,
+                        backup.backup_db_path,
+                        backup.surveilr_version
+                    );
+                }
+            }
+            OutputFormat::Markdown => {
+                println!("| Timestamp | Original DB | Backup File | Version |");
+                println!("|-----------|-------------|-------------|---------|");
+                for backup in backups {
+                    println!(
+                        "| {} | {} | {} | {} |",
+                        backup.backup_timestamp,
+                        backup.original_db_path,
+                        backup.backup_db_path,
+                        backup.surveilr_version
+                    );
+                }
+            }
+            OutputFormat::Table => {
+                use comfy_table::*;
+                let mut table = Table::new();
+                table.set_header(vec!["Timestamp", "Original DB", "Backup File", "Version"]);
+
+                for backup in backups {
+                    table.add_row(vec![
+                        backup.backup_timestamp,
+                        backup.original_db_path,
+                        backup.backup_db_path,
+                        backup.surveilr_version,
+                    ]);
+                }
+
+                println!("{}", table);
+            }
+        }
+
+        Ok(())
+    }
+
+    fn restore_backup(
+        &self,
+        backup_dir: &str,
+        database: Option<&str>,
+        backup_file: Option<&str>,
+        delete_backup: bool,
+        force: bool,
+    ) -> anyhow::Result<()> {
+        use std::path::{Path, PathBuf};
+
+        // Determine which backup to restore
+        let (backup_path, metadata) = if let Some(backup_file) = backup_file {
+            // Restore from specific backup
+            let backup_path = PathBuf::from(backup_file);
+            let metadata_path = PathBuf::from(format!("{}.meta.json", backup_file));
+
+            if !backup_path.exists() {
+                anyhow::bail!("Backup file not found: {}", backup_file);
+            }
+
+            let metadata = if metadata_path.exists() {
+                let metadata_str = std::fs::read_to_string(&metadata_path)?;
+                serde_json::from_str(&metadata_str)?
+            } else {
+                BackupMetadata {
+                    backup_timestamp: "unknown".to_string(),
+                    original_db_path: database.unwrap_or("unknown").to_string(),
+                    backup_db_path: backup_file.to_string(),
+                    merge_candidates: vec![],
+                    merge_patterns: vec![],
+                    surveilr_version: "unknown".to_string(),
+                }
+            };
+
+            (backup_path, metadata)
+        } else if let Some(database) = database {
+            // Find most recent backup for database
+            let backup_path = Path::new(backup_dir);
+
+            if !backup_path.exists() {
+                anyhow::bail!("Backup directory not found: {}", backup_dir);
+            }
+
+            let mut backups: Vec<(PathBuf, BackupMetadata)> = Vec::new();
+
+            for entry in std::fs::read_dir(backup_path)? {
+                let entry = entry?;
+                let path = entry.path();
+
+                if path.extension().and_then(|s| s.to_str()) == Some("json")
+                    && path.file_name()
+                        .and_then(|s| s.to_str())
+                        .map(|s| s.contains(".meta."))
+                        .unwrap_or(false)
+                {
+                    let metadata_str = std::fs::read_to_string(&path)?;
+                    let metadata: BackupMetadata = serde_json::from_str(&metadata_str)?;
+
+                    if metadata.original_db_path.contains(database) {
+                        let backup_db_path = PathBuf::from(&metadata.backup_db_path);
+                        backups.push((backup_db_path, metadata));
+                    }
+                }
+            }
+
+            if backups.is_empty() {
+                anyhow::bail!("No backups found for database: {}", database);
+            }
+
+            // Sort by timestamp and take most recent
+            backups.sort_by(|a, b| b.1.backup_timestamp.cmp(&a.1.backup_timestamp));
+            backups.into_iter().next().unwrap()
+        } else {
+            anyhow::bail!("Must specify either --database or --backup");
+        };
+
+        let target_db = &metadata.original_db_path;
+
+        // Confirmation unless --force
+        if !force {
+            println!("This will restore:");
+            println!("  From: {}", backup_path.display());
+            println!("  To:   {}", target_db);
+            println!("\n⚠️  WARNING: This will REPLACE the current database!");
+            println!("Type 'yes' to continue: ");
+
+            let mut input = String::new();
+            std::io::stdin().read_line(&mut input)?;
+
+            if input.trim().to_lowercase() != "yes" {
+                println!("Restore cancelled.");
+                return Ok(());
+            }
+        }
+
+        println!("Restoring {} from backup...", target_db);
+
+        // Create safety backup if current database exists
+        if Path::new(target_db).exists() {
+            let safety_backup = format!("{}.pre-restore-{}",
+                target_db,
+                chrono::Utc::now().format("%Y%m%d_%H%M%S")
+            );
+            println!("Creating safety backup: {}", safety_backup);
+            std::fs::copy(target_db, &safety_backup)?;
+        }
+
+        // Perform restore
+        std::fs::copy(&backup_path, target_db)?;
+
+        println!("✓ Database restored successfully: {}", target_db);
+
+        // Delete backup if requested
+        if delete_backup {
+            println!("Deleting backup file...");
+            std::fs::remove_file(&backup_path)?;
+
+            // Construct metadata path by appending .meta.json to the backup path
+            let metadata_path = PathBuf::from(format!("{}.meta.json", backup_path.display()));
+            if metadata_path.exists() {
+                std::fs::remove_file(metadata_path)?;
+            }
+
+            println!("✓ Backup deleted.");
+        }
+
         Ok(())
     }
 }
