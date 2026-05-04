@@ -37,6 +37,9 @@ pub async fn ingest_files(
     lifecycle_sql: Option<Script>,
     extns: Vec<String>,
 ) -> Result<String> {
+    // Validate arguments
+    ingest_args.validate()?;
+
     // Check if watch mode is enabled
     if ingest_args.watch {
         return start_watch_mode(debug, ingest_args, lifecycle_sql, extns).await;
@@ -257,10 +260,38 @@ fn ingest_files_core(
                 return Err(format!("Path '{}' does not exist", normalized_path));
             }
 
-            // Try to canonicalize (this will catch permission errors)
+            // Try to canonicalize
             match std::fs::canonicalize(path) {
                 Ok(canonical_path_buf) => {
-                    Ok(Some(canonical_path_buf.into_os_string().into_string().unwrap()))
+                    // Check if we can actually read the directory
+                    if path.is_dir() {
+                        match std::fs::read_dir(path) {
+                            Ok(_) => {
+                                Ok(Some(canonical_path_buf.into_os_string().into_string().unwrap()))
+                            }
+                            Err(e) => {
+                                if e.kind() == std::io::ErrorKind::PermissionDenied {
+                                    Err(format!("Permission denied reading directory '{}': {}", normalized_path, e))
+                                } else {
+                                    Err(format!("Failed to read directory '{}': {}", normalized_path, e))
+                                }
+                            }
+                        }
+                    } else {
+                        // For files, check if we can read the metadata
+                        match std::fs::metadata(path) {
+                            Ok(_) => {
+                                Ok(Some(canonical_path_buf.into_os_string().into_string().unwrap()))
+                            }
+                            Err(e) => {
+                                if e.kind() == std::io::ErrorKind::PermissionDenied {
+                                    Err(format!("Permission denied accessing file '{}': {}", normalized_path, e))
+                                } else {
+                                    Err(format!("Failed to access file '{}': {}", normalized_path, e))
+                                }
+                            }
+                        }
+                    }
                 }
                 Err(e) => {
                     // Check if it's a permission error

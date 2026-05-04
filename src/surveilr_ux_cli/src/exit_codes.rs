@@ -151,6 +151,15 @@ impl ErrorExt for anyhow::Error {
             return ExitCode::IoError;
         }
 
+        // Check usage errors BEFORE database errors
+        // (error messages may contain "sql" in flag names but should be classified as usage errors)
+        if error_lower.contains("invalid argument")
+            || error_lower.contains("usage")
+            || error_lower.contains("required")
+            || error_lower.contains("requires") {
+            return ExitCode::UsageError;
+        }
+
         // Check data format errors BEFORE database errors
         // (CSV errors may contain "SQL" but should be classified as format errors)
         if error_lower.contains("parse")
@@ -174,12 +183,6 @@ impl ErrorExt for anyhow::Error {
             || error_lower.contains("timeout")
             || error_lower.contains("http") {
             return ExitCode::NetworkError;
-        }
-
-        if error_lower.contains("invalid argument")
-            || error_lower.contains("usage")
-            || error_lower.contains("required") {
-            return ExitCode::UsageError;
         }
 
         if error_lower.contains("config") {

@@ -444,6 +444,17 @@ impl IngestFilesArgs {
         serde_json::to_string_pretty(self)
             .map_err(|e| anyhow!("Failed to serialize to pretty JSON: {}", e))
     }
+
+    pub fn validate(&self) -> anyhow::Result<()> {
+        // Validate that if capex_stdin_key is provided, capex_stdin_sql must also be provided
+        if self.capex_stdin_key.is_some() && self.capex_stdin_sql.is_none() {
+            anyhow::bail!("--capex-stdin-key requires --capex-stdin-sql to be specified");
+        }
+        if self.capex_stdin_sql.is_some() && self.capex_stdin_key.is_none() {
+            anyhow::bail!("--capex-stdin-sql requires --capex-stdin-key to be specified");
+        }
+        Ok(())
+    }
 }
 
 
