@@ -161,7 +161,9 @@ pub struct OrchestrationArgs {
 
 #[derive(Debug, Subcommand, Clone, Serialize)]
 pub enum OrchestrationCommands {
+    /// View orchestration session history and execution logs
     Sessions,
+    /// Execute SQL code cells from notebooks stored in the database
     Notebooks {
         /// search for these notebooks (include % for LIKE otherwise =)
         #[arg(short, long)]
