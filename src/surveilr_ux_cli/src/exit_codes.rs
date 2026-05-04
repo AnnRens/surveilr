@@ -147,7 +147,11 @@ impl ErrorExt for anyhow::Error {
             || error_lower.contains("read error")
             || error_lower.contains("write error")
             || error_lower.contains("write failed")
-            || error_lower.contains("read failed") {
+            || error_lower.contains("read failed")
+            || error_lower.contains("unable to open database file")
+            || error_lower.contains("error code 14") // SQLITE_CANTOPEN
+            || error_lower.contains("error code 10") // SQLITE_IOERR
+            || error_lower.contains("error code 11") { // SQLITE_CORRUPT (I/O related)
             return ExitCode::IoError;
         }
 
