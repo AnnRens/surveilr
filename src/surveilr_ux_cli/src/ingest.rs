@@ -128,20 +128,17 @@ impl Ingest {
                             )
                         }
                         OutputFormat::Markdown => {
-                            // Convert JSON to Markdown table format
+                            // Convert JSON to Markdown table format with aligned columns
                             let value = dbc.query_result_as_json_value(
                                 sql,
                                 rusqlite::params![ingest_session_id],
                             )?;
                             if let serde_json::Value::Array(ref rows) = value {
                                 if let Some(serde_json::Value::Object(obj)) = rows.first() {
-                                    // Print header
                                     let headers: Vec<_> = obj.keys().map(|s| s.as_str()).collect();
-                                    println!("\n==> `ur_ingest_session_files_stats` for session ID '{ingest_session_id}':");
-                                    println!("| {} |", headers.join(" | "));
-                                    println!("|{}|", headers.iter().map(|_| "---").collect::<Vec<_>>().join("|"));
 
-                                    // Print rows
+                                    // Collect all row data
+                                    let mut all_rows: Vec<Vec<String>> = Vec::new();
                                     for row in rows {
                                         if let serde_json::Value::Object(row_obj) = row {
                                             let values: Vec<String> = headers.iter()
@@ -156,8 +153,42 @@ impl Ingest {
                                                         .unwrap_or_default()
                                                 })
                                                 .collect();
-                                            println!("| {} |", values.join(" | "));
+                                            all_rows.push(values);
                                         }
+                                    }
+
+                                    // Calculate column widths
+                                    let mut col_widths: Vec<usize> = headers.iter().map(|h| h.len()).collect();
+                                    for row in &all_rows {
+                                        for (i, val) in row.iter().enumerate() {
+                                            if val.len() > col_widths[i] {
+                                                col_widths[i] = val.len();
+                                            }
+                                        }
+                                    }
+
+                                    println!("\n==> `ur_ingest_session_files_stats` for session ID '{ingest_session_id}':");
+
+                                    // Print header with padding
+                                    let header_parts: Vec<String> = headers.iter()
+                                        .enumerate()
+                                        .map(|(i, h)| format!("{:width$}", h, width = col_widths[i]))
+                                        .collect();
+                                    println!("| {} |", header_parts.join(" | "));
+
+                                    // Print separator with proper dash count
+                                    let separator_parts: Vec<String> = col_widths.iter()
+                                        .map(|w| "-".repeat(*w))
+                                        .collect();
+                                    println!("| {} |", separator_parts.join(" | "));
+
+                                    // Print rows with padding
+                                    for row in all_rows {
+                                        let row_parts: Vec<String> = row.iter()
+                                            .enumerate()
+                                            .map(|(i, v)| format!("{:width$}", v, width = col_widths[i]))
+                                            .collect();
+                                        println!("| {} |", row_parts.join(" | "));
                                     }
                                 }
                             }
