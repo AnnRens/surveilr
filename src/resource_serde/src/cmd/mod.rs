@@ -341,6 +341,7 @@ pub struct IngestArgs {
 ///     surveilr ingest files -r /data --watch
 ///
 ///     # Ingest with custom database location
+///
 ///     surveilr ingest files -r /data -d custom.db --stats-json
 #[derive(Debug, Serialize, Args, Clone)]
 pub struct IngestFilesArgs {
