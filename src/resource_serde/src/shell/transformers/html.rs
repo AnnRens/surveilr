@@ -54,8 +54,13 @@ impl HtmlTransformer {
     }
 
     fn convert_html_to_value(&self, html: &str) -> anyhow::Result<serde_json::Value> {
-        let html = ammonia::clean(html);
-        let parsed_html = Dom::parse(&html)
+        // Parse HTML directly without sanitization to preserve all elements, attributes, and semantic tags
+        // Note: ammonia::clean() was previously used here but removed it because:
+        // - It strips form elements (form, input, button, select, etc.)
+        // - It removes most attributes except those on a strict allowlist
+        // - It removes semantic tags considered "unsafe"
+        // Since this is for data transformation (not web rendering), we need complete HTML preservation
+        let parsed_html = Dom::parse(html)
             .map_err(|err| anyhow!("Failed to parse HTML element.\nError: {err:#?}"))?;
         let json_string = parsed_html.to_json_pretty()?;
 
