@@ -158,8 +158,8 @@ Verify surveilr specific functions like `surveilr_version()` and `surveilr_mask(
 @id SURVEILR-REGRESSION-001
 
 ```yaml HFM
-cycle: 3.49.0
-cycle-date: 05-04-2026
+cycle: 3.50.0
+cycle-date: 05-09-2026
 severity: Low
 assignee: Ann Jose
 status: passed
@@ -203,8 +203,8 @@ Verify that `eval()` function can execute arbitrary SQL and return results as st
 @id SURVEILR-REGRESSION-002
 
 ```yaml HFM
-cycle: 3.49.0
-cycle-date: 05-04-2026
+cycle: 3.50.0
+cycle-date: 05-09-2026
 severity: Low
 assignee: Ann Jose
 status: passed
@@ -248,8 +248,8 @@ Verify that `eval()` joins multiple result values with separators.
 @id SURVEILR-REGRESSION-003
 
 ```yaml HFM
-cycle: 3.49.0
-cycle-date: 05-04-2026
+cycle: 3.50.0
+cycle-date: 05-09-2026
 severity: Low
 assignee: Ann Jose
 status: passed
@@ -292,8 +292,8 @@ Verify that `eval()` joins multiple rows into a single string.
 @id SURVEILR-REGRESSION-004
 
 ```yaml HFM
-cycle: 3.49.0
-cycle-date: 05-04-2026
+cycle: 3.50.0
+cycle-date: 05-09-2026
 severity: Low
 assignee: Ann Jose
 status: passed
@@ -339,8 +339,8 @@ Verify various text functions: substring, slice, right, index.
 @id SURVEILR-REGRESSION-005
 
 ```yaml HFM
-cycle: 3.49.0
-cycle-date: 05-04-2026
+cycle: 3.50.0
+cycle-date: 05-09-2026
 severity: Low
 assignee: Ann Jose
 status: passed
@@ -385,8 +385,8 @@ Verify regular expression functions: like, substr, capture, replace.
 @id SURVEILR-REGRESSION-006
 
 ```yaml HFM
-cycle: 3.49.0
-cycle-date: 05-04-2026
+cycle: 3.50.0
+cycle-date: 05-09-2026
 severity: Low
 assignee: Ann Jose
 status: passed
@@ -430,8 +430,8 @@ Verify `lines_read` function to read file content line by line.
 @id SURVEILR-REGRESSION-007
 
 ```yaml HFM
-cycle: 3.49.0
-cycle-date: 05-04-2026
+cycle: 3.50.0
+cycle-date: 05-09-2026
 severity: Low
 assignee: Ann Jose
 status: passed
@@ -475,8 +475,8 @@ Verify VSV extension for reading custom separated values.
 @id SURVEILR-REGRESSION-008
 
 ```yaml HFM
-cycle: 3.49.0
-cycle-date: 05-04-2026
+cycle: 3.50.0
+cycle-date: 05-09-2026
 severity: Low
 assignee: Ann Jose
 status: passed
@@ -520,8 +520,8 @@ Verify that `surveilr web-ui` starts a server on a specific port.
 @id SURVEILR-REGRESSION-009
 
 ```yaml HFM
-cycle: 3.49.0
-cycle-date: 05-04-2026
+cycle: 3.50.0
+cycle-date: 05-09-2026
 severity: Low
 assignee: Ann Jose
 status: passed
@@ -565,8 +565,8 @@ Verify `surveilr web-ui` without browser open flag.
 @id SURVEILR-REGRESSION-010
 
 ```yaml HFM
-cycle: 3.49.0
-cycle-date: 05-04-2026
+cycle: 3.50.0
+cycle-date: 05-09-2026
 severity: Low
 assignee: Ann Jose
 status: passed
@@ -609,8 +609,8 @@ Verify `admin credentials` command generates environment variables.
 @id SURVEILR-REGRESSION-011
 
 ```yaml HFM
-cycle: 3.49.0
-cycle-date: 05-04-2026
+cycle: 3.50.0
+cycle-date: 05-09-2026
 severity: Low
 assignee: Ann Jose
 status: passed
@@ -655,8 +655,8 @@ Verify `admin init` creates and initializes an RSSD.
 @id SURVEILR-REGRESSION-012
 
 ```yaml HFM
-cycle: 3.49.0
-cycle-date: 05-04-2026
+cycle: 3.50.0
+cycle-date: 05-09-2026
 severity: Low
 assignee: Ann Jose
 status: passed
@@ -699,8 +699,8 @@ Verify `admin merge` functionality to aggregate RSSDs.
 @id SURVEILR-REGRESSION-013
 
 ```yaml HFM
-cycle: 3.49.0
-cycle-date: 05-04-2026
+cycle: 3.50.0
+cycle-date: 05-09-2026
 severity: Low
 assignee: Ann Jose
 status: passed
@@ -744,8 +744,8 @@ Verify `doctor` command for system diagnostics.
 @id SURVEILR-REGRESSION-014
 
 ```yaml HFM
-cycle: 3.49.0
-cycle-date: 05-04-2026
+cycle: 3.50.0
+cycle-date: 05-09-2026
 severity: Low
 assignee: Ann Jose
 status: passed
@@ -791,8 +791,8 @@ Verify file ingestion dry-run and statistics output.
 @id SURVEILR-REGRESSION-015
 
 ```yaml HFM
-cycle: 3.49.0
-cycle-date: 05-04-2026
+cycle: 3.50.0
+cycle-date: 05-09-2026
 severity: Low
 assignee: Ann Jose
 status: passed
@@ -836,8 +836,8 @@ Verify capture of executable output during ingestion.
 @id SURVEILR-REGRESSION-016
 
 ```yaml HFM
-cycle: 3.49.0
-cycle-date: 05-04-2026
+cycle: 3.50.0
+cycle-date: 05-09-2026
 severity: Low
 assignee: Ann Jose
 status: passed
@@ -880,8 +880,8 @@ Verify ingestion of tasks via JSONL.
 @id SURVEILR-REGRESSION-017
 
 ```yaml HFM
-cycle: 3.49.0
-cycle-date: 05-04-2026
+cycle: 3.50.0
+cycle-date: 05-09-2026
 severity: Low
 assignee: Ann Jose
 status: passed
@@ -926,8 +926,8 @@ Verify deep file ingestion from directories and zip archives.
 @id SURVEILR-REGRESSION-018
 
 ```yaml HFM
-cycle: 3.49.0
-cycle-date: 05-04-2026
+cycle: 3.50.0
+cycle-date: 05-09-2026
 severity: Low
 assignee: Ann Jose
 status: passed
@@ -970,8 +970,8 @@ Verify file ingestion with tenant metadata.
 @id SURVEILR-REGRESSION-019
 
 ```yaml HFM
-cycle: 3.49.0
-cycle-date: 05-04-2026
+cycle: 3.50.0
+cycle-date: 05-09-2026
 severity: Low
 assignee: Ann Jose
 status: passed
@@ -1014,8 +1014,8 @@ Verify automatic CSV to SQLite table transformation.
 @id SURVEILR-REGRESSION-020
 
 ```yaml HFM
-cycle: 3.49.0
-cycle-date: 05-04-2026
+cycle: 3.50.0
+cycle-date: 05-09-2026
 severity: Low
 assignee: Ann Jose
 status: passed
@@ -1059,8 +1059,8 @@ Verify manual/automatic orchestration of HTML and XML files.
 @id SURVEILR-REGRESSION-021
 
 ```yaml HFM
-cycle: 3.49.0
-cycle-date: 05-04-2026
+cycle: 3.50.0
+cycle-date: 05-09-2026
 severity: Low
 assignee: Ann Jose
 status: passed
@@ -1099,8 +1099,8 @@ Verify shell execution with various outputs and engines.
 @id SURVEILR-REGRESSION-022
 
 ```yaml HFM
-cycle: 3.49.0
-cycle-date: 05-04-2026
+cycle: 3.50.0
+cycle-date: 05-09-2026
 severity: Low
 assignee: Ann Jose
 status: passed
@@ -1143,8 +1143,8 @@ Verify robust handling of SQL comments and string literals containing semicolons
 @id SURVEILR-REGRESSION-023
 
 ```yaml HFM
-cycle: 3.49.0
-cycle-date: 05-04-2026
+cycle: 3.50.0
+cycle-date: 05-09-2026
 severity: Low
 assignee: Ann Jose
 status: passed
@@ -1189,8 +1189,8 @@ Verify IMAP email ingestion with filtering and batching.
 @id SURVEILR-REGRESSION-024
 
 ```yaml HFM
-cycle: 3.49.0
-cycle-date: 05-04-2026
+cycle: 3.50.0
+cycle-date: 05-09-2026
 severity: Low
 assignee: Ann Jose
 status: passed
@@ -1234,8 +1234,8 @@ Verify extraction of email attachments during IMAP ingestion.
 @id SURVEILR-REGRESSION-025
 
 ```yaml HFM
-cycle: 3.49.0
-cycle-date: 05-04-2026
+cycle: 3.50.0
+cycle-date: 05-09-2026
 severity: Low
 assignee: Ann Jose
 status: passed
@@ -1279,8 +1279,8 @@ Verify graceful handling of invalid IMAP server/credentials.
 @id SURVEILR-REGRESSION-026
 
 ```yaml HFM
-cycle: 3.49.0
-cycle-date: 05-04-2026
+cycle: 3.50.0
+cycle-date: 05-09-2026
 severity: Low
 assignee: Ann Jose
 status: passed
@@ -1324,8 +1324,8 @@ Verify ingestion from Gmail-specific folders.
 @id SURVEILR-REGRESSION-027
 
 ```yaml HFM
-cycle: 3.49.0
-cycle-date: 05-04-2026
+cycle: 3.50.0
+cycle-date: 05-09-2026
 severity: Low
 assignee: Ann Jose
 status: passed
@@ -1368,8 +1368,8 @@ Verification of environment cleanup.
 @id SURVEILR-REGRESSION-028
 
 ```yaml HFM
-cycle: 3.49.0
-cycle-date: 05-04-2026
+cycle: 3.50.0
+cycle-date: 05-09-2026
 severity: Low
 assignee: Ann Jose
 status: passed
