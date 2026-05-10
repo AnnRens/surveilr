@@ -89,58 +89,6 @@ pub struct AdminMergeArgs {
     /// List of table name in SQL like pattern to match
     #[arg(short = 'p', long, default_value = "uniform_resource_%")]
     pub table_name_patterns: Vec<String>,
-
-    /// Create a backup before merge to enable unmerge restoration
-    #[arg(long)]
-    pub backup: bool,
-
-    /// Directory where backups are stored
-    #[arg(long, default_value = ".surveilr-backups")]
-    pub backup_dir: String,
-}
-
-/// Restore database from backup created during merge
-#[derive(Debug, Serialize, Args, Clone)]
-pub struct AdminUnmergeArgs {
-    #[command(subcommand)]
-    pub command: UnmergeCommands,
-
-    /// Directory where backups are stored
-    #[arg(short = 'D', long, default_value = ".surveilr-backups")]
-    pub backup_dir: String,
-}
-
-#[derive(Debug, Serialize, Subcommand, Clone)]
-pub enum UnmergeCommands {
-    /// List available backups
-    List {
-        /// Filter backups for specific target database
-        #[arg(short, long)]
-        database: Option<String>,
-
-        /// Output format for backup list
-        #[arg(long, value_enum)]
-        output: Option<OutputFormat>,
-    },
-
-    /// Restore database from backup
-    Restore {
-        /// Target database to restore (will find most recent backup)
-        #[arg(short, long)]
-        database: Option<String>,
-
-        /// Specific backup file to restore from
-        #[arg(short, long)]
-        backup: Option<String>,
-
-        /// Delete backup after successful restore
-        #[arg(long)]
-        delete_backup: bool,
-
-        /// Force restore without confirmation
-        #[arg(short, long)]
-        force: bool,
-    },
 }
 
 #[derive(Debug, Serialize, Subcommand, Clone)]
@@ -184,9 +132,6 @@ pub enum AdminCommands {
 
     /// merge multiple surveillance state databases into a single one
     Merge(AdminMergeArgs),
-
-    /// restore a database from a backup created during merge
-    Unmerge(AdminUnmergeArgs),
 
     /// generate CLI help markdown
     CliHelpMd,
