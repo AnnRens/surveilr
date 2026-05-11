@@ -489,6 +489,8 @@ surveilr shell --engine duckdb ./dataset-specific-package/anderson.sql.ts
 
 ## Merging multiple `RSSD`s into one using `surveilr` (`admin merge`)
 
+> **⚠️ Important: Always backup your databases before merging**
+
 Merging multiple _Resource Surveillance State SQLite Databases_ into one using
 `surveilr` _without_ running external `sqlite3`:
 
