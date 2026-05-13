@@ -23,7 +23,7 @@ impl CapturableExec {
     #[autometrics]
     pub fn execute(&self, cli: &super::Cli, args: &CapturableExecArgs) -> anyhow::Result<()> {
         match &args.command {
-            CapturableExecCommands::Ls {
+            CapturableExecCommands::List {
                 root_fs_path: root_path,
                 markdown,
                 output,

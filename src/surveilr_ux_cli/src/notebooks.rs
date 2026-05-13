@@ -21,7 +21,7 @@ impl Notebooks {
                 cell,
                 seps,
             } => self.cat(args, notebook, cell, *seps),
-            NotebooksCommands::Ls { migratable } => {
+            NotebooksCommands::List { migratable } => {
                 if *migratable {
                     self.ls_migrations(args)
                 } else {

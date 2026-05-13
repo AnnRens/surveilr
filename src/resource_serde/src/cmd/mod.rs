@@ -209,7 +209,8 @@ pub struct CapturableExecArgs {
 #[derive(Debug, Serialize, Subcommand, Clone)]
 pub enum CapturableExecCommands {
     /// list potential capturable executables
-    Ls {
+    #[command(name = "list", alias = "ls")]
+    List {
         /// one or more root paths to ingest
         #[arg(short, long, default_value = ".", default_missing_value = "always")]
         root_fs_path: Vec<String>,
@@ -502,7 +503,8 @@ pub enum NotebooksCommands {
     },
 
     /// list all notebooks
-    Ls {
+    #[command(name = "list", alias = "ls")]
+    List {
         /// list all SQL cells that will be handled by execute_migrations
         #[arg(short, long)]
         migratable: bool,
