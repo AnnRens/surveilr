@@ -286,7 +286,8 @@ impl Admin {
             }
         }
 
-        if args.sql_only {
+        // Check both --dry-run (new) and --sql-only (deprecated) for backwards compatibility
+        if args.dry_run || args.sql_only {
             println!("{sql_script}");
             Ok(())
         } else {

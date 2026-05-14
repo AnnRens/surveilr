@@ -45,9 +45,9 @@ pub struct AdminArgs {
 ///
 ///     surveilr admin merge -c "evidence-*.db" -d merged.db
 ///
-///     # Preview merge without executing (SQL only)
+///     # Preview merge without executing (dry run)
 ///
-///     surveilr admin merge -c "*.db" -d merged.db --sql-only
+///     surveilr admin merge -c "*.db" -d merged.db --dry-run
 ///
 ///     # Merge with table filtering
 ///
@@ -74,8 +74,12 @@ pub struct AdminMergeArgs {
     #[arg(short, long)]
     pub remove_existing_first: bool,
 
-    /// only generate SQL and emit to STDOUT (no actual merge)
+    /// preview merge without executing (shows SQL that would be executed)
     #[arg(long)]
+    pub dry_run: bool,
+
+    /// only generate SQL and emit to STDOUT (no actual merge) - deprecated: use --dry-run
+    #[arg(long, hide = true)]
     pub sql_only: bool,
 
     /// Output format for merge operation
