@@ -11,6 +11,7 @@ use resource_serde::{
     shell::{orchestration::orchestration_args::OrchestrationArgs, ShellArgs},
 };
 use serde::Serialize;
+use serde_json::json;
 #[cfg(feature = "deno")]
 use surveilr_deno_core::DenoRunArgs;
 use surveilr_osquery_ms::OsqueryMsArgs;
@@ -96,6 +97,9 @@ pub struct Cli {
 #[derive(Debug, Serialize, Subcommand, Clone)]
 pub enum CliCommands {
     Admin(AdminArgs),
+    /// Output machine-readable CLI schema for agent introspection
+    #[clap(name = "agent-context")]
+    AgentContext,
     #[clap(name = "ask-ai")]
     AskAi(AskAiArgs),
     CapturableExec(CapturableExecArgs),
@@ -118,6 +122,143 @@ pub enum CliCommands {
     Deno(DenoRunArgs),
 }
 
+fn output_agent_context() -> anyhow::Result<()> {
+    use crate::exit_codes::ExitCode;
+
+    let context = json!({
+        "schema_version": "1",
+        "cli_version": env!("CARGO_PKG_VERSION"),
+        "commands": {
+            "admin": {
+                "description": "Administrative database utilities",
+                "subcommands": ["init", "merge", "cli-help-md", "test", "credentials"]
+            },
+            "agent-context": {
+                "description": "Output machine-readable CLI schema for agent introspection"
+            },
+            "ask-ai": {
+                "description": "Ask AI utilities for natural language database queries",
+                "subcommands": ["sql"]
+            },
+            "capturable-exec": {
+                "description": "Test and manage executable scripts",
+                "subcommands": ["list", "test"]
+            },
+            "ingest": {
+                "description": "Ingest content from device file system and other sources",
+                "subcommands": ["files", "tasks", "imap"]
+            },
+            "mcp": {
+                "description": "MCP (Model Context Protocol) server utilities",
+                "subcommands": ["server", "list", "skill"]
+            },
+            "notebooks": {
+                "description": "Notebooks maintenance utilities",
+                "subcommands": ["cat", "list"]
+            },
+            "orchestrate": {
+                "description": "Execute SQL-based validation and transformations",
+                "subcommands": ["sessions", "notebooks", "transform-csv", "transform-html", "transform-xml", "transform-markdown"]
+            },
+            "web-ui": {
+                "description": "Start SQLPage web server"
+            },
+            "udi": {
+                "description": "Proxy external data sources as SQL databases",
+                "subcommands": ["pgp", "admin"]
+            }
+        },
+        "output_formats": ["json", "csv", "table", "markdown"],
+        "exit_codes": {
+            "0": {
+                "name": "Success",
+                "description": "Command completed successfully"
+            },
+            "1": {
+                "name": "GeneralError",
+                "description": "Unclassified error condition"
+            },
+            "2": {
+                "name": "UsageError",
+                "description": "Invalid arguments or command usage"
+            },
+            "3": {
+                "name": "NotFound",
+                "description": "Resource not found (file, database, path)"
+            },
+            "4": {
+                "name": "PermissionDenied",
+                "description": "Cannot read file or directory"
+            },
+            "5": {
+                "name": "DatabaseError",
+                "description": "SQL error, connection failed, schema mismatch"
+            },
+            "6": {
+                "name": "NetworkError",
+                "description": "HTTP request failed, connection timeout"
+            },
+            "64": {
+                "name": "ConfigError",
+                "description": "Invalid config file, missing configuration"
+            },
+            "65": {
+                "name": "DataFormatError",
+                "description": "Invalid JSON, malformed CSV, unparseable data"
+            },
+            "66": {
+                "name": "IoError",
+                "description": "Read failure, write failure, disk full"
+            },
+            "78": {
+                "name": "InvalidState",
+                "description": "Database not initialized, service not running"
+            }
+        },
+        "global_flags": {
+            "--device-name": {
+                "description": "Assign a distinct boundary to the device",
+                "type": "string"
+            },
+            "--lifecycle-sql": {
+                "description": "Execute lifecycle SQL before command",
+                "type": "string"
+            },
+            "--debug": {
+                "description": "Debug level (0-3, higher is more verbose)",
+                "type": "int",
+                "default": 0
+            },
+            "--quiet": {
+                "description": "Suppress all output except errors",
+                "type": "bool",
+                "default": false
+            },
+            "--log-mode": {
+                "description": "Logging output format",
+                "type": "enum",
+                "values": ["full", "json", "compact"]
+            }
+        },
+        "conventions": {
+            "vocabulary": {
+                "verbs": ["get", "list", "create", "update", "delete"],
+                "output_flag": "--output",
+                "force_flag": "--force",
+                "dry_run_flag": "--dry-run"
+            },
+            "stdin_stdout": {
+                "data_to_stdout": true,
+                "errors_to_stderr": true,
+                "non_interactive_by_default": true
+            }
+        }
+    });
+
+    println!("{}", serde_json::to_string_pretty(&context)?);
+    Ok(())
+}
+
 pub async fn execute(cli: &Cli) -> anyhow::Result<()> {
     let script = match &cli.lifecycle_sql {
         Some(lifecycle) => {
@@ -134,6 +275,7 @@ pub async fn execute(cli: &Cli) -> anyhow::Result<()> {
     match &cli.command {
         #[cfg(feature = "deno")]
         Some(CliCommands::Deno(args)) => args.run().await,
+        Some(CliCommands::AgentContext) => output_agent_context(),
         Some(CliCommands::Admin(args)) => admin::Admin::default().execute(args, script.clone()),
         Some(CliCommands::AskAi(args)) => askai::AskAi::default().execute(cli, args).await,
         Some(CliCommands::CapturableExec(args)) => {
