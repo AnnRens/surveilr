@@ -228,7 +228,7 @@ impl DocumentTransformer for MarkItDownTransformer {
                     String::new()
                 };
                 
-                eprintln!("Warning: Corrupted file '{}' skipped due to conversion error{}", file_path.display(), panic_details);
+                eprintln!("Warning: File '{}' ingested but transformation failed due to conversion error{}", file_path.display(), panic_details);
                 
                 Err("File appears to be severely corrupted and caused a panic during processing".into())
             }
