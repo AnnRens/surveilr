@@ -21,11 +21,11 @@ impl Notebooks {
                 cell,
                 seps,
             } => self.cat(args, notebook, cell, *seps),
-            NotebooksCommands::List { migratable } => {
+            NotebooksCommands::List { migratable, limit } => {
                 if *migratable {
-                    self.ls_migrations(args)
+                    self.ls_migrations(args, *limit)
                 } else {
-                    self.ls(args)
+                    self.ls(args, *limit)
                 }
             }
         }
@@ -64,7 +64,7 @@ impl Notebooks {
         Ok(())
     }
 
-    fn ls(&self, args: &NotebooksArgs) -> anyhow::Result<()> {
+    fn ls(&self, args: &NotebooksArgs, limit: Option<usize>) -> anyhow::Result<()> {
         if let Some(db_fs_path) = args.state_db_fs_path.as_deref() {
             if let Ok(conn) =
                 Connection::open_with_flags(db_fs_path, OpenFlags::SQLITE_OPEN_READ_WRITE)
@@ -75,9 +75,14 @@ impl Notebooks {
                     Ok(())
                 })
                 .unwrap();
+                let to_display = if let Some(lim) = limit {
+                    &rows[..lim.min(rows.len())]
+                } else {
+                    &rows
+                };
                 println!(
                     "{}",
-                    as_ascii_table(&["Notebook", "Kernel", "Cell", "Versions", "ID"], &rows)
+                    as_ascii_table(&["Notebook", "Kernel", "Cell", "Versions", "ID"], to_display)
                 );
             } else {
                 info!("Notebooks command requires a database: {}", db_fs_path);
@@ -86,7 +91,7 @@ impl Notebooks {
         Ok(())
     }
 
-    fn ls_migrations(&self, args: &NotebooksArgs) -> anyhow::Result<()> {
+    fn ls_migrations(&self, args: &NotebooksArgs, limit: Option<usize>) -> anyhow::Result<()> {
         if let Some(db_fs_path) = args.state_db_fs_path.as_deref() {
             if let Ok(conn) =
                 Connection::open_with_flags(db_fs_path, OpenFlags::SQLITE_OPEN_READ_WRITE)
@@ -101,9 +106,14 @@ impl Notebooks {
                 )
                 .unwrap();
                 info!("All cells that are candidates for migration (including duplicates)");
+                let to_display = if let Some(lim) = limit {
+                    &rows[..lim.min(rows.len())]
+                } else {
+                    &rows
+                };
                 println!(
                     "{}",
-                    as_ascii_table(&["Notebook", "Cell", "Code Hash", "ID"], &rows)
+                    as_ascii_table(&["Notebook", "Cell", "Code Hash", "ID"], to_display)
                 );
 
                 let mut rows: Vec<Vec<String>> = Vec::new(); // Declare the rows as a vector of vectors of strings
@@ -116,9 +126,14 @@ impl Notebooks {
                 )
                 .unwrap();
                 info!("All cells deemed to be migratable (unique rows)");
+                let to_display = if let Some(lim) = limit {
+                    &rows[..lim.min(rows.len())]
+                } else {
+                    &rows
+                };
                 println!(
                     "{}",
-                    as_ascii_table(&["Notebook", "Cell", "Code Hash", "ID"], &rows)
+                    as_ascii_table(&["Notebook", "Cell", "Code Hash", "ID"], to_display)
                 );
 
                 let mut rows: Vec<Vec<String>> = Vec::new(); // Declare the rows as a vector of vectors of strings
@@ -131,9 +146,14 @@ impl Notebooks {
                 )
                 .unwrap();
                 info!("All cells that should be migrated because they have not been executed");
+                let to_display = if let Some(lim) = limit {
+                    &rows[..lim.min(rows.len())]
+                } else {
+                    &rows
+                };
                 println!(
                     "{}",
-                    as_ascii_table(&["Notebook", "Cell", "Code Hash", "ID"], &rows)
+                    as_ascii_table(&["Notebook", "Cell", "Code Hash", "ID"], to_display)
                 );
 
                 let mut rows: Vec<Vec<String>> = Vec::new(); // Declare the rows as a vector of vectors of strings
@@ -164,6 +184,11 @@ impl Notebooks {
                 )
                 .unwrap();
                 info!("code_notebook_state");
+                let to_display = if let Some(lim) = limit {
+                    &rows[..lim.min(rows.len())]
+                } else {
+                    &rows
+                };
                 println!(
                     "{}",
                     as_ascii_table(
@@ -171,7 +196,7 @@ impl Notebooks {
                             "Notebook", "Kernel", "Cell", "From", "To", "Remarks", "When",
                             "Cell ID"
                         ],
-                        &rows
+                        to_display
                     )
                 );
             } else {

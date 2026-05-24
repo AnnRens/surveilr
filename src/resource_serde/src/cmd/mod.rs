@@ -226,6 +226,10 @@ pub enum CapturableExecCommands {
         /// Output format for results (json, csv, table, markdown)
         #[arg(long, value_enum, default_value = "table")]
         output: OutputFormat,
+
+        /// Limit the number of results returned (default: unlimited)
+        #[arg(long)]
+        limit: Option<usize>,
     },
 
     /// test capturable executables files
@@ -512,6 +516,10 @@ pub enum NotebooksCommands {
         /// list all SQL cells that will be handled by execute_migrations
         #[arg(short, long)]
         migratable: bool,
+
+        /// Limit the number of results returned (default: unlimited)
+        #[arg(long)]
+        limit: Option<usize>,
     },
 }
 
@@ -677,6 +685,10 @@ pub enum McpCommands {
         /// target SQLite database (RSSD)
         #[arg(short='d', long, default_value = DEFAULT_STATEDB_FS_PATH, env="SURVEILR_STATEDB_FS_PATH")]
         state_db_fs_path: String,
+
+        /// Limit the number of results returned (default: unlimited)
+        #[arg(long)]
+        limit: Option<usize>,
     },
 
     /// Generate SKILL.md format output for AI coding assistants

@@ -12,8 +12,8 @@ impl Mcp {
                 let server = McpServer::new(state_db_fs_path.clone());
                 server.start().await
             }
-            McpCommands::List { state_db_fs_path } => {
-                self.list_capabilities(state_db_fs_path).await
+            McpCommands::List { state_db_fs_path, limit } => {
+                self.list_capabilities(state_db_fs_path, *limit).await
             }
             McpCommands::Skill { state_db_fs_path } => {
                 self.generate_skill_md(state_db_fs_path).await
@@ -21,7 +21,7 @@ impl Mcp {
         }
     }
 
-    async fn list_capabilities(&self, db_path: &str) -> Result<()> {
+    async fn list_capabilities(&self, db_path: &str, limit: Option<usize>) -> Result<()> {
         use resource_serde::mcp::resources::list_available_resources;
         use resource_serde::mcp::tools::list_available_tools;
         use rusqlite::Connection;
@@ -34,7 +34,12 @@ impl Mcp {
         // List resources
         println!("📚 Resources:");
         let resources = list_available_resources(&conn)?;
-        for resource in resources {
+        let resources_to_show = if let Some(lim) = limit {
+            resources.iter().take(lim).cloned().collect::<Vec<_>>()
+        } else {
+            resources
+        };
+        for resource in resources_to_show {
             let uri = resource["uri"].as_str().unwrap_or("");
             let name = resource["name"].as_str().unwrap_or("");
             let description = resource["description"].as_str().unwrap_or("");
@@ -47,7 +52,12 @@ impl Mcp {
         // List tools
         println!("🔧 Tools:");
         let tools = list_available_tools();
-        for tool in tools {
+        let tools_to_show = if let Some(lim) = limit {
+            tools.iter().take(lim).cloned().collect::<Vec<_>>()
+        } else {
+            tools
+        };
+        for tool in tools_to_show {
             let name = tool["name"].as_str().unwrap_or("");
             let description = tool["description"].as_str().unwrap_or("");
             println!("  • {}", name);

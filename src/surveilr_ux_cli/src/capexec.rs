@@ -27,6 +27,7 @@ impl CapturableExec {
                 root_fs_path: root_path,
                 markdown,
                 output,
+                limit,
             } => {
                 use resource_serde::cmd::OutputFormat;
                 // Determine output format: --markdown flag overrides for backward compatibility
@@ -37,9 +38,9 @@ impl CapturableExec {
                 };
 
                 match format {
-                    OutputFormat::Markdown => self.ls_markdown(cli, root_path),
+                    OutputFormat::Markdown => self.ls_markdown(cli, root_path, *limit),
                     OutputFormat::Table | OutputFormat::Json | OutputFormat::Csv => {
-                        self.ls_table(cli, root_path)
+                        self.ls_table(cli, root_path, *limit)
                     }
                 }
             }
@@ -49,7 +50,7 @@ impl CapturableExec {
         }
     }
 
-    fn ls_table(&self, _cli: &super::Cli, root_paths: &[String]) -> anyhow::Result<()> {
+    fn ls_table(&self, _cli: &super::Cli, root_paths: &[String], limit: Option<usize>) -> anyhow::Result<()> {
         let resources =
             ResourcesCollection::from_smart_ignore(root_paths, &Default::default(), None, false);
 
@@ -112,16 +113,21 @@ impl CapturableExec {
         }
 
         if !found.is_empty() {
+            let to_display = if let Some(lim) = limit {
+                &found[..lim.min(found.len())]
+            } else {
+                &found
+            };
             println!(
                 "{}",
-                common::format::as_ascii_table(&["Executable", "Nature", "Issue"], &found)
+                common::format::as_ascii_table(&["Executable", "Nature", "Issue"], to_display)
             );
         }
 
         Ok(())
     }
 
-    fn ls_markdown(&self, _cli: &super::Cli, root_paths: &[String]) -> anyhow::Result<()> {
+    fn ls_markdown(&self, _cli: &super::Cli, root_paths: &[String], limit: Option<usize>) -> anyhow::Result<()> {
         let classifier: EncounterableResourcePathClassifier = Default::default();
         let resources =
             ResourcesCollection::from_smart_ignore(root_paths, &classifier, None, false);
@@ -172,7 +178,14 @@ impl CapturableExec {
         );
         markdown.push("\n".to_string());
 
-        for resource_result in resources.uniform_resources() {
+        let resources_iter = resources.uniform_resources();
+        let resources_to_process: Box<dyn Iterator<Item = _>> = if let Some(lim) = limit {
+            Box::new(resources_iter.take(lim))
+        } else {
+            Box::new(resources_iter)
+        };
+
+        for resource_result in resources_to_process {
             match resource_result {
                 Ok(ur) => {
                     if let UniformResource::CapturableExec(cer) = &ur {

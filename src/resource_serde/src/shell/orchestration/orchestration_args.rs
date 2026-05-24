@@ -162,7 +162,11 @@ pub struct OrchestrationArgs {
 #[derive(Debug, Subcommand, Clone, Serialize)]
 pub enum OrchestrationCommands {
     /// View orchestration session history and execution logs
-    Sessions,
+    Sessions {
+        /// Limit the number of results returned (default: unlimited)
+        #[arg(long)]
+        limit: Option<usize>,
+    },
     /// Execute SQL code cells from notebooks stored in the database
     Notebooks {
         /// search for these notebooks (include % for LIKE otherwise =)
@@ -213,9 +217,12 @@ impl OrchestrationArgs {
                         )?;
                         transformer.insert().context("[shell]: transforming resources")?;
                     }
-                    OrchestrationCommands::Sessions => {
+                    OrchestrationCommands::Sessions { limit } => {
                         let sessions_reporting = SessionReport::new(&self.state_db_fs_path, None);
-                        let sessions = sessions_reporting.fetch_orchestration_sessions()?;
+                        let mut sessions = sessions_reporting.fetch_orchestration_sessions()?;
+                        if let Some(lim) = limit {
+                            sessions.truncate(*lim);
+                        }
                         sessions_reporting.display_orchestration_sessions(sessions);
                     }
                     OrchestrationCommands::Notebooks { notebook, cell, arg } => {
@@ -241,12 +248,15 @@ impl OrchestrationArgs {
             }
             (Some(nature), Some(command)) => {
                 match command {
-                    OrchestrationCommands::Sessions => {
+                    OrchestrationCommands::Sessions { limit } => {
                         let sessions_reporting = SessionReport::new(
-                            &self.state_db_fs_path, 
+                            &self.state_db_fs_path,
                             Some((*nature).clone().into())
                         );
-                        let sessions = sessions_reporting.fetch_orchestration_sessions()?;
+                        let mut sessions = sessions_reporting.fetch_orchestration_sessions()?;
+                        if let Some(lim) = limit {
+                            sessions.truncate(*lim);
+                        }
                         sessions_reporting.display_orchestration_sessions(sessions);
                     }
                     _ => anyhow::bail!("Using both nature and command is only supported for Sessions"),
