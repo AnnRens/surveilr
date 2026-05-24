@@ -2,51 +2,139 @@
   <img src="support/surveilr-logo-with-text-264x66px.png" width="264" height="66"/>
 </p>
 
-`surveilr` is an extendable file system inspector for performing surveillance of
-machine resources. It is used to walk resources like file systems and generate
-an SQLite database which can then be consumed by any computing environment that
-supports SQLite.
+# Turn Anything Into a Queryable SQLite Database
 
-The SQLite file which `surveilr` prepares is called the _Resource Surveillance
-State Database_ (`RSSD`) and once it's been generated it's no longer tied to
-`surveilr` and can be used by any other tool, service, application, or ETL'd
-into a data warehouse.
+**surveilr** is a local-first universal SQL layer that ingests operational data and outputs standard SQLite databases.
 
-`surveilr` now supports **hybrid orchestration** with DuckDB for high-performance 
-analytics while maintaining SQLite for reliable storage, providing dramatically 
-improved performance for complex analytical workloads.
+Turn your files, emails, and APIs into queryable databases you own—forever.
+
+- 📂 **File system indexing** — Any directory becomes queryable metadata with content transformation (CSV→SQL tables, HTML→JSON)
+- 📧 **Email ingestion** — IMAP to SQLite (Gmail, Outlook, any IMAP server)
+- 🔌 **API extraction** — 600+ Singer taps (GitHub, Jira, Salesforce, Stripe, databases)
+- 🔍 **Standard SQL** — No custom DSL, just SQLite you can query with any tool
+- 🏠 **Local-first** — Everything runs on your machine, offline-capable
+- 🔒 **You own the data** — Portable `.db` files you control forever
+
+The SQLite databases `surveilr` creates are called _Resource Surveillance State Databases_ (**RSSD**). Once generated, they're standard SQLite files—independent of surveilr and usable by any SQLite tool, service, or application forever.
+
+**Learn more:** [surveilr.com](https://surveilr.com/) | [Documentation](https://surveilr.com/docs) | [GitHub](https://github.com/surveilr/packages)
 
 ![Architecture](support/docs/architecture.drawio.svg)
 
+## Quick Start
+
+Install surveilr and immediately query your filesystem:
+
+```bash
+# Install (macOS/Linux)
+brew tap surveilr/tap && brew install surveilr
+
+# Create a database and scan your Documents folder
+surveilr admin init -d my-data.db
+surveilr ingest files -r ~/Documents -d my-data.db
+
+# Query it
+surveilr shell -d my-data.db
+```
+
+```sql
+-- Find all PDFs modified in the last 30 days
+SELECT file_path, size_bytes, last_modified
+FROM uniform_resource u
+JOIN ur_ingest_session_fs_path_entry e
+  ON u.uniform_resource_id = e.uniform_resource_id
+WHERE e.file_extn = 'pdf'
+  AND u.last_modified_at > datetime('now', '-30 days');
+```
+
+Your filesystem is now a queryable database you own forever.
+
+## Why surveilr?
+
+Most operational data ends up in one of three dead ends:
+1. **SaaS dashboards** you can't query your way
+2. **One-off scripts** that become unmaintainable
+3. **CSV exports** that lose context over time
+
+surveilr gives you a different option: **permanent, queryable SQLite databases**.
+
+### The SQLite Advantage
+
+surveilr doesn't invent a new database format. It uses **SQLite**—the world's most deployed database.
+
+- **Inspectable** — Open any `.db` file with DB Browser, VS Code, or `sqlite3`
+- **Durable** — SQLite files last decades
+- **Interoperable** — Works with Datasette, DuckDB, pandas, Observable, Grafana
+- **Portable** — One file, zero dependencies
+- **Permanent** — Your data doesn't disappear when a vendor shuts down
+
+Years from now, you'll still be able to open that `.db` file with any SQLite client and run new queries you haven't thought of yet.
+
+### Local-First. No Cloud. You Own It.
+
+- ✅ **All data stays on your machine** — No upload, no sync, no cloud dependency
+- ✅ **Works completely offline** — Internet not required
+- ✅ **Inspectable** — Open the `.db` file with any SQLite client
+- ✅ **Portable** — Copy the file, query it anywhere
+- ✅ **No vendor lock-in** — Standard SQLite format, not proprietary
+- ✅ **Privacy-first** — Your data never leaves your control
+
+### High-Performance Analytics with DuckDB
+
+surveilr supports **hybrid orchestration** using DuckDB for high-performance analytical workloads while maintaining SQLite for reliable storage. This provides the best of both worlds: SQLite's reliability and DuckDB's columnar processing power.
+
+```bash
+# Standard SQLite orchestration (default)
+surveilr shell script.sql
+
+# High-performance DuckDB orchestration for analytics
+surveilr shell --engine duckdb script.sql
+```
+
+Use DuckDB orchestration for:
+- Large dataset analytics (multi-GB data processing)
+- Complex analytical queries (aggregations, window functions)
+- Performance-critical workflows
+- OLAP workloads requiring fast query execution
+
+See [DuckDB Orchestration](#duckdb-orchestration-high-performance-analytics) for details.
+
 ## Installation
 
-You can install the latest `surveilr` using either of the following one-liners:
+### macOS / Linux (Recommended)
 
 ```bash
-$ curl -sL https://raw.githubusercontent.com/opsfolio/releases.opsfolio.com/main/surveilr/install.sh | sh
-
-# if you want a different install path
-$ SURVEILR_HOME="$HOME/bin" curl -sL https://raw.githubusercontent.com/opsfolio/releases.opsfolio.com/main/surveilr/install.sh | sh
+brew tap surveilr/tap && brew install surveilr
 ```
 
-If you use `eget`:
+### Alternative Installation Methods
 
 ```bash
-$ eget opsfolio/releases.opsfolio.com --asset tar.gz
+# Using curl
+curl -sL https://raw.githubusercontent.com/opsfolio/releases.opsfolio.com/main/surveilr/install.sh | sh
+
+# Custom install path
+SURVEILR_HOME="$HOME/bin" curl -sL https://raw.githubusercontent.com/opsfolio/releases.opsfolio.com/main/surveilr/install.sh | sh
+
+# Using eget
+eget opsfolio/releases.opsfolio.com --asset tar.gz
 ```
 
-Here's how you get help for the various commands that `surveilr` provides:
+### Verify Installation
 
 ```bash
-$ surveilr --version                      # version information
-$ surveilr --help                         # get CLI help (pay special attention to ENV var names)
-$ surveilr --completions fish | source    # setup shell completions to reduce typing
+surveilr --version                      # version information
+surveilr doctor                          # check environment
+surveilr --help                         # get CLI help (pay special attention to ENV var names)
+surveilr --completions fish | source    # setup shell completions to reduce typing
 ```
+
+For other platforms and detailed installation instructions, see the [installation guide](https://surveilr.com/docs/installation).
 
 See [CLI Help](support/docs/CLI-help.md) for summary of what `surveilr --help`
 provides. Though [CLI Help](support/docs/CLI-help.md) is a good reference, it's
 best to depend on `surveilr --help` and `surveilr <command> --help` because it
-will more accurate for the latest version.
+will be more accurate for the latest version.
 
 ## Exit Codes
 
@@ -174,30 +262,35 @@ $ surveilrctl start
 $ surveilr osqueryctl --uri https://server.com
 ```
 
-## Checking what can be "walked" in the file system
+### Preview File Ingestion (Dry Run)
 
-Before you do any ingestion into SQLite `RSSD`s, you can get some statistics on
-what will be ingested when you use the `ingest` command in the next section. Use
-`--dry-run` to see a summary of what files will be ingested.
+Before ingesting files into your RSSD, preview what will be captured using `--dry-run`:
 
 ```bash
-$ surveilr ingest files --dry-run                        # show stats for CWD
-$ surveilr ingest files --dry-run -r /other -r /other2   # test some other director(ies)
+# Show stats for current working directory
+surveilr ingest files --dry-run
+
+# Test specific directories
+surveilr ingest files --dry-run -r /path/to/docs -r /path/to/data
 ```
 
-## Creating `RSSD`s by "walking" the file system
+This shows file counts, total size, and other statistics without creating a database.
+
+## File System Ingestion
+
+surveilr walks directories and captures file metadata into SQLite. Beyond basic file indexing, it can **transform structured content** from CSV, HTML, Markdown, and XML files into queryable formats.
 
 Unless you set the `SURVEILR_STATEDB_FS_PATH` env var, the default _Resource
 Surveillance State Database_ ("RSSD") will be `resource-surveillance.sqlite.db`.
 
 If you have many surveillance state SQLite databases and you want to query them
 as one database instead of individual `RSSD`s, you should use a pattern like
-like this so they can be easily merged using `surveilr admin merge-sql`. Add any
-kind of _identifying_ or _differenting_ field(s) like `$(hostname)` into the
+this so they can be easily merged using `surveilr admin merge-sql`. Add any
+kind of _identifying_ or _differentiating_ field(s) like `$(hostname)` into the
 `RSSD` filename.
 
 ```bash
-$ export SURVEILR_STATEDB_FS_PATH="resource-surveillance-$(hostname).sqlite.db"
+export SURVEILR_STATEDB_FS_PATH="resource-surveillance-$(hostname).sqlite.db"
 ```
 
 ### Device Identification in Docker and Multi-Environment Deployments
@@ -226,14 +319,26 @@ $ surveilr ingest files -r /data
 - Maintains consistent device tracking across deployments
 - Enables proper resource deduplication based on content
 
-Here's how you use the most common `ingest` patterns:
+### Basic File Ingestion
 
 ```bash
-$ surveilr ingest files --help                 # explain the `ingest` subcommand
-$ surveilr ingest files                        # walk the current working directory (CWD)
-$ surveilr ingest files -r /other -r /other2   # walk some other director(ies)
-$ surveilr ingest files --stats                # walk the current working directory (CWD) show stats afterwards
+# Get help
+surveilr ingest files --help
+
+# Scan current working directory
+surveilr ingest files
+
+# Scan specific directories
+surveilr ingest files -r ~/Documents -r ~/Projects
+
+# Show statistics after ingestion
+surveilr ingest files --stats
+
+# Specify a custom database file
+surveilr ingest files -r ~/Documents -d my-files.db
 ```
+
+Each ingestion creates a new **session** with a timestamp. Run multiple times to track file changes over time—surveilr uses content-based deduplication (SHA-256 hashes) so unchanged files are automatically deduplicated.
 
 ### File Watching Daemon Mode
 
@@ -338,27 +443,73 @@ $ sqlite3 resource-surveillance.sqlite.db \
 
 OCR behavior can be customized through the database resource pattern rules. See `uniform_resource_transform` documentation for details on transformation pipelines.
 
-## Singer Tap Data Ingestion
+## API Data Ingestion with Singer Taps
 
-`surveilr` supports ingesting data from [Singer taps](https://hub.meltano.com/), which are standardized data extraction tools that output JSONL format with `SCHEMA`, `RECORD`, and `STATE` message types.
+`surveilr` ingests data from APIs using [Singer taps](https://hub.meltano.com/)—Python scripts that follow the Singer protocol. There are **600+ pre-built Singer taps** for sources like GitHub, GitLab, Jira, Salesforce, Stripe, databases, and more.
+
+### How It Works
+
+1. **Create a capturable executable** — A script with the naming pattern `<name>.surveilr[singer].<ext>`
+2. **Run the tap** — surveilr executes the script and captures Singer JSONL output
+3. **Transform to SQL** — Use `orchestrate adapt-singer` to create queryable views
+
+### Example: GitHub API to SQL
 
 ```bash
-# Ingest Singer tap JSONL output
-$ surveilr ingest singer --jsonl-file-path tap-github.jsonl
-$ surveilr ingest singer --jsonl-file-path tap-salesforce.jsonl
+# 1. Create github.surveilr[singer].py (see example below)
+chmod +x github.surveilr[singer].py
 
-# View ingested Singer tap data  
-$ sqlite3 resource-surveillance.sqlite.db ".tables" | grep singer
-$ sqlite3 resource-surveillance.sqlite.db "SELECT COUNT(*) FROM singer_users;"
+# 2. Set environment variables
+export GITHUB_ACCESS_TOKEN="ghp_yourtoken"
+export GITHUB_REPOSITORY="microsoft/vscode"
+
+# 3. Initialize database and ingest
+surveilr admin init -d project.db
+surveilr ingest files -r ./github.surveilr[singer].py -d project.db
+
+# 4. Transform to SQL views
+surveilr orchestrate adapt-singer -d project.db --stream-prefix github_
+
+# 5. Query your data
+surveilr shell -d project.db
+```
+
+```sql
+-- Query GitHub commits from the last 7 days
+SELECT commit_sha, author, message, timestamp
+FROM github_commits
+WHERE timestamp > datetime('now', '-7 days')
+ORDER BY timestamp DESC;
+```
+
+### Example Capturable Executable
+
+```python
+#!/usr/bin/env python3
+# github.surveilr[singer].py
+import subprocess
+import os
+import json
+
+config = {
+    "access_token": os.getenv("GITHUB_ACCESS_TOKEN"),
+    "repository": os.getenv("GITHUB_REPOSITORY"),
+    "start_date": os.getenv("GITHUB_START_DATE", "2024-01-01T00:00:00Z")
+}
+
+subprocess.run([
+    "tap-github",
+    "--config", "-"
+], input=json.dumps(config), text=True)
 ```
 
 **Singer Tap Features:**
-- **Automatic table creation**: Tables are created automatically from Singer `SCHEMA` messages
-- **Type mapping**: Singer types (string, number, boolean) are mapped to appropriate SQL types
-- **Structured data**: Each Singer stream becomes a `singer_<stream_name>` table
-- **Column safety**: All columns are prefixed with `col_` to avoid SQL keyword conflicts
+- **600+ pre-built taps** — GitHub, Jira, Salesforce, Stripe, MySQL, PostgreSQL, and more
+- **Automatic table creation** — Views are created from Singer `SCHEMA` messages
+- **Incremental syncs** — Singer STATE messages enable bookmark-based updates
+- **Standard SQL output** — Each stream becomes a queryable view like `github_commits`
 
-Singer taps are available for hundreds of data sources including GitHub, Salesforce, MySQL, PostgreSQL, and more. Visit the [Singer Hub](https://hub.meltano.com/) to find taps for your data sources.
+Visit the [Singer Hub](https://hub.meltano.com/) to find taps for your data sources. For detailed examples, see the [API ingestion guide](https://surveilr.com/docs/guides/api-ingestion).
 
 ## Creating `RSSD`s by executing shell tasks
 
@@ -710,15 +861,44 @@ $ surveilr notebooks cat --cell infoSchemaOsQueryATCs | sqlite3 resource-surveil
 $ sqlite3 resource-surveillance.sqlite.db "select interpretable_code from stored_notebook_cell where cell_name = 'infoSchemaOsQueryATCs'" | sqlite3 device-content.sqlite.db
 ```
 
-## Email Ingestion
+## Email Ingestion (IMAP)
 
-The `surveilr ingest imap` command faclitates the ingestion of emails from a single email address into a queryable SQL format. It enables conversion of emails from specified folders in the mailbox into structured data, enhancing the ability to analyze and query email content directly within the already provided RSSD.
+Turn your email inbox into a queryable SQL database. The `surveilr ingest imap` command ingests emails from IMAP servers (Gmail, Outlook, etc.) into structured tables you can query with SQL.
 
-- **Data Transformation**: The command converts the original text of the email stored in the `ur_ingest_session_imap_acct_folder` table. For emails having a  text/html section, it transforms them into a valid, queryable JSON format, making it easier to perform SQL queries on email content.
-- **Supported Email Services**: Currently, the command supports Gmail and personal Outlook accounts only.
-- **App Passwords**: The password must be an App Password for authentication instead of the account's primary password. App Passwords provide a secure way of accessing your account through third-party applications. For guidance on creating an App Password, please refer [here]() to learn how to create app passwords.
+### Quick Start
 
-Support for attachements is in the works.
+```bash
+# Initialize database
+surveilr admin init -d email.db
+
+# Ingest from Gmail
+surveilr ingest imap -u user@gmail.com -p 'app-password' -a "imap.gmail.com" -d email.db
+
+# Query your emails
+surveilr shell -d email.db
+```
+
+```sql
+-- Find all emails from a specific sender
+SELECT subject, from_addr, date
+FROM ur_ingest_session_imap_acct_folder_message
+WHERE from_addr LIKE '%example.com%'
+ORDER BY date DESC;
+
+-- Find emails with attachments
+SELECT subject, from_addr, attachment_count
+FROM ur_ingest_session_imap_acct_folder_message
+WHERE attachment_count > 0;
+```
+
+### Requirements
+
+- **Supported Services**: Gmail, Outlook, and any IMAP-compatible email server
+- **App Passwords**: Use an App Password (not your account password) for authentication
+  - [Gmail App Passwords](https://support.google.com/accounts/answer/185833)
+  - [Outlook App Passwords](https://support.microsoft.com/account-billing/using-app-passwords-with-apps-that-dont-support-two-step-verification-5896ed9b-4263-e681-128a-a6f2979a7944)
+
+**Note**: Attachment ingestion is currently in development.
 
 ### IMAP Watch Mode (Daemon)
 
@@ -741,60 +921,103 @@ $ surveilr ingest imap --watch --watch-interval "0 0 9,17 * * * *" -u user@outlo
 - **Error resilience**: Failed polling attempts are logged but don't stop the daemon
 - **Real-time logging**: Shows next scheduled poll time and ingestion status
 
-### Manual Examples
-```bash
-$ surveilr ingest imap -u user@outlook.com -p 'apppassword' -a "outlook.office365.com" -f="inb*" ## -f is a regeular expression with the dafult being "*" to match all folders.mailboxes
-$ surveilr ingest imap -u user@gmail.com -p 'apppassword' -a "imap.gmail.com" --batch-size=10000
-```
-
-## TRansformations
-The `surveilr transform` adds the ability to directly query your emails by performing actions against the saved emails un the RSSD. This functionality is versatile and particularly beneficial when dealing with emails containing HTML content, such as embedded HTML documents. For instance, if you aim to filter all anchor tags within your emails in the RSSD that contain ".com" in their URLs, you can utilize the CSS selector `a[href*=".com"]`. `surveilr` efficiently parses the HTML content during ingestion, extracts information based on the specified CSS selector, and saves the extracted data in the `uniform_resource_transform` table for subsequent queries.
+### Advanced Options
 
 ```bash
-$ surveilr ingest imap -u user@gmail.com -p 'apppassword' -a "imap.gmail.com" --batch-size=10000 ## load the emails into the RSSD
-$ surveilr transform html -f json -css-select="select-all-com-anchor-tags:a[href*='.com']
+# Ingest specific folders using regex
+surveilr ingest imap -u user@outlook.com -p 'apppassword' \
+  -a "outlook.office365.com" -f="inb*"  # Default is "*" (all folders)
+
+# Batch processing for large mailboxes
+surveilr ingest imap -u user@gmail.com -p 'apppassword' \
+  -a "imap.gmail.com" --batch-size=10000
+
+# Outlook/Office365
+surveilr ingest imap -u user@outlook.com -p 'apppassword' \
+  -a "outlook.office365.com" -d email.db
 ```
-**Note**: You can also delete transformations previoulsy carried out by specifying a `--reset-transforms` argument:
-```bash
-$ surveilr transform --reset-transform -css-select="select-all-img-tags:div img
-```
 
-**Important**: The `css-select` argument requires a name for the query and the corresponding CSS selector, separated by a ":". Additionally, you can specify multiple queries by passing several `css-select` arguments.
+For detailed examples and SQL queries, see the [email ingestion guide](https://surveilr.com/docs/guides/email-ingestion).
 
-## Project Lifecycle Management (PLM) Ingestion
+## Content Transformation
 
-The `surveilr ingest plm` command enables ingestion of issues and project data from various Project Lifecycle Management platforms into queryable SQL format. It supports GitHub, GitLab, Jira, and OpenProject platforms.
+`surveilr` can transform structured content from ingested files into queryable formats. This is particularly powerful for CSV, HTML, Markdown, and XML files.
 
-### Supported Platforms
-- **GitHub**: Issues, pull requests, and project data
-- **GitLab**: Issues and merge requests  
-- **Jira**: Issues and project tracking
-- **OpenProject**: Work packages and project management
-
-### PLM Watch Mode (Daemon)
-
-`surveilr` supports automatic issue monitoring through PLM watch mode, which periodically polls for new issues based on cron expressions.
+### Transform CSV Files Into SQL Tables
 
 ```bash
-# Basic PLM watching - polls every 5 minutes (default)
-$ surveilr ingest plm --watch github -o surveilr -r surveilr -t your-github-token
+# Ingest directory with CSV files
+surveilr ingest files -r ~/data -d my-data.db
 
-# Custom polling interval - every hour
-$ surveilr ingest plm --watch --watch-interval "0 0 * * * * *" github -o myorg -r myrepo -t your-token
+# Transform all CSVs into queryable tables
+surveilr orchestrate transform-csv -d my-data.db
 
-# GitLab example - poll twice daily
-$ surveilr ingest plm --watch --watch-interval "0 0 9,17 * * * *" gitlab --host gitlab.com -o myorg -p myproject -t your-gitlab-token
-
-# Jira example - poll every 30 minutes
-$ surveilr ingest plm --watch --watch-interval "0 */30 * * * * *" jira --org https://mycompany.atlassian.net --project PROJ --key your-api-key --user your-email
+# Query the CSV data
+surveilr shell -d my-data.db
 ```
 
-**PLM Watch Features:**
-- **Cron-based scheduling**: Use standard cron expressions for flexible polling intervals
-- **Multi-platform support**: Works with GitHub, GitLab, Jira, and OpenProject
-- **Automatic issue ingestion**: New issues and updates are detected and ingested automatically
-- **Error resilience**: Failed polling attempts are logged but don't stop the daemon
-- **Real-time logging**: Shows next scheduled poll time and ingestion status
+```sql
+-- If you ingested sales-2024.csv, you can now query it
+SELECT * FROM sales_2024 WHERE revenue > 10000;
+```
+
+### Extract Data from HTML with CSS Selectors
+
+```bash
+# Extract all paragraphs inside divs
+surveilr orchestrate transform-html -d my-data.db \
+  --css-select "paragraphs:div > p"
+
+# Extract all links
+surveilr orchestrate transform-html -d my-data.db \
+  --css-select "links:a[href]"
+
+# Extract multiple elements
+surveilr orchestrate transform-html -d my-data.db \
+  --css-select "headers:h1, h2, h3" \
+  --css-select "images:img[src]"
+```
+
+The extracted data is stored in `uniform_resource_transform` table as JSON:
+
+```sql
+SELECT
+    file_path,
+    json_extract(transformed_content, '$.paragraphs') AS paragraphs
+FROM uniform_resource_transform
+WHERE nature = 'html';
+```
+
+### Transform Markdown Files
+
+```bash
+# Extract all headers
+surveilr orchestrate transform-markdown -d my-data.db \
+  --md-select "headers:# *"
+
+# Extract code blocks
+surveilr orchestrate transform-markdown -d my-data.db \
+  --md-select "code:```*```"
+```
+
+### Transform XML Files
+
+```bash
+# Parse XML into queryable JSON
+surveilr orchestrate transform-xml -d my-data.db
+```
+
+```sql
+SELECT
+    file_path,
+    json_extract(transformed_content, '$.root.item[0].name') AS item_name
+FROM uniform_resource_transform
+WHERE nature = 'xml';
+```
+
+**Note**: The `css-select` and `md-select` arguments require a name for the query and the corresponding selector, separated by a ":". You can specify multiple selectors by passing multiple arguments.
+
+For detailed examples, see the [file ingestion guide](https://surveilr.com/docs/guides/file-ingestion).
 
 ## Microsoft 365
 For enterprise Microsoft accounts, app passwords have been disabled and emails can only be accessed through an oauth method. `surveilr` now supports signing in to an enterprise account through two main methods.
@@ -1132,9 +1355,36 @@ However, it's important to note that SQLPage relies on timestamp updates to reco
 
 Check out the documentation [here](./src/udi_pgp/README.md)
 
+## Learn More
+
+### Documentation and Guides
+
+- **[surveilr.com](https://surveilr.com/docs)** — Official website and documentation
+- **[Installation Guide](https://surveilr.com/docs/installation)** — Detailed installation instructions for all platforms
+
+### Community and Support
+
+- **[GitHub Issues](https://github.com/surveilr/packages/issues)** — Bug reports and feature requests
+- **[GitHub Discussions](https://github.com/surveilr/packages/discussions)** — Community support and questions
+
 ## Contributing
 
 Check out [CONTRIBUTING.md](CONTRIBUTING.md).
+
+---
+
+**The Bottom Line:**
+
+Your operational data—files, emails, API responses—should be:
+1. **Queryable** (SQL, not grep)
+2. **Permanent** (SQLite, not CSVs)
+3. **Yours** (local, not SaaS)
+4. **Composable** (join across domains)
+5. **Inspectable** (open in any tool)
+
+That's what surveilr gives you.
+
+**[Get Started →](https://surveilr.com/)**
 
 
 <!-- Security scan triggered at 2025-09-02 15:49:18 -->
