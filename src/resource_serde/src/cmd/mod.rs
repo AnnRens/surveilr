@@ -698,3 +698,50 @@ pub enum McpCommands {
         state_db_fs_path: String,
     },
 }
+
+/// Profile management utilities for saving and reusing configurations
+#[derive(Debug, Serialize, Args, Clone)]
+pub struct ProfileArgs {
+    #[command(subcommand)]
+    pub command: ProfileCommands,
+}
+
+#[derive(Debug, Serialize, Subcommand, Clone)]
+pub enum ProfileCommands {
+    /// Save current configuration as a named profile
+    Save {
+        /// Profile name
+        name: String,
+
+        /// Database path to save in profile
+        #[arg(short='d', long)]
+        state_db_fs_path: Option<String>,
+
+        /// Root path for file operations
+        #[arg(short='r', long)]
+        root_fs_path: Option<String>,
+
+        /// Enable quiet mode
+        #[arg(long)]
+        quiet: Option<bool>,
+
+        /// Output format
+        #[arg(long)]
+        output: Option<String>,
+    },
+
+    /// List all saved profiles
+    List,
+
+    /// Show details of a specific profile
+    Show {
+        /// Profile name
+        name: String,
+    },
+
+    /// Delete a saved profile
+    Delete {
+        /// Profile name
+        name: String,
+    },
+}

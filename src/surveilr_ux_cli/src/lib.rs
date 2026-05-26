@@ -6,7 +6,7 @@ use common::DEVICE;
 use doctor::DoctorArgs;
 use osquery::OsqueryCtlArgs;
 use resource_serde::{
-    cmd::{AdminArgs, AskAiArgs, CapturableExecArgs, IngestArgs, McpArgs, NotebooksArgs, WebUiArgs},
+    cmd::{AdminArgs, AskAiArgs, CapturableExecArgs, IngestArgs, McpArgs, NotebooksArgs, ProfileArgs, WebUiArgs},
     script::process_script,
     shell::{orchestration::orchestration_args::OrchestrationArgs, ShellArgs},
 };
@@ -29,6 +29,7 @@ pub mod ingest;
 pub mod mcp;
 pub mod notebooks;
 pub mod osquery;
+pub mod profile;
 pub mod service_management;
 pub mod udi;
 pub mod upgrade;
@@ -106,6 +107,7 @@ pub enum CliCommands {
     Ingest(IngestArgs),
     Mcp(McpArgs),
     Notebooks(NotebooksArgs),
+    Profile(ProfileArgs),
     #[clap(name = "web-ui")]
     WebUi(WebUiArgs),
     Udi(UdiArgs),
@@ -123,8 +125,6 @@ pub enum CliCommands {
 }
 
 fn output_agent_context() -> anyhow::Result<()> {
-    use crate::exit_codes::ExitCode;
-
     let context = json!({
         "schema_version": "1",
         "cli_version": env!("CARGO_PKG_VERSION"),
@@ -155,6 +155,10 @@ fn output_agent_context() -> anyhow::Result<()> {
             "notebooks": {
                 "description": "Notebooks maintenance utilities",
                 "subcommands": ["cat", "list"]
+            },
+            "profile": {
+                "description": "Save and reuse CLI configurations",
+                "subcommands": ["save", "list", "show", "delete"]
             },
             "orchestrate": {
                 "description": "Execute SQL-based validation and transformations",
@@ -288,6 +292,7 @@ pub async fn execute(cli: &Cli) -> anyhow::Result<()> {
         }
         Some(CliCommands::Mcp(args)) => mcp::Mcp::default().execute(cli, args).await,
         Some(CliCommands::Notebooks(args)) => notebooks::Notebooks::default().execute(cli, args),
+        Some(CliCommands::Profile(args)) => profile::Profile::default().execute(cli, args),
         Some(CliCommands::WebUi(args)) => webui::WebUi::default().execute(args, script.clone()).await,
         Some(CliCommands::Udi(args)) => args.execute().await,
         Some(CliCommands::Upgrade(args)) => args.upgrade().await,
