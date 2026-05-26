@@ -158,6 +158,15 @@ impl Admin {
             }
         }
 
+        // Check if any candidate databases were found
+        if db_paths.is_empty() {
+            println!("No candidate databases matched:");
+            for pattern in &args.candidates {
+                println!("  {}", pattern);
+            }
+            return Ok(());
+        }
+
         let mut sql_script = String::from("");
 
         for db_path in &db_paths {
