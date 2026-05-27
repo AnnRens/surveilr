@@ -220,10 +220,14 @@ impl Admin {
                         .replace("CREATE TABLE", "CREATE TABLE IF NOT EXISTS")
                         .replace("CREATE VIRTUAL TABLE", "CREATE VIRTUAL TABLE IF NOT EXISTS");
 
-                    sql_script.push_str(&format!("{modified_create_sql};\n"));
                     dynamic_merge_tables.insert(table_name.clone(), modified_create_sql);
                 }
             }
+        }
+
+        // Add CREATE TABLE statements once after collecting all unique tables
+        for create_sql in dynamic_merge_tables.values() {
+            sql_script.push_str(&format!("{create_sql};\n"));
         }
 
         let mut merge_tables: Vec<String> = vec![
