@@ -54,6 +54,10 @@ pub struct AdminArgs {
 ///     surveilr admin merge -c "*.db" -d merged.db -p "uniform_resource%"
 #[derive(Debug, Serialize, Args, Clone)]
 pub struct AdminMergeArgs {
+    /// Load configuration from a saved profile
+    #[arg(long)]
+    pub profile: Option<String>,
+
     /// one or more DB name globs to match and merge
     #[arg(short, long, default_value = "*.db")]
     pub candidates: Vec<String>,
@@ -299,6 +303,10 @@ pub struct IngestArgs {
 ///     surveilr ingest files -r /data -d custom.db --stats-json
 #[derive(Debug, Serialize, Args, Clone)]
 pub struct IngestFilesArgs {
+    /// Load configuration from a saved profile
+    #[arg(long)]
+    pub profile: Option<String>,
+
     /// don't run the ingestion, just report statistics
     #[arg(long)]
     pub dry_run: bool,

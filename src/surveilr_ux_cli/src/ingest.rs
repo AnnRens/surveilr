@@ -17,6 +17,39 @@ use resource_serde::{ingest, persist::*};
 pub struct Ingest {}
 
 impl Ingest {
+    fn apply_profile_to_ingest_args(
+        &self,
+        args: &IngestFilesArgs,
+        profile_name: &str,
+    ) -> anyhow::Result<IngestFilesArgs> {
+        use crate::profile::Profile;
+
+        // Load profile
+        let profile = Profile::load_profile(profile_name)?;
+
+        // Clone args and apply profile values where CLI didn't override
+        let mut merged_args = args.clone();
+
+        // Apply database path if it wasn't explicitly set (check if it's still the default)
+        if let Some(db_path) = profile.state_db_fs_path {
+            // If args is using the default, replace with profile value
+            if args.state_db_fs_path == "resource-surveillance.sqlite.db" {
+                merged_args.state_db_fs_path = db_path;
+            }
+        }
+
+        // Apply root path if using default "."
+        if let Some(root_path) = profile.root_fs_path {
+            if args.root_fs_path.len() == 1 && args.root_fs_path[0] == "." {
+                merged_args.root_fs_path = vec![root_path];
+            }
+        }
+
+        // Note: quiet and output are global CLI flags, not in IngestFilesArgs
+
+        Ok(merged_args)
+    }
+
     // #[autometrics]
     pub async fn execute(
         &self,
@@ -26,10 +59,17 @@ impl Ingest {
     ) -> anyhow::Result<()> {
         match &args.command {
             IngestCommands::Files(ifa) => {
-                if ifa.dry_run {
-                    self.files_dry_run(cli, &ifa.root_fs_path, ifa)
+                // Apply profile if specified
+                let ifa = if let Some(profile_name) = &ifa.profile {
+                    self.apply_profile_to_ingest_args(ifa, profile_name)?
                 } else {
-                    self.files(cli, ifa, lifecycle_sql.clone()).await
+                    ifa.clone()
+                };
+
+                if ifa.dry_run {
+                    self.files_dry_run(cli, &ifa.root_fs_path, &ifa)
+                } else {
+                    self.files(cli, &ifa, lifecycle_sql.clone()).await
                 }
             }
             IngestCommands::Tasks(ifa) => self.tasks(cli, ifa, lifecycle_sql.clone()),

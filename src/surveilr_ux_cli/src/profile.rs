@@ -177,4 +177,19 @@ impl Profile {
         serde_json::from_str(&contents)
             .context("Failed to parse profile file")
     }
+
+    /// Apply profile settings to command args (profile values are defaults, CLI args override)
+    pub fn apply_to_cli(profile_name: &str, cli: &mut crate::Cli) -> Result<()> {
+        let profile = Self::load_profile(profile_name)?;
+
+        // Apply global settings from profile
+        if let Some(quiet) = profile.quiet {
+            // Only apply if CLI didn't explicitly set it
+            if !cli.quiet {
+                cli.quiet = quiet;
+            }
+        }
+
+        Ok(())
+    }
 }
