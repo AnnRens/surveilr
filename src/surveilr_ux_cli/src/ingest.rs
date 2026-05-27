@@ -710,6 +710,7 @@ mod tests {
         fixtures_dir.push("../../support/test-fixtures");
 
         let ingest_file_args = IngestFilesArgs {
+            profile: None,
             dry_run: true,
             behavior: None,
             root_fs_path: vec![fixtures_dir.to_str().unwrap().to_string()],
@@ -760,6 +761,7 @@ mod tests {
         fixtures_dir.push("../../support/test-fixtures");
 
         let ingest_file_args = IngestFilesArgs {
+            profile: None,
             dry_run: false,
             behavior: None,
             root_fs_path: vec![fixtures_dir.to_str().unwrap().to_string()],
