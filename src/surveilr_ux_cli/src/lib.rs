@@ -162,7 +162,7 @@ fn output_agent_context() -> anyhow::Result<()> {
             },
             "orchestrate": {
                 "description": "Execute SQL-based validation and transformations",
-                "subcommands": ["sessions", "notebooks", "transform-csv", "transform-html", "transform-xml", "transform-markdown"]
+                "subcommands": ["sessions", "notebooks", "transform-csv", "transform-html", "transform-xml", "transform-markdown", "transform-singer", "adapt-singer", "adapt-owl", "generate-ontology"]
             },
             "web-ui": {
                 "description": "Start SQLPage web server"
@@ -170,6 +170,27 @@ fn output_agent_context() -> anyhow::Result<()> {
             "udi": {
                 "description": "Proxy external data sources as SQL databases",
                 "subcommands": ["pgp", "admin"]
+            },
+            "upgrade": {
+                "description": "Upgrade surveilr to the latest version"
+            },
+            "doctor": {
+                "description": "Check external dependencies and system configuration"
+            },
+            "shell": {
+                "description": "Interactive SQL shell and command execution",
+                "subcommands": ["diagnose"]
+            },
+            "osquery-ms": {
+                "description": "Microsoft osquery management server integration",
+                "subcommands": ["behaviour", "distributed-query", "list-queries", "accelerate", "request-carve", "list-carves"]
+            },
+            "osqueryctl": {
+                "description": "Control osquery daemon and configuration"
+            },
+            "snmp": {
+                "description": "SNMP network device monitoring and discovery",
+                "subcommands": ["discover", "walk", "device", "correlate"]
             }
         },
         "output_formats": ["json", "csv", "table", "markdown"],
