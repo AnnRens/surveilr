@@ -1,10 +1,11 @@
 use std::collections::HashSet;
 
 use anyhow::{Context,anyhow};
-use common::query_sql_rows;
-use rusqlite::{params, Connection, Result as RusqliteResult, ToSql, Transaction};
+use common::{query_sql_rows, internal_dependencies_versions};
+use rusqlite::{params, Connection, OptionalExtension, Result as RusqliteResult, ToSql, Transaction};
 use serde::{Deserialize, Serialize};
 use sha1::{Digest, Sha1};
+use ulid::Ulid;
 
 mod csv;
 mod html;
@@ -15,7 +16,10 @@ mod owl_adapter;
 mod schema_ontology_generator;
 mod xml;
 
-use crate::{ingest::INS_UR_TRANSFORM_SQL, persist::DbConn};
+use crate::{
+    ingest::INS_UR_TRANSFORM_SQL,
+    persist::{DbConn, upserted_device},
+};
 pub use csv::CsvTransformer;
 pub use html::HtmlTransformer;
 pub use md::MarkdownTransformer;
@@ -25,8 +29,13 @@ pub use owl_adapter::OwlAdapter;
 pub use schema_ontology_generator::SchemaOntologyGenerator;
 pub use xml::XmlTransformer;
 
-use super::orchestration::{
-    ExecutionNature, InsertableOrchestrableData, OrchestratedItem, SessionExecution, SessionState,
+use super::{
+    execution_statements::ExecutionStatements,
+    orchestration::{
+        ExecutionNature, InsertableOrchestrableData, OrchestratedItem, OrchestrationNature,
+        SessionExecution, SessionState,
+    },
+    TRANSFORM_CSV, TRANSFORM_HTML, TRANSFORM_XML, TRANSFORM_MARKDOWN, TRANSFORM_SINGER,
 };
 
 query_sql_rows!(
@@ -88,6 +97,39 @@ pub trait Transformer {
     fn cli_command(&self) -> String;
     fn reduce_data_duplication(&self) -> bool;
     fn reset_transforms(&self) -> bool;
+
+    /// Create or get existing orchestration nature ID for this transformer
+    fn create_orchestration_nature_id(&self, tx: &Transaction) -> anyhow::Result<String> {
+        let (nature_id, nature_label): (String, &str) = match self.nature() {
+            "csv" => (OrchestrationNature::TransformCsv.to_string(), TRANSFORM_CSV),
+            "html" => (OrchestrationNature::TransformHtml.to_string(), TRANSFORM_HTML),
+            "xml" => (OrchestrationNature::TransformXml.to_string(), TRANSFORM_XML),
+            "md" | "markdown" => (OrchestrationNature::TransformMarkdown.to_string(), TRANSFORM_MARKDOWN),
+            "singer" => (OrchestrationNature::TransformSinger.to_string(), TRANSFORM_SINGER),
+            _ => (Ulid::new().to_string(), "Unknown Transform"),
+        };
+
+        let orchestration_nature_id: Option<String> = tx
+            .query_row(
+                "SELECT orchestration_nature_id FROM orchestration_nature WHERE nature = ?",
+                params![nature_label],
+                |row| row.get(0),
+            )
+            .optional()?;
+
+        let id = match orchestration_nature_id {
+            Some(existing_id) => existing_id,
+            None => {
+                tx.execute(
+                    "INSERT INTO orchestration_nature (orchestration_nature_id, nature) VALUES (?, ?)",
+                    params![nature_id, nature_label],
+                )?;
+                nature_id.to_string()
+            }
+        };
+
+        Ok(id)
+    }
     /// Fetches all the resources matching the specified extension from the RSSD.
     /// Returns the `uniform_resource_id`, content and uri.
     fn resources(&self, tx: &Transaction) -> anyhow::Result<Vec<ResourceContent>> {
@@ -195,19 +237,32 @@ pub trait Transformer {
         let tx = dbc
             .init(None, None)
             .with_context(|| "[orchestrate] Failed to start a database transaction")?;
+
+        // Create orchestration session
+        let stmts = ExecutionStatements::new();
+        let (mut version, _) = internal_dependencies_versions();
+        version.push_str(&format!("\nsurveilr: {}", env!("CARGO_PKG_VERSION")));
+        let (device_id, _) = upserted_device(&tx, &common::DEVICE)?;
+
+        let orchestration_nature_id = self.create_orchestration_nature_id(&tx)
+            .with_context(|| "[transform]: creating orchestration nature")?;
+
+        let orchestration_session_id = stmts
+            .execute_orchestration_start(
+                &tx,
+                params![
+                    &device_id,
+                    &orchestration_nature_id,
+                    &version,
+                    &None::<String>,
+                    &None::<String>,
+                    &None::<String>,
+                    &None::<String>
+                ],
+            )
+            .with_context(|| "[transform]: creating orchestration session")?;
+
         {
-            // let cmd = serde_json::to_value(self.cli_command())?;
-            // let nature = match self.nature() {
-            //     "xml" => OrchestrationNature::TransformXml,
-            //     "csv" => OrchestrationNature::TransformCsv,
-            //     "html" => OrchestrationNature::TransformHtml,
-            //     _ => OrchestrationNature::Deidentification,
-            // };
-
-            // TODO: add orchestration here
-            // let orchestration_details =
-            //     OrchestrationDetail::new(&tx, &nature, &self.db_path(), cmd)?;
-
             let mut stmt = tx.prepare(INS_UR_TRANSFORM_SQL)?;
 
             let transformed_resources = &self.transform(&tx)?;
@@ -262,9 +317,14 @@ pub trait Transformer {
                     )
                     .with_context(|| format!("failed to insert transform for ur_id={}", tc.ur_id))?;
 
-                // self.orchestrate_item(tc, &tx, &orchestration_details.orchestration_session_id)
-                //     .with_context(|| "[orchestration]: failed to insert orchestration")?;
+                // Log orchestration item for this transformation
+                self.orchestrate_item(tc, &tx, &orchestration_session_id)
+                    .with_context(|| "[orchestration]: failed to insert orchestration")?;
             }
+
+            // Finish the orchestration session
+            stmts.execute_orchestration_finish_sql(&tx, params![&orchestration_session_id])
+                .with_context(|| "[transform]: finishing orchestration session")?;
         }
 
         if self.reduce_data_duplication() {
