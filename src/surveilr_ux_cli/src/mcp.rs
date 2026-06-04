@@ -34,8 +34,10 @@ impl Mcp {
         // List resources
         println!("📚 Resources:");
         let resources = list_available_resources(&conn)?;
+
+        // When limiting, take the first N items (already sorted by creation time, newest first)
         let resources_to_show = if let Some(lim) = limit {
-            resources.iter().take(lim).cloned().collect::<Vec<_>>()
+            resources.into_iter().take(lim).collect::<Vec<_>>()
         } else {
             resources
         };
@@ -52,8 +54,10 @@ impl Mcp {
         // List tools
         println!("🔧 Tools:");
         let tools = list_available_tools();
+
+        // When limiting, take the first N items
         let tools_to_show = if let Some(lim) = limit {
-            tools.iter().take(lim).cloned().collect::<Vec<_>>()
+            tools.into_iter().take(lim).collect::<Vec<_>>()
         } else {
             tools
         };

@@ -36,9 +36,9 @@ pub struct DatabaseSchema {
 pub fn get_database_schema(conn: &Connection) -> Result<DatabaseSchema> {
     let mut tables = Vec::new();
 
-    // Get all table names
+    // Get all table names (ordered by rowid DESC to show most recently created tables first)
     let mut stmt = conn.prepare(
-        "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
+        "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY rowid DESC"
     )?;
 
     let table_names: Vec<String> = stmt
