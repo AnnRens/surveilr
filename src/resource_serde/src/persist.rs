@@ -420,7 +420,7 @@ query_sql_rows_no_args!(
                COUNT(*) OVER(PARTITION BY notebook_name, cell_name) AS versions,
                code_notebook_cell_id
           FROM code_notebook_cell
-      ORDER BY notebook_name, cell_name";
+      ORDER BY created_at DESC";
     notebook_kernel_id: String,
     notebook_name: String,
     cell_name: String,
