@@ -115,6 +115,10 @@ impl From<OrchNature> for OrchestrationNature {
 /// Enable RSSDs to execute SQL-based validation and log "issues," "warnings," and other notifications into the orchestration tables.
 #[derive(Debug, Args, Clone, Serialize)]
 pub struct OrchestrationArgs {
+    /// Load configuration from a saved profile
+    #[arg(long)]
+    pub profile: Option<String>,
+
     /// one or more globs to match as SQL files and batch execute them in alpha order
     #[arg(short, long = "sql")]
     scripts: Vec<String>,

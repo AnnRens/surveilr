@@ -284,6 +284,31 @@ fn output_agent_context() -> anyhow::Result<()> {
     Ok(())
 }
 
+fn apply_profile_to_orchestration_args(
+    args: &OrchestrationArgs,
+    profile_name: &str,
+) -> anyhow::Result<OrchestrationArgs> {
+    use crate::profile::Profile;
+
+    // Load profile
+    let profile = Profile::load_profile(profile_name)?;
+
+    // Clone args and apply profile values where CLI didn't override
+    let mut merged_args = args.clone();
+
+    // Apply database path if it wasn't explicitly set (check if it's still the default)
+    if let Some(db_path) = profile.state_db_fs_path {
+        // If args is using the default, replace with profile value
+        if args.state_db_fs_path == "resource-surveillance.sqlite.db" {
+            merged_args.state_db_fs_path = db_path;
+        }
+    }
+
+    // Note: quiet and output are global CLI flags, not in OrchestrationArgs
+
+    Ok(merged_args)
+}
+
 pub async fn execute(cli: &Cli) -> anyhow::Result<()> {
     let script = match &cli.lifecycle_sql {
         Some(lifecycle) => {
@@ -317,7 +342,15 @@ pub async fn execute(cli: &Cli) -> anyhow::Result<()> {
         Some(CliCommands::WebUi(args)) => webui::WebUi::default().execute(args, script.clone()).await,
         Some(CliCommands::Udi(args)) => args.execute().await,
         Some(CliCommands::Upgrade(args)) => args.upgrade().await,
-        Some(CliCommands::Orchestrate(args)) => args.orchestrate(script.clone()).await,
+        Some(CliCommands::Orchestrate(args)) => {
+            // Apply profile if specified
+            let args = if let Some(profile_name) = &args.profile {
+                apply_profile_to_orchestration_args(args, profile_name)?
+            } else {
+                args.clone()
+            };
+            args.orchestrate(script.clone()).await
+        },
         Some(CliCommands::Doctor(args)) => args.external_deps(),
         Some(CliCommands::Shell(args)) => args.parse(script.clone()).await,
         Some(CliCommands::OsqueryMs(args)) => args.handle().await,
