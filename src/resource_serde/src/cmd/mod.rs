@@ -736,6 +736,10 @@ pub enum ProfileCommands {
         /// Output format
         #[arg(long)]
         output: Option<String>,
+
+        /// Force overwrite if profile already exists
+        #[arg(short='f', long)]
+        force: bool,
     },
 
     /// List all saved profiles

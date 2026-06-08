@@ -29,7 +29,8 @@ impl Profile {
                 root_fs_path,
                 quiet,
                 output,
-            } => self.save_profile(name, state_db_fs_path, root_fs_path, quiet, output),
+                force,
+            } => self.save_profile(name, state_db_fs_path, root_fs_path, quiet, output, *force),
             ProfileCommands::List => self.list_profiles(),
             ProfileCommands::Show { name } => self.show_profile(name),
             ProfileCommands::Delete { name } => self.delete_profile(name),
@@ -60,7 +61,20 @@ impl Profile {
         root_fs_path: &Option<String>,
         quiet: &Option<bool>,
         output: &Option<String>,
+        force: bool,
     ) -> Result<()> {
+        let profile_path = Self::get_profile_path(name)?;
+        let profile_exists = profile_path.exists();
+
+        // Check if profile already exists and force flag is not set
+        if profile_exists && !force {
+            anyhow::bail!(
+                "Profile '{}' already exists. Use --force to overwrite.\nLocation: {}",
+                name,
+                profile_path.display()
+            );
+        }
+
         let config = ProfileConfig {
             name: name.to_string(),
             state_db_fs_path: state_db_fs_path.clone(),
@@ -69,14 +83,17 @@ impl Profile {
             output: output.clone(),
         };
 
-        let profile_path = Self::get_profile_path(name)?;
         let json = serde_json::to_string_pretty(&config)
             .context("Failed to serialize profile")?;
 
         fs::write(&profile_path, json)
             .context("Failed to write profile file")?;
 
-        println!("✓ Profile '{}' saved to {}", name, profile_path.display());
+        if profile_exists {
+            println!("✓ Profile '{}' overwritten at {}", name, profile_path.display());
+        } else {
+            println!("✓ Profile '{}' saved to {}", name, profile_path.display());
+        }
         Ok(())
     }
 
