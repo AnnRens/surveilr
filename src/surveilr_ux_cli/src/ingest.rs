@@ -45,7 +45,24 @@ impl Ingest {
             }
         }
 
-        // Note: quiet and output are global CLI flags, not in IngestFilesArgs
+        // Apply output format if not explicitly set on CLI
+        if let Some(output_str) = profile.output {
+            if args.output.is_none() {
+                use resource_serde::cmd::OutputFormat;
+                // Parse the string from profile to OutputFormat enum
+                merged_args.output = Some(match output_str.to_lowercase().as_str() {
+                    "json" => OutputFormat::Json,
+                    "csv" => OutputFormat::Csv,
+                    "table" => OutputFormat::Table,
+                    "markdown" => OutputFormat::Markdown,
+                    _ => {
+                        anyhow::bail!("Invalid output format in profile: '{}'. Valid values: json, csv, table, markdown", output_str)
+                    }
+                });
+            }
+        }
+
+        // Note: quiet is a global CLI flag, not in IngestFilesArgs
 
         Ok(merged_args)
     }
