@@ -44,19 +44,19 @@ impl SessionReport {
     pub fn fetch_orchestration_sessions(&self) -> anyhow::Result<Vec<OrchestrationSessionReport>> {
         let conn = Connection::open(&self.state_db_fs_path)?;
 
-        let base_query = "SELECT 
-                orchestration_session_id, 
-                orchestration_nature_id, 
-                orch_started_at, 
-                orch_finished_at, 
-                version 
-            FROM 
+        let base_query = "SELECT
+                orchestration_session_id,
+                orchestration_nature_id,
+                orch_started_at,
+                orch_finished_at,
+                version
+            FROM
                 orchestration_session";
 
         let query = if self.nature.is_some() {
-            format!("{base_query} WHERE orchestration_nature_id = ?")
+            format!("{base_query} WHERE orchestration_nature_id = ? ORDER BY orch_started_at DESC")
         } else {
-            base_query.to_string()
+            format!("{base_query} ORDER BY orch_started_at DESC")
         };
 
         let mut stmt = conn.prepare(&query)?;
