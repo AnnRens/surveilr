@@ -35,12 +35,22 @@ impl Mcp {
         println!("📚 Resources:");
         let resources = list_available_resources(&conn)?;
 
-        // When limiting, take the first N items (already sorted by creation time, newest first)
+        // When limiting, skip the schema resource and show the N most recent dynamic resources
+        // The limit is meant for discovering recent table activity, not for viewing schema
         let resources_to_show = if let Some(lim) = limit {
-            resources.into_iter().take(lim).collect::<Vec<_>>()
+            resources
+                .into_iter()
+                .filter(|r| {
+                    // Exclude schema resource from limited results
+                    let uri = r["uri"].as_str().unwrap_or("");
+                    uri != "rssd://schema"
+                })
+                .take(lim)
+                .collect::<Vec<_>>()
         } else {
             resources
         };
+
         for resource in resources_to_show {
             let uri = resource["uri"].as_str().unwrap_or("");
             let name = resource["name"].as_str().unwrap_or("");
