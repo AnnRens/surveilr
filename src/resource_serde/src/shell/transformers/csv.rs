@@ -256,12 +256,14 @@ impl Transformer for CsvTransformer {
 
                 // Validate file exists
                 if !std::path::Path::new(file_path).exists() {
-                    return Err(anyhow::anyhow!(
-                        "CSV streaming mode: file not found at path '{}' for resource {}.\n\
+                    eprintln!(
+                        "Warning: Skipping CSV transformation for resource {}.\n\
+                         File not found at path: '{}'\n\
                          The file may have been moved or deleted since ingestion.\n\
                          Remediation: Re-ingest the file or restore it to the original path.",
-                        file_path, resource.ur_id
-                    ));
+                        resource.ur_id, file_path
+                    );
+                    continue; // Skip this resource and continue with the next one
                 }
 
                 (file_path.clone(), true) // Use file directly, no cleanup needed
