@@ -729,9 +729,9 @@ pub enum ProfileCommands {
         #[arg(short='r', long)]
         root_fs_path: Option<String>,
 
-        /// Enable quiet mode
+        /// Suppress all output except errors
         #[arg(long)]
-        quiet: Option<bool>,
+        quiet: bool,
 
         /// Output format
         #[arg(long)]

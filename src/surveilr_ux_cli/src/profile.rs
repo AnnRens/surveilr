@@ -30,7 +30,7 @@ impl Profile {
                 quiet,
                 output,
                 force,
-            } => self.save_profile(name, state_db_fs_path, root_fs_path, quiet, output, *force),
+            } => self.save_profile(name, state_db_fs_path, root_fs_path, quiet, output, force),
             ProfileCommands::List => self.list_profiles(),
             ProfileCommands::Show { name } => self.show_profile(name),
             ProfileCommands::Delete { name } => self.delete_profile(name),
@@ -59,9 +59,9 @@ impl Profile {
         name: &str,
         state_db_fs_path: &Option<String>,
         root_fs_path: &Option<String>,
-        quiet: &Option<bool>,
+        quiet: &bool,
         output: &Option<String>,
-        force: bool,
+        force: &bool,
     ) -> Result<()> {
         let profile_path = Self::get_profile_path(name)?;
         let profile_exists = profile_path.exists();
@@ -79,7 +79,7 @@ impl Profile {
             name: name.to_string(),
             state_db_fs_path: state_db_fs_path.clone(),
             root_fs_path: root_fs_path.clone(),
-            quiet: *quiet,
+            quiet: if *quiet { Some(true) } else { None },
             output: output.clone(),
         };
 
@@ -89,10 +89,13 @@ impl Profile {
         fs::write(&profile_path, json)
             .context("Failed to write profile file")?;
 
-        if profile_exists {
-            println!("✓ Profile '{}' overwritten at {}", name, profile_path.display());
-        } else {
-            println!("✓ Profile '{}' saved to {}", name, profile_path.display());
+        // Only print success message if not in quiet mode
+        if !quiet {
+            if profile_exists {
+                println!("✓ Profile '{}' overwritten at {}", name, profile_path.display());
+            } else {
+                println!("✓ Profile '{}' saved to {}", name, profile_path.display());
+            }
         }
         Ok(())
     }
