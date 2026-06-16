@@ -37,6 +37,24 @@ impl Profile {
         }
     }
 
+    fn validate_profile_name(name: &str) -> Result<()> {
+        let trimmed = name.trim();
+
+        if trimmed.is_empty() {
+            anyhow::bail!("Profile name cannot be empty");
+        }
+
+        if trimmed.contains('/') || trimmed.contains('\\') {
+            anyhow::bail!("Profile name cannot contain path separators (/ or \\)");
+        }
+
+        if trimmed.starts_with('.') {
+            anyhow::bail!("Profile name cannot start with a dot (.)");
+        }
+
+        Ok(())
+    }
+
     fn get_profile_dir() -> Result<PathBuf> {
         let home = dirs::home_dir().context("Could not determine home directory")?;
         let profile_dir = home.join(".surveilr").join("profiles");
@@ -63,6 +81,9 @@ impl Profile {
         output: &Option<String>,
         force: &bool,
     ) -> Result<()> {
+        // Validate profile name
+        Self::validate_profile_name(name)?;
+
         let profile_path = Self::get_profile_path(name)?;
         let profile_exists = profile_path.exists();
 
@@ -132,6 +153,9 @@ impl Profile {
     }
 
     fn show_profile(&self, name: &str) -> Result<()> {
+        // Validate profile name
+        Self::validate_profile_name(name)?;
+
         let profile_path = Self::get_profile_path(name)?;
 
         if !profile_path.exists() {
@@ -171,6 +195,9 @@ impl Profile {
     }
 
     fn delete_profile(&self, name: &str) -> Result<()> {
+        // Validate profile name
+        Self::validate_profile_name(name)?;
+
         let profile_path = Self::get_profile_path(name)?;
 
         if !profile_path.exists() {
@@ -185,6 +212,9 @@ impl Profile {
     }
 
     pub fn load_profile(name: &str) -> Result<ProfileConfig> {
+        // Validate profile name
+        Self::validate_profile_name(name)?;
+
         let profile_path = Self::get_profile_path(name)?;
 
         if !profile_path.exists() {
