@@ -54,7 +54,9 @@ impl CapturableExec {
         let resources =
             ResourcesCollection::from_smart_ignore(root_paths, &Default::default(), None, false);
 
-        let mut found: Vec<Vec<String>> = vec![];
+        // Store (path, mtime, [display_row]) to enable sorting by modification time
+        let mut found_with_mtime: Vec<(String, std::time::SystemTime, Vec<String>)> = vec![];
+
         for resource_result in resources.uniform_resources() {
             match resource_result {
                 Ok(ur) => {
@@ -74,6 +76,11 @@ impl CapturableExec {
                         relative_path.insert(0, '.')
                     }
 
+                    // Get file modification time for sorting
+                    let mtime = std::fs::metadata(&path)
+                        .and_then(|m| m.modified())
+                        .unwrap_or(std::time::SystemTime::UNIX_EPOCH);
+
                     if let UniformResource::CapturableExec(cer) = ur {
                         match &cer.executable {
                             CapturableExecutable::UriShellExecutive(
@@ -82,26 +89,28 @@ impl CapturableExec {
                                 nature,
                                 is_batched_sql,
                             ) => {
-                                if *is_batched_sql {
-                                    found.push(vec![
-                                        relative_path,
+                                let row = if *is_batched_sql {
+                                    vec![
+                                        relative_path.clone(),
                                         String::from("batched SQL"),
                                         String::from(""),
-                                    ])
+                                    ]
                                 } else {
-                                    found.push(vec![
-                                        relative_path,
+                                    vec![
+                                        relative_path.clone(),
                                         nature.clone(),
                                         String::from(""),
-                                    ])
-                                }
+                                    ]
+                                };
+                                found_with_mtime.push((path, mtime, row));
                             }
                             CapturableExecutable::RequestedButNotExecutable(_src) => {
-                                found.push(vec![
+                                let row = vec![
                                     relative_path,
                                     String::from("Executable Permission Not Set"),
                                     String::from("chmod +x required"),
-                                ]);
+                                ];
+                                found_with_mtime.push((path, mtime, row));
                             }
                         }
                     }
@@ -111,6 +120,12 @@ impl CapturableExec {
                 }
             }
         }
+
+        // Sort by modification time (newest first) before applying limit
+        found_with_mtime.sort_by(|a, b| b.1.cmp(&a.1));
+
+        // Extract just the display rows after sorting
+        let found: Vec<Vec<String>> = found_with_mtime.into_iter().map(|(_, _, row)| row).collect();
 
         if !found.is_empty() {
             let to_display = if let Some(lim) = limit {
