@@ -121,6 +121,10 @@ pub enum AdminCommands {
     ///
     ///     surveilr admin init -d evidence.db -r --with-device
     Init {
+        /// Load configuration from a saved profile
+        #[arg(long)]
+        profile: Option<String>,
+
         /// target SQLite database
         #[arg(short='d', long, default_value = DEFAULT_STATEDB_FS_PATH, default_missing_value = "always", env="SURVEILR_STATEDB_FS_PATH")]
         state_db_fs_path: String,
@@ -193,6 +197,10 @@ pub struct AdminTestArgs {
 pub enum AdminTestCommands {
     /// test capturable executables files
     Classifiers {
+        /// Load configuration from a saved profile
+        #[arg(long)]
+        profile: Option<String>,
+
         /// target SQLite database
         #[arg(short='d', long, default_value = DEFAULT_STATEDB_FS_PATH, default_missing_value = "always", env="SURVEILR_STATEDB_FS_PATH")]
         state_db_fs_path: String,

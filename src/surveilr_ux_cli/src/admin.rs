@@ -20,12 +20,20 @@ pub struct Admin {}
 impl Admin {
     // #[autometrics]
     pub fn execute(&self, args: &AdminArgs, lifecycle_sql: Option<Script>) -> anyhow::Result<()> {
+        // Apply profile if specified
+        let args = if let Some(profile_name) = self.extract_profile_from_command(&args.command) {
+            self.apply_profile_to_admin_args(args, profile_name)?
+        } else {
+            args.clone()
+        };
+
         match &args.command {
             AdminCommands::Init {
                 state_db_fs_path,
                 state_db_init_sql,
                 remove_existing_first,
                 with_device,
+                ..
             } => self.init(
                 state_db_fs_path,
                 state_db_init_sql,
@@ -38,10 +46,100 @@ impl Admin {
             AdminCommands::CliHelpMd => self.cli_help_markdown(),
             AdminCommands::Test(test_args) => {
                 // test_args.command.execute(cli, args, test_args)
-                AdminTest::new().execute(args, test_args, lifecycle_sql)
+                AdminTest::new().execute(&args, test_args, lifecycle_sql)
             }
             AdminCommands::Credentials(creds) => self.credentials(&creds.command),
         }
+    }
+
+    fn extract_profile_from_command<'a>(&self, cmd: &'a AdminCommands) -> Option<&'a str> {
+        match cmd {
+            AdminCommands::Init { profile, .. } => profile.as_deref(),
+            AdminCommands::Test(test_args) => {
+                match &test_args.command {
+                    AdminTestCommands::Classifiers { profile, .. } => profile.as_deref(),
+                }
+            }
+            _ => None,
+        }
+    }
+
+    fn apply_profile_to_admin_args(
+        &self,
+        args: &AdminArgs,
+        profile_name: &str,
+    ) -> anyhow::Result<AdminArgs> {
+        use crate::profile::Profile;
+
+        // Load profile
+        let profile = Profile::load_profile(profile_name)?;
+
+        // Clone args and reconstruct the enum with merged values
+        let merged_command = match &args.command {
+            AdminCommands::Init {
+                profile: _,
+                state_db_fs_path,
+                state_db_init_sql,
+                remove_existing_first,
+                with_device,
+            } => {
+                // Apply database path if it wasn't explicitly set
+                let merged_db_path = if let Some(db_path) = &profile.state_db_fs_path {
+                    if state_db_fs_path == "resource-surveillance.sqlite.db" {
+                        db_path.clone()
+                    } else {
+                        state_db_fs_path.clone()
+                    }
+                } else {
+                    state_db_fs_path.clone()
+                };
+
+                AdminCommands::Init {
+                    profile: Some(profile_name.to_string()),
+                    state_db_fs_path: merged_db_path,
+                    state_db_init_sql: state_db_init_sql.clone(),
+                    remove_existing_first: *remove_existing_first,
+                    with_device: *with_device,
+                }
+            }
+            AdminCommands::Test(test_args) => {
+                let merged_test_command = match &test_args.command {
+                    AdminTestCommands::Classifiers {
+                        profile: _,
+                        state_db_fs_path,
+                        state_db_init_sql,
+                        builtins,
+                    } => {
+                        // Apply database path if it wasn't explicitly set
+                        let merged_db_path = if let Some(db_path) = &profile.state_db_fs_path {
+                            if state_db_fs_path == "resource-surveillance.sqlite.db" {
+                                db_path.clone()
+                            } else {
+                                state_db_fs_path.clone()
+                            }
+                        } else {
+                            state_db_fs_path.clone()
+                        };
+
+                        AdminTestCommands::Classifiers {
+                            profile: Some(profile_name.to_string()),
+                            state_db_fs_path: merged_db_path,
+                            state_db_init_sql: state_db_init_sql.clone(),
+                            builtins: *builtins,
+                        }
+                    }
+                };
+
+                AdminCommands::Test(AdminTestArgs {
+                    command: merged_test_command,
+                })
+            }
+            other => other.clone(),
+        };
+
+        Ok(AdminArgs {
+            command: merged_command,
+        })
     }
 
     // #[autometrics]
@@ -492,6 +590,7 @@ impl AdminTest {
                 state_db_fs_path,
                 state_db_init_sql,
                 builtins,
+                ..
             } => self.classifiers(
                 parent_args,
                 cmd_args,
