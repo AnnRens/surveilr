@@ -219,6 +219,10 @@ pub enum CapturableExecCommands {
     /// list potential capturable executables
     #[command(name = "list", alias = "ls")]
     List {
+        /// Load configuration from a saved profile
+        #[arg(long)]
+        profile: Option<String>,
+
         /// one or more root paths to ingest
         #[arg(short, long, default_value = ".", default_missing_value = "always")]
         root_fs_path: Vec<String>,
@@ -438,6 +442,10 @@ impl IngestFilesArgs {
 ///     cat device-security.jsonl | surveilr ingest tasks -d tasks.db --stdin --stats-json
 #[derive(Debug, Serialize, Args, Clone)]
 pub struct IngestTasksArgs {
+    /// Load configuration from a saved profile
+    #[arg(long)]
+    pub profile: Option<String>,
+
     /// target SQLite database
     #[arg(short='d', long, default_value = DEFAULT_STATEDB_FS_PATH, default_missing_value = "always", env="SURVEILR_STATEDB_FS_PATH")]
     pub state_db_fs_path: String,
@@ -489,6 +497,10 @@ pub enum IngestCommands {
 ///     surveilr notebooks -d resource-surveillance.sqlite.db cat -n "setup%" -c "init%"
 #[derive(Debug, Serialize, Args, Clone)]
 pub struct NotebooksArgs {
+    /// Load configuration from a saved profile
+    #[arg(long)]
+    pub profile: Option<String>,
+
     /// target SQLite database
     #[arg(short='d', long, default_value = DEFAULT_STATEDB_FS_PATH, default_missing_value = "always", env="SURVEILR_STATEDB_FS_PATH")]
     pub state_db_fs_path: Option<String>,
@@ -534,6 +546,10 @@ pub enum NotebooksCommands {
 /// Configuration to start the SQLPage webserver
 #[derive(Debug, Serialize, Args, Clone)]
 pub struct WebUiArgs {
+    /// Load configuration from a saved profile
+    #[arg(long)]
+    pub profile: Option<String>,
+
     /// target SQLite database
     #[arg(short='d', long, default_value = DEFAULT_STATEDB_FS_PATH, default_missing_value = "always", env="SURVEILR_STATEDB_FS_PATH")]
     pub state_db_fs_path: String,
@@ -613,9 +629,13 @@ pub struct AskAiArgs {
 pub enum AskAiCommands {
     /// Convert natural language to SQL and execute against the database
     Sql {
+        /// Load configuration from a saved profile
+        #[arg(long)]
+        profile: Option<String>,
+
         /// Natural language query to convert to SQL
         query: String,
-        
+
         /// target SQLite database
         #[arg(short='d', long, default_value = DEFAULT_STATEDB_FS_PATH, env="SURVEILR_STATEDB_FS_PATH")]
         state_db_fs_path: String,
@@ -683,6 +703,10 @@ pub struct McpArgs {
 pub enum McpCommands {
     /// Start MCP server for AI chat engines to query RSSD
     Server {
+        /// Load configuration from a saved profile
+        #[arg(long)]
+        profile: Option<String>,
+
         /// target SQLite database (RSSD)
         #[arg(short='d', long, default_value = DEFAULT_STATEDB_FS_PATH, env="SURVEILR_STATEDB_FS_PATH")]
         state_db_fs_path: String,
@@ -690,6 +714,10 @@ pub enum McpCommands {
 
     /// List available MCP capabilities
     List {
+        /// Load configuration from a saved profile
+        #[arg(long)]
+        profile: Option<String>,
+
         /// target SQLite database (RSSD)
         #[arg(short='d', long, default_value = DEFAULT_STATEDB_FS_PATH, env="SURVEILR_STATEDB_FS_PATH")]
         state_db_fs_path: String,
@@ -701,6 +729,10 @@ pub enum McpCommands {
 
     /// Generate SKILL.md format output for AI coding assistants
     Skill {
+        /// Load configuration from a saved profile
+        #[arg(long)]
+        profile: Option<String>,
+
         /// target SQLite database (RSSD)
         #[arg(short='d', long, default_value = DEFAULT_STATEDB_FS_PATH, env="SURVEILR_STATEDB_FS_PATH")]
         state_db_fs_path: String,

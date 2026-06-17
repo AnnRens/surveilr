@@ -81,6 +81,10 @@ pub enum ExtractAttachment {
 /// the result is the intersection of all the messages that match those filters. Or, in other words, only messages that match all the filters.
 #[derive(Debug, Serialize, Args, Clone)]
 pub struct IngestImapArgs {
+    /// Load configuration from a saved profile
+    #[arg(long)]
+    pub profile: Option<String>,
+
     /// target SQLite database
     #[arg(short='d', long, default_value = DEFAULT_STATEDB_FS_PATH, default_missing_value = "always", env="SURVEILR_STATEDB_FS_PATH")]
     pub state_db_fs_path: String,

@@ -359,6 +359,7 @@ pub async fn execute(cli: &Cli) -> anyhow::Result<()> {
         Some(CliCommands::Snmp(args)) => execute_snmp_command(args).await,
         None => {
             let default_args = WebUiArgs {
+                profile: None,
                 state_db_fs_path: String::from("resource-surveillance.sqlite.db"),
                 url_base_path: String::from("/"),
                 port: 5000,

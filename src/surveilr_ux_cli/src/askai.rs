@@ -8,31 +8,112 @@ pub struct AskAi {}
 
 impl AskAi {
     pub async fn execute(&self, _cli: &crate::Cli, args: &AskAiArgs) -> Result<()> {
+        // Apply profile if specified
+        let args = if let Some(profile_name) = self.extract_profile_from_command(&args.command) {
+            self.apply_profile_to_askai_args(args, profile_name)?
+        } else {
+            args.clone()
+        };
+
         match &args.command {
-            AskAiCommands::Sql { 
-                query, 
-                state_db_fs_path, 
+            AskAiCommands::Sql {
+                query,
+                state_db_fs_path,
                 llm_endpoint,
                 llm_api_key,
                 llm_model,
                 output,
                 show_query,
                 sql_only,
-                limit 
+                limit,
+                .. // ignore profile field
             } => {
                 self.execute_sql_query(
-                    query, 
-                    state_db_fs_path, 
-                    llm_endpoint, 
-                    llm_api_key, 
-                    llm_model, 
-                    output, 
-                    *show_query, 
-                    *sql_only, 
+                    query,
+                    state_db_fs_path,
+                    llm_endpoint,
+                    llm_api_key,
+                    llm_model,
+                    output,
+                    *show_query,
+                    *sql_only,
                     *limit
                 ).await
             }
         }
+    }
+
+    fn extract_profile_from_command<'a>(&self, cmd: &'a AskAiCommands) -> Option<&'a str> {
+        match cmd {
+            AskAiCommands::Sql { profile, .. } => profile.as_deref(),
+        }
+    }
+
+    fn apply_profile_to_askai_args(
+        &self,
+        args: &AskAiArgs,
+        profile_name: &str,
+    ) -> Result<AskAiArgs> {
+        use crate::profile::Profile;
+
+        // Load profile
+        let profile = Profile::load_profile(profile_name)?;
+
+        // Clone args and reconstruct the enum with merged values
+        let merged_command = match &args.command {
+            AskAiCommands::Sql {
+                profile: _,
+                query,
+                state_db_fs_path,
+                llm_endpoint,
+                llm_api_key,
+                llm_model,
+                output,
+                show_query,
+                sql_only,
+                limit,
+            } => {
+                // Apply database path if it wasn't explicitly set
+                let merged_db_path = if let Some(db_path) = &profile.state_db_fs_path {
+                    if state_db_fs_path == "resource-surveillance.sqlite.db" {
+                        db_path.clone()
+                    } else {
+                        state_db_fs_path.clone()
+                    }
+                } else {
+                    state_db_fs_path.clone()
+                };
+
+                // Apply output format if using default "table"
+                let merged_output = if let Some(output_str) = &profile.output {
+                    // Check if output is still the default value
+                    if matches!(output, OutputFormat::Table) {
+                        Profile::parse_output_format(output_str)?
+                    } else {
+                        output.clone()
+                    }
+                } else {
+                    output.clone()
+                };
+
+                AskAiCommands::Sql {
+                    profile: Some(profile_name.to_string()),
+                    query: query.clone(),
+                    state_db_fs_path: merged_db_path,
+                    llm_endpoint: llm_endpoint.clone(),
+                    llm_api_key: llm_api_key.clone(),
+                    llm_model: llm_model.clone(),
+                    output: merged_output,
+                    show_query: *show_query,
+                    sql_only: *sql_only,
+                    limit: *limit,
+                }
+            }
+        };
+
+        Ok(AskAiArgs {
+            command: merged_command,
+        })
     }
 
     #[allow(clippy::too_many_arguments)]

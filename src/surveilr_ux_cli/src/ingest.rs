@@ -9,6 +9,7 @@ use tracing::info;
 
 use resource::{collection::ResourcesCollection, resource_type::*, *};
 use resource_serde::cmd::{IngestArgs, IngestCommands, IngestFilesArgs, IngestTasksArgs};
+use resource_serde::cmd::imap::IngestImapArgs;
 use resource_serde::{ingest, persist::*};
 
 // Implement methods for `AdminCommands`, ensure that whether the commands
@@ -67,6 +68,61 @@ impl Ingest {
         Ok(merged_args)
     }
 
+    fn apply_profile_to_imap_args(
+        &self,
+        args: &IngestImapArgs,
+        profile_name: &str,
+    ) -> anyhow::Result<IngestImapArgs> {
+        use crate::profile::Profile;
+
+        // Load profile
+        let profile = Profile::load_profile(profile_name)?;
+
+        // Clone args and apply profile values where CLI didn't override
+        let mut merged_args = args.clone();
+
+        // Apply database path if it wasn't explicitly set (check if it's still the default)
+        if let Some(db_path) = profile.state_db_fs_path {
+            // If args is using the default, replace with profile value
+            if args.state_db_fs_path == "resource-surveillance.sqlite.db" {
+                merged_args.state_db_fs_path = db_path;
+            }
+        }
+
+        Ok(merged_args)
+    }
+
+    fn apply_profile_to_tasks_args(
+        &self,
+        args: &IngestTasksArgs,
+        profile_name: &str,
+    ) -> anyhow::Result<IngestTasksArgs> {
+        use crate::profile::Profile;
+
+        // Load profile
+        let profile = Profile::load_profile(profile_name)?;
+
+        // Clone args and apply profile values where CLI didn't override
+        let mut merged_args = args.clone();
+
+        // Apply database path if it wasn't explicitly set (check if it's still the default)
+        if let Some(db_path) = profile.state_db_fs_path {
+            // If args is using the default, replace with profile value
+            if args.state_db_fs_path == "resource-surveillance.sqlite.db" {
+                merged_args.state_db_fs_path = db_path;
+            }
+        }
+
+        // Apply output format if not explicitly set on CLI
+        if let Some(output_str) = profile.output {
+            if args.output.is_none() {
+                merged_args.output = Some(Profile::parse_output_format(&output_str)?);
+            }
+        }
+
+        Ok(merged_args)
+    }
+
     // #[autometrics]
     pub async fn execute(
         &self,
@@ -89,8 +145,24 @@ impl Ingest {
                     self.files(cli, &ifa, lifecycle_sql.clone()).await
                 }
             }
-            IngestCommands::Tasks(ifa) => self.tasks(cli, ifa, lifecycle_sql.clone()),
-            IngestCommands::Imap(ima) => ingest::ingest_imap(ima, lifecycle_sql.clone(), cli.debug).await,
+            IngestCommands::Tasks(ifa) => {
+                // Apply profile if specified
+                let ifa = if let Some(profile_name) = &ifa.profile {
+                    self.apply_profile_to_tasks_args(ifa, profile_name)?
+                } else {
+                    ifa.clone()
+                };
+                self.tasks(cli, &ifa, lifecycle_sql.clone())
+            }
+            IngestCommands::Imap(ima) => {
+                // Apply profile if specified
+                let ima = if let Some(profile_name) = &ima.profile {
+                    self.apply_profile_to_imap_args(ima, profile_name)?
+                } else {
+                    ima.clone()
+                };
+                ingest::ingest_imap(&ima, lifecycle_sql.clone(), cli.debug).await
+            }
         }
     }
 

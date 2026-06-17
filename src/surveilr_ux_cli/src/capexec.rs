@@ -22,12 +22,20 @@ pub struct CapturableExec {}
 impl CapturableExec {
     #[autometrics]
     pub fn execute(&self, cli: &super::Cli, args: &CapturableExecArgs) -> anyhow::Result<()> {
+        // Apply profile if specified
+        let args = if let Some(profile_name) = self.extract_profile_from_command(&args.command) {
+            self.apply_profile_to_capexec_args(args, profile_name)?
+        } else {
+            args.clone()
+        };
+
         match &args.command {
             CapturableExecCommands::List {
                 root_fs_path: root_path,
                 markdown,
                 output,
                 limit,
+                ..
             } => {
                 use resource_serde::cmd::OutputFormat;
                 // Determine output format: --markdown flag overrides for backward compatibility
@@ -45,9 +53,74 @@ impl CapturableExec {
                 }
             }
             CapturableExecCommands::Test(test_args) => {
-                CapturableExecTest::new().execute(cli, args, test_args)
+                CapturableExecTest::new().execute(cli, &args, test_args)
             }
         }
+    }
+
+    fn extract_profile_from_command<'a>(&self, cmd: &'a CapturableExecCommands) -> Option<&'a str> {
+        match cmd {
+            CapturableExecCommands::List { profile, .. } => profile.as_deref(),
+            CapturableExecCommands::Test(_) => None,
+        }
+    }
+
+    fn apply_profile_to_capexec_args(
+        &self,
+        args: &CapturableExecArgs,
+        profile_name: &str,
+    ) -> anyhow::Result<CapturableExecArgs> {
+        use crate::profile::Profile;
+
+        // Load profile
+        let profile = Profile::load_profile(profile_name)?;
+
+        // Clone args and reconstruct the enum with merged values
+        let merged_command = match &args.command {
+            CapturableExecCommands::List {
+                profile: _,
+                root_fs_path,
+                markdown,
+                output,
+                limit,
+            } => {
+                // Apply root_fs_path if using default "."
+                let merged_root_path = if let Some(root_path) = &profile.root_fs_path {
+                    if root_fs_path.len() == 1 && root_fs_path[0] == "." {
+                        vec![root_path.clone()]
+                    } else {
+                        root_fs_path.clone()
+                    }
+                } else {
+                    root_fs_path.clone()
+                };
+
+                // Apply output format if using default "table"
+                let merged_output = if let Some(output_str) = &profile.output {
+                    use resource_serde::cmd::OutputFormat;
+                    if matches!(output, OutputFormat::Table) {
+                        Profile::parse_output_format(output_str)?
+                    } else {
+                        output.clone()
+                    }
+                } else {
+                    output.clone()
+                };
+
+                CapturableExecCommands::List {
+                    profile: Some(profile_name.to_string()),
+                    root_fs_path: merged_root_path,
+                    markdown: *markdown,
+                    output: merged_output,
+                    limit: *limit,
+                }
+            }
+            CapturableExecCommands::Test(test_args) => CapturableExecCommands::Test(test_args.clone()),
+        };
+
+        Ok(CapturableExecArgs {
+            command: merged_command,
+        })
     }
 
     fn ls_table(&self, _cli: &super::Cli, root_paths: &[String], limit: Option<usize>) -> anyhow::Result<()> {

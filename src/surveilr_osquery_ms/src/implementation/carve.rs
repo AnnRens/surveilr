@@ -443,6 +443,7 @@ fn process_executable(
         match ingest_tasks(
             0,
             &IngestTasksArgs {
+                profile: None,
                 state_db_fs_path: params.db_path.to_string(),
                 state_db_init_sql: Vec::new(),
                 stdin: true,

@@ -19,9 +19,35 @@ pub struct WebUi {}
 
 impl WebUi {
     pub async fn execute(&self, args: &WebUiArgs, lifecycle_sql: Option<Script>) -> Result<()> {
+        // Apply profile if specified
+        let args = if let Some(profile_name) = &args.profile {
+            self.apply_profile_to_webui_args(args, profile_name)?
+        } else {
+            args.clone()
+        };
+
         // Run everything within a LocalSet context
         let local = tokio::task::LocalSet::new();
-        local.run_until(self.start(args, lifecycle_sql)).await
+        local.run_until(self.start(&args, lifecycle_sql)).await
+    }
+
+    fn apply_profile_to_webui_args(
+        &self,
+        args: &WebUiArgs,
+        profile_name: &str,
+    ) -> Result<WebUiArgs> {
+        use crate::profile::Profile;
+        let profile = Profile::load_profile(profile_name)?;
+        let mut merged_args = args.clone();
+
+        // Apply database path if it wasn't explicitly set (check if it's still the default)
+        if let Some(db_path) = profile.state_db_fs_path {
+            if args.state_db_fs_path == "resource-surveillance.sqlite.db" {
+                merged_args.state_db_fs_path = db_path;
+            }
+        }
+
+        Ok(merged_args)
     }
 
     fn database_url(&self, db_fs_path: &str) -> Result<String> {

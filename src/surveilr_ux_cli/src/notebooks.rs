@@ -15,20 +15,46 @@ pub struct Notebooks {}
 impl Notebooks {
     #[autometrics]
     pub fn execute(&self, _cli: &super::Cli, args: &NotebooksArgs) -> anyhow::Result<()> {
+        // Apply profile if specified
+        let args = if let Some(profile_name) = &args.profile {
+            self.apply_profile_to_notebooks_args(args, profile_name)?
+        } else {
+            args.clone()
+        };
+
         match &args.command {
             NotebooksCommands::Cat {
                 notebook,
                 cell,
                 seps,
-            } => self.cat(args, notebook, cell, *seps),
+            } => self.cat(&args, notebook, cell, *seps),
             NotebooksCommands::List { migratable, limit } => {
                 if *migratable {
-                    self.ls_migrations(args, *limit)
+                    self.ls_migrations(&args, *limit)
                 } else {
-                    self.ls(args, *limit)
+                    self.ls(&args, *limit)
                 }
             }
         }
+    }
+
+    fn apply_profile_to_notebooks_args(
+        &self,
+        args: &NotebooksArgs,
+        profile_name: &str,
+    ) -> anyhow::Result<NotebooksArgs> {
+        use crate::profile::Profile;
+        let profile = Profile::load_profile(profile_name)?;
+        let mut merged_args = args.clone();
+
+        // Apply database path if it wasn't explicitly set (check if it's None)
+        if let Some(db_path) = profile.state_db_fs_path {
+            if args.state_db_fs_path.is_none() {
+                merged_args.state_db_fs_path = Some(db_path);
+            }
+        }
+
+        Ok(merged_args)
     }
 
     fn cat(

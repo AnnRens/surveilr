@@ -242,4 +242,19 @@ impl Profile {
 
         Ok(())
     }
+
+    /// Parse output format string from profile to OutputFormat enum
+    pub fn parse_output_format(output_str: &str) -> Result<resource_serde::cmd::OutputFormat> {
+        use resource_serde::cmd::OutputFormat;
+        match output_str.to_lowercase().as_str() {
+            "json" => Ok(OutputFormat::Json),
+            "csv" => Ok(OutputFormat::Csv),
+            "table" => Ok(OutputFormat::Table),
+            "markdown" => Ok(OutputFormat::Markdown),
+            _ => anyhow::bail!(
+                "Invalid output format in profile: '{}'. Valid values: json, csv, table, markdown",
+                output_str
+            ),
+        }
+    }
 }
