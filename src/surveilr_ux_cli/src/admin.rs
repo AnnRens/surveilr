@@ -216,8 +216,11 @@ impl Admin {
         args: &AdminMergeArgs,
         lifecycle_sql: Option<Script>,
     ) -> Result<(), anyhow::Error> {
+        // Canonicalize the target database path for accurate comparison
+        let target_db_canonical = std::fs::canonicalize(&args.state_db_fs_path)
+            .unwrap_or_else(|_| std::path::PathBuf::from(&args.state_db_fs_path));
+
         let mut ignore_candidates = args.ignore_candidates.to_vec();
-        ignore_candidates.push(args.state_db_fs_path.clone());
 
         let mut ignore_globset = globset::GlobSetBuilder::new();
         for db_ignore_path in ignore_candidates {
@@ -244,6 +247,20 @@ impl Admin {
             for entry in glob::glob(db_glob).expect("Failed to read glob pattern") {
                 match entry {
                     Ok(path) => {
+                        // Canonicalize candidate path for comparison
+                        let candidate_canonical = std::fs::canonicalize(&path)
+                            .unwrap_or_else(|_| path.clone());
+
+                        // Explicitly exclude target database by direct path comparison
+                        if candidate_canonical == target_db_canonical {
+                            info!(
+                                "[AdminCommands::merge] Excluding target database from candidates: {:?}",
+                                path
+                            );
+                            continue;
+                        }
+
+                        // Also check against ignore patterns
                         if !ignore_globset.is_match(&path) {
                             db_paths.push(path.to_str().unwrap().to_owned());
                         }
