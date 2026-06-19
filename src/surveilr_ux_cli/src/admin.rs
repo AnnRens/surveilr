@@ -216,9 +216,14 @@ impl Admin {
         args: &AdminMergeArgs,
         lifecycle_sql: Option<Script>,
     ) -> Result<(), anyhow::Error> {
-        // Canonicalize the target database path for accurate comparison
+        // Get absolute path of target database for accurate comparison
+        // If canonicalize fails (file doesn't exist), get absolute path from current dir
         let target_db_canonical = std::fs::canonicalize(&args.state_db_fs_path)
-            .unwrap_or_else(|_| std::path::PathBuf::from(&args.state_db_fs_path));
+            .unwrap_or_else(|_| {
+                std::env::current_dir()
+                    .unwrap_or_default()
+                    .join(&args.state_db_fs_path)
+            });
 
         let mut ignore_candidates = args.ignore_candidates.to_vec();
         ignore_candidates.push(args.state_db_fs_path.clone());
@@ -346,8 +351,11 @@ impl Admin {
             sql_script.push_str(&format!("{create_sql};\n"));
         }
 
-        // Begin transaction for all INSERT operations
-        sql_script.push_str("\nBEGIN TRANSACTION;\n\n");
+        // Begin transaction for all INSERT operations (only for dry-run/sql-only output)
+        // When actually executing, transactions are managed by the execution code
+        if args.dry_run || args.sql_only {
+            sql_script.push_str("\nBEGIN TRANSACTION;\n\n");
+        }
 
         let mut merge_tables: Vec<String> = vec![
             "device".into(),
@@ -410,8 +418,10 @@ impl Admin {
             sql_script.push('\n');
         }
 
-        // Commit transaction after all INSERT operations
-        sql_script.push_str("COMMIT;\n\n");
+        // Commit transaction after all INSERT operations (only for dry-run/sql-only output)
+        if args.dry_run || args.sql_only {
+            sql_script.push_str("COMMIT;\n\n");
+        }
 
         if args.detach_on_exit {
             for db_path in &db_paths {
