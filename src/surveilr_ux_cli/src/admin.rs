@@ -345,6 +345,9 @@ impl Admin {
             sql_script.push_str(&format!("{create_sql};\n"));
         }
 
+        // Begin transaction for all INSERT operations
+        sql_script.push_str("\nBEGIN TRANSACTION;\n\n");
+
         let mut merge_tables: Vec<String> = vec![
             "device".into(),
             "behavior".into(),
@@ -405,6 +408,9 @@ impl Admin {
             }
             sql_script.push('\n');
         }
+
+        // Commit transaction after all INSERT operations
+        sql_script.push_str("COMMIT;\n\n");
 
         if args.detach_on_exit {
             for db_path in &db_paths {
