@@ -221,6 +221,7 @@ impl Admin {
             .unwrap_or_else(|_| std::path::PathBuf::from(&args.state_db_fs_path));
 
         let mut ignore_candidates = args.ignore_candidates.to_vec();
+        ignore_candidates.push(args.state_db_fs_path.clone());
 
         let mut ignore_globset = globset::GlobSetBuilder::new();
         for db_ignore_path in ignore_candidates {
