@@ -47,9 +47,9 @@ impl Notebooks {
         let profile = Profile::load_profile(profile_name)?;
         let mut merged_args = args.clone();
 
-        // Apply database path if it wasn't explicitly set (check if it's None)
+        // Apply database path if it wasn't explicitly set (check if it's still the default)
         if let Some(db_path) = profile.state_db_fs_path {
-            if args.state_db_fs_path.is_none() {
+            if args.state_db_fs_path.as_deref() == Some("resource-surveillance.sqlite.db") {
                 merged_args.state_db_fs_path = Some(db_path);
             }
         }
