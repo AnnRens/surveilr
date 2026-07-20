@@ -17,12 +17,3 @@ analytics while maintaining SQLite for reliable storage, providing dramatically
 improved performance for complex analytical workloads.
 
 
-For example, if we want `ingest`, as it encounters a `abc.surveilr.sh` file to
-execute it, we can pass in `--capture_exec "surverilr[json]"` and it will
-execute the script, treat the output as JSON, and store it in
-`uniform_resource`. `surverilr[json]` becomes what is known as a `CE` Resource
-Surveillance _Processing Instruction_ (`PI`) and the pattern is arbitrary so
-long as the _nature_ is a named Rust reg ex capture group liked
-`surveilr\[(?P<nature>[^]]*)\]` (focus on `nature`, you can test this regular
-expressions at https://regex101.com/r/sVroiN/1).
-
