@@ -26,20 +26,3 @@ long as the _nature_ is a named Rust reg ex capture group liked
 `surveilr\[(?P<nature>[^]]*)\]` (focus on `nature`, you can test this regular
 expressions at https://regex101.com/r/sVroiN/1).
 
-This _Capturable Executables_ functionality is available:
-
-- Calls an executable without any parameters and assumes the output is whatever
-  is in `[xyz]` PI as the `uniform_resource` _nature_.
-- If the filename is something like `myfile.surveilr-SQL.sh` it means that the
-  output of the command will be treated as batch SQL and executed on the target
-  SQLite database in the same transaction as the primary database. If we pass in
-  everything through STDIN (see below), `INSERT INTO` should be easy.
-- Need to capture status code from the executable and STDERR from subprocess and
-  pass it back so it can be stored in
-  `walk_session_path_fs_entry`.`captured_executable` JSON column along with
-  `args` and `stdin`.
-- Pass in the device, behavior, and other context information through CLI
-  parameters or STDIN to the shell script. The input (STDIN) should look like
-  this and contain a reasonably complete context so that executables know how to
-  generate their output:
-
